@@ -2,16 +2,18 @@
 // was. The camera never waits for an answer. A card only changes while it is the one shown, so a slow
 // lookup never covers what was scanned after it; what nobody knows is counted, and waits in the pantry.
 import { t } from '@forklift/core/i18n'
-import { pantry, pantryFood, pantryPlace, type Outcome } from '../store/usePantry.ts'
+import { pantry, pantryFood, pantryPlace, pantryRead, type Outcome } from '../store/usePantry.ts'
 import { canonicalBarcode, FOOD_SCAN_FORMATS, formatOf } from './food-barcode.ts'
 import { scannerError } from './food-scan.ts'
 import { scanMany, type ScanCard, type ScannedCode } from './scan.ts'
+import type { Food } from '@forklift/contract/food/types'
 
 interface Seen {
   code: string
   card: Omit<ScanCard, 'tally'>
-  /** what taking it back goes back to; null when this scan changed nothing */
-  was: 'new' | 'usedUp' | null
+  food?: Food
+  /** what taking it back goes back to; null when this scan changed nothing, `unsent` when nobody can say yet */
+  was: 'new' | 'usedUp' | 'unsent' | null
   unknown: boolean
   undone?: true
 }
@@ -38,7 +40,7 @@ export function putAwaySession(say: (c: ScanCard) => void, close: () => void) {
   const told = (s: Seen, r: Outcome, before: 'home' | 'usedUp' | null) => {
     if (!r.done) {
       if (before === 'home') return
-      s.was = before ?? 'new'
+      s.was = before ?? (pantryRead() ? 'new' : 'unsent')
       s.card = {
         title: s.card.title,
         text: t('No connection. It is kept, and looked up later.'),
@@ -49,6 +51,7 @@ export function putAwaySession(say: (c: ScanCard) => void, close: () => void) {
     // nothing changed, unless an earlier scan of this one is what put it there
     s.was = r.was === 'home' ? null : r.was
     s.unknown = !r.food
+    if (r.food) s.food = r.food
     if (r.food)
       s.card = {
         title: r.food.name,
@@ -90,8 +93,15 @@ export function putAwaySession(say: (c: ScanCard) => void, close: () => void) {
       fill = s.code
       close()
     } else if (id === 'undo' && s.was) {
-      const what = { barcode: s.code }
-      ;(s.was === 'usedUp' ? pantry.usedUp(what) : pantry.forget(what)).catch(() => {})
+      if (s.was === 'unsent' && !pantry.cancel({ barcode: s.code })) {
+        // it was sent after all, and may have been there before
+        s.was = null
+        s.card = { ...s.card, text: t('In your pantry'), buttons: [] }
+        return show()
+      }
+      // by the food, once it is known: another one may carry the barcode as well
+      const what = s.food ? { food: s.food } : { barcode: s.code }
+      if (s.was !== 'unsent') (s.was === 'usedUp' ? pantry.usedUp(what) : pantry.forget(what)).catch(() => {})
       s.undone = true
       s.card = { title: s.card.title, text: t('Taken out again'), buttons: [] }
       show()

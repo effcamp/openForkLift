@@ -63,10 +63,29 @@ describe('without one', () => {
   it('put away and used up again before it was sent ends used up', async () => {
     s.online = false
     await pantry.put({ food: oats })
+    await pantry.usedUp({ food: oats })
+    expect(loadWaiting().map(w => w.op)).toEqual(['put', 'take'])
+    s.online = true
+    await flushPantry()
+    expect(p.has()).toEqual(['(Rolled oats)'])
+    expect(loadWaiting()).toEqual([])
+  })
+  it('put away and taken off again before it was sent leaves nothing', async () => {
+    s.online = false
+    await pantry.put({ food: oats })
     await pantry.forget({ food: oats })
     s.online = true
     await flushPantry()
     expect(p.has()).toEqual([])
+  })
+  it('a write the server refuses says so, also when others were waiting', async () => {
+    s.online = false
+    await pantry.put({ barcode: OATS })
+    s.online = true
+    const gone = { ...oats, id: '00000000-0000-4000-8000-00000000dead' }
+    await expect(pantry.put({ food: gone })).rejects.toThrow()
+    expect(loadWaiting()).toEqual([])
+    expect(p.has()).toEqual(['Rolled oats'])
   })
   it('what waited goes before a new write about the same product', async () => {
     s.online = false

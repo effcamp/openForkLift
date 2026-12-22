@@ -474,7 +474,7 @@ export const searchFoods = defineTool({
             recent_foods: [...library.recent.filter(f => f.last), ...library.recent.filter(f => !f.last)]
               .slice(0, limit ?? 20)
               .map(foodView),
-            in_pantry: library.pantry.map(foodView)
+            in_pantry: library.pantry.slice(0, limit ?? 100).map(foodView)
           }),
       saved_meals: meals.map(m => ({
         saved_meal_id: m.id,

@@ -9,11 +9,18 @@ export function pantryServer(catalogue: Food[], start: (Food | string)[] = []) {
   let items: PantryItem[] = []
   const know = (w: What) => catalogue.find(f => (w.foodId ? f.id === w.foodId : f.barcode === w.barcode)) ?? null
   const find = (w: What) =>
-    items.find(i => (w.foodId ? i.food?.id === w.foodId : i.barcode === w.barcode || i.food?.barcode === w.barcode))
+    items.find(i =>
+      w.foodId
+        ? i.food
+          ? i.food.id === w.foodId
+          : i.barcode === know(w)?.barcode
+        : i.barcode === w.barcode || i.food?.barcode === w.barcode
+    )
   const put = (w: What) => {
     const food = know(w)
     if (w.foodId && !food) throw new Refuse(404, 'not_found')
     const it = find(w)
+    if (it) it.food ??= food
     const was = !it ? 'new' : it.usedUpAt ? 'usedUp' : 'home'
     if (was !== 'home') {
       const barcode = w.barcode ?? food?.barcode ?? null

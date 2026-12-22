@@ -14,6 +14,7 @@ import {
   applied,
   enqueue,
   foodOf,
+  isBehind,
   keyOf,
   loadWaiting,
   partsOf,
@@ -50,6 +51,10 @@ export function usePantry(enabled = true) {
 const rowsNow = (): PantryRow[] => withWaiting(queryClient.getQueryData(list.queryKey())?.items ?? [], waiting())
 /** How the pantry has it, as far as this phone knows. */
 export const pantryPlace = (what: PantryWhat) => placeOf(rowsNow(), what)
+/** Whether this phone has the list at all: without it, what the pantry has is anybody's guess. */
+export const pantryRead = () => !!queryClient.getQueryData(list.queryKey())
+/** The pantry has it as this very food, not as a barcode nobody knew. */
+export const pantryHas = (food: Food) => !!foodOf(rowsNow(), { food })
 /** What a barcode is, when the pantry knows it already. */
 export const pantryFood = (barcode: string): Food | null => foodOf(rowsNow(), { barcode })
 
@@ -83,9 +88,16 @@ function settle(w: PantryWrite, food?: Food | null) {
   void queryClient.invalidateQueries(list.pathFilter())
 }
 
+function waits(w: PantryWrite): Outcome {
+  setWaiting(waiting().map(x => (x.id === w.id ? { ...x, waits: true } : x)))
+  schedule()
+  return { done: false }
+}
+
 /** One write, to its end. Throws only what the server will never take. */
 async function attempt(w: PantryWrite): Promise<Outcome> {
   if (!isLatest(w)) return { done: false }
+  if (isBehind(waiting(), w)) return waits(w)
   try {
     const r = await send(w)
     settle(w, r.food)
@@ -95,9 +107,7 @@ async function attempt(w: PantryWrite): Promise<Outcome> {
       settle(w)
       throw e
     }
-    setWaiting(waiting().map(x => (x.id === w.id ? { ...x, waits: true } : x)))
-    schedule()
-    return { done: false }
+    return waits(w)
   }
 }
 
@@ -128,7 +138,7 @@ function schedule() {
 }
 let flushing: Promise<void> | null = null
 // what became of the writes the last flush sent, for the one that asked for it
-const flushed = new Map<string, Outcome>()
+const flushed = new Map<string, Outcome | { refused: Error }>()
 /** Sends what waits, oldest first, until one does not arrive. */
 export function flushPantry(): Promise<void> {
   flushing ??= (async () => {
@@ -139,8 +149,9 @@ export function flushPantry(): Promise<void> {
         const r = await inLane(w)
         flushed.set(w.id, r)
         if (!r.done && isLatest(w)) return
-      } catch {
+      } catch (e) {
         // gone for good, a food that was deleted since. A write of just now tells its own screen.
+        flushed.set(w.id, { refused: e as Error })
         if (w.op === 'put' && w.waits)
           useUI.getState().toast(t('{0} could not be put in your pantry.', w.food?.name ?? w.barcode ?? ''))
       }
@@ -160,11 +171,9 @@ async function write(op: PantryWrite['op'], what: PantryWhat): Promise<Outcome> 
   if (behind) {
     await flushPantry()
     const r = flushed.get(w.id)
+    if (r && 'refused' in r) throw r.refused
     if (r) return r
-    if (isLatest(w) && waiting().some(x => x.waits)) {
-      setWaiting(waiting().map(x => (x.id === w.id ? { ...x, waits: true } : x)))
-      return { done: false }
-    }
+    if (isLatest(w) && waiting().some(x => x.waits)) return waits(w)
   }
   return inLane(w)
 }
@@ -173,7 +182,15 @@ async function write(op: PantryWrite['op'], what: PantryWhat): Promise<Outcome> 
 export const pantry = {
   put: (what: PantryWhat) => write('put', what),
   usedUp: (what: PantryWhat) => write('take', what),
-  forget: (what: PantryWhat) => write('forget', what)
+  forget: (what: PantryWhat) => write('forget', what),
+  /** Takes back a put that was not sent. False when it is no longer waiting. */
+  cancel: (what: PantryWhat): boolean => {
+    const key = keyOf(writeOf('put', what, ''))
+    const rest = waiting().filter(x => keyOf(x) !== key)
+    const there = rest.length < waiting().length
+    if (there) setWaiting(rest)
+    return there
+  }
 }
 
 if (typeof window !== 'undefined') {

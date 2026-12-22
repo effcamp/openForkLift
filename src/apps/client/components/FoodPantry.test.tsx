@@ -4,6 +4,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import { aDay, aFood, anEntry } from '../test/utils/food-fixtures.ts'
 import { foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { useUI } from '../store/useUI.ts'
 import { pantryServer } from '../test/utils/pantry-server.ts'
 import { foodPickerSheet } from '../sheets/FoodPickerSheet.tsx'
 import FoodList from './FoodList.tsx'
@@ -142,6 +143,7 @@ it('an unknown barcode is filled in from the pantry, and is that food from then 
   await screen.until(() => expect(screen.at()).toBe('/food/foods?view=pantry'))
   await screen.until(() => expect(screen.page()).toContain('Ginger biscuits'))
   await screen.until(() => expect(p.has()).toEqual(['Ginger biscuits', 'Rolled oats']))
+  expect(useUI.getState().toastMsg).toBe('Put away Ginger biscuits')
 })
 
 it('an unknown barcode can be removed', async () => {

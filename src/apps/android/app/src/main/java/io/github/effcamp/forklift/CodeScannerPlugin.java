@@ -50,6 +50,12 @@ public class CodeScannerPlugin extends Plugin {
     /** The page that hears of scans while the screen stays open. */
     private static WeakReference<CodeScannerPlugin> page = new WeakReference<>(null);
 
+    /** Whether a page is there to hear of them: after Android ended the app behind the scanner, none is. */
+    static boolean listening() {
+        CodeScannerPlugin plugin = page.get();
+        return plugin != null && plugin.getActivity() != null && !plugin.getActivity().isDestroyed();
+    }
+
     static void scanned(String value, String format) {
         JSObject code = new JSObject();
         code.put("rawValue", value);

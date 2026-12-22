@@ -116,6 +116,11 @@ public class ScanActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setResult(RESULT_CANCELED);
+        if (getIntent().hasExtra(EXTRA_DONE) && !CodeScannerPlugin.listening()) {
+            // brought back without the page it was opened from: nothing scanned here would be kept
+            finish();
+            return;
+        }
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(ThemeColors.SCRIM);
@@ -260,6 +265,10 @@ public class ScanActivity extends AppCompatActivity {
     /** One more of a row: felt at once, whatever the page then says it is. */
     private void found(String value, String format) {
         if (isFinishing()) return;
+        if (!CodeScannerPlugin.listening()) {
+            finish();
+            return;
+        }
         card.performHapticFeedback(
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY
         );

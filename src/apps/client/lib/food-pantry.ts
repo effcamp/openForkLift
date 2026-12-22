@@ -1,7 +1,7 @@
 // The pantry (docs/design/PANTRY.md): what is at home, as the server has it (`food.pantry.list`), and
 // what was put in or taken out on this phone and has not reached the server yet. A write waits here by
-// the product it is about, one per product: the last thing said about it is what holds, and saying it
-// twice changes nothing on the server, so sending it again is always safe. Pure; the sending is in
+// the product it is about: the last thing said about it is what holds, and saying it twice changes
+// nothing on the server, so sending it again is always safe. Pure; the sending is in
 // store/usePantry.ts.
 import * as z from 'zod/mini'
 import { canonicalBarcode } from './food-barcode.ts'
@@ -39,11 +39,17 @@ export function writeOf(op: PantryWrite['op'], what: PantryWhat, id: string, at 
     : { id, op, barcode: canonicalBarcode(what.barcode) ?? what.barcode, at }
 }
 
-/** The waiting list with one more: it takes the place of an earlier one about the same product. */
+/**
+ * The waiting list with one more: it takes the place of an earlier one about the same product. Used up
+ * comes after a put that still waits, not instead of it: the server can only keep what it has heard of.
+ */
 export const enqueue = (list: PantryWrite[], w: PantryWrite): PantryWrite[] => [
-  ...list.filter(x => keyOf(x) !== keyOf(w)),
+  ...list.filter(x => keyOf(x) !== keyOf(w) || (w.op === 'take' && x.op === 'put')),
   w
 ]
+/** An earlier write about the same product has to arrive first. */
+export const isBehind = (list: PantryWrite[], w: PantryWrite): boolean =>
+  list.findIndex(x => keyOf(x) === keyOf(w)) < list.findIndex(x => x.id === w.id)
 
 const codeOf = (i: PantryItem): (string | null)[] =>
   [i.barcode, i.food?.barcode].map(c => (c ? (canonicalBarcode(c) ?? c) : null))

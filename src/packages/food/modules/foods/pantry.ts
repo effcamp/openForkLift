@@ -43,18 +43,16 @@ export async function listPantry(db: Db, userId: string) {
 }
 
 /** An item whose food was not known: it is now, when one with its barcode was added or looked up since. */
-async function settle(db: Db, userId: string, item: Pick<Item, 'id' | 'usedUpAt'>, barcode: string): Promise<boolean> {
+async function settle(db: Db, userId: string, item: Item, barcode: string): Promise<boolean> {
   const n = normalizeBarcode(barcode)
   const food = n && (await localBarcode(db, userId, allBarcodeKeys(n)))
   if (!food) return false
   await db.transaction(async (tx) => {
-    const [there] = await tx.select({ id: pantryItems.id }).from(pantryItems).where(and(eq(pantryItems.userId, userId), eq(pantryItems.foodId, food.id)))
-    if (!there) {
-      await tx.update(pantryItems).set({ foodId: food.id }).where(eq(pantryItems.id, item.id))
-      return
-    }
-    await tx.delete(pantryItems).where(eq(pantryItems.id, item.id))
-    if (!item.usedUpAt) await tx.update(pantryItems).set({ usedUpAt: null }).where(eq(pantryItems.id, there.id))
+    const [was] = await tx.delete(pantryItems).where(eq(pantryItems.id, item.id)).returning()
+    if (!was) return // settled in the same moment by another request
+    const made = await tx.insert(pantryItems).values({ ...was, foodId: food.id }).onConflictDoNothing().returning({ id: pantryItems.id })
+    // the food is there on its own already: one of them at home is at home
+    if (!made.length && !was.usedUpAt) await tx.update(pantryItems).set({ usedUpAt: null }).where(and(eq(pantryItems.userId, userId), eq(pantryItems.foodId, food.id)))
   })
   return true
 }

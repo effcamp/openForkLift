@@ -2,7 +2,7 @@
 // and say it is used up. Each says so with Undo and asks nothing.
 import { t } from '@forklift/core/i18n'
 import { shortName } from '../lib/food-name.ts'
-import { pantry, pantryPlace, usePantry } from '../store/usePantry.ts'
+import { pantry, pantryHas, pantryPlace, usePantry } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
 import { Button } from './ui.tsx'
 import type { Food } from '@forklift/contract/food/types'
@@ -18,7 +18,8 @@ function change(run: Promise<unknown>, said: string, back: () => Promise<unknown
 
 export function putInPantry(food: Food): void {
   const was = pantryPlace({ food })
-  if (was === 'home') return ui().toast(t('Already in your pantry: {0}', shortName(food)))
+  // a barcode nobody knew becomes this food: that is news
+  if (was === 'home' && pantryHas(food)) return ui().toast(t('Already in your pantry: {0}', shortName(food)))
   change(pantry.put({ food }), t('Put away {0}', shortName(food)), () =>
     was === 'usedUp' ? pantry.usedUp({ food }) : pantry.forget({ food })
   )

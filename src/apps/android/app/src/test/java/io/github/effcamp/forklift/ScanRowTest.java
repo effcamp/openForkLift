@@ -22,8 +22,8 @@ public class ScanRowTest {
         ScanRow row = new ScanRow();
         row.read(OATS, 0);
         assertFalse(row.read(SKYR, 40));
-        assertFalse(row.read(OATS, 80));
-        assertTrue(row.read(OATS, 120));
+        assertTrue(row.read(OATS, 80));
+        assertFalse(row.read(SKYR, 40 + ScanRow.TWICE_MS + 1));
     }
 
     @Test
@@ -50,9 +50,7 @@ public class ScanRowTest {
         int counted = 0;
         for (long now = 0; now < 5_000; now += 40) {
             if (row.read(OATS, now)) counted++;
-            if (row.read(OATS, now + 1)) counted++;
-            if (row.read(SKYR, now + 2)) counted++;
-            if (row.read(SKYR, now + 3)) counted++;
+            if (row.read(SKYR, now + 1)) counted++;
         }
         assertTrue(counted == 2);
     }

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { aFood } from '../test/utils/food-fixtures.ts'
 import { fakeServer } from '../test/utils/food-server.ts'
 import { pantryServer } from '../test/utils/pantry-server.ts'
-import { usePantryWaiting } from '../store/usePantry.ts'
+import { flushPantry, pantry, usePantryWaiting } from '../store/usePantry.ts'
 import { putAwaySession } from './put-away.ts'
 import { queryClient, trpc } from './query.ts'
 import type { ScanCard } from './scan.ts'
@@ -111,4 +111,17 @@ it('without a connection it is kept, and what was there before cannot be undone 
   scan(OATS)
   await vi.waitFor(() => expect(usePantryWaiting.getState().waiting).toHaveLength(2))
   expect(last()).toMatchObject({ title: 'Rolled oats', text: 'Already in your pantry', buttons: [] })
+})
+
+it('Undo leaves alone what was there before, when the phone never got to read the list', async () => {
+  await pantry.put({ barcode: OATS })
+  queryClient.clear()
+  s.online = false
+  scan(OATS)
+  await says(OATS, 'No connection. It is kept, and looked up later.')
+  session.pressed('undo')
+  expect(last()).toMatchObject({ text: 'Taken out again' })
+  s.online = true
+  await flushPantry()
+  expect(p.has()).toEqual(['Rolled oats'])
 })
