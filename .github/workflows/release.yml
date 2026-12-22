@@ -12,6 +12,8 @@
 #              secrets, versionName X.Y.Z and versionCode from plan; runs beside images. When nothing in
 #              the app changed since the last release there is no new APK: android.json, which tells
 #              phones which app goes with this server, then points at the last one.
+#      start   starts the images as a server would (scripts/release-start.mjs): once on an empty database,
+#              once on one the last release left. Runs after images, beside what is left of apk.
 #   4. publish merges `main` into `release` with a merge commit, tags it vX.Y.Z, pushes both, creates
 #              the GitHub Release with android.json and the APK attached, then moves every image's :stable tag to X.Y.Z.
 # A red step stops the run: `release`, the tag, the GitHub Release and :stable only change once
@@ -213,6 +215,46 @@ jobs:
         env:
           IMAGE: ${{ env.IMAGE_PREFIX }}${{ matrix.image }}:${{ needs.plan.outputs.version }}
 
+  # The images as they were pushed, pulled without an account as a server does, so nothing is built twice.
+  start:
+    needs: [plan, images]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: empty database }
+          - { name: over the last release, over: true }
+    name: start (${{ matrix.name }})
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      PREVIOUS: ${{ needs.plan.outputs.previous }}
+      # Our copy of the compose file's Postgres (mirror-images.yml).
+      POSTGRES_COPY: ghcr.io/effcamp/mirror-postgres:19-alpine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Postgres, not from Docker Hub
+        timeout-minutes: 5 # on the steps: a job that runs out of time counts as cancelled, and `report` would say nothing
+        run: docker pull --quiet "$POSTGRES_COPY" && docker tag "$POSTGRES_COPY" postgres:19-alpine
+
+      - name: Start on an empty database
+        if: "!matrix.over"
+        timeout-minutes: 8
+        run: node scripts/release-start.mjs "$VERSION"
+
+      # A server updates its images and keeps its compose file and .env, so those are the last release's too.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.over && env.PREVIOUS != ''
+        with:
+          ref: refs/tags/${{ env.PREVIOUS }}
+          path: last
+      - name: Start on the database of ${{ env.PREVIOUS || 'the last release (there is none)' }}
+        if: matrix.over && env.PREVIOUS != ''
+        timeout-minutes: 8
+        run: node scripts/release-start.mjs "$VERSION" --over "${PREVIOUS#v}" --checkout last
+
   apk:
     needs: [plan, checks]
     runs-on: ubuntu-latest
@@ -304,7 +346,7 @@ jobs:
           retention-days: 3 # the GitHub Release keeps it
 
   publish:
-    needs: [plan, checks, images, apk]
+    needs: [plan, checks, images, start, apk]
     runs-on: ubuntu-latest
     permissions:
       contents: write # push `release` and the tag, create the GitHub Release
@@ -392,7 +434,7 @@ jobs:
 
   # Nobody watches a release that started by itself. The next good one closes the issue.
   report:
-    needs: [plan, checks, images, apk, publish]
+    needs: [plan, checks, images, start, apk, publish]
     if: always() && github.event_name == 'push' && needs.plan.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:

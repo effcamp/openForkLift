@@ -30,21 +30,23 @@ export default function MealReminderSettings({ slots }: { slots?: MealSlot[] }) 
         const m = s.meals[id]
         return (
           <Row key={id} icon="bell" iconTint="var(--green)" title={name}>
-            <input
-              type="time"
-              className={m.on ? 'timef' : 'timef is-off'}
-              value={m.time}
-              aria-label={t('{0} reminder time', name)}
-              onChange={e => e.target.value && set(id, { time: e.target.value })}
-            />
-            <Switch
-              checked={m.on}
-              onChange={on => {
-                set(id, { on })
-                if (on) void askOnce(permission)
-              }}
-              aria-label={t('{0} reminder', name)}
-            />
+            <span className="lrow-end">
+              <input
+                type="time"
+                className={m.on ? 'timef' : 'timef is-off'}
+                value={m.time}
+                aria-label={t('{0} reminder time', name)}
+                onChange={e => e.target.value && set(id, { time: e.target.value })}
+              />
+              <Switch
+                checked={m.on}
+                onChange={on => {
+                  set(id, { on })
+                  if (on) void askOnce(permission)
+                }}
+                aria-label={t('{0} reminder', name)}
+              />
+            </span>
           </Row>
         )
       })}

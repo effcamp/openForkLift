@@ -187,6 +187,10 @@ The APK lands in `app/build/outputs/apk/debug/`. Debug
 builds are signed with the SDK's debug key and install next to a release build (`.test` suffix).
 Install on a phone over USB or wireless debugging with `adb install -r <apk>`.
 
+**Java tests** (`app/src/test`): `./gradlew :app:testDebugUnitTest`, after `pnpm install`; no web bundle is
+needed. CI runs them on a pull request that touches `src/apps/android` or the lockfile, and before every
+release.
+
 Under pnpm, `cap sync` rewrites the generated `src/apps/android/capacitor.settings.gradle` with paths into `node_modules/.pnpm/<pkg>@<version>/`. The build works with them, but they
 change with every dependency bump: don't commit it (`git checkout` it after a build).
 
