@@ -26,6 +26,7 @@ import {
   restTimerInput,
   revokeSessionInput,
   revokeTokensInput,
+  switchUnitInput,
   syncPullInput,
   syncPushInput,
   tokenWriteInput,
@@ -127,7 +128,14 @@ export const appRouter = router({
     push: sessionProcedure
       .meta({ description: 'Writes the device’s changes, each over the version it last saw.' })
       .input(syncPushInput)
-      .mutation(({ ctx, input }) => ctx.ops.syncPush(ctx.user, input))
+      .mutation(({ ctx, input }) => ctx.ops.syncPush(ctx.user, input)),
+    switchUnit: sessionProcedure
+      .meta({
+        description:
+          'Puts the whole profile in kg or lb, all of it or nothing. The converted records come with the next pull.'
+      })
+      .input(switchUnitInput)
+      .mutation(({ ctx, input }) => ctx.ops.switchUnit(ctx.user, input))
   }),
 
   // What the phone reads from Health Connect (docs/HEALTH_DATA.md), the owner's only. A token reads it through

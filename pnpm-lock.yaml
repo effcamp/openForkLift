@@ -427,6 +427,9 @@ importers:
 
   src/packages/db:
     dependencies:
+      '@forklift/core':
+        specifier: workspace:*
+        version: link:../core
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@electric-sql/pglite@0.6.3)(kysely@0.29.9)(pg@8.23.1)(postgres@4.3.0)

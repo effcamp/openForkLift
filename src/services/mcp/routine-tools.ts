@@ -13,7 +13,16 @@ import { defineTool } from './tool.ts'
 import { getRoutine, type ProfileState } from './tools.ts'
 import { localUid, invalidate, withProfile, currentProfile } from './state.ts'
 import { apiConfig, apiCall, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
-import { profileDoc, retryFrom, startWrite, WRITE_LIMIT } from './write-tools.ts'
+import {
+  profileDoc,
+  retryFrom,
+  SAY_UNIT,
+  startWrite,
+  unitsOfCall,
+  WRITE_LIMIT,
+  type Units,
+  type UnitsSaid
+} from './write-tools.ts'
 import { stdioConfig, type StdioConfig } from './config.ts'
 import {
   createRoutine,
@@ -39,9 +48,12 @@ interface Done {
   /** A deleted routine's dates that are no longer planned. */
   dropped?: Record<string, unknown>
 }
-type Outcome = Done | { problems: unknown[] }
+type Outcome = Done | { problems: unknown[]; next?: string }
 interface PlanWrite {
-  change: (S: ProfileState) => Outcome
+  /** `units`: what the numbers of the call are in, also when it is tried again on a profile switched since. */
+  change: (S: ProfileState, units: Units) => Outcome
+  /** The units the call says, and the weights in it. */
+  said?: UnitsSaid
   exact?: number | null
   dryRun?: boolean
   env: StdioConfig
@@ -56,6 +68,11 @@ const movedOn = (exact: number, rev: number) => ({
   message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.`
 })
 
+const notSaved = (
+  problems: unknown[],
+  next = 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.'
+) => ({ saved: false, problems, next })
+
 const savedBetween = (rev: number | null) => ({
   saved: false,
   conflict: true,
@@ -68,7 +85,15 @@ const savedBetween = (rev: number | null) => ({
  * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back.
  * `exact`: a revision the write must land on, no retry. → the tool's answer.
  */
-async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }: PlanWrite) {
+async function writePlan({
+  change,
+  said = { weights: [] },
+  exact = null,
+  dryRun = false,
+  env,
+  fetchImpl,
+  view
+}: PlanWrite) {
   const cfg = apiConfig(env)
   const opts = fetchImpl ? { fetchImpl } : {}
   const now = Date.now()
@@ -77,19 +102,19 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
     dryRun,
     full: `already ${WRITE_LIMIT} saves in the last hour, the most this takes in one go; nothing was saved`
   })
+  const unitsIn = unitsOfCall(said)
+  const changed = (S: ProfileState) => {
+    const read = unitsIn(S)
+    return 'problem' in read ? { problems: [read.problem], next: SAY_UNIT } : change(S, read.units)
+  }
   let got: CallAnswer<'data'> = await apiCall(cfg, 'data', opts)
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const doc = profileDoc(got)
     const rev = got.body?.rev ?? 0
     if (exact != null && rev !== exact) return movedOn(exact, rev)
     const S = structuredClone(doc) as ProfileState
-    const out = change(S)
-    if (out.problems)
-      return {
-        saved: false,
-        problems: out.problems,
-        next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.'
-      }
+    const out = changed(S)
+    if (out.problems) return notSaved(out.problems, out.next)
     const shown = view(S, out)
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
     const put = await apiCall(cfg, 'put', { ...opts, input: { state: S, baseRev: rev } })
@@ -241,6 +266,8 @@ const exerciseSchema = z.object({
     .describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.')
 })
+const UNIT_SAID =
+  'The unit the weights are in. Say it with every weight: a profile that may have been switched between kg and lb refuses weights without it, and any other takes its own.'
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 const routinePolicySchema = z
   .enum([...POLICIES_FOR.reps, 'default'])
@@ -266,7 +293,7 @@ export const createRoutineTool = defineTool({
       .describe('The exercises in order, each with its targets.'),
     policy: routinePolicySchema.optional(),
     weekdays: weekdaysSchema.optional().describe('The weekdays to plan it on.'),
-    unit: z.enum(['kg', 'lb']).optional().describe("The unit weights are given in; defaults to the profile's."),
+    unit: z.enum(['kg', 'lb']).optional().describe(UNIT_SAID),
     speed_unit: z
       .enum(['kmh', 'mph'])
       .optional()
@@ -278,8 +305,9 @@ export const createRoutineTool = defineTool({
       env,
       fetchImpl,
       dryRun: p.dry_run === true,
-      change: S => {
-        const r = createRoutine(S, p)
+      said: { ...p, weights: p.exercises.map(ex => ex.weight) },
+      change: (S, units) => {
+        const r = createRoutine(S, { ...p, ...units })
         return r.problems ? r : { ...r, what: `new routine ${r.routine.id}` }
       },
       view: (S, out) => routineView(S, out.routine.id)
@@ -311,7 +339,7 @@ export const updateRoutineTool = defineTool({
       .describe('Exercises to append to the end.'),
     policy: routinePolicySchema.optional(),
     weekdays: weekdaysSchema.optional().describe('Every weekday it should be on; omit to leave the schedule alone.'),
-    unit: z.enum(['kg', 'lb']).optional().describe("The unit weights are given in; defaults to the profile's."),
+    unit: z.enum(['kg', 'lb']).optional().describe(UNIT_SAID),
     speed_unit: z
       .enum(['kmh', 'mph'])
       .optional()
@@ -338,8 +366,9 @@ export const updateRoutineTool = defineTool({
       fetchImpl,
       dryRun: p.dry_run === true,
       exact: p.expected_revision ?? null,
-      change: S => {
-        const r = updateRoutine(S, p.routine_id, p)
+      said: { ...p, weights: [...(p.exercises ?? []), ...(p.add_exercises ?? [])].map(ex => ex.weight) },
+      change: (S, units) => {
+        const r = updateRoutine(S, p.routine_id, { ...p, ...units })
         return r.problems ? r : { ...r, what: `routine ${p.routine_id} changed` }
       },
       view: S => routineView(S, p.routine_id)

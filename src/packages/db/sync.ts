@@ -16,6 +16,7 @@
    - `changesSince` returns every record written after a cursor (its `seq`), tombstones included,
      oldest first, and the cursor to ask from next time.
    - `noteStart` and `serverStart` tell a device that the database was put back to an earlier backup (#502).
+   - `switchUnit` puts the whole profile in kg or lb, at once and for every device (#502).
    - `writeDiff` writes what changed between two copies of the profile document: how the gym API
      keeps the records in step with a save of the document (an app that still syncs the document,
      an API token's write).
@@ -30,6 +31,8 @@ import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { LIST_KINDS, OTHER_UNIT, inNewForm, liftColumns, listIds, placeList, splitProfile } from './records.ts'
 import type { Kind, ProfileRecord } from './records.ts'
+import { asUnit, dataIn } from './units.ts'
+import type { Unit } from './units.ts'
 
 export const TABLE_NAMES: Record<Kind, string> = {
   workout: 'gym.workouts',
@@ -181,11 +184,87 @@ async function relabel(sql: TransactionSql, unit: string | null): Promise<void> 
   for (const kind of KINDS)
     await sql`update ${sql(TABLE_NAMES[kind])} set unit = ${unit} where unit is distinct from ${unit}`
 }
+
+/** The unit the profile is in, and the last switch to it. */
+export interface UnitSwitch {
+  unit: Unit
+  /** Whether that switch converted the numbers; false when it changed only the label, or there was none. When two
+      devices made the same one, whether either did. */
+  convert: boolean
+  /** The place of the `unit` record: a device that has read up to there has heard of the switch. An app that says the
+      same unit again moves it, so what a device has to convert goes by the unit its copy is in. 0 when the profile
+      never said one. */
+  seq: number
+}
+async function lastSwitch(sql: Db['$client'] | TransactionSql): Promise<UnitSwitch> {
+  const rows = await sql<{ id: string; seq: string; data: unknown }[]>`
+    select id, seq, data from gym.settings where id in ('unit', 'unitSet') and deleted_at is null`
+  const [unit, set] = ['unit', 'unitSet'].map(id => rows.find(r => r.id === id))
+  const { convert } = (set?.data ?? {}) as { convert?: boolean }
+  return { unit: asUnit(unit?.data), convert: !!convert, seq: Number(unit?.seq ?? 0) }
+}
+export const unitSwitch = (db: Db): Promise<UnitSwitch> => lastSwitch(db.$client)
+
+/** Puts the profile in `to`: every number converted, or with `convert` false all of them left as they are under the
+    new label. All of it or nothing, and nothing when it is in that unit already, so a device that got no answer asks
+    again without harm. The devices hear of it in their next pull, as of a switch an app made by itself: first the two
+    settings (`unit`, and `unitSet` with when and how), then each record whose numbers are others now. */
+export async function switchUnit(db: Db, to: Unit, convert: boolean): Promise<UnitSwitch> {
+  return db.$client.begin(async sql => {
+    await lockProfile(sql)
+    const is = asUnit(await profileUnit(sql))
+    if (is === to) return lastSwitch(sql)
+    const rows: (Row & { kind: Kind })[] = []
+    for (const kind of KINDS)
+      for (const r of await sql<
+        Row[]
+      >`select id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[kind])}`)
+        rows.push({ ...r, kind })
+    const now = Date.now()
+    const set = async (id: string, data: unknown) => {
+      const cur = rows.find(r => r.kind === 'setting' && r.id === id) ?? null
+      await write(sql, { opId: '', kind: 'setting', id, baseVersion: cur?.version ?? 0, at: now, data, unit: to }, cur)
+    }
+    await set('unit', to)
+    // Later than the switch before it, also when that was made on a clock running ahead: the later one counts.
+    const before = rows.find(r => r.kind === 'setting' && r.id === 'unitSet')?.data as
+      | { at?: number }
+      | null
+      | undefined
+    await set('unitSet', { at: Math.max(now, (Number(before?.at) || 0) + 1), convert })
+    // An app that switched by itself may not have converted all of it yet. With only the label to change, what is
+    // still in the other unit comes over to this one first.
+    const live = rows.filter(r => !r.deleted_at).toSorted((a, b) => Number(a.seq) - Number(b.seq))
+    const unit = convert ? to : is
+    // Converting is no edit: the record keeps the time of its last one, and an edit still on its way is weighed by that.
+    await Promise.all(
+      [...dataIn(live, unit, is)]
+        .filter(([r, data]) => !same(r.data, data))
+        .map(([r, data]) => {
+          const c = { opId: '', kind: r.kind, id: r.id, baseVersion: r.version, at: 0, unit }
+          return write(sql, data === undefined ? { ...c, deleted: true } : { ...c, data }, r)
+        })
+    )
+    if (!convert) await relabel(sql, to)
+    return lastSwitch(sql)
+  })
+}
+
 const relabels = (c: Change) =>
   c.kind === 'setting' && c.id === 'unitSet' && (c.data as { convert?: boolean } | null)?.convert === false
 
+/** `unitSet` sent for a switch that had been made already, as by a device that switched on its own meanwhile (the one
+    that is there says the unit the profile is still in): of the two, one that converted counts. Its numbers are the
+    ones here, and a device that hears only now has to do the same. */
+function sameSwitch(c: Change, cur: Row | null, unit: string | null): Change {
+  const again = c.kind === 'setting' && c.id === 'unitSet' && !c.deleted && cur && !cur.deleted_at && cur.unit === unit
+  const { convert } = (again ? (cur.data ?? {}) : {}) as { convert?: boolean }
+  return convert ? { ...c, data: { ...(c.data as object), convert } } : c
+}
+
 /** Writes a change to a profile in `unit`. */
-async function writeIn(sql: TransactionSql, unit: string | null, c: Change, cur: Row | null) {
+async function writeIn(sql: TransactionSql, unit: string | null, sent: Change, cur: Row | null) {
+  const c = sameSwitch(sent, cur, unit)
   const written = await write(sql, { ...c, unit: c.unit ?? unit }, cur)
   if (relabels(c)) await relabel(sql, unit)
   return written
@@ -405,6 +484,10 @@ function notMoved(ids: string[], was: string[]): (id: string) => boolean {
   }
 }
 
+/** Whether a record holds this already: the same data, and not in another unit. */
+const holds = (r: Row, is: { data?: unknown; unit: string | null }) =>
+  same(r.data, is.data) && (!r.unit || !is.unit || r.unit === is.unit)
+
 /** Writes one record of the new document unless it is what the writer saw (`prev`) and keeps its
     place, or what the table already holds. Returns whether it wrote. */
 async function writeChanged(
@@ -414,14 +497,17 @@ async function writeChanged(
   place: number | undefined,
   { at, unit }: { at: number; unit: string | null }
 ): Promise<boolean> {
-  if (prev && place === undefined && same(prev.data, r.data)) return false
+  const left = !!prev && same(prev.data, r.data)
+  if (left && place === undefined) return false
   const [cur = null] = await sql<
     Row[]
   >`select id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
   const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
-  if (cur && !cur.deleted_at && same(cur.data, r.data) && (cur.ord ?? null) === ord) return false
-  const baseVersion = cur?.version || 0
-  await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion, at, ord, data: r.data, unit }, cur)
+  const live = cur && !cur.deleted_at ? cur : null
+  // What the writer left as it was stays so, in the unit it is in: they may have read it converted (loadProfile).
+  const is = left && live ? { data: live.data, unit: live.unit } : { data: r.data, unit }
+  if (live && (live.ord ?? null) === ord && holds(live, is)) return false
+  await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur?.version || 0, at, ord, ...is }, cur)
   return true
 }
 

@@ -106,6 +106,14 @@ export const syncPushInput = z.object({
     .describe('The changes to write, at most 500. A change that lost to a later edit comes back `kept`.')
 })
 
+export const switchUnitInput = z.object({
+  ...heard,
+  unit: z.enum(['kg', 'lb']).describe('The unit to put the profile in. In that one already, nothing changes.'),
+  convert: z
+    .boolean()
+    .describe('True to convert every weight; false to keep the numbers and change only the unit they are in.')
+})
+
 export const pushSubscribeInput = z.object({
   subscription: z
     .object({
