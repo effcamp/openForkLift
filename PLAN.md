@@ -108,9 +108,10 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
   1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
      the merge's files are exactly `main`'s. Nothing to release → stop.
   2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards,
-     and core's and the app's again in two other time zones.
+     and core's and the app's again in two other time zones; the Android app's Java tests.
      The same checks run on every PR (`checks.yml` is the one list).
-  3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below).
+  3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below), then start them
+     together, on an empty database and on one the last release left (#507).
   4. **publish**: create the merge commit on `release`, tag it `vX.Y.Z`, push both atomically, publish
      the GitHub Release with notes generated from the commits, then move every image's `:stable` to `X.Y.Z`.
   So a red run leaves `release`, the tags, the Releases and `:stable` untouched.
