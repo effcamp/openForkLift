@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { PAGES, ROOT_GROUPS } from './settings-pages.ts'
+import { PAGES, ROOT_GROUPS, onRoot, pageVisible } from './settings-pages.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -260,6 +260,19 @@ describe('the rest times', () => {
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restPauseSec).toBe(5)
     act(() => r.unmount()); h.remove()
+  })
+})
+
+describe('Your scale', () => {
+  const phone = { mobile: true, android: true }
+  it('has a row only once the phone says it can read one', () => {
+    expect(onRoot('scale', { ...phone, scale: true })).toBe(true)
+    for (const ctx of [phone, { ...phone, scale: false }, { scale: true }, { mobile: true, scale: true }]) expect(onRoot('scale', ctx)).toBe(false)
+  })
+  it('opened straight away, waits for that answer', () => {
+    expect(pageVisible('scale', phone)).toBe(true)
+    expect(pageVisible('scale', { ...phone, scale: false })).toBe(false)
+    expect(pageVisible('scale', {})).toBe(false)
   })
 })
 
