@@ -19,6 +19,26 @@ describe('Android permissions', () => {
     }
   })
 
+  // The body scale (lib/scale.ts): "nearby devices", never location, and only the debug build pretends.
+  it('looks for a scale without saying where the phone is', () => {
+    const xml = readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')
+    const scan = xml.match(/<uses-permission[^>]*BLUETOOTH_SCAN"[^>]*>/)?.[0]
+    expect(scan).toContain('android:usesPermissionFlags="neverForLocation"')
+    expect(xml).toMatch(/<uses-permission[^>]*BLUETOOTH_CONNECT"/)
+    expect(xml).toMatch(/<uses-feature[^>]*bluetooth_le"[^>]*required="false"/)
+    // Up to Android 11 Bluetooth needs location, so there it is not asked for at all.
+    expect(xml).not.toMatch(/android\.permission\.BLUETOOTH"|BLUETOOTH_ADMIN|BLUETOOTH_ADVERTISE/)
+  })
+
+  it('has the pretend scale in the debug build only', () => {
+    const files = readdirSync(src, { recursive: true }).map(String).filter(f => /FakeScale/.test(f))
+    expect(files.length).toBeGreaterThan(0)
+    for (const f of files) expect(f).toMatch(/^debug\//)
+    const pretends = d => readFileSync(new URL(`${d}/java/io/github/effcamp/forklift/scale/ScaleRadios.java`, src), 'utf8').includes('FakeScaleRadio')
+    expect(pretends('debug')).toBe(true)
+    expect(pretends('release')).toBe(false)
+  })
+
   it('keeps the camera', () => {
     expect(readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')).toContain('android.permission.CAMERA')
   })

@@ -59,6 +59,18 @@ The session folder is like a browser's: `video.mp4`, `trace/`, `final.png`, `con
 and `logcat.txt`, `server.log` and the other logs. A reboot starts a `video-2.mp4`, and each new start of
 the app a `trace-2/`, `trace-3/`, ...
 
+An emulator has no scale, so the debug build has a pretend one (`src/debug`, not in a release). It speaks the
+real protocol, so everything above Bluetooth itself runs as on a phone:
+
+```sh
+R="adb shell am broadcast -n io.github.effcamp.forklift.test/io.github.effcamp.forklift.scale.FakeScaleReceiver"
+pnpm phone $=R --es do on                              # and off: from the app's next start (phone kill, phone open)
+pnpm phone $=R --es do step --ef kg 81.4 --ei ohm 520  # somebody steps on it; --ei ohm 0 measures only the weight
+pnpm phone $=R --es do away                            # it is gone in the middle; bluetooth-off and bluetooth-on
+```
+
+(`$=R` splits the words in zsh; in bash it is `$R`.)
+
 How it works, and what it leaves alone:
 
 - **The phone** is a throwaway copy of the AVD `forklift` (made the first time; `E2E_AVD` takes another), so
