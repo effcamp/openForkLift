@@ -96,7 +96,7 @@ export interface DescribedLine {
   line: string
   query: string
   food: Food | null
-  /** the amount read from the line, in `unit`; null when the line gave none */
+  /** the amount read from the line, in `unit`; null when the line gave none, or none the food can be measured in */
   amount: number | null
   unit: string
 }
