@@ -154,7 +154,7 @@ The next time the app is opened, it notices that the server was put back and sen
 server lost: workouts, routines, body weight, settings. Food, health data and photos are only as recent as the backup.
 
 Settings → Data & backup in the app exports your own data too, with or without photos and videos, but not the
-health data.
+health data. The food in such a file can't be imported again yet: for food, keep the server's backups.
 
 ## Updating
 
