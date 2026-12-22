@@ -31,8 +31,11 @@ import {
   isOffline,
   isPending,
   loadOutbox,
+  PENDING,
   pendingEntry,
+  REFUSED,
   saveOutbox,
+  sentAgo,
   settle,
   withPending,
   type OutboxItem
@@ -56,8 +59,8 @@ interface FoodState {
   prefs: FoodPrefs
   /** Diary writes waiting for the server, oldest first (lib/food-outbox.ts). */
   outbox: OutboxItem[]
-  /** Foods the server refused once they were sent, to tell the person; cleared when they have seen it. */
-  refused: string[]
+  /** What the server refused once it was sent, as it was typed; kept on this device until the person has seen it. */
+  refused: OutboxItem[]
   clearRefused: () => void
 }
 
@@ -88,8 +91,9 @@ setFoodPrefs(startPrefs)
 export const useFood = create<FoodState>(set => ({
   prefs: startPrefs,
   outbox: loadOutbox(),
-  refused: [],
+  refused: loadOutbox(REFUSED),
   clearRefused() {
+    saveOutbox([], REFUSED)
     set({ refused: [] })
   }
 }))
@@ -221,15 +225,43 @@ function schedule() {
     void flushOutbox()
   }, 30_000)
 }
+// What the waiting foods sent since the app started became, by their key: an Undo or a sheet opened
+// before that still has the waiting one's id.
+const sentAs = new Map<string, string>()
+const asSent = (e: DiaryEntry): DiaryEntry => {
+  const id = isPending(e.id) ? sentAs.get(e.id.slice(PENDING.length)) : undefined
+  return id ? { ...e, id } : e
+}
+const changeWaits = (id: string) => useFood.getState().outbox.some(x => x.op === 'update' && x.id === id)
+
 // The key makes a write that is sent twice (its answer was lost) count once on the server. A nutrient
 // nobody knows is undefined in the app's maps and simply absent in what is sent.
-const patchBody = (p: EntryPatch, id: string) => ({ ...p, id }) as AppRouterInputs['food']['diary']['update']
+type Update = AppRouterInputs['food']['diary']['update']
+const patchBody = (p: EntryPatch, id: string, agoMs?: number) =>
+  ({ ...p, id, ...(agoMs === undefined ? {} : { agoMs }) }) as Update
 const addBody = (e: NewEntry, key: string) => ({ ...e, key }) as AppRouterInputs['food']['diary']['add']
 const send = async (x: OutboxItem, made: Map<string, DiaryEntry>) => {
   const { diary } = trpcClient.food
-  if (x.op === 'add') made.set(x.key, (await diary.add.mutate(addBody(x.body, x.key))).entry)
-  else if (x.op === 'update') await diary.update.mutate(patchBody(x.patch, x.id))
+  if (x.op === 'add') {
+    const { entry } = await diary.add.mutate(addBody(x.body, x.key))
+    // one that was taken back: the key says which entry the server has for it, or makes it now
+    if (x.gone) await diary.remove.mutate({ id: entry.id })
+    else made.set(x.key, entry)
+  }
+  // with its age: the server keeps a newer change, made on another device
+  else if (x.op === 'update') await diary.update.mutate(patchBody(x.patch, x.id, sentAgo(x)))
   else await diary.remove.mutate({ id: x.id })
+}
+
+/** Keeps what the server refused, unless it was deleted or changed again here meanwhile. */
+function keepRefused(items: OutboxItem[]) {
+  const wanted = new Set(useFood.getState().outbox.flatMap(x => (x.op === 'add' && x.gone ? [] : [x.key])))
+  const fresh = items.filter(x => wanted.has(x.key))
+  if (!fresh.length) return
+  const keys = new Set(fresh.map(x => x.key))
+  const refused = [...useFood.getState().refused.filter(x => !keys.has(x.key)), ...fresh]
+  saveOutbox(refused, REFUSED)
+  useFood.setState({ refused })
 }
 
 /** Sends what waits, if the server answers. */
@@ -240,11 +272,11 @@ export function flushOutbox(): Promise<void> {
     const made = new Map<string, DiaryEntry>()
     const r = await flush(list, x => send(x, made))
     const done = [...r.sent, ...r.refused]
-    const refused = r.refused.map(x => (x.op === 'add' ? x.name : t('A change')))
-    if (refused.length) useFood.setState(s => ({ refused: [...s.refused, ...refused] }))
+    keepRefused(r.refused)
     // off the list once the days have them, or the food would be gone from the screen in between
     if (done.length) await diaryChanged(...done.flatMap(datesOf))
     const left = settle(useFood.getState().outbox, r, made, newKey)
+    for (const [key, e] of made) sentAs.set(key, e.id)
     setOutbox(left)
     schedule()
   })().finally(() => {
@@ -296,9 +328,17 @@ export const diary = {
       if (logged.length) await diaryChanged(...logged)
     }
   },
-  async update(e: DiaryEntry, patch: EntryPatch): Promise<void> {
-    const later = () => wait(list => enqueueUpdate(list, e, patch, newKey()))
+  async update(shown: DiaryEntry, patch: EntryPatch): Promise<void> {
+    const e = asSent(shown)
+    const at = Date.now()
+    const later = () => wait(list => enqueueUpdate(list, e, patch, newKey(), at))
     if (isPending(e.id)) return later()
+    // sent past one that waits, this one would make that one too old for the server: they go together
+    if (changeWaits(e.id)) {
+      later()
+      await flushing
+      return flushOutbox()
+    }
     try {
       const { entry } = await trpcClient.food.diary.update.mutate(patchBody(patch, e.id))
       await diaryChanged(e.date, entry.date)
@@ -310,10 +350,12 @@ export const diary = {
   /** What went into a logged recipe this time. Needs a connection: the server works its numbers out. */
   async remake(e: DiaryEntry, r: Pick<RecipeBody, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<void> {
     const { servings, cookedWeightG, ingredients } = r
+    if (changeWaits(e.id)) await flushOutbox() // it was made before this one
     await trpcClient.food.diary.update.mutate({ id: e.id, recipe: { servings, cookedWeightG, ingredients } })
     await diaryChanged(e.date)
   },
-  async remove(e: DiaryEntry): Promise<void> {
+  async remove(shown: DiaryEntry): Promise<void> {
+    const e = asSent(shown)
     const later = () => wait(list => enqueueDelete(list, e, newKey()))
     if (isPending(e.id)) return later()
     try {

@@ -33,6 +33,7 @@ import FoodTop from '../components/FoodTop.tsx'
 import QuickMark from '../components/QuickMark.tsx'
 import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
 import { isPending } from '../lib/food-outbox.ts'
+import { refusedText } from '../lib/food-refused.ts'
 import { isQuickEntry } from '../lib/food-shortcuts.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
@@ -203,8 +204,10 @@ const errText = (e: unknown) => (e as Error).message
 
 /** What waits to be sent, and what the server would not take once it was. */
 function Waiting() {
-  const n = useFood(s => s.outbox.length)
+  // one taken back is gone for the person, though the server still has to hear of it
+  const n = useFood(s => s.outbox.filter(x => !(x.op === 'add' && x.gone)).length)
   const refused = useFood(s => s.refused)
+  const meals = useFoodUser()?.settings.mealSlots
   if (!n && !refused.length) return null
   return (
     <>
@@ -215,7 +218,12 @@ function Waiting() {
       )}
       {refused.length > 0 && (
         <div className="card food-error">
-          <div>{t('These could not be saved: {0}', refused.join(', '))}</div>
+          <div>{t('The server did not take these. Log them again another way if you still want them.')}</div>
+          <ul className="food-refused">
+            {refused.map(x => (
+              <li key={x.key}>{refusedText(x, meals)}</li>
+            ))}
+          </ul>
           <div style={{ height: 10 }} />
           <Button size="sm" onClick={() => useFood.getState().clearRefused()}>
             {t('OK')}

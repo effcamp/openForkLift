@@ -11,6 +11,8 @@ permissions:
 env:
   # Our copy of Docker Hub's image (mirror-images.yml), for Testcontainers and `pnpm dev`.
   TEST_POSTGRES_IMAGE: ghcr.io/effcamp/mirror-postgres:19-alpine
+  # The gateway's base image, for scripts/gateway.test.mjs.
+  TEST_NGINX_IMAGE: ghcr.io/effcamp/mirror-nginx-unprivileged:1-alpine
   # Ryuk removes containers a killed test run left behind. The runner is thrown away, so CI needs neither
   # it nor its image from Docker Hub.
   TESTCONTAINERS_RYUK_DISABLED: "true"

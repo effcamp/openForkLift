@@ -45,13 +45,14 @@ function rawGet(port, target) {
   });
 }
 
-test('an unparseable request target is a 400, and the server keeps answering afterwards', async t => {
+test('a request target that is not an address is a 400, and the server keeps answering afterwards', async t => {
   const h = await startServer(t);
-  for (const target of ['//', '//api%2Fhealth', '//api%2F/health']) {
+  for (const target of ['//', '//api%2Fhealth', '//api%2F/health', '/api%2Fhealth', '/api%2fhealth']) {
     const res = await rawGet(h.port, target);
     assert.match(res, /^HTTP\/1\.1 400 /, `${target} ->\n${res || '(no response)'}\n${h.log}`);
   }
-  // a normal target still parses and still routes
+  // a normal target still parses and still routes, whatever its query holds
+  assert.match(await rawGet(h.port, '/api/health?next=%2Fplan'), /^HTTP\/1\.1 200 /);
   assert.match(await rawGet(h.port, '/api/health'), /^HTTP\/1\.1 200 /);
   assert.equal((await fetch(`${h.api}/api/health`)).status, 200);
   assert.equal(h.child.exitCode, null, `server exited:\n${h.log}`);

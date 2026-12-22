@@ -159,7 +159,17 @@ export const updateEntrySchema = z.object({
     .optional()
     .describe('What went into a logged recipe this time. Only this entry changes, at the amount it has.')
 })
-export const updateEntryInput = updateEntrySchema.extend(entryIdInput.shape)
+export const updateEntryInput = updateEntrySchema.extend(entryIdInput.shape).extend({
+  agoMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(1e13)
+    .optional()
+    .describe(
+      'For a change that waited on the device: how long ago it was made, in ms. An entry changed since then stays as it is, and is answered as it is. Left out: made now.'
+    )
+})
 
 /** One thing of a meal a token logs: a food, a recipe, a saved meal or a quick entry. */
 const mealItem = addEntrySchema
