@@ -63,7 +63,7 @@ const setup = async (goal: string, S: Record<string, unknown>) => {
     'food.targets.set': (row: { targets: DayTargets }) => ({ target: row })
   })
   const bodyweight = [{ d: todayISO(), w: 82.5, t: Date.now() }]
-  useStore.setState(st => ({ S: { ...st.S, unit: 'kg', bodyweight, ...S } as typeof st.S }))
+  useStore.setState(st => ({ S: { ...st.S, unit: 'kg', bodyweight, ...S } }))
   await screen.open('/food/targets/setup', { '/food/targets/setup': <FoodSetup /> })
   await screen.tap(goal === 'gain' ? /^Build muscle/ : /^Lose fat/)
 }
@@ -102,14 +102,14 @@ it('shows the weight in the unit beside it when that changes under the open form
   expect(await screen.value('Weight (kg)')).toBe('82.5')
   const lb = (w: number) =>
     useStore.setState(st => ({
-      S: { ...st.S, unit: 'lb', bodyweight: [{ d: todayISO(), w, t: Date.now() }] } as typeof st.S
+      S: { ...st.S, unit: 'lb', bodyweight: [{ d: todayISO(), w, t: Date.now() }] }
     }))
   await act(async () => lb(181.9))
   expect(await screen.value('Weight (lb)')).toBe('181.9')
   await screen.type('Weight (lb)', '180')
   await act(async () =>
     useStore.setState(st => ({
-      S: { ...st.S, unit: 'kg', bodyweight: [{ d: todayISO(), w: 82.5, t: Date.now() }] } as typeof st.S
+      S: { ...st.S, unit: 'kg', bodyweight: [{ d: todayISO(), w: 82.5, t: Date.now() }] }
     }))
   )
   expect(await screen.value('Weight (kg)')).toBe('81.6')

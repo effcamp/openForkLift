@@ -107,10 +107,10 @@ describe('stack, schedule and intake history', () => {
     const a = await run(alice, 'stack.add', { supplementId: d3Id, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 }, favourite: true, addedOn: '2026-10-01' })
     expect(a.status).toBe(200)
     stackId = a.json.item.id
-    await run(alice, 'intakes.take', { supplementId: d3Id, servings: 1, date: D, scheduledTime: '08:00' })
+    const taken = (await run(alice, 'intakes.take', { supplementId: d3Id, servings: 1, date: D, scheduledTime: '08:00' })) as { json: { intake: { id: string } } }
     const s = await run(alice, 'stack.list', { date: D })
     const item = s.json.items.find((i: { id: string }) => i.id === stackId)
-    expect(item.today.doses).toEqual([{ time: '08:00', servings: 1, taken: true, intakeId: expect.any(String) }, { time: '20:00', servings: 1, taken: false }])
+    expect(item.today.doses).toEqual([{ time: '08:00', servings: 1, taken: true, intakeId: taken.json.intake.id }, { time: '20:00', servings: 1, taken: false }])
     const again = await run(alice, 'intakes.take', { supplementId: d3Id, servings: 1, date: D, scheduledTime: '08:00' })
     expect(again.status).toBe(409)
   })

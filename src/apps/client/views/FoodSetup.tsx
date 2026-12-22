@@ -190,18 +190,25 @@ function PaceSection({
   )
 }
 
+/**
+ * The goal weight, asked for when the one there is lies the other way from the goal: the check-in stops
+ * at it (packages/food checkin/service.ts wantedPace), and would hold the weight from the first week.
+ */
+function useGoalWeight(old: number | null, goal: Goal | null, weight: number | null, unit: WeightUnit) {
+  const [value, setValue] = useWeightField(old, unit)
+  const fits = (target: number | null) => target === null || weight === null || goalFits(goal, weight, target)
+  const asks = !fits(old)
+  return { old, value, setValue, asks, ok: !asks || fits(value) }
+}
+
 /** The goal weight of before does not go with this goal: a new one, or none. */
 function GoalWeightSection({
   goal,
-  old,
-  value,
-  setValue,
+  goalWeight: { old, value, setValue },
   unit
 }: {
-  goal: 'lose' | 'gain'
-  old: number
-  value: number | null
-  setValue: Setter<number | null>
+  goal: Goal | null
+  goalWeight: ReturnType<typeof useGoalWeight>
   unit: WeightUnit
 }) {
   const was = `${fmtNum(old)} ${unit}`
@@ -485,7 +492,6 @@ export default function FoodSetup() {
   const [birthYear, setBirthYear] = useState<number | null>(init.birthYear)
   const [heightCm, setHeight] = useState<number | null>(init.heightCm)
   const [weight, setWeight] = useWeightField(latestKg === null ? null : kgToUnit(latestKg, unit), unit)
-  const [goalWeight, setGoalWeight] = useWeightField(num(S.targetW), unit)
   const [resting, setResting] = useState<number | null>(init.resting)
   const [everyday, setEveryday] = useState<Everyday | null>(init.everyday)
   const [trainingDays, setTrainingDays] = useState<number>(init.trainingDays)
@@ -501,12 +507,7 @@ export default function FoodSetup() {
   )
   const final = finalOf(suggestion, edits)
   const missing = missingOf(goal, sex, ok, everyday)
-  // the check-in stops at the goal weight (packages/food checkin/service.ts wantedPace): one left from
-  // another goal would have it hold the weight from the first week
-  const oldGoal = num(S.targetW)
-  const asksGoal =
-    (goal === 'lose' || goal === 'gain') && oldGoal !== null && weight !== null && !goalFits(goal, weight, oldGoal)
-  const goalOk = !asksGoal || goalWeight === null || goalFits(goal, weight, goalWeight)
+  const goalWeight = useGoalWeight(num(S.targetW), goal, weight, unit)
 
   async function save() {
     if (!final || !goal || !sex || !everyday || !birthYear || !heightCm) return
@@ -537,10 +538,10 @@ export default function FoodSetup() {
         s.heightCm = Math.round(heightCm * 10) / 10
         const now = weightUnitOf(s)
         if (typedNew) logWeighIn(s, inUnit(weight, unit, now))
-        if (asksGoal) s.targetW = goalWeight === null ? null : inUnit(goalWeight, unit, now)
+        if (goalWeight.asks) s.targetW = goalWeight.value === null ? null : inUnit(goalWeight.value, unit, now)
       })
       // the server reads the goal weight from the profile: it goes first
-      if (asksGoal)
+      if (goalWeight.asks)
         await useStore
           .getState()
           .syncNow()
@@ -579,9 +580,7 @@ export default function FoodSetup() {
 
       {(goal === 'lose' || goal === 'gain') && <PaceSection goal={goal} pace={pace} setPace={setPace} unit={unit} />}
 
-      {asksGoal && (
-        <GoalWeightSection goal={goal} old={oldGoal} value={goalWeight} setValue={setGoalWeight} unit={unit} />
-      )}
+      {goalWeight.asks && <GoalWeightSection goal={goal} goalWeight={goalWeight} unit={unit} />}
 
       <BodySection
         sex={sex}
@@ -631,11 +630,13 @@ export default function FoodSetup() {
         <p className="muted small food-note">{missing}</p>
       )}
 
-      {!goalOk && <p className="muted small food-note">{t('Change your goal weight first, or leave it empty.')}</p>}
+      {!goalWeight.ok && (
+        <p className="muted small food-note">{t('Change your goal weight first, or leave it empty.')}</p>
+      )}
       <Button
         variant="primary"
         className="food-save"
-        disabled={busy || !final || !final.energy || !goalOk}
+        disabled={busy || !final || !final.energy || !goalWeight.ok}
         onClick={save}
       >
         {t('Save these targets')}
