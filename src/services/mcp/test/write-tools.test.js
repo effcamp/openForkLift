@@ -322,7 +322,10 @@ describe('a profile switched between kg and lb', () => {
     ['update_routine', (p, w) => updateRoutineTool.handler({ routine_id: 'r1', exercises: routine(w).exercises, ...p }, { env: api.env }), S => S.routines[0].ex[0].weight],
     ['update_routine, one added', (p, w) => updateRoutineTool.handler({ routine_id: 'r1', add_exercises: [{ ...routine(w).exercises[0], exercise: '0294' }], ...p }, { env: api.env }), S => S.routines[0].ex[1]?.weight]
   ]
-  const refused = r => expect(r.problems).toEqual([{ field: 'unit', problem: expect.stringContaining('is in lb now') }])
+  const refused = r => {
+    expect(r.problems).toEqual([{ field: 'unit', problem: expect.stringContaining('in lb now') }])
+    expect(r.next).toContain('Call again with `unit`')
+  }
 
   test.each(WAYS)('%s: weights without a unit are refused and nothing is saved, also in a preview', async (_, write) => {
     api = await stubApi(SWITCHED())
@@ -339,6 +342,17 @@ describe('a profile switched between kg and lb', () => {
     api = await stubApi(SWITCHED())
     await write({ unit: 'lb' }, 100)
     expect(weightIn(api.doc)).toBe(100)
+  })
+
+  test('a repeat is the same workout on a profile in either unit, and the id does not hang on the unit filled in', async () => {
+    const ids = []
+    for (const doc of [{ ...DOC() }, { ...DOC(), unit: 'lb' }]) {
+      api = await stubApi(doc)
+      ids.push((await call({ exercises: [{ exercise: 'treadmill', sets: [{ minutes: 20, speed: 3.5 }] }, ...bench(100).exercises], date: '2026-12-01' })).workout_id)
+      api.server.close()
+    }
+    expect(ids[1]).toBe(ids[0])
+    expect(ids[0]).toBe('mwe7g84x387f')
   })
 
   test.each(WAYS)('%s: without a weight there is nothing to ask', async (_, write) => {

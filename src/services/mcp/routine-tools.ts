@@ -16,6 +16,7 @@ import { apiConfig, apiCall, McpError, type CallAnswer, type FetchImpl } from '.
 import {
   profileDoc,
   retryFrom,
+  SAY_UNIT,
   startWrite,
   unitsOfCall,
   WRITE_LIMIT,
@@ -47,7 +48,7 @@ interface Done {
   /** A deleted routine's dates that are no longer planned. */
   dropped?: Record<string, unknown>
 }
-type Outcome = Done | { problems: unknown[] }
+type Outcome = Done | { problems: unknown[]; next?: string }
 interface PlanWrite {
   /** `units`: what the numbers of the call are in, also when it is tried again on a profile switched since. */
   change: (S: ProfileState, units: Units) => Outcome
@@ -67,11 +68,10 @@ const movedOn = (exact: number, rev: number) => ({
   message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.`
 })
 
-const notSaved = (problems: unknown[]) => ({
-  saved: false,
-  problems,
-  next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.'
-})
+const notSaved = (
+  problems: unknown[],
+  next = 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.'
+) => ({ saved: false, problems, next })
 
 const savedBetween = (rev: number | null) => ({
   saved: false,
@@ -105,7 +105,7 @@ async function writePlan({
   const unitsIn = unitsOfCall(said)
   const changed = (S: ProfileState) => {
     const read = unitsIn(S)
-    return 'problem' in read ? { problems: [read.problem] } : change(S, read.units)
+    return 'problem' in read ? { problems: [read.problem], next: SAY_UNIT } : change(S, read.units)
   }
   let got: CallAnswer<'data'> = await apiCall(cfg, 'data', opts)
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -114,7 +114,7 @@ async function writePlan({
     if (exact != null && rev !== exact) return movedOn(exact, rev)
     const S = structuredClone(doc) as ProfileState
     const out = changed(S)
-    if (out.problems) return notSaved(out.problems)
+    if (out.problems) return notSaved(out.problems, out.next)
     const shown = view(S, out)
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
     const put = await apiCall(cfg, 'put', { ...opts, input: { state: S, baseRev: rev } })
@@ -267,7 +267,7 @@ const exerciseSchema = z.object({
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.')
 })
 const UNIT_SAID =
-  'The unit the weights are in. Say it with every weight: a profile that was switched between kg and lb refuses weights without it, and any other takes its own.'
+  'The unit the weights are in. Say it with every weight: a profile that may have been switched between kg and lb refuses weights without it, and any other takes its own.'
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 const routinePolicySchema = z
   .enum([...POLICIES_FOR.reps, 'default'])

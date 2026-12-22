@@ -251,7 +251,7 @@ const logSchema = {
     .enum(['kg', 'lb'])
     .optional()
     .describe(
-      "The unit the weights are in; converted when it differs from the profile's. Say it with every weight: a profile that was switched between kg and lb refuses weights without it, and any other takes its own."
+      "The unit the weights are in; converted when it differs from the profile's. Say it with every weight: a profile that may have been switched between kg and lb refuses weights without it, and any other takes its own."
     ),
   speed_unit: z
     .enum(['kmh', 'mph'])
@@ -344,15 +344,15 @@ function dryRunAnswer(
 
 const profileUnit = (S: ProfileState) => (S.unit === 'lb' ? 'lb' : 'kg')
 
-/** What is wrong with weights that came without a unit, once the profile has been switched between kg and lb: whoever
- *  sent them may have read it before that, and 100 kg would be saved as 100 lb (#470). A profile that was never
- *  switched has only ever been in one. */
+/** What is wrong with weights that came without a unit, once the profile may have been switched between kg and lb: whoever
+ *  sent them may have read it before that, and 100 kg would be saved as 100 lb (#470). One without `unitSet` has only ever
+ *  been in one unit; a restored backup or a reset sets it as well. */
 const unitProblem = (S: ProfileState, unit: string | undefined, weights: (number | undefined)[]) =>
   unit || !S.unitSet || !weights.some(w => w)
     ? null
     : {
         field: 'unit',
-        problem: `the profile was switched between kg and lb and is in ${profileUnit(S)} now: say which of the two these weights are in`
+        problem: `these weights came without a unit, and the profile, in ${profileUnit(S)} now, may have been in the other one before: say which of the two they are in`
       }
 
 /** The units a call says, and the weights it has. */
@@ -377,11 +377,14 @@ export function unitsOfCall({ unit, speed_unit, weights }: UnitsSaid) {
   }
 }
 
-const notLogged = (problems: logLib.LogProblem[]) => ({
-  logged: false,
-  problems,
-  next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a set) and call again.'
-})
+/** That one the assistant can settle by itself: it knows what it read, or was told. */
+export const SAY_UNIT =
+  'Nothing was saved. Call again with `unit`: the one the user named, or the one you read these weights in. Ask the user only if you cannot tell.'
+
+const notLogged = (
+  problems: logLib.LogProblem[],
+  next = 'Nothing was saved. Settle these with the user (pick a candidate id, fix a set) and call again.'
+) => ({ logged: false, problems, next })
 
 const alreadyLogged = (w: { id: string; d: string }) => ({
   logged: false,
@@ -430,6 +433,8 @@ export const logWorkout = defineTool({
     // this process's, which in a container is UTC (state.ts useZoneOf, #92).
     useZoneOf(got.body?.state)
     const unitsIn = unitsOfCall({ ...params, weights: params.exercises.flatMap(ex => ex.sets.map(x => x.weight)) })
+    // The workout's id comes from this: only what the call says, with no unit filled in.
+    const input = inputOf({ ...params, date: params.date || dayOf(now) })
     let meanings: Meanings | null = null
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const doc = profileDoc(got)
@@ -437,15 +442,15 @@ export const logWorkout = defineTool({
       // a default filled in here — would be stamped as an edit made now and land on every device.
       const S = structuredClone(doc) as ProfileState
       const read = unitsIn(S)
-      if ('problem' in read) return notLogged([read.problem])
-      const input = inputOf({ ...params, ...read.units, date: params.date || dayOf(now) })
+      if ('problem' in read) return notLogged([read.problem], SAY_UNIT)
+      const units = { unit: read.units.unit, speedUnit: read.units.speed_unit }
       // The profile's own exercises indexed for the build, as the app has them: a custom one-arm
       // dumbbell press counts one bell, a custom assisted machine folds towards less help.
-      const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, input, { now, meanings }))
+      const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, input, { now, meanings, ...units }))
       if (built.problems) return notLogged(built.problems)
       // What each dumbbell weight meant on the first read stays what it means on a retry.
       meanings ??= Object.fromEntries(built.workout.entries.map(e => [e.id, e.target?.dbLoad || 'as']))
-      const su = read.units.speed_unit
+      const su = units.speedUnit
       if (params.dry_run) return dryRunAnswer(S, built, { now, allowDuplicate: params.allow_duplicate === true, su })
       const added = withCustomsIndexed({ customEx: [...(S.customEx ?? []), ...built.customEx] }, () =>
         appendLoggedWorkout(S, built, { now, allowDuplicate: params.allow_duplicate === true })
