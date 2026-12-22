@@ -7,6 +7,7 @@ package io.github.effcamp.forklift;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -19,12 +20,18 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Size;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -59,6 +66,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * A picture from the gallery can be read instead, picked with Android's own photo picker.
  * The first code it reads ends it (RESULT_OK with the code and its format name); closing it is
  * RESULT_CANCELED; no camera or no permission is RESULT_CANCELED with EXTRA_ERROR.
+ * Opened with EXTRA_DONE it stays open instead: each code goes to the page (CodeScannerPlugin.scanned), once
+ * for each time it is held up (ScanRow), and a card under the camera shows what the page says about it.
  * The reader is zxing-cpp (io.github.zxing-cpp:android), open source and part of the app, with no
  * network code: the pictures never leave this screen and nothing about the scan leaves the phone.
  */
@@ -68,6 +77,16 @@ public class ScanActivity extends AppCompatActivity {
     static final String EXTRA_VALUE = "value";
     static final String EXTRA_FORMAT = "format";
     static final String EXTRA_ERROR = "error";
+    /** The words on the button that ends a row of scans: with it, the screen stays open. */
+    static final String EXTRA_DONE = "done";
+    static final String EXTRA_HINT = "hint";
+    private static final String STATE_CARD = "card";
+
+    /** The screen that is open for a row of scans. Main thread only. */
+    private static ScanActivity open;
+    private ScanRow row;
+    private ScanCardView card;
+    private String shown;
 
     private final AtomicBoolean done = new AtomicBoolean(false);
     private ExecutorService analysisThread;
@@ -138,7 +157,23 @@ public class ScanActivity extends AppCompatActivity {
             dp(52),
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
         );
-        root.addView(gallery, galleryAt);
+        String doneText = getIntent().getStringExtra(EXTRA_DONE);
+        FrameLayout.LayoutParams cardAt = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM
+        );
+        if (doneText == null) root.addView(gallery, galleryAt);
+        else {
+            row = new ScanRow();
+            card = new ScanCardView(this, doneText, getIntent().getStringExtra(EXTRA_HINT), CodeScannerPlugin::pressed, this::finish);
+            root.addView(card, cardAt);
+            // the card needs the height, and the phone is laid down between two products
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            open = this;
+            if (savedInstanceState != null && savedInstanceState.getString(STATE_CARD) != null) say(savedInstanceState.getString(STATE_CARD));
+        }
         // under the status bar and beside a cutout, wherever they are on this phone
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
@@ -146,6 +181,7 @@ public class ScanActivity extends AppCompatActivity {
             close.setLayoutParams(closeAt);
             galleryAt.setMargins(0, 0, 0, bars.bottom + dp(32));
             gallery.setLayoutParams(galleryAt);
+            if (card != null) card.setInsets(bars.left, bars.right, bars.bottom);
             return insets;
         });
         setContentView(root);
@@ -203,7 +239,12 @@ public class ScanActivity extends AppCompatActivity {
     private void read(ImageProxy frame) {
         try {
             if (done.get()) return;
-            answerWith(scanner.read(frame));
+            if (row == null) answerWith(scanner.read(frame));
+            else for (BarcodeReader.Result code : scanner.read(frame)) {
+                String value = code.getText();
+                if (value == null || value.isEmpty() || code.getError() != null) continue;
+                if (row.read(value, SystemClock.elapsedRealtime())) runOnUiThread(() -> found(value, code.getFormat().name()));
+            }
         } catch (Exception e) {
             // one unreadable picture: the next one comes
             if (!warned) {
@@ -214,6 +255,44 @@ public class ScanActivity extends AppCompatActivity {
             // the next picture only once this one is read: closing the frame asks for it
             frame.close();
         }
+    }
+
+    /** One more of a row: felt at once, whatever the page then says it is. */
+    private void found(String value, String format) {
+        if (isFinishing()) return;
+        card.performHapticFeedback(
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY
+        );
+        CodeScannerPlugin.scanned(value, format);
+    }
+
+    private void say(String json) {
+        shown = json;
+        card.show(json);
+    }
+
+    /** What the page says about the last code, on the screen that is open. */
+    static void show(String json) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (open != null) open.say(json);
+        });
+    }
+
+    static void close() {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (open != null) open.finish();
+        });
+    }
+
+    /** A code as if the camera had read it, for the debug build's FakeScanReceiver. */
+    static void pretend(String value, String format) {
+        if (open != null) open.found(value, format);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString(STATE_CARD, shown);
     }
 
     /** Ends the scan with the first usable code. False when there is none. */
@@ -272,6 +351,7 @@ public class ScanActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (open == this) open = null;
         if (analysisThread != null) analysisThread.shutdown();
     }
 

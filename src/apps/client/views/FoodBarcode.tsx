@@ -5,11 +5,12 @@
 // (lib/food-scan.ts); on the web, and whenever a scan will not read, it is typed or read from a
 // picture. /food/barcode
 // alone is the typed field. Opened with ?for= it finds an ingredient for a recipe instead
-// (lib/recipe-draft.ts): the product goes into the recipe, not the diary.
+// (lib/recipe-draft.ts): the product goes into the recipe, not the diary; with ?to=pantry it goes there.
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
+import { pantry, pantryPlace } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
@@ -18,9 +19,11 @@ import { barcodePath, canScan, foodBarcodeIn, scanFoodBarcode } from '../lib/foo
 import { ALONE, ONCE } from '../lib/food-queries.ts'
 import { mealClock } from '../lib/meal-clock.ts'
 import { askPhoto } from '../lib/label-scan.ts'
+import { forPantry, pantryPath } from '../lib/food-tabs.ts'
 import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
 import { trpc } from '../lib/query.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
+import { putInPantry } from '../components/PantryActions.tsx'
 import { startLabel } from '../components/FoodScan.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button } from '../components/ui.tsx'
@@ -80,15 +83,24 @@ function NotFound({
   r,
   newPath,
   addPath,
+  pantryBack,
   retry
 }: {
   r: Extract<BarcodeLookup, { status: 'not_found' }>
   newPath: (barcode: string) => string
   /** search by name instead; none when finding a recipe's ingredient, whose own sheet searches */
   addPath: string | null
+  /** opened from the pantry, which can keep the code as it is: the way back there */
+  pantryBack: string | null
   retry: () => void
 }) {
   const nav = useNavigate()
+  const what = { barcode: r.barcode }
+  const [kept] = useState(() => pantryPlace(what) === 'home')
+  const keep = () => {
+    if (!kept) pantry.put(what).catch(e => useUI.getState().toast((e as Error).message))
+    void nav(pantryBack ?? '', { replace: true })
+  }
   return (
     <EmptyState
       icon="barcode"
@@ -115,6 +127,11 @@ function NotFound({
             {t('Try again')}
           </Button>
         )}
+        {pantryBack && !kept && (
+          <Button variant="tinted" icon="box" onClick={keep}>
+            {t('Keep it, fill it in later')}
+          </Button>
+        )}
         {addPath && (
           <Button variant="tinted" icon="magnifier" onClick={() => void nav(addPath)}>
             {t('Search by name')}
@@ -125,6 +142,12 @@ function NotFound({
   )
 }
 
+/** What a page opened from here needs, to come back to the pantry. */
+const pantryParams = (params: URLSearchParams): Record<string, string> => {
+  const tab = params.get('tab')
+  return forPantry(params) ? { to: 'pantry', ...(tab ? { tab } : {}) } : {}
+}
+
 /** Where the screen was opened for: a day's meal, or a recipe (?for=), and the ways on from it. */
 function pathsOf(params: URLSearchParams) {
   const today = todayISO()
@@ -132,18 +155,20 @@ function pathsOf(params: URLSearchParams) {
   const mealParam = params.get('meal')
   const meal: Record<string, string> = mealParam ? { meal: mealParam } : {}
   const recipe = recipeFor(params)
+  const home = forPantry(params)
   const dayPath = date === today ? '/food' : `/food?date=${date}`
   return {
     date,
     mealParam,
     recipe,
-    ctx: { date: params.get('date'), meal: mealParam, for: recipe },
-    addPath: recipe ? null : '/food/add?' + new URLSearchParams({ date, ...meal }).toString(),
+    home,
+    ctx: { date: params.get('date'), meal: mealParam, for: recipe, to: home ? 'pantry' : null, tab: params.get('tab') },
+    addPath: recipe || home ? null : '/food/add?' + new URLSearchParams({ date, ...meal }).toString(),
     newPath: (barcode: string) =>
       '/food/foods/new?' +
-      new URLSearchParams({ barcode, date, ...meal, ...(recipe ? { for: recipe } : {}) }).toString(),
+      new URLSearchParams({ barcode, date, ...meal, ...(recipe ? { for: recipe } : {}), ...pantryParams(params) }).toString(),
     dayPath,
-    back: recipe ? backToRecipe(recipe) : dayPath
+    back: recipe ? backToRecipe(recipe) : home ? pantryPath(params) : dayPath
   }
 }
 
@@ -152,7 +177,7 @@ export default function FoodBarcode() {
   const here = useLocation()
   const { code: raw } = useParams()
   const [params] = useSearchParams()
-  const { date, mealParam, recipe, ctx, addPath, newPath, dayPath, back } = pathsOf(params)
+  const { date, mealParam, recipe, home, ctx, addPath, newPath, dayPath, back } = pathsOf(params)
   const format = formatOf(params.get('format'))
   const day = useDiaryDay(date) // the meals to log into
   const [typed, setTyped] = useState('')
@@ -206,6 +231,11 @@ export default function FoodBarcode() {
       void nav(back, { replace: true })
       return
     }
+    if (home) {
+      putInPantry(state.r.food)
+      void nav(back, { replace: true })
+      return
+    }
     logProduct(state.r.food, {
       date,
       meal: mealFor(meals, mealParam, date, mealClock()),
@@ -217,14 +247,14 @@ export default function FoodBarcode() {
 
   return (
     <div className="narrow food">
-      <PageHeader back={back} from={recipe ? t('Recipe') : t('Food')} title={t('Barcode')} sub={code} />
+      <PageHeader back={back} from={recipe ? t('Recipe') : home ? t('Pantry') : t('Food')} title={t('Barcode')} sub={code} />
 
       <LookupNote state={state} code={code} retry={() => void lookup.refetch()} />
       {r?.status === 'found' && (
-        <ProductCard food={r.food} onLog={log} action={recipe ? t('Add to the recipe') : undefined} />
+        <ProductCard food={r.food} onLog={log} action={recipe ? t('Add to the recipe') : home ? t('Add to pantry') : undefined} />
       )}
       {r?.status === 'not_found' && (
-        <NotFound r={r} newPath={newPath} addPath={addPath} retry={() => void lookup.refetch()} />
+        <NotFound r={r} newPath={newPath} addPath={addPath} pantryBack={home ? back : null} retry={() => void lookup.refetch()} />
       )}
 
       {state.kind !== 'looking' && (

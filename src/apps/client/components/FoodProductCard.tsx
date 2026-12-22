@@ -9,6 +9,7 @@ import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import { diary } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
+import { PantryButton, usedUpAction } from './PantryActions.tsx'
 import { Button } from './ui.tsx'
 import type { Food, NewEntry } from '@forklift/contract/food/types'
 import '../views/food-barcode.css'
@@ -44,7 +45,7 @@ export function ScoreBadges({ scores }: { scores: Food['scores'] }) {
   )
 }
 
-/** The product, and its button: Log, or what `action` says (adding it to a recipe). */
+/** The product, and its button: Log, or what `action` says (adding it to a recipe or the pantry). */
 export function ProductCard({ food, onLog, action }: { food: Food; onLog: () => void; action?: string }) {
   const b = basisOf(food)
   const per = b.basisUnit === 'serving' ? null : nutrientsFor(b, 100, b.basisUnit)
@@ -75,6 +76,11 @@ export function ProductCard({ food, onLog, action }: { food: Food; onLog: () => 
         <Button variant="primary" onClick={onLog}>
           {action ?? t('Log')}
         </Button>
+        {!action && (
+          <div className="food-product-more">
+            <PantryButton food={food} large />
+          </div>
+        )}
       </div>
       {scored && (
         <p className="muted small food-note">
@@ -126,7 +132,13 @@ export function logProduct(
           }
       await diary.add(entry, f.name, b)
       const m = ctx.meals.find(x => x.id === c.meal)
-      useUI.getState().toast(m ? t('Added to {0}', mealLabel(m)) : t('Added'))
+      const used = usedUpAction(f)
+      useUI
+        .getState()
+        .toast(
+          m ? t('Added to {0}', mealLabel(m)) : t('Added'),
+          used && { action: used.label, icon: used.icon, onAction: used.run }
+        )
       ctx.done()
     }
   })

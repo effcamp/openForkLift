@@ -99,6 +99,10 @@ export function rememberPortion(id: string, last: Portion): Portion {
     // as old as it was: still asked again when it is next shown
     if (isInvalidated) q.invalidate()
   }
+  queryClient.setQueryData(
+    food.pantry.list.queryKey(),
+    r => r && { items: r.items.map(i => (i.food?.id === id ? { ...i, food: { ...i.food, last: last ?? null } } : i)) }
+  )
   return before
 }
 
@@ -137,6 +141,7 @@ export async function diaryChanged(...dates: string[]): Promise<void> {
   later(
     food.foods.recent.pathFilter(),
     food.foods.frequent.pathFilter(),
+    food.pantry.pathFilter(),
     food.analytics.pathFilter(),
     food.diary.logged.pathFilter(),
     food.diary.shopping.pathFilter(),
@@ -184,6 +189,7 @@ export function libraryChanged(): void {
     food.foods.frequent.pathFilter(),
     food.foods.categories.pathFilter(),
     food.foods.duplicates.pathFilter(),
+    food.pantry.pathFilter(),
     food.recipes.list.pathFilter()
   )
 }

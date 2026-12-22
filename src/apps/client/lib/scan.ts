@@ -16,7 +16,7 @@
 // matching lib/qr.ts's normalizeFmt. The caller checks canRenderFmt(fmt) before saving — we can
 // read many barcode kinds but only redraw QR and a few 1D ones, so any other code is reported and
 // refused there, not silently stored.
-import { registerPlugin } from '@capacitor/core'
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { MOBILE } from './mobile.ts'
 import { normalizeFmt } from './qr.ts'
 
@@ -28,6 +28,22 @@ interface Barcode {
 interface CodeScannerPlugin {
   isSupported(): Promise<{ supported: boolean }>
   scan(o?: { formats: string[] }): Promise<{ barcodes?: Barcode[] }>
+  /** Stays open for one code after the other; resolves once it is closed. */
+  scanMany(o: { formats: string[]; done: string; hint: string }): Promise<void>
+  /** What it says about the last code. */
+  card(c: ScanCard): Promise<void>
+  close(): Promise<void>
+  addListener(event: 'scanned', f: (b: Barcode) => void): Promise<PluginListenerHandle>
+  addListener(event: 'pressed', f: (b: { id: string }) => void): Promise<PluginListenerHandle>
+}
+/** The card under the camera while things are scanned one after the other (ScanActivity.java). */
+export interface ScanCard {
+  title: string
+  text: string
+  /** the buttons on it; what was pressed comes back as `pressed` */
+  buttons: { id: string; label: string }[]
+  /** how many there are so far, beside the button that ends it */
+  tally: string
 }
 /** A scanned code and its format, as lib/qr.ts names formats. */
 export interface ScannedCode {
@@ -70,8 +86,42 @@ export async function scanCode({ formats }: { formats?: string[] } = {}): Promis
     return barcodes?.length ? toCode(barcodes[0]) : null
   } catch (e) {
     if (cancelled(e)) return null
-    if (/permission/i.test(String(e && messageOf(e)))) throw new Error('permission-denied', { cause: e })
-    throw e
+    throw failed(e)
+  }
+}
+
+const failed = (e: unknown): unknown =>
+  /permission/i.test(String(e && messageOf(e))) ? new Error('permission-denied', { cause: e }) : e
+
+/**
+ * Scans one code after the other without leaving the camera, until the person is done or `close` is
+ * called. `on` gets what says something on the scanner's card, and answers what a code or a button does.
+ */
+export async function scanMany(
+  o: { formats: string[]; done: string; hint: string },
+  on: (say: (c: ScanCard) => void, close: () => void) => {
+    scanned: (c: ScannedCode) => void
+    pressed: (id: string) => void
+  }
+): Promise<void> {
+  if (!(await CodeScanner.isSupported()).supported) throw new Error('unsupported')
+  const h = on(
+    c => void CodeScanner.card(c).catch(() => {}), // closed meanwhile
+    () => void CodeScanner.close().catch(() => {})
+  )
+  const listening = await Promise.all([
+    CodeScanner.addListener('scanned', b => {
+      const c = toCode(b)
+      if (c) h.scanned(c)
+    }),
+    CodeScanner.addListener('pressed', b => h.pressed(b.id))
+  ])
+  try {
+    await CodeScanner.scanMany(o)
+  } catch (e) {
+    if (!cancelled(e)) throw failed(e)
+  } finally {
+    for (const l of listening) void l.remove()
   }
 }
 

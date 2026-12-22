@@ -255,3 +255,12 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .fw-card{display:flex;flex-direction:column;gap:6px}
 .fw-card p{margin:0}
 .fw-week{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+/* The pantry (components/FoodPantry.tsx). */
+.pantry-ways{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pantry-ways>*{flex:1 1 auto;width:auto}
+.pantry-unknown{margin-bottom:12px}
+.pantry-used{margin-top:16px}
+.pantry-used>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--label)}
+.food-row-x{flex:none;margin-inline-end:6px;color:var(--label-2)}
+.food-product-more{margin-top:8px}
+.food-product-more:empty{display:none}
