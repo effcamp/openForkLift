@@ -1,23 +1,66 @@
-import { and, eq, gte, isNotNull, lte, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, lte } from 'drizzle-orm'
 import type { Db } from '@/db'
-import { diaryEntries } from '@/db/schema'
+import { diaryEntries, savedMeals, type SavedMealItem } from '@/db/schema'
+import type { User } from '@/server/user'
+import type { ShoppingItem } from '@forklift/contract/food/types'
+import { eachDay, weekdayOf } from '@forklift/core/time'
+import { computeEntry, DRINKS_SLOT } from './service'
+
+type Line = Omit<ShoppingItem, 'times'>
 
 /**
- * A shopping list from planned days: every food of the range added up by weight or volume.
- * Entries without a weight (a "1 portion" quick entry) are listed with how often they appear.
+ * A shopping list from planned days: every food of the range added up by weight or volume, what is
+ * logged there and what the meal plan still puts there. Entries without a weight (a "1 portion" quick
+ * entry) are listed with how often they appear.
  */
-export async function shoppingList(db: Db, userId: string, from: string, to: string) {
-  const rows = (await db
+export async function shoppingList(db: Db, user: User, from: string, to: string): Promise<ShoppingItem[]> {
+  const logged = await db
     .select({
+      date: diaryEntries.date,
+      mealSlot: diaryEntries.mealSlot,
+      savedMealId: diaryEntries.savedMealId,
       name: diaryEntries.name,
       foodId: diaryEntries.foodId,
       unit: diaryEntries.equivalentUnit,
-      quantity: sql<number | string | null>`sum(${diaryEntries.equivalentQuantity})`,
-      times: sql<number>`count(*)::int`,
+      quantity: diaryEntries.equivalentQuantity,
     })
     .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, userId), gte(diaryEntries.date, from), lte(diaryEntries.date, to), isNotNull(diaryEntries.name), sql`${diaryEntries.mealSlot} <> 'drinks'`))
-    .groupBy(diaryEntries.name, diaryEntries.foodId, diaryEntries.equivalentUnit)
-    .orderBy(diaryEntries.name)) as { name: string; foodId: string | null; unit: 'g' | 'ml' | null; quantity: number | string | null; times: number }[]
-  return rows.map((r) => ({ name: r.name, foodId: r.foodId, unit: r.unit, quantity: r.quantity === null ? null : Math.round(Number(r.quantity)), times: r.times }))
+    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
+  const lines: Line[] = [...logged.filter((e) => e.mealSlot !== DRINKS_SLOT), ...(await stillPlanned(db, user, from, to, logged))]
+  const out = new Map<string, ShoppingItem>()
+  for (const { name, foodId, unit, quantity } of lines) {
+    if (!name) continue
+    const key = JSON.stringify([name, foodId, unit])
+    const line = out.get(key) ?? { name, foodId, unit, quantity: null, times: 0 }
+    out.set(key, { ...line, quantity: quantity === null ? line.quantity : (line.quantity ?? 0) + quantity, times: line.times + 1 })
+  }
+  return [...out.values()]
+    .map((i) => ({ ...i, quantity: i.quantity === null ? null : Math.round(i.quantity) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/**
+ * The foods of the saved meals the meal plan puts on these days and the diary shows as waiting (the
+ * app's lib/food-plan.ts): not skipped that day, not logged in that meal yet, and in a meal the diary has.
+ */
+async function stillPlanned(db: Db, user: User, from: string, to: string, logged: { date: string; mealSlot: string; savedMealId: string | null }[]): Promise<Line[]> {
+  const slots = new Set(user.settings.mealSlots.map((s) => s.id))
+  const plan = (user.settings.mealPlan ?? []).filter((p) => slots.has(p.slot))
+  if (!plan.length) return []
+  const eaten = new Set(logged.map((e) => `${e.date} ${e.mealSlot} ${e.savedMealId}`))
+  const meals = await db
+    .select({ id: savedMeals.id, items: savedMeals.items })
+    .from(savedMeals)
+    .where(and(eq(savedMeals.userId, user.id), inArray(savedMeals.id, plan.map((p) => p.mealId))))
+  const foods = new Map(meals.map((m) => [m.id, m.items.map(lineOf)]))
+  return eachDay(from, to).flatMap((day) =>
+    plan
+      .filter((p) => p.days.includes(weekdayOf(day)) && !p.skip?.includes(day) && !eaten.has(`${day} ${p.slot} ${p.mealId}`))
+      .flatMap((p) => foods.get(p.mealId) ?? []),
+  )
+}
+
+const lineOf = (i: SavedMealItem): Line => {
+  const { equivalentQuantity, equivalentUnit } = computeEntry(i.snapshot, i.amount, i.unit)
+  return { name: i.name, foodId: i.foodId, unit: equivalentUnit, quantity: equivalentQuantity }
 }

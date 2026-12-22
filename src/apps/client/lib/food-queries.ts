@@ -123,6 +123,8 @@ export async function gapsChanged(): Promise<void> {
 }
 /** The meals of a day, or the targets' rules: every day reads differently. */
 export const daysChanged = () => now(food.diary.day.pathFilter(), food.diary.gaps.pathFilter())
+/** The meal plan, a meal it uses, or a saved meal in it. */
+export const shoppingChanged = () => later(food.diary.shopping.pathFilter())
 /** New targets, or a setting they follow. */
 export async function targetsChanged(): Promise<void> {
   later(food.analytics.pathFilter())

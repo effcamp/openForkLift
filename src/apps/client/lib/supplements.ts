@@ -39,12 +39,14 @@ export interface Dose {
   time: string
   servings: number
   taken: boolean
+  /** what was taken for it, also when that was at a time it had before; an older server does not say */
+  intakeId?: string
 }
 
 /** Every dose due on the day, by time of day, then by name. */
 export function dueDoses(items: StackItem[]): Dose[] {
   return items
-    .flatMap(item => item.today.doses.map(d => ({ item, time: d.time, servings: d.servings, taken: d.taken })))
+    .flatMap(item => item.today.doses.map(d => ({ item, ...d })))
     .sort((a, b) => a.time.localeCompare(b.time) || a.item.supplement.name.localeCompare(b.item.supplement.name))
 }
 
@@ -95,14 +97,14 @@ export function nextTime(times: string[]): string {
 
 /** The dose as it was taken, once it is. */
 export const intakeOf = (d: Dose, intakes: Intake[]): Intake | undefined =>
-  intakes.find(i => i.supplementId === d.item.supplementId && i.scheduledTime === d.time)
+  intakes.find(i =>
+    d.intakeId ? i.id === d.intakeId : i.supplementId === d.item.supplementId && i.scheduledTime === d.time
+  )
 
 /** What was taken outside the schedule, oldest first: no row of the day's doses shows these. */
 export function extraIntakes(intakes: Intake[], doses: Dose[]): Intake[] {
-  const shown = new Set(doses.map(d => `${d.item.supplementId} ${d.time}`))
-  return intakes
-    .filter(i => !i.scheduledTime || !shown.has(`${i.supplementId} ${i.scheduledTime}`))
-    .sort((a, b) => a.takenAt.localeCompare(b.takenAt))
+  const shown = new Set(doses.map(d => intakeOf(d, intakes)?.id))
+  return intakes.filter(i => !shown.has(i.id)).sort((a, b) => a.takenAt.localeCompare(b.takenAt))
 }
 
 /** Whether taking it adds anything to the day's totals: an amount of a nutrient the server can count. */

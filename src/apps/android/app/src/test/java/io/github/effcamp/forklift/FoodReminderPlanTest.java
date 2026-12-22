@@ -87,7 +87,6 @@ public class FoodReminderPlanTest {
         long now = at("2026-12-18", "22:00", HALIFAX);
         JSONObject fired = new JSONObject();
         assertEquals(now, FoodReminderPlan.next(rs, fired, now, HALIFAX));
-        assertEquals(List.of("old"), FoodReminderPlan.stale(rs, fired, now, HALIFAX));
         List<JSONObject> due = FoodReminderPlan.due(rs, fired, now, HALIFAX);
         assertEquals(1, due.size());
         assertEquals("recent", due.get(0).optString("key"));
@@ -97,9 +96,30 @@ public class FoodReminderPlanTest {
     public void remembersWhatWentOutForTwoDays() throws Exception {
         long now = at("2026-12-18", "10:00", HALIFAX);
         JSONObject fired = new JSONObject().put("new", now - 3_600_000L).put("old", now - 3 * 24 * 3_600_000L);
-        JSONObject kept = FoodReminderPlan.pruned(fired, now);
+        JSONObject kept = FoodReminderPlan.pruned(fired, new JSONArray(), now);
         assertTrue(kept.has("new"));
         assertFalse(kept.has("old"));
+    }
+
+    @Test
+    public void aClockThatRanAheadAndWasSetBackRingsWhatItPassedOnceAndNothingTwice() throws Exception {
+        JSONArray rs = list(reminder("rang", "2026-12-22", "08:00"), reminder("passed", "2026-12-22", "20:00"),
+                reminder("ahead", "2026-12-26", "12:00"));
+        JSONObject fired = new JSONObject().put("rang", at("2026-12-22", "08:00", HALIFAX));
+        // four days on, one rings there: what went by is not taken for gone out
+        long ahead = at("2026-12-26", "12:00", HALIFAX);
+        fired = FoodReminderPlan.pruned(fired, rs, ahead);
+        List<JSONObject> due = FoodReminderPlan.due(rs, fired, ahead, HALIFAX);
+        assertEquals(1, due.size());
+        assertEquals("ahead", due.get(0).optString("key"));
+        fired.put("ahead", ahead);
+        // and back, an hour after the first one rang
+        long back = at("2026-12-22", "09:00", HALIFAX);
+        fired = FoodReminderPlan.pruned(fired, rs, back);
+        assertTrue(FoodReminderPlan.due(rs, fired, back, HALIFAX).isEmpty());
+        assertEquals(at("2026-12-22", "20:00", HALIFAX), FoodReminderPlan.next(rs, fired, back, HALIFAX));
+        fired.put("passed", at("2026-12-22", "20:00", HALIFAX));
+        assertEquals(-1, FoodReminderPlan.next(rs, FoodReminderPlan.pruned(fired, rs, at("2026-12-26", "11:00", HALIFAX)), at("2026-12-26", "11:00", HALIFAX), HALIFAX));
     }
 
     private static JSONObject answer(String data) throws Exception {
@@ -147,6 +167,20 @@ public class FoodReminderPlanTest {
         assertEquals(-1, FoodReminderPlan.nextSnoozed(left, again));
         // the schedule's own reminder went out at 12:00 and stays gone out
         assertTrue(FoodReminderPlan.due(list(r), new JSONObject().put("a", tap), again, HALIFAX).isEmpty());
+    }
+
+    @Test
+    public void aSnoozedDoseRingsAfterTheClockRanAheadAndWasSetBack() throws Exception {
+        long tap = at("2026-12-18", "12:05", HALIFAX);
+        JSONObject snoozed = FoodReminderPlan.snooze(new JSONObject(), reminder("a", "2026-12-18", "12:00"), 30, tap);
+        // 28 hours ahead the alarm goes off: too old to ring, and not forgotten
+        long ahead = tap + 28 * 3_600_000L;
+        assertTrue(FoodReminderPlan.dueSnoozed(snoozed, ahead).isEmpty());
+        JSONObject left = FoodReminderPlan.stillSnoozed(snoozed, ahead);
+        assertEquals(-1, FoodReminderPlan.nextSnoozed(left, ahead));
+        assertEquals(tap + 30 * 60_000L, FoodReminderPlan.nextSnoozed(left, tap + 60_000L));
+        // days later it is gone for good
+        assertEquals(0, FoodReminderPlan.stillSnoozed(snoozed, tap + 72 * 3_600_000L).length());
     }
 
     @Test

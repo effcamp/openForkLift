@@ -6,8 +6,10 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -120,16 +122,6 @@ final class FoodReminderPlan {
         return out;
     }
 
-    /** Gone by too long ago to show: marked as gone out without showing them. */
-    static List<String> stale(JSONArray reminders, JSONObject fired, long now, ZoneId zone) {
-        List<String> out = new ArrayList<>();
-        for (JSONObject r : list(reminders)) {
-            long at = instantOf(r, zone);
-            if (at >= 0 && at <= now - LATE_MS && !gone(fired, r)) out.add(firedKey(r));
-        }
-        return out;
-    }
-
     /** When the alarm should next go off: the soonest reminder still to go out, or -1 for none. */
     static long next(JSONArray reminders, JSONObject fired, long now, ZoneId zone) {
         long best = -1;
@@ -162,14 +154,19 @@ final class FoodReminderPlan {
         return out;
     }
 
-    /** The snoozed reminders still to come: without those due now and those gone by. */
+    /**
+     * The snoozed reminders still to come: without those due now. One gone by without ringing stays for
+     * REMEMBER_MS: a clock that ran ahead and was set back has it still to come.
+     */
     static JSONObject stillSnoozed(JSONObject snoozed, long now) {
         JSONObject out = new JSONObject();
         for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
             String k = it.next();
             JSONObject s = snoozed.optJSONObject(k);
             try {
-                if (s != null && s.optLong("at", 0) > now + EARLY_MS) out.put(k, s);
+                if (s == null) continue;
+                long at = s.optLong("at", 0);
+                if (at > now + EARLY_MS || (at <= now - LATE_MS && at > now - REMEMBER_MS)) out.put(k, s);
             } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
         }
         return out;
@@ -258,14 +255,22 @@ final class FoodReminderPlan {
                 && snoozeButtons(r, true).size() + (r.optJSONObject("action") == null ? 0 : 1) < 3;
     }
 
-    /** The keys that went out, without those older than REMEMBER_MS. */
-    static JSONObject pruned(JSONObject fired, long now) {
+    /**
+     * The keys that went out, without those older than REMEMBER_MS. Of a reminder still kept it stays
+     * however old: a clock that ran days ahead and was set back would ring it again.
+     */
+    static JSONObject pruned(JSONObject fired, JSONArray reminders, long now) {
         JSONObject out = new JSONObject();
+        Set<String> kept = new HashSet<>();
+        for (JSONObject r : list(reminders)) {
+            kept.add(firedKey(r));
+            kept.add(r.optString("key"));
+        }
         for (Iterator<String> it = fired.keys(); it.hasNext(); ) {
             String k = it.next();
             long at = fired.optLong(k, 0);
             try {
-                if (at > now - REMEMBER_MS) out.put(k, at);
+                if (at > now - REMEMBER_MS || kept.contains(k)) out.put(k, at);
             } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
         }
         return out;
