@@ -1,5 +1,5 @@
-// Kilograms and pounds switched on one device while the other has no connection: every weight ends in the new
-// unit on both, converted once, and an edit made on either is kept, the last one winning (#442).
+// Kilograms and pounds: the server switches, so it takes a connection (#502). What a device without one changed
+// meanwhile ends in the new unit too, converted once, and an edit made on either is kept, the last one winning (#442).
 // Runs against the whole dev stack. The profile is in kilograms again at the end.
 import { expect, test, type Page } from '@playwright/test'
 import { device, makeOwner, put, workoutsOnServer, type Device } from '../device.ts'
@@ -40,13 +40,16 @@ async function edit(page: Page, name: string, reps: number) {
   await expect(page.getByText('Workout updated')).toBeVisible()
 }
 
-async function switchTo(page: Page, unit: 'kg' | 'lb') {
+async function ask(page: Page, unit: 'kg' | 'lb') {
   await page.goto('/#/settings/units')
   await expect(page.getByText('Weight unit')).toBeVisible()
   // the profile of a run that was cut short
   if ((await unitOf(page)) === unit) return
   await page.getByRole('button', { name: unit, exact: true }).first().click()
   await page.getByRole('button', { name: 'Convert the numbers' }).click()
+}
+async function switchTo(page: Page, unit: 'kg' | 'lb') {
+  await ask(page, unit)
   await expect.poll(() => unitOf(page)).toBe(unit)
 }
 
@@ -104,12 +107,17 @@ test('a unit switch and what the other device changed meanwhile', async ({ brows
     await find(d.page, bench)
   }
 
-  // Switched here, with a workout changed there that this device has not heard of.
+  // Without a connection it says so, and nothing is switched, also not once there is one again.
   await a.offline()
   await edit(b.page, bench, 5)
   await expect.poll(() => there(b.page, bench)).toEqual([60, 5])
-  await switchTo(a.page, 'lb')
+  await ask(a.page, 'lb')
+  await expect(a.page.getByText('Switching kg and lb needs a connection')).toBeVisible()
   await a.online()
+  await allHave([a, b], 'kg', bench, [60, 5])
+
+  // With one, it is switched for both.
+  await switchTo(a.page, 'lb')
   await allHave([a, b], 'lb', bench, [132.5, 5])
   await allHave([a, b], 'lb', other, [132.5, 8])
 
