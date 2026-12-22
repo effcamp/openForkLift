@@ -13,6 +13,7 @@
 import { isFoodTab } from './food-tabs.ts'
 import { MOBILE } from './mobile.ts'
 import { nav } from './nav.ts'
+import { leave } from './unsaved.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 
@@ -136,8 +137,8 @@ export async function initBackButton(): Promise<() => void> {
       },
       closeSheet: id => useUI.getState().closeSheet(id),
       toast: msg => useUI.getState().toast(msg),
-      goBack: () => window.history.back(),
-      goHome: () => nav('/home', { replace: true }), // as the tab bar switches tabs
+      goBack: () => leave(() => window.history.back()),
+      goHome: () => leave(() => nav('/home', { replace: true })), // as the tab bar switches tabs
       exit: () => void App.exitApp()
     })
     const sub = await App.addListener('backButton', ev => (overlayTakesBack() ? 'overlay' : handler(ev)))

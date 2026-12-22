@@ -213,8 +213,8 @@ export function ingredientsOf(r: {
 }
 
 /**
- * An imported draft split in two: the lines matched to a food, at the amount the page gave
- * (or the food's own start when the amount did not fit), and the lines still to place.
+ * An imported draft split in two: the lines matched to a food, at the amount the page gave (none, for the
+ * person to fill in, when it gave none that fits the food), and the lines still to place.
  */
 export function placeDraft(
   d: RecipeDraft,
@@ -228,10 +228,9 @@ export function placeDraft(
       continue
     }
     const ing = ingredientOf(i.food, newKey(), i.line)
-    if (i.amount && i.amount > 0 && nutrientsFor(ing.basis, i.amount, i.unit)) {
-      ing.amount = i.amount
-      ing.unit = i.unit
-    }
+    const fits = i.amount && i.amount > 0 && nutrientsFor(ing.basis, i.amount, i.unit)
+    ing.amount = fits ? i.amount : null
+    if (fits) ing.unit = i.unit
     placed.push(ing)
   }
   return { placed, unplaced }

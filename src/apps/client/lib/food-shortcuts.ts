@@ -155,19 +155,19 @@ export interface DescribedItem {
 }
 
 /**
- * The list "describe your meal" shows: a found food at the amount the line gave, else where its
- * amount starts (a piece, a label serving, 100 g); a line nothing matched stays unticked.
+ * The list "describe your meal" shows: a found food at the amount the line gave. One without an amount the
+ * app could place has none, and is not ticked: a guess would be logged as if it had been eaten.
  */
 export function describedItems(lines: readonly DescribedLine[]): DescribedItem[] {
   return lines.map((l, i) => {
-    const start = l.food && l.amount == null ? defaultAmount(basisOf(l.food)) : null
+    const open = l.amount ? null : l.food
     return {
       key: `${i}`,
       line: l.line,
       food: l.food,
-      amount: start ? start.amount : l.amount,
-      unit: start ? start.unit : l.unit,
-      on: !!l.food
+      amount: l.amount || null,
+      unit: open ? defaultAmount(basisOf(open)).unit : l.unit,
+      on: !!l.food && !open
     }
   })
 }

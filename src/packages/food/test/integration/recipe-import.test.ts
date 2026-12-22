@@ -60,6 +60,28 @@ describe('recipe import from a link', () => {
     expect(r.json.ingredients[1]).toMatchObject({ amount: 2, unit: 'serving:p1' })
     expect((await run(alice, 'recipes.import', { text: 'Sauce:' })).status).toBe(422)
   })
+  it('reads the name and the portions above a pasted list, and takes no ingredient for a name', async () => {
+    const bob = await signUp('bob') // imports are counted per person
+    const read = async (text: string) => {
+      const r = await run(bob, 'recipes.import', { text })
+      expect(r.status).toBe(200)
+      return r.json as { name: string; servings: number | null; ingredients: { line: string; amount: number | null }[] }
+    }
+    for (const text of ['Protein oats\nServes 4\n\n160 g rolled oats\n2 eggs', 'Protein oats\n\nServings: 4\nIngredients\n160 g rolled oats\n2 eggs', 'Protein oats\nIngredients:\n160 g rolled oats\n2 eggs\n4 servings']) {
+      const r = await read(text)
+      expect(r).toMatchObject({ name: 'Protein oats', servings: 4 })
+      expect(r.ingredients.map((i) => i.line)).toEqual(['160 g rolled oats', '2 eggs'])
+    }
+    const plain = await read('milk\n160 g rolled oats\n2 eggs')
+    expect(plain).toMatchObject({ name: '', servings: null })
+    expect(plain.ingredients.map((i) => i.amount)).toEqual([null, 160, 2])
+    expect((await read('2 eggs\n\n160 g rolled oats')).ingredients).toHaveLength(2)
+    // a decimal is no numbering, and a list with empty lines between its lines has no name above it
+    expect((await read('1. 1.5 kg rolled oats\n0.5 kg rolled oats')).ingredients.map((i) => i.amount)).toEqual([1500, 500])
+    expect((await read('Milk\n\n2 eggs\n\n160 g rolled oats')).ingredients).toHaveLength(3)
+    expect((await read('Milk\nFor the base:\n2 eggs\nMakes one 9-inch cake'))).toMatchObject({ name: '', servings: null })
+    expect((await read('- milk\n\n- 160 g rolled oats')).ingredients).toHaveLength(2)
+  })
   it('never fetches into private networks', async () => {
     for (const url of ['http://127.0.0.1/x', 'http://192.168.1.159/', 'https://evil.example/r', 'file:///etc/passwd']) {
       const r = await run(alice, 'recipes.import', { url })

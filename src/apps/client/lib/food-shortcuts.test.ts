@@ -146,19 +146,19 @@ describe('describe your meal', () => {
     { line: 'unicorn steak', query: 'unicorn steak', food: null, amount: null, unit: 'g' },
     { line: '1 thing', query: 'thing', food: mystery, amount: 100, unit: 'g' }
   ])
-  it('starts a food without an amount at its usual start, and leaves the unmatched unticked', () => {
+  it('leaves a food without an amount open and unticked, as it does the unmatched', () => {
     expect(items.map(i => [i.amount, i.unit, i.on])).toEqual([
       [2, 'serving:p9', true],
-      [100, 'g', true],
+      [null, 'g', false],
       [null, 'g', false],
       [100, 'g', true]
     ])
   })
   it('adds up the ticked ones, at least when one does not say', () => {
-    expect(describedTotal(items)).toMatchObject({ kcal: 206, atLeast: true })
-    expect(describedTotal(items).chosen.map(i => i.line)).toEqual(['2 eggs', 'skyr', '1 thing'])
+    expect(describedTotal(items)).toMatchObject({ kcal: 143, atLeast: true })
+    expect(describedTotal(items).chosen.map(i => i.line)).toEqual(['2 eggs', '1 thing'])
     expect(describedTotal(items.map(i => (i.line === '1 thing' ? { ...i, on: false } : i)))).toMatchObject({
-      kcal: 206,
+      kcal: 143,
       atLeast: false
     })
   })
