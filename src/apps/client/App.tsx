@@ -504,7 +504,7 @@ function Shell() {
       {/* The phone's supplement and meal reminders, kept in step with the food data (nothing shown). */}
       {MOBILE && <FoodReminderSync />}
       <TabChrome noTabs={noTabs} authed={!!authed} pathname={loc.pathname} />
-      <RestTimer />
+      <RestTimer inWorkout={inWorkout} />
       {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}
       <CircuitPlayer />
       <Modals />

@@ -8,7 +8,6 @@ import { sessionHistory } from '@forklift/core/backfill'
 import { fmtNum } from '@forklift/core/format'
 import { bestWeightForEntry, lastEntryFor, supersetUnits, unitOf } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
-import type { SetRow } from '@forklift/core/model'
 import { formulaOf } from '@forklift/core/onerm'
 import { nextUnfinishedUnit } from '@forklift/core/supersetFlow'
 import { isSideSet, type Side, toggleBothSides, toggleSide } from '@forklift/core/workout-model'
@@ -111,7 +110,7 @@ function writeTick(at: TickAt, quiet: boolean, when?: number): Ticked {
     const units = supersetUnits(A.entries)
     const unitDone = unitOf(units, at.idx).every((ui: number) => !hasOpenSets(ui === at.idx ? e : A.entries[ui]))
     if (unitDone) out.workoutDone = !nextUnfinishedUnit(A.entries, units, at.idx)
-    if (!e.sets.every((x: SetRow) => x.done)) return
+    if (hasOpenSets(e)) return
     out.exDone = true
     // topW is captured now; exWeights only at the finish (doFinishWorkout), so a typo you
     // correct before finishing, or a discarded workout, never becomes the remembered best.
@@ -128,7 +127,7 @@ export function tickSet(flow: Flow, at: TickAt, { quiet = false, when, onFocusPr
   const { checked, exDone, workoutDone } = writeTick(at, quiet, when)
   if (isEditing()) return
   if (checked && !quiet) cheerRecord(idx, i)
-  if (workoutDone) workoutCompleteSheet()
+  if (workoutDone) workoutCompleteSheet({ idx, i })
   else if (exDone && mode === 'cardio') toast(t('Cardio logged'))
   else if (exDone && mode === 'time') toast(t('Hold logged'))
   if (checked) moveOn(flow, at, mode, onFocusProgress)

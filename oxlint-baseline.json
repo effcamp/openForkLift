@@ -229,9 +229,8 @@
   },
   "src/apps/client/components/RestTimer.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,
-   "react(exhaustive-effect-dependencies)": 1,
    "react(hooks)": 1,
-   "react-hooks(exhaustive-deps)": 3
+   "react-hooks(exhaustive-deps)": 1
   },
   "src/apps/client/components/ServerSync.tsx": {
    "promise(always-return)": 1,
@@ -965,7 +964,7 @@
   },
   "src/apps/client/lib/workout-keys.ts": {
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-member-access)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(switch-exhaustiveness-check)": 1
   },
