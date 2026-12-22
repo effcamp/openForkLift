@@ -65,6 +65,28 @@ it('finds the foods, and logs the ticked ones as they were changed', async () =>
   expect(onLogged.mock.calls).toEqual([[2, 'dinner']])
 })
 
+it('a food without an amount is marked, and logged once it has one', async () => {
+  s = serveFood({
+    'food.foods.describe': () => ({
+      items: [
+        { line: '2 eggs', query: 'eggs', food: EGG, amount: 120, unit: 'g' },
+        { line: '2 cups skyr', query: 'skyr', food: SKYR, amount: null, unit: 'g' }
+      ]
+    }),
+    'food.diary.add': () => ({ entry: anEntry(9, EGG, 120) })
+  })
+  await open()
+  await screen.type('Describe your meal', '2 eggs, 2 cups skyr')
+  await screen.tap('Find foods')
+  await screen.get(/^Log 1 food\b/)
+  expect(screen.sheet()).toContain('Set an amount')
+  expect(await screen.value('Amount', 1)).toBe('')
+  await screen.type('Amount', '400', 1)
+  await screen.tap(/^Log 2 foods/)
+  await screen.until(() => expect(screen.sheet()).toBeNull())
+  expect(logged().map(x => (x as { amount: number }).amount)).toEqual([120, 400])
+})
+
 it('a search that fails keeps the text, to look up again', async () => {
   await open()
   await screen.type('Describe your meal', '2 eggs')

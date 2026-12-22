@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initBackButton } from './back.ts'
 import { setNav } from './nav.ts'
 
-const { App, ui, remove } = vi.hoisted(() => ({
+const { App, ui, remove, leave } = vi.hoisted(() => ({
+  leave: vi.fn(),
   App: { addListener: vi.fn(), exitApp: vi.fn() },
   ui: { sheets: [], closeSheet: vi.fn(), toast: vi.fn() },
   remove: vi.fn(),
 }))
+vi.mock('./unsaved.ts', () => ({ leave }))
 vi.mock('@capacitor/app', () => ({ App }))
 vi.mock('./mobile.ts', () => ({ MOBILE: true }))
 vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ui } }))
@@ -16,6 +18,7 @@ let back
 beforeEach(() => {
   vi.clearAllMocks()
   App.addListener.mockResolvedValue({ remove })
+  leave.mockImplementation(go => go())
   back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
 })
 afterEach(() => {
@@ -39,6 +42,24 @@ describe('the native back listener', () => {
     expect(back).not.toHaveBeenCalled()
     await stop()
     expect(remove).toHaveBeenCalledOnce()
+  })
+
+  it('lets a form with unsaved changes ask before a page is left, by going back or to Home', async () => {
+    const navigate = vi.fn()
+    setNav(navigate)
+    leave.mockImplementation(() => {})
+    const stop = await initBackButton()
+    const handler = App.addListener.mock.calls[0][1]
+    history.replaceState({ key: 'form', idx: 2 }, '', '#/food/foods/new')
+    expect(handler({ canGoBack: true })).toBe('history')
+    history.replaceState({ key: 'targets', idx: 2 }, '', '#/food/targets')
+    expect(handler({ canGoBack: true })).toBe('home')
+    expect(leave).toHaveBeenCalledTimes(2)
+    expect(back).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+    leave.mock.calls[0][0]()
+    expect(back).toHaveBeenCalledOnce()
+    stop()
   })
 
   it('goes to Home from another tab, in place of that tab', async () => {

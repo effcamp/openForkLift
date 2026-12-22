@@ -52,11 +52,13 @@ export interface ParsedLine {
   amount: number | null
   /** our unit id (g, ml, cup, tbsp, ...) or null for a count ("3 eggs") */
   unit: string | null
+  /** the word the count is in, when that is no measure: "can", "slice", "handful" */
+  portion: string | null
   /** what to search for */
   food: string
 }
 
-const FRACTIONS: Record<string, number> = { '½': 0.5, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 0.25, '¾': 0.75, '⅛': 0.125 }
+const FRACTIONS: Record<string, number> = { '½': 0.5, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 0.25, '¾': 0.75, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875, '⅕': 0.2, '⅖': 0.4, '⅗': 0.6, '⅘': 0.8, '⅙': 1 / 6, '⅚': 5 / 6 }
 const UNITS: [RegExp, string, number][] = [
   [/^(g|gr|grams?|gramm)$/i, 'g', 1],
   [/^(kg|kilograms?|kilogramm)$/i, 'g', 1000],
@@ -70,7 +72,16 @@ const UNITS: [RegExp, string, number][] = [
   [/^(tsp|teaspoons?|tl|teel(ö|oe)ffel?)\.?$/i, 'tsp', 1],
   [/^(oz|ounces?)$/i, 'oz', 1],
   [/^(lbs?|pounds?)$/i, 'lb', 1],
+  [/^floz$/i, 'fl_oz', 1], // "fl oz", put together in plainLine
 ]
+// What a count can be in that is no measure. One of these in front of the food is not part of its name:
+// "a handful of almonds" is almonds, and how much a handful is only the food or the person can say.
+const CONTAINER = 'can|tin|jar|pack|packet|package|bottle|carton|box|bag|pouch|tub|block'
+const PORTION = new RegExp(`^(?:(?:large|small|medium|big|heaped)\\s+)*(${CONTAINER}|handful|pinch|dash|slice|clove|scoop|piece|bunch|stick|glass|bowl)(?:e?s)?\\s+(?=\\S)`, 'i')
+const IS_CONTAINER = new RegExp(`^(?:${CONTAINER})$`)
+// A weight or a volume further on in the line: "can 400 g kidney beans", "pack 6 x 25 g biscuits", "can 14-16 oz beans"
+const INNER = /(?:^|[\s/])(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(kg|g|grams?|ml|cl|dl|l|oz|ounces?|floz|lbs?|pounds?)\.?(?:\s+(each))?(?=[\s/]|$)/gi
+const MASS = ['g', 'oz', 'lb']
 // Vietnamese: units are often two words ("thìa canh") and a count takes a classifier ("2 quả trứng",
 // "1 tô phở"). The classifier is not part of the food's name, so it is dropped and the count stays a count.
 const VI_UNITS: [RegExp, string][] = [
@@ -121,7 +132,7 @@ const ZH_DISH = /^(?:三杯鸡|三杯雞|三杯鸭|三杯鴨|三杯鱼|三杯魚
 // A unit means the rest is the food: 200克包菜 keeps 包菜, even though 包 is also a classifier.
 const ZH_NAME_PREFIX = /^(?:包菜|杯面|杯麵|碗面|碗麵|罐头|罐頭|盒饭|盒飯|袋装|袋裝|瓶装|瓶裝|罐装|罐裝)/
 // A parenthetical that carries a quantity is kept (chicken (200 g)); a note such as （大） is dropped.
-const QTY_IN_PARENS = /(?:\d|半|一|二|两|兩|三|四|五|六|七|八|九|十)\s*(?:千克|公斤|毫克|克|公克|毫升|分升|公升|升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|勺|杯|盎司|磅|斤|两|g|kg|mg|ml|cl|dl|l|oz|lb|cups?|tbsp|tsp)/i
+const QTY_IN_PARENS = /(?:\d|半|一|二|两|兩|三|四|五|六|七|八|九|十)\s*(?:千克|公斤|毫克|克|公克|毫升|分升|公升|升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|勺|杯|盎司|磅|斤|两|g|kg|mg|ml|cl|dl|l|oz|floz|lb|cups?|tbsp|tsp)/i
 // Chinese recipes put the amount after the food too ("鸡胸肉 200克", "鸡蛋 2个").
 const ZH_TAIL = /(?:约|約|大约|大約)?\s*(\d+(?:[.,]\d+)?)\s*(千克|公斤|毫克|克|公克|毫升|分升|公升|升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|勺|杯|盎司|磅|斤|两|c\.c\.|cc|g|kg|mg|ml|cl|dl|l|oz|lb|cups?|tbsp|tsp|个|個|只|隻|条|條|片|块|塊|根|颗|顆|粒|枚|把|碗|盘|盤|份|袋|包|瓶|罐|盒|串|头|頭|尾|张|張|朵|瓣|段|撮|支|扎)\s*(?:左右|上下)?\s*$/i
 function unitInfo(word: string): { unit: string; factor: number } | null {
@@ -137,18 +148,25 @@ interface Parsing {
   unit: string | null
 }
 
+// "1/2", "1 1/2", "1-1/2" and "1 and 1/2" as decimals, before a bracket's number can join the one in front of
+// it. Not "80/20 beef": nothing is measured in twentieths.
+function plainFractions(s: string): string {
+  for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
+  return s.replace(/(?<![\d./,])(?:(\d{1,3})(?: ?- ?| and | & | ))?(\d{1,2})\/(\d{1,2})(?![\d/])/g, (m, whole: string | undefined, n: string, d: string) =>
+    Number(n) > 0 && Number(n) < Number(d) && Number(d) <= 16 ? String(Number(whole ?? 0) + Number(n) / Number(d)) : m)
+}
+
 // The line with spacing, brackets, fractions and number words made plain, and notes dropped.
 function plainLine(line: string): string {
   // whitespace folded first: a long run of it cannot make the patterns below backtrack for long
-  let s = line
-    .replace(/\s+/g, ' ')
+  let s = plainFractions(line.replace(/\s+/g, ' ').replace(/⁄/g, '/'))
+    .replace(/\b(?:fl\.? ?oz\b|fluid ounces?\b)/gi, 'floz')
     .replace(/（/g, '(')
     .replace(/）/g, ')')
     .replace(/\(([^)]*)\)/g, (_m, inner: string) => (QTY_IN_PARENS.test(inner) ? ` ${inner} ` : ' '))
     .replace(/,(\s.*)?$/, '') // "0,5 kg" keeps its decimal comma
     .trim()
     .replace(/^(?:约|約|大约|大約)\s*/, '')
-  for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
   // "两个鸡蛋", "半杯牛奶": the count is a character, with no space after it
   if (!ZH_DISH.test(s)) s = s.replace(ZH_COUNT, (c) => `${zhCount(c)} `)
   // "a banana", "two eggs", "zwei Eier": number words count too
@@ -160,16 +178,12 @@ function plainLine(line: string): string {
   return s
 }
 
-// The amount at the start of the line: "200", "1-2", "1 1/2" or "3/4".
+// The amount at the start of the line: "200", "1-2" or "3/4".
 function leadingAmount(p: Parsing) {
-  const m = /^(\d+(?:[.,]\d+)?)(?!\/)(?:\s*(?:-|–|to|bis)\s*\d+(?:[.,]\d+)?)?(?:\s+(\d+)\/(\d+))?|^(\d+)\/(\d+)/.exec(p.s)
+  const m = /^(\d+(?:[.,]\d+)?)(?!\/)(?:\s*(?:-|–|to|bis)\s*\d+(?:[.,]\d+)?)?|^(\d+)\/(\d+)/.exec(p.s)
   if (!m) return
-  if (m[4]) p.amount = Number(m[4]) / Number(m[5])
-  else {
-    p.amount = Number(m[1].replace(',', '.'))
-    if (m[2]) p.amount += Number(m[2]) / Number(m[3])
-  }
-  p.s = p.s.slice(m[0].length).trim()
+  p.amount = m[2] ? Number(m[2]) / Number(m[3]) : Number(m[1].replace(',', '.'))
+  p.s = p.s.slice(m[0].length).trim().replace(/^(?:of )?(?:an?|the) (?=\S)/i, '') // "half a can", "1/2 of the onion"
 }
 
 // "鸡胸肉 200克", "鸡蛋 2个": the amount can follow the food too. True when it did.
@@ -218,7 +232,7 @@ function zhUnit(p: Parsing & { amount: number }, tailUnit: boolean) {
 
 // A unit glued to the number or the food ("200g", "2tbsp"), when none was found yet.
 function gluedUnit(p: Parsing) {
-  const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?(?=\s|[㐀-鿿豈-﫿]|$)\s*(.*)$/.exec(p.s)
+  const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?(?=[\s/]|[㐀-鿿豈-﫿]|$)\s*(.*)$/.exec(p.s)
   const word = glued ? glued[2] : ''
   const hit = p.unit ? undefined : UNITS.find(([re]) => re.test(word))
   if (hit && p.amount !== null && glued![3].trim()) {
@@ -226,6 +240,38 @@ function gluedUnit(p: Parsing) {
     p.amount *= hit[2]
     p.s = glued![3]
   }
+}
+
+// "can 400 g kidney beans", "x 150 g salmon", "chicken breasts 300 g": the word the count is in, and a weight
+// the line gives besides the count. Of a can, after an x or right after the count ("2 (6 oz) fillets") it is what
+// each weighs; else what all of it does.
+function portionAndWeight(p: Parsing & { amount: number }): string | null {
+  const times = /^[x×*]\s*(?=\d)|^[x×]\s+/i
+  let each = times.test(p.s)
+  p.s = p.s.replace(times, '')
+  if (/^\d/.test(p.s)) each = true
+  let portion: string | null = null
+  const word = () => {
+    const m = p.unit ? null : PORTION.exec(p.s)
+    if (!m) return
+    portion = m[1].toLowerCase()
+    p.s = p.s.slice(m[0].length)
+  }
+  word()
+  let weight: { amount: number; unit: string } | null = null
+  p.s = p.s.replace(INNER, (_m, times: string | undefined, n: string, u: string, says?: string) => {
+    const info = unitInfo(u)
+    if (says) each = true
+    if (info) weight ??= { amount: Number(times ?? 1) * Number(n.replace(',', '.')) * info.factor, unit: info.unit }
+    return ' '
+  }).trim()
+  word() // "2 400 g cans"
+  const w = weight as { amount: number; unit: string } | null
+  if (!w || (p.unit && (MASS.includes(p.unit) || !MASS.includes(w.unit)))) return portion
+  if (!p.unit && (each || (portion && IS_CONTAINER.test(portion)))) w.amount *= p.amount
+  p.amount = w.amount
+  p.unit = w.unit
+  return null
 }
 
 export function parseIngredientLine(line: string): ParsedLine {
@@ -238,8 +284,9 @@ export function parseIngredientLine(line: string): ParsedLine {
     p.s = p.s.replace(vi[0], '')
   }
   if (p.amount !== null) zhUnit(p as Parsing & { amount: number }, tailUnit)
-  gluedUnit(p)
+  if (!/^\d/.test(p.s)) gluedUnit(p) // "2 150g fillets": the unit is not the 2's
+  const portion = p.amount === null || tailUnit ? null : portionAndWeight(p as Parsing & { amount: number })
   const food = p.s.replace(NOISE, ' ').replace(ZH_NOISE, ' ').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim()
   const { amount, unit } = p
-  return { line, amount: amount === null ? null : Math.round(amount * 100) / 100, unit, food }
+  return { line, amount: amount === null ? null : Math.round(amount * 100) / 100, unit, portion, food }
 }

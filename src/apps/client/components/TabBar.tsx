@@ -4,6 +4,7 @@ import { t } from '@forklift/core/i18n'
 import Icon from './Icon.tsx'
 import { useConnectionTrouble } from './SyncBanner.tsx'
 import { retapTab } from '../lib/scroll-top.ts'
+import { leave } from '../lib/unsaved.ts'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -71,7 +72,7 @@ export default function TabBar() {
   // Root tabs are peers, not another level to unwind with Android Back. The tab you are already
   // on takes you to the top of its page instead (lib/scroll-top.ts).
   const switchTab = (path: string) => {
-    if (loc.pathname !== path || loc.search) void nav(path, { replace: true })
+    if (loc.pathname !== path || loc.search) leave(() => void nav(path, { replace: true }))
     else retapTab(path)
   }
 

@@ -96,12 +96,14 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
                       <NumberField
                         value={i.amount}
                         nullable
-                        onChange={(v: number | null) => set(i.key, { amount: v })}
+                        // what has an amount now is meant to be logged; what lost it cannot be
+                        onChange={(v: number | null) => set(i.key, { amount: v, on: !!v })}
                         aria-label={t('Amount')}
                         className="food-describe-n"
                       />
                       <span className="muted small">{unitLabel(i)}</span>
                     </span>
+                    {!i.amount && <span className="lrow-s food-miss">{t('Set an amount')}</span>}
                   </span>
                   <span className="lrow-v">
                     {(() => {

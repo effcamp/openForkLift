@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t } from '@forklift/core/i18n'
+import { leave } from '../lib/unsaved.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
@@ -32,7 +33,7 @@ export function PageHeader({
         className="iconbtn"
         data-back={back}
         data-tour={tour}
-        onClick={() => void nav(back)}
+        onClick={() => leave(() => void nav(back))}
         aria-label={from}
       >
         <Icon name="chevronLeft" />

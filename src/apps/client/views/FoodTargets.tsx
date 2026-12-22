@@ -35,6 +35,7 @@ import type { State } from '@forklift/core/model'
 import { energyIn, energyStep, kcalFrom, kcalTyped, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import { addDays } from '@forklift/core/time'
+import { leave, useUnsaved } from '../lib/unsaved.ts'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -286,6 +287,10 @@ function TargetsForm({
   const kcal = vals.energy
   const dirty =
     JSON.stringify(vals) !== JSON.stringify(initial) || from !== today || JSON.stringify(pk) !== JSON.stringify(savedPk)
+  // targets for a later day stay as typed once they are saved: they are not lost by leaving
+  const now = JSON.stringify([vals, from, pk])
+  const [kept, setKept] = useState('')
+  useUnsaved(dirty && now !== kept)
   const fit = macroFit(kcal, vals.protein, vals.carbohydrate, vals.fat)
   const proteinPerKg = weightKg && vals.protein ? vals.protein / weightKg : null
 
@@ -331,6 +336,7 @@ function TargetsForm({
     try {
       const pkChanged = JSON.stringify(pk) !== JSON.stringify(savedPk)
       await saveTargets(from, targets, pkChanged ? { macroPerKg: macroPerKgOf(pk) } : undefined)
+      setKept(now)
       // what holds today is on screen again; targets for a later day stay as typed
       if (from <= today) {
         setTyped(null)
@@ -599,6 +605,7 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
 
 export default function FoodTargets() {
   const nav = useNavigate()
+  const go = (to: string) => leave(() => void nav(to))
   const S = useStore(s => s.S)
   const today = todayISO()
   const targetsQ = useQuery(targetsQuery(today))
@@ -634,7 +641,7 @@ export default function FoodTargets() {
               <p className="muted small">
                 {t('Answer a few questions and get targets to start from. You can change every number.')}
               </p>
-              <Button variant="primary" onClick={() => nav('/food/targets/setup')}>
+              <Button variant="primary" onClick={() => go('/food/targets/setup')}>
                 {t('Work out my targets')}
               </Button>
             </div>
@@ -647,28 +654,28 @@ export default function FoodTargets() {
               title={t('Work out my targets again')}
               subtitle={t('Your goal, body and activity')}
               accessory="chevron"
-              onClick={() => nav('/food/targets/setup')}
+              onClick={() => go('/food/targets/setup')}
             />
             <Row
               icon="scale"
               title={t('Weekly check-in')}
               subtitle={t('What you really burn, and new targets each week')}
               accessory="chevron"
-              onClick={() => nav('/food/checkin?from=targets')}
+              onClick={() => go('/food/checkin?from=targets')}
             />
             <Row
               icon="chart"
               title={t('Vitamins and minerals')}
               subtitle={t('What you get enough of, and what you do not')}
               accessory="chevron"
-              onClick={() => void nav('/food/nutrients')}
+              onClick={() => go('/food/nutrients')}
             />
             <Row
               icon="calculator"
               title={t('How your numbers are calculated')}
               subtitle={t('Every formula with your own values, and where it comes from')}
               accessory="chevron"
-              onClick={() => nav('/food/how')}
+              onClick={() => go('/food/how')}
             />
           </Section>
           {info.history.length > 1 && (
