@@ -1109,7 +1109,7 @@ body.chips-dragging *{cursor:inherit}
    (newer ones) is invisible and covers the field, so a tap anywhere on it opens the picker. */
 .lrow-end{display:flex;align-items:center;gap:10px;flex:none;margin-inline-start:auto}
 .lrow-end>.timef{appearance:none;width:auto;position:relative;padding-inline:8px}
-.lrow-end>.timef::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0}
+.lrow-end>.timef::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;background:none}
 .lrow:has(>.lrow-end)>.lrow-m{max-width:calc(100% - 41px);overflow-wrap:break-word}
 
 /* --- stepper --- */
