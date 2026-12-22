@@ -71,6 +71,10 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
 
   const now = await old.context().newPage()
   const asked = requestsOf(now)
+  const pushed: Request[] = []
+  now.on('request', r => {
+    if (PUSH.test(r.url())) pushed.push(r)
+  })
   await now.goto('/#/history')
   await expect(elsewhere(now)).toBeVisible()
   expect(asked).toEqual([])
@@ -96,7 +100,9 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   expect(after).toEqual([])
   expect(await writes()).toBe(before)
 
-  expect((await workoutsOnServer(now, name)).map(w => w.version)).toEqual([1])
+  // There once, and sent by the new tab only as the old one had sent it.
+  expect(await workoutsOnServer(now, name)).toHaveLength(1)
+  expect(pushed.filter(r => r.postData()?.includes(`"name":"${name}"`)).map(opIds)).toEqual([batch])
   expect(await onDevice(now, name)).toHaveLength(1)
 
   // And back again.
