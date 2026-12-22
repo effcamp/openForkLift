@@ -87,8 +87,8 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   Object.assign(w.fault, fault)
   w.server.writeProfile(PROFILE, w.clock - HOUR)
   const devices = [w.device('phone', { phone: true, skew: run.skew[0] }), w.device('other', { phone: run.other === 'phone', skew: run.skew[1] })]
-  const game = { w, devices, log: [], problems: [], switches: 0, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true, past: new Set() } }
-  w.switchUnit = (d, to, convert) => switched(game, d, to, convert)
+  const game = { w, devices, log: [], problems: [], switches: 0, switchedTo: { kg: 0, lb: 0 }, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true, past: new Set() } }
+  w.switchUnit = (d, to, convert, at) => switched(game, d, to, convert, at)
   if (run.newer) game.newer = newerDevice(w)
   if (trace) w.trace = text => game.log.push(`       [${(w.clock - START) / 1000} s] ${text}`)
   for (const d of devices) {
@@ -192,8 +192,8 @@ function noteEdit(game, by, [was, is], how) {
   const { order } = game
   const upToDate = String(ids) === String(order.ids)
   if (String(ids) !== String(next) || made.some(e => e.t !== undefined && next.some(id => after.get('routine ' + id) && e.t === after.get('routine ' + id).t))) {
-    // The same order as before may be the one from before, with other places: only the newer device weighs those.
-    if (!upToDate || (game.newer && order.past.has(String(ids)) && by !== order.by)) order.sure = false
+    // The same order as before may be the one from before, with other places, and it is those that are weighed.
+    if (!upToDate || (order.past.has(String(ids)) && by !== order.by)) order.sure = false
     if (upToDate) Object.assign(order, { ids: next, by })
     if (String(ids) !== String(next)) order.past.add(String(ids))
   }
@@ -203,7 +203,8 @@ function noteEdit(game, by, [was, is], how) {
 const args = (s, now) => ({ name: s.by + ' ' + s.n, n: s.n, kg: s.kg, x: s.x, y: s.y, now })
 
 // What the screen shows after a unit switch was asked for, and what the app says of it. `was`: the copy before; `link`: the
-// connection it had; `ready`: a good one, with nothing on its way; `there`: how often the server had switched by then.
+// connection it had; `ready`: a good one, with nothing on its way; `there`: how often the server had switched to
+// that unit by then (to the other one it may switch as well: a put back server is told of the last switch it lost).
 function judgeSwitch(game, d, s, { was, to, link, ready, there }) {
   const { w, problems } = game
   const p = d.process
@@ -212,7 +213,7 @@ function judgeSwitch(game, d, s, { was, to, link, ready, there }) {
   if (['down', 'deaf'].includes(link)) compare(game, { ...s, what: 'unit switch without a connection' }, shown(was, d.name), shown(copyOf(p), d.name))
   if (ready && !s.after && switched !== 'done') wrong(`was not done, with a connection: ${switched}`)
   if (switched === 'done' && (copyOf(p).unit !== to || w.server.profile().unit !== to)) wrong(`is said to be done, and left ${copyOf(p).unit}, and ${w.server.profile().unit} on the server`)
-  if (['offline', 'refused'].includes(switched) && game.switches !== there) wrong(`is said not to be done (${switched}), and the server did it`)
+  if (['offline', 'refused'].includes(switched) && game.switchedTo[to] !== there) wrong(`is said not to be done (${switched}), and the server did it`)
 }
 
 const STEPS = {
@@ -246,7 +247,7 @@ const STEPS = {
     const { w } = game
     const was = copyOf(p)
     const to = was.unit === 'lb' ? 'kg' : 'lb'
-    const there = game.switches
+    const there = game.switchedTo[to]
     const { link } = d
     const ready = link === 'up' && !d.wire.length
     say(`asks for ${to}, ${s.convert ? 'converting the numbers' : 'keeping the numbers'}${s.after ? `; ${s.after === 'lost' ? 'the connection goes' : 'the app is stopped'} once the server has done it` : ''}`)
@@ -348,13 +349,14 @@ const SERVER = {
 }
 
 // The server switches the unit for an app that asked, now: what that has to do to its numbers is worked out here.
-function switched(game, d, to, convert) {
+function switched(game, d, to, convert, madeAt) {
   const { server, clock } = game.w
   const was = server.profile()
   const from = was.unit ?? 'kg'
-  const answer = server.switchUnit(to, convert)
+  const answer = server.switchUnit(to, convert, madeAt)
   if (from === to) return answer
   game.switches++
+  game.switchedTo[to]++
   const is = shown(server.profile())
   const should = new Map([...shown(was)].map(([key, r]) => [key, r.n !== undefined && convert ? { ...r, n: converted(r.n, from, to) } : r]))
   should.set('unit', { ...is.get('unit'), t: to })

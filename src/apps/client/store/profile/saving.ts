@@ -12,8 +12,8 @@ export { live, stopTimer }
 // keeps the stamp it came with: re-stamping a read would make an unchanged copy look newer than
 // a real change made on another device. A change is never stamped before the copy it builds on.
 //
-// `edit`: what differs from the copy it replaces was changed here, now (lib/edit-times.ts), and not
-// brought by a pull.
+// `edit`: what differs from the copy it replaces was changed here, now (lib/edit-list.ts), and not
+// brought by the server.
 export function persist(ctx: Ctx, S: State, push = true, stamp = true, edit = stamp) {
   if (ctx.sandbox) {
     ctx.set({ S })

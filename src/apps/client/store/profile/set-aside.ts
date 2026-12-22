@@ -1,5 +1,5 @@
 import { inNewForm } from '../../lib/profile-records.ts'
-import { type SyncedRecord } from '../../lib/record-sync.ts'
+import { type TimedRecord } from '../../lib/edit-list.ts'
 import { checkProfile, checkRecords } from '../../lib/saved-data.ts'
 import { asideSince, dropSetAside, listSetAside, saveUnsaved, setAside, type Source } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
@@ -24,7 +24,7 @@ export function checked<S extends object>(ctx: Ctx, doc: S, from: Source) {
   return read
 }
 
-export function readableRecords(ctx: Ctx, got: SyncedRecord[]): SyncedRecord[] {
+export function readableRecords(ctx: Ctx, got: TimedRecord[]): TimedRecord[] {
   const { records, broken } = checkRecords(got)
   if (broken.length) tellSetAside(ctx, setAside(broken, 'server', ctx.get().user?.id || ''))
   // From a server that has not updated yet, a check-in may come in the form of before (#487).
@@ -33,6 +33,21 @@ export function readableRecords(ctx: Ctx, got: SyncedRecord[]): SyncedRecord[] {
     return data === r.data ? r : { ...r, data }
   })
 }
+
+/** What was edited here and is not to be: a later edit elsewhere won, or the server cannot keep it. It is kept as it was
+    here, and that is said once. */
+export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: string) {
+  const all = lost.map(({ key, data }) => ({ key, data, why, lost: true, gone: true }))
+  if (!setAside(all, 'lost', ctx.get().user?.id || '')) return
+  saveUnsaved()
+  ctx.set({ asideRev: ctx.get().asideRev + 1 })
+  say(() =>
+    why === LATER
+      ? t('A later change from elsewhere replaced one made here. Yours is kept in Settings, Data & backup.')
+      : t('The server could not take a change made here. It is kept in Settings, Data & backup.')
+  )
+}
+export const LATER = 'a later change elsewhere'
 
 // The WebView writes its storage to disk up to a second or so after it was told.
 const ON_DISK_MS = 60000

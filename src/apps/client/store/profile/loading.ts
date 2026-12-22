@@ -1,24 +1,16 @@
 // What the app starts with: the save (save.ts), or the one an earlier version left (move.ts), as this version can read
 // it. A record that cannot be read is mended or left out, and kept as it was (lib/set-aside.ts).
-import { editsAfterMending } from '../../lib/edit-times.ts'
+import { drop, keyOf, noteUnknown, recordsIn, type Confirmed } from '../../lib/edit-list.ts'
 import { MOBILE } from '../../lib/mobile.ts'
-import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
-import {
-  DEFAULT_AT,
-  knownAfterMending,
-  patchRecords,
-  sentBeforeMending,
-  strays,
-  withNameless
-} from '../../lib/record-sync.ts'
-import { checkProfile, checkRecords, type Broken } from '../../lib/saved-data.ts'
+import { inNewDays } from '../../lib/new-days.ts'
+import { checkProfile, type Broken } from '../../lib/saved-data.ts'
 import { SAVE_KEY, readSaveFile } from '../../lib/save-file.ts'
 import { setAside, setAsideText } from '../../lib/set-aside.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { oldFromPhone, oldFromStorage, type Raw } from './move.ts'
-import { neverSynced, timedEdits } from './records.ts'
+import { inTwoLists, type OldRecs } from './old-recs.ts'
 import { NO_DEVICE } from './save.ts'
-import { adoptShape, recsShape, stashShape, takenShape, userShape } from './shapes.ts'
+import { adoptShape, oldRecsShape, recsShape, stashShape, takenShape, userShape } from './shapes.ts'
 import { type AdoptMark, type Recs, type Save, type Stashes } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
@@ -88,7 +80,7 @@ export function opened(raw: Raw): Start {
   const { S, sync, aside } = openedCopy(raw, owner)
   const save: Save = {
     ...NO_DEVICE,
-    v: 1,
+    v: 2,
     S,
     sync,
     user: fits(userShape, raw.user),
@@ -102,72 +94,73 @@ export function opened(raw: Raw): Start {
     old: !!raw.old,
     lastSynced: Number(raw.lastSynced) || 0,
     skew: Number(raw.skew) || 0,
-    heard: Number(raw.heard) || 0,
     taken: fits(takenShape, raw.taken) ?? []
   }
   return { save, aside: aside + kept.aside + (raw.aside ?? 0), moved: false }
 }
 
 function openedCopy(raw: Raw, owner: string): { S: State; sync: Recs | null; aside: number } {
-  const recs = fits(recsShape, raw.sync) as Recs | null
-  const sync = recs?.owner === owner ? recs : null
-  if (!raw.S || typeof raw.S !== 'object' || Array.isArray(raw.S))
-    return { S: freshState(), sync: null, aside: keepSent(sync, owner) }
-  const { state, broken: found } = checkProfile(raw.S as Record<string, unknown>)
-  const aside = found.length ? setAside(found, 'device', owner) : 0
+  const had = !!raw.S && typeof raw.S === 'object' && !Array.isArray(raw.S)
+  const doc = had ? (raw.S as Record<string, unknown>) : {}
+  const { state, broken: found } = checkProfile(doc)
   const broken = [...found, ...(raw.left ?? [])]
-  const read = mended(asState(sanitizeAccent(Object.assign(clone(DEF), state))), sync, broken)
-  const S = inNewDays(read.S)
-  const r = read.sync && recsInNewDays(read.S, read.sync)
-  if (r && raw.untimed && !neverSynced(r)) giveTimes(r, S, { broken, skew: Number(raw.skew) || 0, none: !recs?.edits })
-  return { S, sync: r, aside }
+  const { sync: read, unsent } = standing(raw.sync, doc, broken, raw)
+  const sync = read?.owner === owner ? read : null
+  // With no copy to go by, what the server was known to hold says nothing about this one.
+  if (!had) return { S: freshState(), sync: null, aside: sync ? keepUnsent(unsent, owner) : 0 }
+  const aside = (found.length ? setAside(found, 'device', owner) : 0) + (sync ? keepUnsent(unsent, owner) : 0)
+  const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+  return { S: inNewDays(S), sync: sync && mended(S, sync, broken), aside }
 }
 
-/** The edits of an earlier version's save that have no time get one. `none`: it kept none yet. */
-function giveTimes(r: Recs, S: State, { broken, skew, none }: { broken: Broken[]; skew: number; none: boolean }) {
-  if (none && !Object.keys(r.edits ?? {}).length) delete r.edits // mending made an empty list of none
-  const noted = r.edits
-  r.edits = timedEdits({ clockSkew: skew }, r, S)
-  // What is left of a record that nothing here knew of is written where the server has none, and never over it.
-  for (const { key, lost, gone } of broken)
-    if (lost && !gone && r.edits[key] && !noted?.[key]) r.edits[key] = { ...r.edits[key], at: DEFAULT_AT }
+type Broke = Pick<Broken, 'key' | 'data'>
+/** Where a copy (`S`, just as it was saved) stood with the server, also as an earlier version noted it (old-recs.ts).
+    `unsent`: of its last batch, what was in it of the records that lost something since. */
+export function standing(
+  sync: unknown,
+  S: Record<string, unknown>,
+  broken: Broken[],
+  { untimed, skew }: Pick<Raw, 'untimed' | 'skew'> = {}
+): { sync: Recs | null; unsent: Broke[] } {
+  const now = fits(recsShape, sync) as Recs | null
+  if (now) return { sync: { ...now }, unsent: [] }
+  const old = fits(oldRecsShape, sync) as OldRecs | null
+  if (!old || (!old.cursor && !Object.keys(old.known).length && !old.inflight)) return { sync: null, unsent: [] }
+  const damaged = (key: string) => broken.some(b => (whole(b) ? key.startsWith(whole(b)!) : b.key === key))
+  const changed = Math.min(Number(S._ts) || Infinity, Date.now()) + (Number(skew) || 0)
+  const batch = old.inflight?.filter(c => !c.deleted).map(c => ({ key: keyOf(c.kind, c.id), data: c.data })) ?? []
+  return {
+    sync: inTwoLists(S, old, { changed, untimed: !!untimed || !old.edits, damaged }),
+    unsent: Object.keys(S).length ? batch.filter(c => damaged(c.key)) : batch
+  }
 }
+// What of a copy a broken piece leaves in doubt as a whole: the list or map it was, or the list a row is of that lost its
+// name and goes by its place ('#3'), since which record that was cannot be told.
+const whole = (b: Broken) => (b.whole ? b.key : /^\w+:#\d+$/.exec(b.key) ? b.key.replace(/#\d+$/, '') : null)
 
-// With no copy to go by, what the server was known to hold says nothing about this one: compared with an empty copy,
-// every record of it would go out as a deletion. Without it the next sync is a first pull, the server's records
-// winning. A batch on its way may be the last of its edits.
-function keepSent(r: Recs | null, owner: string): number {
-  const sent = r?.inflight?.filter(c => !c.deleted) ?? []
-  const lost = sent.map(c => ({ key: c.kind + ':' + c.id, data: c.data, why: 'not sent', lost: true, gone: true }))
+function keepUnsent(unsent: Broke[], owner: string): number {
+  const lost = unsent.map(c => ({ ...c, why: 'not sent', lost: true, gone: true }))
   return lost.length ? setAside(lost, 'device', owner) : 0
 }
 
-// The copy with what the sync knows, in step with it where one of the two has something to mend. The whole profile is
-// pulled then, so that a record the server has in order comes back from there, and on every start while there is one
-// this app could not read, since an update may have learned to.
-export function mended(S: State, r: Recs | null, broken: Broken[]): { S: State; sync: Recs | null } {
-  if (!r) return { S, sync: null }
-  const stray = strays(S, r, broken)
-  if (!broken.length && !stray.length && !Object.values(r.known).some(k => k.unread)) return { S, sync: r }
-  const out = recsAfterMending(S, { ...r, edits: r.edits ?? {} }, broken, stray)
-  return { S: out.S, sync: out.recs }
-}
-
-/** A copy as it was mended, with what was on its way of the records that lost something, and what the sync knows of it
-    (`r`) in step with that: nothing left out is a deletion, and the next pull is of the whole profile.
-    `stray`: its rows that lost their name, but still go by one (strays). */
-function recsAfterMending(S0: State, r: Recs, was: Broken[], stray: string[]): { S: State; recs: Recs } {
-  const broken = withNameless(S0, r, was, stray)
-  const sent = sentBeforeMending(broken, r.inflight).filter(
-    c =>
-      !checkRecords([{ kind: c.kind, id: c.id, ord: null, data: c.data, deleted: false, version: 0, seq: 0 }]).broken
-        .length
-  )
-  const S = sent.length ? asState(patchRecords(S0, sent, r.known)) : S0
-  const restored = new Set(sent.map(c => c.kind + ':' + c.id))
-  const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
-  const edits = r.edits && editsAfterMending(S, r.known, r.edits, broken, restored)
-  return { S, recs: { ...r, known, edits, cursor: 0 } }
+/** Where a copy stands with the server, in step with what of the copy was mended (`broken`): that is no edit, and what was
+    left out is no deletion. An edit of a record that lost something cannot be told from the damage: it waits no longer, and
+    the server's comes back (what was read is set aside). So the whole profile is read again then; also on every start
+    while the server has a record that this app could not read, since an update may have learned to. */
+export function mended(S: State, r0: Recs, broken: Broken[]): Recs {
+  const r = { ...r0, pending: { ...r0.pending } }
+  const here = recordsIn(S, r)
+  const lost = new Set(broken.filter(b => (b.lost || b.gone) && !b.whole).map(b => b.key))
+  let anew = broken.length > 0
+  for (const [key, t] of Object.entries(r.pending))
+    if (lost.has(key) || (!t.deleted && !here.has(key))) {
+      drop(r.pending, key)
+      anew = true
+    }
+  noteUnknown(S, r, DEF)
+  const missing = ([key, t]: [string, Confirmed]) => t.unread || (!t.deleted && !r.pending[key] && !here.has(key))
+  if (anew || Object.entries(r.confirmed).some(missing)) r.cursor = 0
+  return r
 }
 
 // A kept copy without an account or a profile in it cannot be given back to anyone.

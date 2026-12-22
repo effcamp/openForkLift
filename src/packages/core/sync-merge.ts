@@ -1627,15 +1627,13 @@ function stampMapEntries(prev: Doc | null | undefined, next: Doc, now: number) {
 // merge (mergeBodyweight), so it takes the change's time like any other stamp. One whose weight
 // only a unit switch converted keeps its own.
 function stampWeighIns(prev: Doc | null | undefined, next: Doc, f: string, now: number) {
-  const before = new Map(
-    list(prev?.[f])
-      .filter(e => e && e.d != null)
-      .map(e => [e.d, e])
-  )
+  const had = list(prev?.[f]).filter(e => e && e.d != null)
+  const before = new Map(had.map(e => [e.d, e]))
+  // Two devices may each have left one for a day: neither is edited by what happens to the other.
+  const same = new Set(had.map(e => `${e.d}|${e.t}`))
   for (const e of list(next[f])) {
-    if (!e || typeof e !== 'object' || e.d == null || e.t == null) continue
+    if (!e || typeof e !== 'object' || e.d == null || e.t == null || same.has(`${e.d}|${e.t}`)) continue
     const old = before.get(e.d)
-    if (old && old.t === e.t) continue
     const was = Number(e.t) || 0
     e.t = Math.max(was, now)
     if (f === 'bodyweight' && Array.isArray(e.ins) && e.t !== was) stampReadings(e, old)

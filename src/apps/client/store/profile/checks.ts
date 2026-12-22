@@ -26,9 +26,8 @@ export function restampTz(ctx: Ctx) {
 }
 
 // A signed-in device shows what the server has. Coming back — to the tab, the window, the app,
-// the network — and every half minute while open, it asks the server for its revision (one
-// small GET) and fetches the document only when the number moved; a change still owed to the
-// server is pushed on the same occasion. A phone that sat in a pocket all afternoon and a
+// the network — and every half minute while open, it asks the server for what was
+// written since, and what is still owed to it goes along. A phone that sat in a pocket all afternoon and a
 // desktop tab left open all week used to show, and then push, whatever they last had.
 export async function checkRev(ctx: Ctx, force = false) {
   if (ctx.get().unsaved) void saveNow(ctx) // there may be room again, also for one who is signed out
@@ -36,7 +35,9 @@ export async function checkRev(ctx: Ctx, force = false) {
   if (!ctx.get().user || !ctx.get().ready || document.visibilityState === 'hidden') return
   // Back in the app: a trip may have moved the phone's zone. (The first stamp is the load's.)
   if (!ctx.adoptHold && ctx.get().S.tz) restampTz(ctx)
-  if (!force && Date.now() - ctx.lastCheck < CHECK_MIN_MS) return
+  // Before the last one: this device's clock was put back since, and says nothing of how long ago that was.
+  const since = Date.now() - ctx.lastCheck
+  if (!force && since >= 0 && since < CHECK_MIN_MS) return
   ctx.lastCheck = Date.now()
   // A sign-in still deciding what becomes of this copy: no check of its own. One whose adoption
   // never ran or did not get through (no server, a pairing that failed on the way to it) runs it
@@ -45,8 +46,8 @@ export async function checkRev(ctx: Ctx, force = false) {
     if (!ctx.adopting && adoptOwed(ctx)) void ctx.get().resumeAdoption()
     return
   }
-  if (ctx.pulling) return ctx.pulling
-  await ctx.get().pullState() // records: the pull itself is the small check
+  if (ctx.syncing) return void (await ctx.syncing)
+  await ctx.get().pullState() // the call itself is the small check
   // What was kept here at a sign-out, when the start had no connection to add it back.
   if (!ctx.get().sync.lastError) await applyStash(ctx)
 }

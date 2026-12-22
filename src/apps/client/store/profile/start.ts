@@ -2,6 +2,7 @@
 import { initHealthSync } from '../../lib/health-sync.ts'
 import { initHealthUpload } from '../../lib/health-upload.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
+import { countWaiting } from '../../lib/edit-list.ts'
 import { loadPending } from '../../lib/media-owed.ts'
 import { initReminderSync, onAppActive } from '../../lib/mobile.ts'
 import { keptHashes } from '@forklift/core/media-refs'
@@ -54,18 +55,18 @@ export function listen(ctx: Ctx) {
 /** What this device starts with: the copy, whose it is, and the connection as far as the save knows. */
 export function firstCopy(ctx: Ctx) {
   const { save: saved, aside, moved } = takeStart()
-  const { S, user, sync: recs, lastSynced, skew, heard, taken, v: _, ...device } = saved
+  const { S, user, sync: recs, lastSynced, skew, taken, v: _, ...device } = saved
   register(S)
   // Which photos and videos are still waiting for the server, known before the first sign-out
   // check has to ask (lib/media-owed.ts). A copy without any leaves the media store unopened.
   if (keptHashes(S).size) loadPending()
-  Object.assign(ctx, { device, recs, clockSkew: skew, heard, taken })
+  Object.assign(ctx, { device, recs, clockSkew: skew, taken })
   ctx.adoptHold = !!user && device.adopt?.uid === user.id
   const server = serverBase(ctx)
   ctx.syncSession = { uid: user?.id ?? null, server }
   const sync: Omit<Sync, 'status'> = {
     offline: false,
-    pending: !!user && !!recs && (!!recs.inflight || Object.keys(recs.edits ?? {}).length > 0),
+    pending: !!user && !!recs && countWaiting(recs) > 0,
     auth: false,
     lastError: null,
     lastSynced,

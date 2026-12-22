@@ -7,7 +7,7 @@ import { highestStamp, inUnitOf, mergeStates, type Doc } from '@forklift/core/sy
 
 // Both copies changed: keep both sides' entries and let the newer copy decide the rest
 // (core/sync-merge.ts). The merged copy is stamped: it is a real change this device now holds,
-// and the push that follows sends how it differs from the server's records.
+// and how it differs from the server's records is what waits then (records.ts standOn).
 export function mergeInto(ctx: Ctx, local: State, remote: Doc) {
   const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(local, remote)))
   merged.active = carryActive(local, merged)
@@ -16,7 +16,13 @@ export function mergeInto(ctx: Ctx, local: State, remote: Doc) {
   // finish that completed it would have (core/rotation.ts).
   if (refillIfComplete(merged))
     merged.edited = { ...(merged.edited || {}), queue: Math.max(Date.now(), highestStamp(merged) + 1) }
-  persist(ctx, merged, false)
+  persist(ctx, merged, false, true, false)
+}
+
+/** `S` in the unit of `lead`: converted, or only relabelled when the last switch of the two kept the numbers. */
+export function inUnitWith(S: State, lead: State): State {
+  const last = (S.unitSet?.at || 0) > (lead.unitSet?.at || 0) ? S : lead
+  return inUnitOf(S, { unit: lead.unit, unitSet: last.unitSet })
 }
 
 // The workout running on this device, carried from its copy into the one replacing it — in that

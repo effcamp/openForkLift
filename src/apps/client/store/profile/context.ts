@@ -1,46 +1,42 @@
 // What the parts of the profile store share: the store itself, and what is running or waiting on this device
-// (a push in its wait, a request on its way, a sign-in's open question). What a restart has to know of it is in
+// (a sync in its wait, one under way, a sign-in's open question). What a restart has to know of it is in
 // the save (save.ts): `device`, `recs` and the server's clock.
 import { NO_DEVICE } from './save.ts'
-import type { Doc } from '@forklift/core/sync-merge'
 import type { State } from '@forklift/core/model'
-import type { Known } from '../../lib/record-sync.ts'
-import type { AdoptResult, Config, Device, Recs, Save, Session, StoreState, Timer, UnitAnswer } from './types.ts'
+import type { AdoptResult, Config, Device, Recs, Save, ServerDoc, Session, StoreState, Timer, UnitAnswer } from './types.ts'
+
+/** The most edits in one call (the server's limit). */
+export const MOST = 500
 
 export interface Ctx {
   get: () => StoreState
   set: (next: Partial<StoreState> | ((s: StoreState) => Partial<StoreState>)) => void
 
   // --- what waits or is on its way
-  /** The push in its wait after a change. */
+  /** The sync in its wait after a change. */
   pushTm: Timer | null
   /** Phone: the reminders and Health Connect, in their wait after a change (tellPhone). */
   phoneTm: Timer | null
   pollTm: Timer | null
   /** Phone: the auto-backup after workout media changed, on its debounce. */
   backupTm: Timer | null
-  /** The push in flight, so a second push waits for it instead of racing it. */
-  pushing: Promise<void> | null
-  /** A push asked for while one was in flight: run once more after it. */
-  pushAgain: boolean
-  /** The pull in flight, so two resume signals make one request. */
-  pulling: Promise<void> | null
+  /** The sync under way (exchange.ts): there is never a second one. It answers the error that ended it. */
+  syncing: Promise<unknown> | null
+  /** One was asked for meanwhile: what was edited since goes before it ends. */
+  syncAgain: boolean
+  /** The most edits it puts in one call: fewer after one that was too large. */
+  most: number
   /** The unit switch the server is asked for (unit.ts). */
   switching: Promise<UnitAnswer> | null
-  /** For each request for records under way, the version of every record a push or another pull settled
-   *  meanwhile: its answer may have been read before that (pullRecords). */
-  settled: Set<Map<string, number>>
   /** The system.config in flight, so two callers make one request. */
   configFetch: Promise<Config | null> | null
   /** A change made before boot's pull: pushed once boot is through. */
   pushPending: boolean
-  /** The next push replaces the server copy outright (reset). */
+  /** The next sync replaces the server's copy outright (reset). */
   forceNext: boolean
-  /** A backup import's replace: pushed against what the import's check read (importRead), so a change another
-   *  device synced while the confirm was open is merged in, not wiped. */
-  replaceRev: { known: Known } | null
-  /** What importConflict last read. */
-  importRead: { uid: string | undefined; state: Doc | null; rev: number; known: Known } | null
+  /** What importConflict last read. The import goes by it, so that what another device wrote while its question was
+   *  open is taken in, not wiped. */
+  importRead: { uid: string | undefined; doc: ServerDoc } | null
   lastCheck: number
   /** A push failed for lack of network: the next one that lands says so. */
   offlineChanges: boolean
@@ -81,8 +77,6 @@ export interface Ctx {
   /** The server's clock minus this device's, as the last sync measured it. Kept, so an edit made offline after
    *  a restart is corrected too (#92). */
   clockSkew: number
-  /** The server's clock in its last answer. Kept too. */
-  heard: number
   /** The taps that are in the copy (Save.taken). */
   taken: string[]
 }
@@ -94,15 +88,13 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   phoneTm: null,
   pollTm: null,
   backupTm: null,
-  pushing: null,
-  pushAgain: false,
-  pulling: null,
+  syncing: null,
+  syncAgain: false,
+  most: MOST,
   switching: null,
-  settled: new Set(),
   configFetch: null,
   pushPending: false,
   forceNext: false,
-  replaceRev: null,
   importRead: null,
   lastCheck: 0,
   offlineChanges: false,
@@ -121,6 +113,5 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   sandbox: null,
   recs: null,
   clockSkew: 0,
-  heard: 0,
   taken: []
 })

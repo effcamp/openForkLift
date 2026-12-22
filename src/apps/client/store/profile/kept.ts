@@ -1,21 +1,20 @@
+import { allAgain, drop, isUnit, noteEdits, recordsIn, takeRecords, timesOf, type TimedRecord } from '../../lib/edit-list.ts'
 import { pendingRefCount } from '../../lib/media-owed.ts'
-import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
+import { inNewDays } from '../../lib/new-days.ts'
 import { readSave } from '../../lib/save-file.ts'
 import { listSetAside } from '../../lib/set-aside.ts'
-import { failed } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, hasData } from './defaults.ts'
-import { mended } from './loading.ts'
+import { mended, standing } from './loading.ts'
 import { carryActive } from './merging.ts'
 import { oldMedia } from './move.ts'
-import { inUnitWith, withOwnEdits } from './own-edits.ts'
 import { owesOwn } from './owed.ts'
-import { loadRecs, putRecs, recsOf, serverLost, timedEdits } from './records.ts'
+import { isOwnCopy, loadRecs, recsOf, serverNow } from './records.ts'
+import { excuse } from './save-check.ts'
 import { save, saveNow } from './save.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
 import { checked } from './set-aside.ts'
-import { recsShape } from './shapes.ts'
 import {
   type LeaveResult,
   type Recs,
@@ -29,8 +28,7 @@ import { t } from '@forklift/core/i18n'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { keptHashes } from '@forklift/core/media-refs'
 import { type State } from '@forklift/core/model'
-import { mergeStates } from '@forklift/core/sync-merge'
-import * as z from 'zod/mini'
+import { inUnitOf, mergeStates } from '@forklift/core/sync-merge'
 
 /* The changes a forced sign-out or disconnect keeps, so that no change is ever lost silently.
    Keyed by server and account — '' for the server of a phone whose pairing was lost with its
@@ -72,7 +70,7 @@ export function keepForPrevious(ctx: Ctx, uid: string, { wasHeld, own }: { wasHe
   const server = serverBase(ctx)
   const key = stashKey(server, uid)
   const before = ctx.device.stashes[key]
-  const copy = withKept(ctx, { state: S, sync: own ? syncOf(ctx, uid) : null }, before)
+  const copy = withKept(ctx, { state: S, sync: own ? recsOf(ctx, uid) : null }, before)
   const entry = stashEntry(server, uid, nameOf(ctx, uid), copy, held || before?.adopt)
   putStashes(ctx, { ...ctx.device.stashes, [key]: entry })
 }
@@ -99,49 +97,12 @@ interface Copy {
   sync: Recs | null
 }
 
-/** Whether the copy here is this account's own. While a sign-in's question is open it is not, and what the sync has
-    read of the account by then says nothing of it: everything the account has would count as deleted. */
-export function isOwnCopy(ctx: Ctx, uid: string): boolean {
-  const m = ctx.device.adopt
-  return m?.uid === uid ? m.rejoined : !ctx.adoptHold
-}
-
-/** Where this copy stands with the server, every edit that was not sent with its time. */
-function syncOf(ctx: Ctx, uid: string): Recs | null {
-  const r = recsOf(ctx, uid)
-  return r && { ...r, edits: timedEdits(ctx, r, ctx.get().S) }
-}
-
 /** A kept copy as this version of the app can read it, its check-ins in today's form. */
 function readKept(ctx: Ctx, e: Stash): Copy {
-  const { state, sync } = mendKept(ctx, e)
-  return { state: inNewDays(state), sync: sync && recsInNewDays(state, sync) }
-}
-
-function mendKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
   const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
-  if (!e.sync || !z.safeParse(recsShape, e.sync).success) return { state: S, sync: null }
-  const read = mended(S, e.sync, broken)
-  return { state: read.S, sync: read.sync }
-}
-
-/** The server is still the one a kept copy stood with (`then`), going by what it says by now: not made anew, nor put
-    back from a backup. */
-function goesOn(now: Recs, then: Recs): boolean {
-  if (!Object.keys(now.known).length || now.cursor < then.cursor) return false
-  return !Object.entries(then.known).some(([key, k]) => (now.known[key]?.v ?? k.v) < k.v)
-}
-
-/** Whether a kept copy can go on from where it stood, for this account on the server it is signed in to. For one that
-    does not say which start of the server it had heard of (from an older version): also what is missing there has to
-    be known as deleted. */
-async function sameServer(ctx: Ctx, tok: Session, now: Recs, then: Recs): Promise<boolean> {
-  if (then.owner !== now.owner || then.server !== now.server) return false
-  // It says so itself when it was put back since what the copy heard: the pull that follows sees to it.
-  if (then.heard) return true
-  if (!goesOn(now, then)) return false
-  return !(await serverLost(ctx, tok, now.known, then.known))
+  const { sync } = standing(e.sync, e.state as Record<string, unknown>, broken, { skew: ctx.clockSkew })
+  return { state: inNewDays(S), sync: sync && mended(S, sync, broken) }
 }
 
 // This copy joined with the one already kept for its account. Each running workout goes in the kept
@@ -159,11 +120,52 @@ function joinKept(ctx: Ctx, { state: S, sync }: Copy, prev: Copy): Copy {
   if (!sync) {
     // What was logged here since is not the account's yet: added to its copy, which is the one that synced.
     const state = asState(Object.assign(clone(DEF), mergeStates(prev.state, S, { prefer: 'a' })))
-    return { state, sync: { ...prev.sync, edits: timedEdits(ctx, prev.sync, state) } }
+    const r = { ...prev.sync }
+    noteEdits(inUnitOf(prev.state, state), state, r, serverNow(ctx))
+    return { state, sync: r }
   }
-  if (!goesOn(sync, prev.sync)) return { state: mergeStates(S, prev.state), sync: null }
-  const { S: state, known, edits } = withOwnEdits(prev.state, prev.sync, clone(S), sync)
-  return { state, sync: { ...sync, known, edits, cursor: Math.min(sync.cursor, prev.sync.cursor) } }
+  const joined = joinCopies({ state: prev.state, sync: prev.sync }, { state: S, sync })
+  // What one of the two had confirmed, a server put back since may have lost, and neither can tell. It takes what it has
+  // for the same edit.
+  allAgain(joined.sync)
+  return joined
+}
+
+type Synced = { state: State; sync: Recs }
+/** Two copies of one account that each stood with its server, joined: of each record the later edit, with its times, so that
+    the server weighs what waits in either. In the unit that was switched to last, and read whole again. */
+function joinCopies(a: Synced, b: Synced): Synced {
+  const lead = (b.sync.unit?.at ?? 0) > (a.sync.unit?.at ?? 0) ? b : a
+  const unit = lead.sync.unit ?? { unit: lead.state.unit || 'kg', convert: true, at: 0 }
+  const [mine, theirs] = [a, b].map(x => inUnitOf(x.state, { unit: unit.unit, unitSet: unit })) as [State, State]
+  const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
+  const { S } = takeRecords(mine, r, recordsOf({ state: theirs, sync: b.sync }), { confirmed: {}, pending: {} })
+  const pending = { ...r.pending }
+  for (const [key, t] of Object.entries(b.sync.pending)) {
+    const now = timesOf(r, key)!
+    if (now.at !== t.at && now.movedAt !== t.movedAt) continue // later in the other
+    pending[key] = now
+    const was = b.sync.confirmed[key]
+    if (was) r.confirmed[key] = was
+    else drop(r.confirmed, key)
+  }
+  r.pending = pending
+  const state = asState(Object.assign(clone(DEF), S))
+  state.active = theirs.active ?? mine.active ?? null
+  state._ts = Math.max(Number(a.state._ts) || 0, Number(b.state._ts) || 0)
+  return { state, sync: r }
+}
+
+/** All of a copy, as the server would answer it. */
+function recordsOf({ state, sync }: Synced): TimedRecord[] {
+  const here = recordsIn(state, sync)
+  return Object.keys({ ...sync.confirmed, ...sync.pending }).flatMap(key => {
+    const t = timesOf(sync, key)!
+    const l = here.get(key)
+    if (isUnit(key) || (!l && !t.deleted)) return []
+    const [kind, id] = [key.slice(0, key.indexOf(':')) as TimedRecord['kind'], key.slice(key.indexOf(':') + 1)]
+    return [{ kind, id, at: t.at, deleted: !!t.deleted, data: l?.data, ord: t.ord ?? null, movedAt: t.movedAt ?? null }]
+  })
 }
 
 // `adopt`: kept while a sign-in's question was open. A copy that was never this account's, added back
@@ -193,7 +195,7 @@ export function withCopy(ctx: Ctx): Stashes {
   const server = serverBase(ctx)
   const key = stashKey(server, user.id)
   const before = all[key]
-  const sync = isOwnCopy(ctx, user.id) ? syncOf(ctx, user.id) : null
+  const sync = isOwnCopy(ctx, user.id) ? recsOf(ctx, user.id) : null
   const copy = withKept(ctx, { state: ctx.get().S, sync }, before)
   return { ...all, [key]: stashEntry(server, user.id, user.name || '', copy, ctx.adoptHold || before?.adopt) }
 }
@@ -231,25 +233,14 @@ export async function applyStash(ctx: Ctx) {
   const exact = stashKey(serverBase(ctx), user.id)
   const keys = Object.keys(all).filter(k => k === exact || (all[k]?.uid === user.id && !all[k]?.server))
   if (!keys.length) return
-  const now = { ...loadRecs(ctx) }
+  const now = loadRecs(ctx)
   const whole: Kept[] = []
   for (const key of keys) {
     const e = all[key]
     if (!e) continue
     const { state, sync } = readKept(ctx, e)
-    let same: boolean
-    try {
-      // As it was kept, before anything of it was mended: that sets the cursor back.
-      same = !!sync && !!e.sync && (await sameServer(ctx, tok, now, e.sync))
-    } catch (err) {
-      if (isCurrent(ctx, tok)) failed(ctx, err)
-      return // the stash stays for the next start
-    }
-    // Another account since, or it was thrown away in Settings, or added back already.
-    if (!isCurrent(ctx, tok)) return
-    if (ctx.device.stashes[key] !== e) continue
-    if (!same || !sync) whole.push({ key, state, sync, adopt: e.adopt })
-    else if (!(await goOn(ctx, tok, { key, kept: e, state, sync }))) return
+    if (sync?.owner !== now.owner || sync.server !== now.server) whole.push({ key, state, sync, adopt: e.adopt })
+    else if (!(await goOn(ctx, tok, key, e, { state, sync }))) return
   }
   if (whole.length) await mergeWhole(ctx, whole)
 }
@@ -260,26 +251,20 @@ interface Kept extends Copy {
 }
 
 // The kept copy in place of the one here, with where it stood with the server (#451), as if this device had only been
-// offline: the pull brings what was changed elsewhere since, and the edits go out with their own times, for the
+// offline: the sync brings what was changed elsewhere since, and the edits go out with their own times, for the
 // server to weigh. What this copy holds that was not sent either goes along. False when it was not done, because
 // this account was left meanwhile (or the tour shows a copy of its own).
-async function goOn(
-  ctx: Ctx,
-  tok: Session,
-  { key, kept, state, sync }: Kept & { kept: Stash; sync: Recs }
-): Promise<boolean> {
-  // One on its way would land in another copy than it was asked for, and move the cursor past what this one lacks.
-  while (ctx.pulling || ctx.pushing) await (ctx.pulling ?? ctx.pushing)
+async function goOn(ctx: Ctx, tok: Session, key: string, kept: Stash, { state, sync }: Synced): Promise<boolean> {
+  // The answer of one on its way would land in another copy than it was asked for.
+  while (ctx.syncing) await ctx.syncing
   if (!isCurrent(ctx, tok) || ctx.sandbox) return false
-  if (ctx.device.stashes[key] !== kept) return true // added back meanwhile
-  const here = ctx.get().S
-  const own = loadRecs(ctx)
-  const { S, known, edits } = withOwnEdits(here, { ...own, edits: timedEdits(ctx, own, here) }, state, sync)
-  S.active = carryActive(inUnitWith(here, S), S) ?? carryActive(inUnitWith(state, S), S)
-  S._ts = Math.max(Number(here._ts) || 0, Number(state._ts) || 0)
-  persist(ctx, S, false, false)
-  // Read whole once, whatever this device had read before.
-  putRecs(own, { ...sync, known, edits, cursor: 0 })
+  if (ctx.device.stashes[key] !== kept) return true // added back meanwhile, or thrown away in Settings
+  const joined = joinCopies({ state, sync }, { state: ctx.get().S, sync: loadRecs(ctx) })
+  // An older version did not note which start of the server it had heard of, so this one cannot say what it lost since.
+  if (!sync.start) allAgain(joined.sync)
+  excuse(ctx, null)
+  persist(ctx, joined.state, false, false)
+  ctx.recs = joined.sync
   dropStashes(ctx, [key])
   await ctx.get().pullState()
   return isCurrent(ctx, tok)

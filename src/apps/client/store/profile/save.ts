@@ -6,6 +6,7 @@ import { MOBILE, syncReminder } from '../../lib/mobile.ts'
 import { SAVE_KEY, writeSaveFile } from '../../lib/save-file.ts'
 import { stateJson } from '../../lib/state-json.ts'
 import { type Ctx } from './context.ts'
+import { checkSave } from './save-check.ts'
 import { type Device, type Save, type Timer } from './types.ts'
 import { type State } from '@forklift/core/model'
 
@@ -31,8 +32,8 @@ export function live(ctx: Ctx): State {
 
 function whatIsHere(ctx: Ctx): Save {
   const { user, sync } = ctx.get()
-  const { clockSkew: skew, heard, taken, recs, device } = ctx
-  return { v: 1, S: live(ctx), sync: recs, user, ...device, lastSynced: sync.lastSynced, skew, heard, taken }
+  const { clockSkew: skew, taken, recs, device } = ctx
+  return { v: 2, S: live(ctx), sync: recs, user, ...device, lastSynced: sync.lastSynced, skew, taken }
 }
 
 function textOf({ S, ...rest }: Save): string {
@@ -75,6 +76,7 @@ export async function saveNow(ctx: Ctx): Promise<boolean> {
 /** The same, for what a sign-out leaves too (leaving.ts). */
 export function write(ctx: Ctx): Promise<boolean> {
   ctx.saveDue = ctx.saveIdle = false
+  if (import.meta.env?.MODE === 'test') checkSave(ctx, live(ctx))
   if (MOBILE) {
     ctx.saveAgain = true
     ctx.saving ??= saveInTurn(ctx)
