@@ -23,16 +23,34 @@ export function askLogout() {
   return trpcClient.auth.logout.mutate(undefined, ALONE)
 }
 
-// Before a sign-out decides anything: the pull on its way has landed, and every push asked
-// for — including one queued behind the push in flight — has run. Then the photos and videos
+// Before a sign-out decides anything: the pull on its way has landed, every push asked
+// for — including one queued behind the push in flight — has run, and with nothing left to send the server was asked once more. Then the photos and videos
 // still waiting get one more try (lib/media-owed.ts, at most a minute): they are owed exactly
-// like a change is.
-export async function settle(ctx: Ctx) {
+// like a change is. False when the server could not say whether it still has what it once confirmed.
+export async function settle(ctx: Ctx): Promise<boolean> {
   syncFromSaved(ctx) // what another tab of this browser saved and has not sent counts too
   if (ctx.pulling) await ctx.pulling
   await ctx.get().pushState() // never throws — an owed copy stays owed when it does not land
   while (ctx.pushing) await ctx.pushing
+  const sure = await askOnceMore(ctx)
   await settleMedia(ctx.get().S)
+  return sure
+}
+
+async function askOnceMore(ctx: Ctx): Promise<boolean> {
+  // With nothing owed the copy goes, and a server put back to an earlier backup may have lost what it once
+  // confirmed: only asking it tells (#502). What is owed keeps the copy anyway.
+  if (ctx.get().unsyncedChanges().owed) return true
+  await ctx.get().pullState()
+  return !ctx.get().sync.lastError
+}
+
+// What a sign-out keeps aside on this device: all of the copy when something is owed. On a phone also when the server could
+// not be asked (no connection, or one put back to before this phone was paired, which refuses it): this may be the
+// only copy of what that server lost. A browser may be shared, and keeps nothing it does not know to be owed.
+// Otherwise the workout running here. False when that could not be written.
+function keepWhatIsNeeded(ctx: Ctx, owed: boolean, sure: boolean) {
+  return owed || (MOBILE && !sure) ? stashOwed(ctx) : stashActive(ctx)
 }
 
 // Forget where this device stood with the server — a different account, a sign-out. The copy
@@ -128,12 +146,11 @@ export async function dropPush() {
    Otherwise { owed: false } or { owed: true, count, stashed: true }, signed out. A workout
    running here is kept aside either way (stashActive), and the rest and hold timers stop. */
 export async function signOut(ctx: Ctx, { force = false } = {}) {
-  await settle(ctx)
+  const sure = await settle(ctx)
   const left = ctx.get().unsyncedChanges()
   if (left.owed && !force) return owedResult(left)
   await stopTimers()
-  if (left.owed && !(await stashOwed(ctx))) return owedResult(left, { stashed: false })
-  if (!left.owed && !(await stashActive(ctx))) return { owed: true, count: 0, stashed: false }
+  if (!(await keepWhatIsNeeded(ctx, left.owed, sure))) return owedResult(left, { stashed: false })
   // The device is signed out either way. A request that did not get through leaves the cookie
   // behind, still valid, so the logout is owed until the server answers it (see boot).
   await dropPush() // while the session can still tell the server which row is this browser's
@@ -168,14 +185,13 @@ export async function disconnectServer(ctx: Ctx, opts?: { force?: boolean }) {
 // valid, and wiping this device's copy of the data would sign the user out of the one place
 // the bump didn't reach. Caller reports the error.
 export async function signOutAll(ctx: Ctx, { force = false } = {}) {
-  await settle(ctx)
+  const sure = await settle(ctx)
   const left = ctx.get().unsyncedChanges()
   if (left.owed && !force) return owedResult(left)
   await stopTimers()
   await trpcClient.auth.logoutAll.mutate(undefined, ALONE)
   await dropPush() // the server dropped every row of the account; this ends the browser's side
-  if (left.owed && !(await stashOwed(ctx))) return owedResult(left, { stashed: false })
-  if (!left.owed && !(await stashActive(ctx))) return { owed: true, count: 0, stashed: false }
+  if (!(await keepWhatIsNeeded(ctx, left.owed, sure))) return owedResult(left, { stashed: false })
   await clearLocalSession(ctx)
   return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
 }

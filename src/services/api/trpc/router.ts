@@ -123,11 +123,11 @@ export const appRouter = router({
     pull: sessionProcedure
       .meta({ description: 'Every record written after the cursor, oldest first, a page at a time.' })
       .input(syncPullInput)
-      .query(({ ctx, input }) => ctx.ops.syncPull(ctx.user, input.since, input.limit)),
+      .query(({ ctx, input }) => ctx.ops.syncPull(ctx.user, input)),
     push: sessionProcedure
       .meta({ description: 'Writes the device’s changes, each over the version it last saw.' })
       .input(syncPushInput)
-      .mutation(({ ctx, input }) => ctx.ops.syncPush(ctx.user, input.changes))
+      .mutation(({ ctx, input }) => ctx.ops.syncPush(ctx.user, input))
   }),
 
   // What the phone reads from Health Connect (docs/HEALTH_DATA.md), the owner's only. A token reads it through

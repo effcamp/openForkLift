@@ -44,7 +44,7 @@ import { nudgeWindowOpen, toneOf } from '@forklift/core/nudge'
 import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
 import { HEALTH_TYPES } from '@forklift/db'
-import type { HealthBatch, UsageCount } from '@forklift/db'
+import type { Heard, HealthBatch, UsageCount } from '@forklift/db'
 import { checkType, createHealthData, spanOf, typesFor, type HealthData } from './health-data.ts'
 import { cleaner, createFiling } from './report-filing.ts'
 import { scopedState, mergeScoped, readCategories, allows, ScopeError, DEFAULT_DAYS } from './tokens.ts'
@@ -922,6 +922,10 @@ const gunzipBody = (raw: Buffer): Buffer => {
     throw new HttpError(400, 'invalid gzip')
   }
 }
+// What a device last heard of the server, when it says both parts of it.
+const heardIn = ({ start, read }: Partial<Heard>): Heard | undefined =>
+  start !== undefined && read !== undefined ? { start, read } : undefined
+
 // Throws the 403 or 503 a sync route answers; the caller has already found the session.
 function syncGate(user: User) {
   if (!isOwner(user)) throw new HttpError(403, 'only the owner has records')
@@ -2697,26 +2701,37 @@ const ops = {
   // the cursor a device last got; the answer is every record written after it, oldest first, in
   // pages (`more`). A device writes with changes, each made on the version it last saw; a change
   // that lost to a later edit comes back `kept`, with the record as the server has it.
-  async syncPull(user: User, since: number, limit: number) {
+  // Both say which start of the server this is (`start`), and when the database was put back to an earlier
+  // backup since what the device heard, up to where it is still as the device knew it (`putBackTo`).
+  async syncPull(user: User, input: { since: number; limit: number } & Partial<Heard>) {
     const r = syncGate(user)
+    const { since, limit } = input
     if (!Number.isSafeInteger(since) || since < 0)
       throw new HttpError(400, 'since must be a whole number', { code: 'since-invalid' })
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000)
       throw new HttpError(400, 'limit must be 1 to 5000', { code: 'limit-invalid' })
     // `now`: the server's clock, which each device corrects its own by (lib/record-sync.ts
     // clockOffset), so a phone whose clock is off does not decide a conflict (#92).
-    return { ...(await r.mod.changesSince(r.db, since, limit)), now: Date.now() }
+    const page = await r.mod.changesSince(r.db, since, limit)
+    return { ...page, ...(await r.mod.serverStart(r.db, heardIn(input))), now: Date.now() }
   },
-  async syncPush(user: User, changes: unknown) {
+  async syncPush(user: User, input: { changes: unknown } & Partial<Heard>) {
     const r = syncGate(user)
+    const { changes } = input
     if (!Array.isArray(changes) || changes.length > 500)
       throw new HttpError(400, 'changes must be a list of at most 500', { code: 'changes-invalid' })
+    // Put back: nothing is written yet. The versions these were made on are those of what is gone, and could be
+    // taken for later ones. The device reads everything first, and sends them again.
+    const heard = heardIn(input)
+    const was = await r.mod.serverStart(r.db, heard)
+    const taken = was.putBackTo !== null ? [] : (changes as Parameters<typeof r.mod.applyChanges>[1])
     // Each change is checked on its own there (src/packages/db sync.ts invalidChange).
-    const results = await r.mod.applyChanges(r.db, changes as Parameters<typeof r.mod.applyChanges>[1])
+    const results = await r.mod.applyChanges(r.db, taken)
     // The server's own readers (reminders, the nudge check) see the change before the device
     // hears it landed.
     if (results.some(x => x.status === 'ok')) await refreshProfile()
-    return { results, cursor: await r.mod.currentCursor(r.db), now: Date.now() }
+    const { start } = await r.mod.serverStart(r.db)
+    return { results, cursor: await r.mod.currentCursor(r.db), start, putBackTo: was.putBackTo, now: Date.now() }
   },
 
   pushPublicKey: () => ({ key: vapid.publicKey }),

@@ -272,7 +272,8 @@ describe('signing out never loses a change silently', () => {
     api.mockClear()
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
     expect(useStore.getState().user).toBeNull()
-    expect(paths()).toEqual(['POST /api/gym/sync', 'POST /api/logout'])
+    // The push, and whether the server still has it all: it may have been put back to a backup.
+    expect(paths()).toEqual(['POST /api/gym/sync', expect.stringContaining('GET /api/gym/sync?since='), 'POST /api/logout'])
   })
 
   it('"sign out anyway" keeps the owed copy aside and brings it back on the next sign-in to this account', async () => {

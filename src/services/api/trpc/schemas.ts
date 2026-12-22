@@ -58,7 +58,20 @@ export const tokenWriteInput = z.object({
     )
 })
 
+// What the device last heard, for the server to tell whether it was put back to an earlier backup since. A device
+// that has heard of no start yet, or an older app, leaves both out.
+const heard = {
+  start: z.string().max(100).optional().describe('The server’s start the device last heard of, as an answer gave it.'),
+  read: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe('The highest `seq` the device has seen of the server, in a pull or in the answer to a push.')
+}
+
 export const syncPullInput = z.object({
+  ...heard,
   since: z
     .number()
     .int()
@@ -83,6 +96,7 @@ const change = z.object({
     .describe('The unit the weights in the record are in (kg or lb). Not written when the profile is in the other one.')
 })
 export const syncPushInput = z.object({
+  ...heard,
   // A change that does not match is passed on as it came (.catch), not refused with the rest:
   // the server marks that one change `invalid` and applies the others, so
   // one bad record on a phone cannot hold up its whole queue.

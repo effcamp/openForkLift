@@ -2,7 +2,9 @@
    does (a version per record, a sequence number per write, the later edit winning a conflict) and
    answers sync.pull and sync.push, which test-utils/trpc.ts hands it as GET and POST /api/gym/sync. Another device's write is `server.write(S)`: the profile as
    that device has it, written as the records that differ. `server.doc()` is the profile as the
-   records make it now. Routes the store does not sync through can be added with `server.route`,
+   records make it now. `server.restart()` starts it anew, and `server.putBack(server.backup())` puts it
+   back to an earlier backup, which is a start as well: both are told as the real one does (sync.ts serverStart).
+   Routes the store does not sync through can be added with `server.route`,
    and `fallback(path, opts)` answers any other request (it throws otherwise). */
 import { OTHER_UNIT, joinProfile, splitProfile } from '../lib/profile-records.ts'
 import { fromRecords } from '../lib/record-sync.ts'
@@ -31,6 +33,18 @@ export function recordServer(api, initial = null, { fallback } = {}) {
   const posts = []
   const pulls = []
   const routes = []
+  let starts = [] // { id, cursor }: each start, and how far the records went by then
+  let started = 0 // never put back, as the time in a real start's id is not
+  const start = () => { starts.push({ id: String(++started).padStart(6, '0'), cursor: Math.max(0, ...[...recs.values()].map(r => r.seq)) }) }
+  // What an answer says of the server, to a device that last heard of `start` and has seen it up to `read`.
+  const says = ({ start: heard, read } = {}) => {
+    const last = { start: starts.at(-1).id, putBackTo: null }
+    if (heard === undefined || read === undefined) return last
+    const began = starts.filter(s => s.id > heard).map(s => s.cursor)
+    const to = Math.min(...began)
+    if (starts.some(s => s.id === heard) && !(to < read)) return last
+    return { ...last, putBackTo: began.length ? to : 0 }
+  }
   const put = (r) => { recs.set(key(r.kind, r.id), { ...r, seq: ++seq }) }
   const profileUnit = () => { const r = recs.get('setting:unit'); return r && !r.deleted ? r.data : undefined }
   // "Keep the numbers, change the label": everything is in the new unit as it stands.
@@ -63,10 +77,28 @@ export function recordServer(api, initial = null, { fallback } = {}) {
         account (`owner`) on a server (`base`: the page's own origin, as a browser's store has it). */
     markInStep(owner, base = pageOrigin()) {
       const { known } = fromRecords([...recs.values()].map(({ at, ...r }) => r))
-      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor: seq, known, inflight: null, edits: {} }))
+      const heard = { start: starts.at(-1).id, read: seq, pulled: seq, at: Date.now() }
+      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor: seq, known, inflight: null, edits: {}, heard }))
+    },
+    /** The server starts again, with all it has. */
+    restart: start,
+    /** All it holds now, for putBack. */
+    backup: () => clone({ seq, recs: [...recs], answers: [...answers], starts }),
+    /** The server put back to a backup and started. `starts: []` in it: one from before the server noted its starts. */
+    putBack(b) {
+      const was = clone(b)
+      seq = was.seq
+      starts = was.starts
+      for (const [map, from] of [[recs, was.recs], [answers, was.answers]]) {
+        map.clear()
+        for (const [k, v] of from) map.set(k, v)
+      }
+      start()
     },
     /** Makes the next requests fail: (err) => throw err, or null to stop. */
     failing: null,
+    /** How many records one page of a pull holds. */
+    page: Infinity,
     /** A server from before a change said its unit: it writes whatever comes, and says no unit. */
     anyUnit: false,
   }
@@ -112,27 +144,32 @@ export function recordServer(api, initial = null, { fallback } = {}) {
   }
   /** The records as they stand now, for `sendFrom`. */
   server.seen = () => [...recs.values()].map(r => clone(r))
+  start()
   if (initial) server.write(initial, 0)
 
   api.mockImplementation(async (path, opts) => {
     if (server.failing) throw server.failing
     for (const r of routes) if (typeof r.match === 'string' ? path === r.match : r.match(path, opts)) return r.answer(path, opts)
     if (path.startsWith('/api/gym/sync') && (!opts || !opts.method || opts.method === 'GET')) {
-      const since = Number(new URL(path, 'http://x').searchParams.get('since')) || 0
+      const asked = new URL(path, 'http://x').searchParams
+      const since = Number(asked.get('since')) || 0
+      const heard = asked.has('start') ? { start: asked.get('start'), read: Number(asked.get('read')) } : {}
       pulls.push(since)
-      const records = [...recs.values()].filter(r => r.seq > since).sort((a, b) => a.seq - b.seq)
-        .map(({ at, ...r }) => clone(r))
-      return { records, cursor: seq, more: false }
+      const all = [...recs.values()].filter(r => r.seq > since).sort((a, b) => a.seq - b.seq)
+      const records = all.slice(0, server.page).map(({ at, ...r }) => clone(r))
+      return { records, cursor: records.at(-1)?.seq ?? since, more: all.length > records.length, ...says(heard) }
     }
     if (path === '/api/gym/sync' && opts?.method === 'POST') {
-      const { changes } = JSON.parse(opts.body)
+      const { changes, ...heard } = JSON.parse(opts.body)
+      const was = says(heard)
+      if (was.putBackTo !== null) return { results: [], cursor: seq, ...was }
       posts.push(changes)
       const results = changes.map(c => {
         const a = answers.get(c.opId) ?? apply([c])[0]
         if (a.error !== OTHER_UNIT) answers.set(c.opId, a)
         return clone(a)
       })
-      return { results, cursor: seq }
+      return { results, cursor: seq, ...was }
     }
     if (fallback) return fallback(path, opts)
     throw new Error('unexpected ' + (opts?.method || 'GET') + ' ' + path)

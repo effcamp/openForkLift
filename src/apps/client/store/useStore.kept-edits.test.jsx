@@ -349,6 +349,7 @@ describe('a kept copy with nothing to tell what was not sent', () => {
     a.link = 'down'
     await a.update(note('w1', 'mine'))
     await signOut()
+    await changeStash(e => { delete e.sync.heard })
     server.recs.clear()
     await signIn()
     expect(server.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'mine'], ['w2', 'other'], ['w3', 'third']])
@@ -358,6 +359,7 @@ describe('a kept copy with nothing to tell what was not sent', () => {
     a.link = 'down'
     await a.update(note('w1', 'mine'))
     await signOut()
+    await changeStash(e => { delete e.sync.heard })
     server.recs.delete('workout:w3')
     await b.update(S => { S.restSec = 45 })
     await b.push()
