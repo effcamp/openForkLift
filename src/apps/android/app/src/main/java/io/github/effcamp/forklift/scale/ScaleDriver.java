@@ -36,7 +36,7 @@ interface ScaleDriver {
 
     /** What is set, and the time. A driver that has to remember something about its scale gets that here. */
     interface Settings {
-        /** The scale's own display: pounds, or kilograms. What it sends is in kg either way. */
+        /** The scale's own display: pounds, or kilograms, as chosen for the scale and not the app's unit. What it sends is in kg either way. */
         boolean pounds();
         ScaleClock clock();
         /** Who stands on the scale. Asked for when it is needed: the app may only learn it during the connection. */

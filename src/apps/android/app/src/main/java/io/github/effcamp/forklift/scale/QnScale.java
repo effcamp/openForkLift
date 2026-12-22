@@ -186,6 +186,8 @@ final class QnScale implements ScaleDriver {
         factor = data[10] == 1 ? 100f : 10f;
         if (configured) return;
         configured = true;
+        // The unit has to be in it: openScale knows only 1 (kg) and 2 (lb), no value that leaves the display as it
+        // is, and no message in which these scales reliably say what they show now.
         // Bytes 5 to 7 stay 0. On some of these scales they are switches: one turns the measuring of
         // the resistance off, another weighs babies.
         byte[] unit = sealed(new byte[] { 0x13, 0x09, protocol, (byte) (settings.pounds() ? 0x02 : 0x01), 0x10, 0, 0, 0, 0 });

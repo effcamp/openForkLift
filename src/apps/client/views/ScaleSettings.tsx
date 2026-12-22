@@ -11,7 +11,7 @@ import { copyText } from '../lib/clipboard.ts'
 import { useScalePerson } from '../lib/scale-person.ts'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { scaleNote, ScaleValues, scaleWeight } from '../components/ScaleValues.tsx'
-import { Button, Row, Section, Switch } from '../components/ui.tsx'
+import { Button, Row, Section, Segmented, Switch } from '../components/ui.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import {
@@ -23,6 +23,7 @@ import {
   refreshScale,
   scaleDetails,
   searchScale,
+  setScaleDisplay,
   turnScale,
   useScale
 } from '../store/useScale.ts'
@@ -177,17 +178,33 @@ function Search() {
 
 function Mine() {
   const scale = useScale(s => s.scale)
+  const display = useScale(s => s.display)
   const where = useScale(s => s.where)
   const clear = useClear()
   if (!scale) return null
   return (
-    <Section footer={t('Remembered on this phone only.')}>
-      <Row icon="scale" iconTint="var(--teal)" title={scale.name} subtitle={clear ? DOES[where]?.() : undefined}>
-        <Button size="sm" onClick={() => void forgetScale()}>
-          {t('Forget')}
-        </Button>
-      </Row>
-    </Section>
+    <>
+      <Section footer={t('Remembered on this phone only.')}>
+        <Row icon="scale" iconTint="var(--teal)" title={scale.name} subtitle={clear ? DOES[where]?.() : undefined}>
+          <Button size="sm" onClick={() => void forgetScale()}>
+            {t('Forget')}
+          </Button>
+        </Row>
+      </Section>
+      <Section footer={t('ForkLift tells the scale this each time it connects.')}>
+        <Row icon="gauge" iconTint="var(--indigo)" title={t('Scale’s display')}>
+          <Segmented
+            className="seg-inline"
+            options={[
+              { value: 'kg', label: 'kg' },
+              { value: 'lb', label: 'lb' }
+            ]}
+            value={display}
+            onChange={v => void setScaleDisplay(v)}
+          />
+        </Row>
+      </Section>
+    </>
   )
 }
 

@@ -393,6 +393,23 @@ public class ScaleSessionTest {
     }
 
     @Test
+    public void anotherUnitForItsDisplayIsSentWithTheNextConnection() {
+        open();
+        listen();
+        radio.stepOn(80f, 500);
+        clock.pass(10_000);
+        assertTrue(radio.asked.contains("> 13 09 15 01 10 00 00 00 42"));
+        session.listen(FakeScaleRadio.ADDRESS, ScaleDrivers.QN, true, MAN);
+        radio.goAway();
+        clock.pass(60_000);
+        assertFalse(radio.asked.contains("> 13 09 15 02 10 00 00 00 43"));
+        radio.stepOn(80f, 500);
+        clock.pass(10_000);
+        assertTrue(radio.asked.contains("> 13 09 15 02 10 00 00 00 43"));
+        assertEquals("kg either way", Arrays.asList(80f, 80f), weights);
+    }
+
+    @Test
     public void theDetailsHaveAnEnd() {
         ScaleTrace trace = new ScaleTrace(clock);
         for (int i = 0; i < 100; i++) trace.line("before " + i);
