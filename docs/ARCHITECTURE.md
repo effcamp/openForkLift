@@ -71,7 +71,7 @@ The server keeps the profile as records in Postgres, one per workout, routine, s
 device sends the records it changed (`sync.push`), each made on the version it last saw, and pulls every
 record written since its cursor (`sync.pull`). A change made on an older version wins only when it was
 made after the record's last edit. `lib/record-sync.ts` is the app's side (what to send),
-`lib/sync-transport.ts` its two calls, `src/packages/db` the server's. The API's reminders, the API
+`lib/sync-transport.ts` its calls, `src/packages/db` the server's. The API's reminders, the API
 tokens and the MCP server read and write the same records.
 
 Health Connect's records are not part of that. With its switch on, the phone sends them one way, to

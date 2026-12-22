@@ -25,19 +25,17 @@ From `src/apps/client`:
 | `pnpm sim:sync` | The runs 1 to 3000, in a few minutes |
 | `pnpm sim:sync --runs 500 --from 3001` | Others: a number of runs and the first seed. `--jobs 2` on a busy machine |
 | `pnpm sim:sync --known` | Also tells the shortest run it met of each known failure |
-| `pnpm sim:sync --beside` | The same runs beside a newer app that has the server switch the unit (`sync.switchUnit`), one to three times in each |
 | `pnpm sim:sync --run '{…}'` | One run again, with every push and pull |
 
 **Run the long one before and after a change of the sync.** The quick size only catches what is plainly broken. The
 long one ends with an error when there is a failure it does not know, or clearly more of a known one. It also says
 how much could be judged at all: for how many records more than one end was right (3.7% at first), and in how many runs
-the order of a list was sure (48%). A change that makes the first grow or the second shrink has put holes in the net.
+the order of a list was sure (48%). It counts the unit switches too: those without a connection do not happen. A change that makes the first grow or the second shrink has put holes in the net.
 
-The two devices do not call `sync.switchUnit` yet, so `--beside` has a third do it. Its runs are apart from the others,
-which stay the same, and so do the counts of the known failures. It has no counts of its own: a failure it does not know is what matters.
-It may end with "more often than before": a deletion comes back about twice as often after the server was put back, since a
-switch right after that writes every record anew before the device that knew of the deletion is there again.
-The quick size plays 15 of them. Once the app makes the call, its own switch is this step.
+A unit switch is done by the server, so what it has to leave is worked out from the server's profile at that moment, and is an edit
+like any other in what has to hold at the end. In two of five the connection goes, or the app is stopped, right after the server
+did it and before it could say so. The step looks at the screen as well: without a connection nothing may change, with a
+good one all has to be switched, and what the app says of it has to be true.
 
 A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
 those again:

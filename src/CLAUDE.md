@@ -75,8 +75,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `test/utils/trpc.ts` or `food-server.ts`.
 - **Sync.** The server keeps the profile as records in Postgres (docs/ARCHITECTURE.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor, the only sync
-  there is (`/api/data` and the state files are gone). The app's two calls are in
-  `lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures. A new
+  there is (`/api/data` and the state files are gone). The app's three calls are in
+  `lib/sync-transport.ts`: `sync.push`, `sync.pull`, and `sync.switchUnit` for kg and lb, which only the server switches. A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`services/api/records.ts` `cachedProfile`); the API tokens and the MCP
