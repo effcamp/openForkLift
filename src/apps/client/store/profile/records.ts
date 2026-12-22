@@ -10,8 +10,10 @@ import {
   withUntimed,
   type EditTime
 } from '../../lib/edit-times.ts'
+import { afterPutBack, heardAll, type Heard } from '../../lib/put-back.ts'
 import { LIST_KINDS, joinProfile, splitProfile, type ProfileRecord } from '../../lib/profile-records.ts'
 import {
+  DEFAULT_AT,
   applyPulled,
   clockOffset,
   fromRecords,
@@ -25,8 +27,9 @@ import {
   type Known,
   type SyncedRecord
 } from '../../lib/record-sync.ts'
+import { checkRecords } from '../../lib/saved-data.ts'
 import { readStored } from '../../lib/stored.ts'
-import { pullPage, type PullAnswer } from '../../lib/sync-transport.ts'
+import { pullPage } from '../../lib/sync-transport.ts'
 import { reached } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone } from './defaults.ts'
@@ -399,37 +402,39 @@ export function noteSettled(ctx: Ctx, { kind, id }: Pick<SyncedRecord, 'kind' | 
 export async function pullRecords(ctx: Ctx, tok: Session) {
   const r = loadRecs(ctx)
   noteUntimed(ctx, r)
-  const read: SyncedRecord[] = []
   const settled = new Map<string, number>()
   const askedAt = serverNow(ctx)
   const known = r.known // as it was when this pull was asked for: never changed in place
-  let since = r.cursor,
-    res: PullAnswer
+  const asked = r.heard
+  let pages: Pages | null
   ctx.settled.add(settled)
   try {
-    do {
-      res = await timed(ctx, () => pullPage(since))
-      if (!isCurrent(ctx, tok)) return false
-      read.push(...(res.records || []))
-      since = res.cursor
-    } while (res.more)
+    pages = await readPages(ctx, tok, r.cursor, asked)
   } finally {
     ctx.settled.delete(settled)
   }
+  if (!pages) return false
+  const { read } = pages
+  let { since } = pages
   // As storage has it by now: another tab may have edited something.
   syncFromSaved(ctx)
   loadRecs(ctx)
   // The first pull on this device for this account: the server's records win, and what only
   // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
   const adopt = neverSynced(r)
-  const fresh = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
-  const { got, held } = adopt ? { got: fresh, held: Infinity } : notSettledSince(fresh, known, r.known, settled)
+  // Unless another request, or another tab, has heard more of the server meanwhile: then that one saw to it.
+  const first = r.heard?.start === asked?.start
+  // This answer is from before that, of a server that may have been put back since: it says nothing any more.
+  if (!first && pages.start !== r.heard?.start) return pullRecords(ctx, tok)
+  if (pages.anew) r.cursor = 0
+  const putBack = first && !adopt && sendBack(ctx, r, pages)
+  const { got, held } = putBack ? { got: read, held: Infinity } : notHadYet(pages, r, { adopt, known, settled })
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
   if (got.length) {
     const S = ctx.get().S
-    const { base, known: converted, records } = overUnits(ctx, r, got, adopt)
+    const { base, known: converted, records } = overUnits(ctx, r, got, { adopt, putBack })
     const out = applyPulled(base, converted, records, {
       adopt,
       defaults: DEF,
@@ -445,18 +450,102 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     if (out.held !== null) since = Math.min(since, out.held - 1)
   }
   r.cursor = Math.max(r.cursor, Math.min(since, held - 1))
+  if (first) noteAllRead(r, pages)
   saveRecs(ctx)
+  return true
+}
+
+// What is left of `read` for this copy to take in.
+function notHadYet(
+  { read, anew }: Pages,
+  r: Recs,
+  { adopt, known, settled }: { adopt: boolean; known: Known; settled: ReadonlyMap<string, number> }
+) {
+  // An older version than this device knows is of a server that was put back before it said so: left as it is here.
+  const least = (key: string) => Math.max(settled.get(key) ?? 0, anew ? (r.known[key]?.v ?? 0) : 0)
+  const fresh = read.filter(x => x.seq > r.cursor && x.version >= least(keyOf(x.kind, x.id)))
+  return adopt ? { got: fresh, held: Infinity } : notSettledSince(fresh, known, r.known, settled)
+}
+
+function noteAllRead(r: Recs, { start, since, now, putBackTo }: Pages) {
+  if (start) r.heard = heardAll(r.heard, start, since, now)
+  // What the server turned out to have as well does not go back.
+  if (putBackTo !== null) r.back = r.back?.filter(key => (r.edits?.[key]?.at ?? DEFAULT_AT) !== DEFAULT_AT)
+}
+
+/** What a pull read, page by page. */
+interface Pages {
+  read: SyncedRecord[]
+  since: number
+  /** The server's start and clock in the last page. */
+  start: string | null
+  now: number
+  /** The server was put back since what this device heard (PullAnswer): then everything was read. */
+  putBackTo: number | null
+  /** Everything was read, for the first time that the server says which start of it this is. */
+  anew: boolean
+}
+// Every record written after `since`; null when the answer came for an account or a server this device has left. A
+// server that was put back meanwhile, also between two pages, is read from the start. So is one that says for the first
+// time which start of it this is: put back before that, it may have written records below this device's cursor.
+async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): Promise<Pages | null> {
+  let read: SyncedRecord[] = []
+  let putBackTo: number | null = null
+  let anew = false
+  for (;;) {
+    const res = await timed(ctx, () => pullPage(since, heard))
+    if (!isCurrent(ctx, tok)) return null
+    if (typeof res.putBackTo === 'number') {
+      putBackTo = Math.min(putBackTo ?? res.putBackTo, res.putBackTo)
+      read = []
+      since = 0
+      heard = undefined
+      anew = false
+      continue
+    }
+    if (!heard && res.start && since > 0) {
+      anew = true
+      since = 0
+      heard = heardAll(undefined, res.start, 0, 0)
+      continue
+    }
+    read.push(...(res.records || []))
+    since = res.cursor
+    const now = typeof res.now === 'number' ? res.now : serverNow(ctx)
+    if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo, anew }
+    if (res.start) heard = heardAll(heard, res.start, since, now)
+  }
+}
+
+// When the server was put back to an earlier backup, `read` is all it holds by now: this copy is what is to go there,
+// where it is the later one (lib/put-back.ts). A batch without an answer is in it, and goes no further as it was.
+// Stopped before this is saved, the next pull finds the same again. False when it was not put back.
+function sendBack(ctx: Ctx, r: Recs, { read, putBackTo }: Pages): boolean {
+  const { heard } = r
+  if (putBackTo === null || !heard) return false
+  const S = ctx.get().S
+  const { known, edits, back } = afterPutBack(S, r, checkRecords(read).records, {
+    heard,
+    putBackTo,
+    defaults: DEF,
+    // Switched there since, to a unit this copy goes over to (inPulledUnit): the choice made here is the older one.
+    theirs: inPulledUnit(S, read) === S ? new Set() : UNIT_SETTINGS
+  })
+  // With what an earlier restore still has to go back.
+  const names = [...new Set([...(r.back ?? []), ...back])]
+  Object.assign(r, { known, edits, back: names, inflight: null, cursor: 0 })
+  delete r.heard // it was about what is gone
   return true
 }
 
 // Before the records a pull brought (`got`) are taken in, a switch of the unit among them is carried out: on this copy
 // (`base`), on what is known and noted of its records, and on those records that are in another unit than it is then.
-function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[], adopt: boolean) {
+function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[], { adopt, putBack }: { adopt: boolean; putBack: boolean }) {
   const S = ctx.get().S
   const base = inPulledUnit(S, got)
   if (base !== S) r.edits = withUntimed(S, { ...r, edits: r.edits ?? {}, defaults: DEF }, changedAt(ctx, S))
   const unit = pulledUnit(got)
-  if (unit?.convert && !ownSwitch(r, unit) && !chosenAgain(r, unit)) {
+  if (unit?.convert && !putBack && !ownSwitch(r, unit) && !chosenAgain(r, unit)) {
     const from = otherUnit(unit.to)
     Object.assign(
       r,
@@ -488,18 +577,7 @@ function notSettledSince(read: SyncedRecord[], before: Known, now: Known, settle
 }
 
 // Every record the server holds or held (a deleted one stays there as deleted), and the cursor after them.
-async function everyRecord(ctx: Ctx, tok: Session) {
-  const got: SyncedRecord[] = []
-  let since = 0,
-    res: PullAnswer
-  do {
-    res = await timed(ctx, () => pullPage(since))
-    if (!isCurrent(ctx, tok)) return null
-    got.push(...(res.records || []))
-    since = res.cursor
-  } while (res.more)
-  return { got, since }
-}
+const everyRecord = (ctx: Ctx, tok: Session) => readPages(ctx, tok, 0)
 
 /** Whether the server never heard of a record it once had (`then`), going by what it has by now: it was made anew, or
     put back from a backup, and has moved on since. Asked only when one is missing. */
@@ -507,7 +585,7 @@ export async function serverLost(ctx: Ctx, tok: Session, now: Known, then: Known
   const missing = Object.keys(then).filter(key => !now[key] && then[key]?.v)
   if (!missing.length) return false
   const all = await everyRecord(ctx, tok)
-  const there = new Set(all?.got.map(x => keyOf(x.kind, x.id)))
+  const there = new Set(all?.read.map(x => keyOf(x.kind, x.id)))
   return missing.some(key => !there.has(key))
 }
 
@@ -519,14 +597,15 @@ export async function serverLost(ctx: Ctx, tok: Session, now: Known, then: Known
 export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | null> {
   const all = await everyRecord(ctx, tok)
   if (!all) return null
-  const { got, since } = all
-  const read = readableRecords(ctx, got)
+  const { since, start, now } = all
+  const read = readableRecords(ctx, all.read)
   const { S: theirs } = fromRecords(read)
   // With what is still in the unit before the last switch converted.
   const records = theirs ? inOurUnit(asState(Object.assign(clone(DEF), theirs)), read) : read
   const { S, known, edits } = fromRecords(records)
   const take = () => {
     const r = takeKnown(ctx, known, since)
+    if (start) r.heard = heardAll(undefined, start, since, now)
     if (r.edits) r.edits = { ...edits, ...r.edits } // or it is told from when the copy last changed (noteUntimed)
   }
   return { state: S, rev: since, known, take }

@@ -96,6 +96,30 @@ Two writes that overlapped could be committed the other way round, and a pull in
 from past the one it had not got (#426). So anything that writes a record must take that lock first. A
 transaction left idle for 30 seconds is ended by Postgres (`openDb`), so a frozen process cannot keep it.
 
+### Put back to an earlier backup
+
+After a restore, a device believes the server still has all it once confirmed, and a sign-out would delete the
+only copy of what it has not (#502). So the server says which start of it this is, and the device what it last heard:
+
+- **The server notes each start** (`noteStart`, table `core.server_starts`), after the migrations and before it writes
+  anything: an `id` that sorts by time and never comes back, and `cursor`, the highest `seq` its records have. Read
+  off the records and not off `core.change_seq`, of which a dump can hold a later place. The profile's lock is held,
+  so two processes on one database do not get in each other's way.
+- **A device sends** the last `start` it heard of and the highest `seq` it has seen (`read`), of a pull or of the answer to
+  its own push. The server was put back when that start is missing, or when a later one began before `read`
+  (`serverStart`). An ordinary restart begins at `read` or after it. The answer is `putBackTo`: up to there the
+  records are as the device knew them. A device that has heard nothing yet, or an older app, sends neither and
+  is told of no restore.
+- **A migration that writes records anew**, with a new `seq`, has to insert a start of its own first, with the highest `seq`
+  from before it. Otherwise an older backup started under the newer version seems to have everything a device read.
+- **The first time a device hears of a start** it reads everything once: a server put back before it could say so may have
+  written records below the device's cursor. That is no restore: nothing is sent back or said for it.
+- **A push to such a server writes nothing**: the versions its changes were made on are those of what is gone, and an
+  assistant's write after the restore may have the same number.
+
+The device's part is below. What it does not cover: a database exchanged under a running API, which notes no start (stop the
+API first, as in docs/SELF_HOSTING.md), and food, which no device keeps a copy of.
+
 ## What the server reads
 
 The reminder tick, the nudge check, the language of a push and the media store's bookkeeping read the
@@ -215,8 +239,27 @@ batch sent without an answer yet, which goes again as it is so the server answer
   sign-in puts both back and pulls, as if the device had only been offline (`goOn`): only what was not sent goes
   out, each change with its own time and on its own version. What the copy in its place holds unsent goes along
   (`withOwnEdits`, as between two tabs). A kept copy without `sync` (from an older version of the app, or a guest's
-  under an open sign-in question), or whose server was made anew or put back from a backup (`sameServer`: a record known then is there no more, nor
-  as deleted), cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
+  under an open sign-in question), or one without `heard` whose server was made anew or put back from a backup (`sameServer`:
+  a record known then is there no more, nor as deleted), cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
+- **A server put back to an earlier backup** (#502, `lib/put-back.ts`; `sendBack` in `records.ts`). `gym_records` keeps what was
+  heard of the server (`heard`): its start, `read`, up to where everything was pulled (`pulled`) and when (`at`). Told
+  `putBackTo`, a pull reads everything from the start, and what is known of the versions is forgotten:
+  - What the server has at the version this device knew, or a later one, from before `putBackTo` was not lost, and is as in
+    any pull.
+  - A record has no edit time on the device, so the rest of this copy counts as edited at `at`, a record pushed since then
+    when that was answered (`sent`), and an edit not sent yet when it was made. All that differs goes out on
+    version 0, which no record has, so the server weighs it by its times: what it lost is written, and what an
+    assistant wrote after the restore stays.
+  - What the server has and this copy does not was deleted here only if its `seq` is no later than `putBackTo` and
+    `pulled`. A later one may be a workout another device logged offline before the restore, so it is taken.
+  - The price of having no edit times, with two devices: a deletion is undone when the other device had sent the record
+    back first. And an edit made offline on one device before the other last pulled, and sent after the restore, loses
+    to that other one's older copy.
+  - `back` names what is going back, until it is there and said: "Your server was put back to an earlier copy. This
+    phone sent back 12 changes." Closed in between, the app goes on at the next start and says it then.
+  - A sign-out with nothing to send asks the server once more first. When it does not answer, or refuses the phone (it
+    was put back to before the phone was paired), a phone keeps the whole copy aside, as for unsent changes. A browser, which
+    may be shared, does not. A kept copy has its `heard` along and does all this at the next sign-in.
 - **The first pull** for an account on a device takes the server's records over this copy's, and
   what only this device has goes up after.
 

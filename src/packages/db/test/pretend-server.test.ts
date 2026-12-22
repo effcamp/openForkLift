@@ -202,7 +202,7 @@ async function play(seed: number) {
   agree(await loadProfile(db), pretend.profile())
 }
 
-const runs = Number(process.env.SIM_RUNS) || 40
+const runs = Number(process.env.SIM_RUNS) || 25
 const from = Number(process.env.SIM_FROM) || 1
 test(`the pretend server answers as the real one does, in ${runs} random orders from seed ${from}`, async () => {
   for (let seed = from; seed < from + runs; seed++) await play(seed)

@@ -2,7 +2,8 @@
    (its pretend-server.ts, which is compared with the real one there) and answers sync.pull and sync.push, which
    test-utils/trpc.ts hands it as GET and POST /api/gym/sync. Another device's write is `server.write(S)`: the
    profile as that device has it, written as the records that differ. `server.doc()` is the profile as the
-   records make it now. Routes the store does not sync through can be added with `server.route`,
+   records make it now. `server.restart()` starts it anew, and `server.putBack(server.backup())` puts it back to an
+   earlier backup, which is a start as well. Routes the store does not sync through can be added with `server.route`,
    and `fallback(path, opts)` answers any other request (it throws otherwise). */
 import { pretendServer } from '@forklift/db/pretend-server'
 import { splitProfile } from '../lib/profile-records.ts'
@@ -22,6 +23,8 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
   const pulls = []
   const routes = []
   let sentBy = 0
+  // What a device last heard of the server, when it says so (services/api/server.ts heardIn).
+  const heardIn = ({ start, read }) => (start != null && read != null ? { start, read: Number(read) } : undefined)
 
   const server = {
     recs, posts, pulls,
@@ -49,10 +52,20 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
         account (`owner`) on a server (`base`: the page's own origin, as a browser's store has it). */
     markInStep(owner, base = pageOrigin()) {
       const { known } = fromRecords([...recs.values()].map(({ at, ...r }) => r))
-      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor: rules.cursor(), known, inflight: null, edits: {} }))
+      const cursor = rules.cursor()
+      const heard = { start: rules.serverStart().start, read: cursor, pulled: cursor, at: Date.now() }
+      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor, known, inflight: null, edits: {}, heard }))
     },
+    /** The server starts again, with all it has. */
+    restart: rules.noteStart,
+    /** All it holds now, for putBack. */
+    backup: rules.snapshot,
+    /** The server put back to a backup and started. `starts: []` in it: one from before the server noted its starts. */
+    putBack: rules.putBack,
     /** Makes the next requests fail: (err) => throw err, or null to stop. */
     failing: null,
+    /** How many records one page of a pull holds. */
+    page: Infinity,
     /** A server from before a change said its unit: it writes whatever comes, and says no unit. */
     anyUnit: false,
   }
@@ -86,15 +99,18 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
     if (server.failing) throw server.failing
     for (const r of routes) if (typeof r.match === 'string' ? path === r.match : r.match(path, opts)) return r.answer(path, opts)
     if (path.startsWith('/api/gym/sync') && (!opts || !opts.method || opts.method === 'GET')) {
-      const since = Number(new URL(path, 'http://x').searchParams.get('since')) || 0
+      const asked = new URL(path, 'http://x').searchParams
+      const since = Number(asked.get('since')) || 0
       pulls.push(since)
-      const page = rules.changesSince(since, Infinity)
+      const page = { ...rules.changesSince(since, server.page), ...rules.serverStart(heardIn(Object.fromEntries(asked))) }
       return server.anyUnit ? { ...page, records: page.records.map(unitless) } : page
     }
     if (path === '/api/gym/sync' && opts?.method === 'POST') {
-      const { changes } = JSON.parse(opts.body)
+      const { changes, ...asked } = JSON.parse(opts.body)
+      const was = rules.serverStart(heardIn(asked))
+      if (was.putBackTo !== null) return { results: [], cursor: rules.cursor(), ...was }
       posts.push(changes)
-      return { results: apply(changes), cursor: rules.cursor() }
+      return { results: apply(changes), cursor: rules.cursor(), ...was }
     }
     if (fallback) return fallback(path, opts)
     throw new Error('unexpected ' + (opts?.method || 'GET') + ' ' + path)

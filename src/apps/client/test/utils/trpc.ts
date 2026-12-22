@@ -65,6 +65,9 @@ const REST: Record<string, { path: string; method?: string }> = {
   'sync.pull': { path: '/api/gym/sync' },
   'sync.push': post('/api/gym/sync')
 }
+const asQuery = (path: string, input: unknown) =>
+  path + (input ? '?' + new URLSearchParams(input as Record<string, string>).toString() : '')
+
 /**
  * A trpcFetch for a test whose fake server answers api() by path, as the sync tests' does
  * (store/record-server.test-helper.js): each call is asked of it by its path above, so
@@ -76,7 +79,7 @@ export const trpcOverRest = (api: (path: string, init?: RequestInit) => unknown)
     if (!route) throw new Error('No REST route named for ' + procedure)
     return route.method
       ? api(route.path, { method: route.method, body: JSON.stringify(input ?? {}) })
-      : api(route.path + (input ? '?' + new URLSearchParams(input as Record<string, string>).toString() : ''))
+      : api(asQuery(route.path, input))
   })
 
 /** What a stubbed fetch answers, as far as lib/api.ts reads it. */
@@ -93,7 +96,8 @@ export async function trpcHttpOverRest(path: string, init: RequestInit, rest: Re
     const route = REST[procedure]
     if (!route) throw new Error('No REST route named for ' + procedure)
     const sent = route.method ? { method: route.method, body: JSON.stringify(input ?? {}) } : {}
-    const r = await rest(route.path, { headers: init.headers ?? {}, ...sent })
+    const path = route.method ? route.path : asQuery(route.path, input)
+    const r = await rest(path, { headers: init.headers ?? {}, ...sent })
     let body: { error?: string; code?: string }
     try {
       body = JSON.parse(await r.text()) as typeof body
