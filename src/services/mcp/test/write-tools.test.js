@@ -5,6 +5,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
 import { asTrpc } from './trpc-stub.js'
 import { logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../write-tools.ts'
+import { createRoutineTool, updateRoutineTool } from '../routine-tools.ts'
 import { apiBase, apiConfig } from '../api-client.ts'
 import { _seedStateForTests } from '../state.ts'
 
@@ -303,6 +304,67 @@ describe('configuration', () => {
     expect(() => apiConfig({ FORKLIFT_URL: 'http://gym.lan', FORKLIFT_TOKEN: 'ogt_x' })).toThrow(/https/)
     // Only an API token: the server no longer serves the whole profile to a signed-in session.
     expect(() => apiConfig({ FORKLIFT_URL: 'https://gym.example.com', FORKLIFT_TOKEN: 'u1:123:0.mac' })).toThrow(/ogt_/)
+  })
+})
+
+/* #470: an assistant that read the profile in kg, and writes after it was switched to lb. */
+describe('a profile switched between kg and lb', () => {
+  const SWITCHED = () => ({
+    ...DOC(), unit: 'lb', unitSet: { at: 1, convert: true }, workouts: [],
+    routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 5, weight: 135 }] }], week: {}
+  })
+  const bench = weight => ({ exercises: [{ exercise: '0025', sets: [{ reps: 5, weight }] }] })
+  const routine = weight => ({ name: 'New', exercises: [{ exercise: '0025', sets: 3, reps: 5, weight }] })
+  // Every tool that takes weights, and the weight it saved.
+  const WAYS = [
+    ['log_workout', (p, w) => call({ ...bench(w), ...p }), S => S.workouts[0]?.entries[0].sets[0].w],
+    ['create_routine', (p, w) => createRoutineTool.handler({ ...routine(w), ...p }, { env: api.env }), S => S.routines[1]?.ex[0].weight],
+    ['update_routine', (p, w) => updateRoutineTool.handler({ routine_id: 'r1', exercises: routine(w).exercises, ...p }, { env: api.env }), S => S.routines[0].ex[0].weight],
+    ['update_routine, one added', (p, w) => updateRoutineTool.handler({ routine_id: 'r1', add_exercises: [{ ...routine(w).exercises[0], exercise: '0294' }], ...p }, { env: api.env }), S => S.routines[0].ex[1]?.weight]
+  ]
+  const refused = r => expect(r.problems).toEqual([{ field: 'unit', problem: expect.stringContaining('is in lb now') }])
+
+  test.each(WAYS)('%s: weights without a unit are refused and nothing is saved, also in a preview', async (_, write) => {
+    api = await stubApi(SWITCHED())
+    refused(await write({}, 100))
+    refused(await write({ dry_run: true }, 100))
+    expect(api.puts).toEqual([])
+  })
+
+  test.each(WAYS)('%s: with its unit the weight is converted', async (_, write, weightIn) => {
+    api = await stubApi(SWITCHED())
+    await write({ unit: 'kg' }, 100)
+    expect(weightIn(api.doc)).toBe(220.5)
+    api.server.close()
+    api = await stubApi(SWITCHED())
+    await write({ unit: 'lb' }, 100)
+    expect(weightIn(api.doc)).toBe(100)
+  })
+
+  test.each(WAYS)('%s: without a weight there is nothing to ask', async (_, write) => {
+    api = await stubApi(SWITCHED())
+    const r = await write({}, undefined)
+    expect(r.logged ?? r.saved).toBe(true)
+  })
+
+  test.each(WAYS)('%s: a profile that was never switched takes its own unit', async (_, write, weightIn) => {
+    const { unitSet: _set, ...doc } = SWITCHED()
+    api = await stubApi(doc)
+    await write({}, 100)
+    expect(weightIn(api.doc)).toBe(100)
+  })
+
+  test.each(WAYS)('%s: switched between its read and its write, the numbers are read as they were meant', async (_, write, weightIn) => {
+    const { unitSet: _set, ...doc } = SWITCHED()
+    api = await stubApi({ ...doc, unit: 'kg' }, { put: [(send, s) => {
+      s.doc = SWITCHED()
+      s.rev = 8
+      send(409, { error: 'conflict', rev: s.rev, state: s.doc })
+    }] })
+    const r = await write({}, 100)
+    expect(r.logged ?? r.saved).toBe(true)
+    expect(api.puts).toHaveLength(2)
+    expect(weightIn(api.doc)).toBe(220.5)
   })
 })
 

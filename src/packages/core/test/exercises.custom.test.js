@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { CATALOGUE, EXIDX, healCustomEx, isCustomEx, registerCustom } from '../exercises.ts'
+import { CATALOGUE, EXIDX, healCustomEx, isCustomEx, registerCustom, withCustom } from '../exercises.ts'
 
 // #378 / #358: a custom exercise stored without `custom: true` (a plan import before 1.3.8) had
 // no Edit, no Delete and a broken thumbnail. Being one of the user's own is where it lives.
@@ -34,6 +34,19 @@ describe('isCustomEx', () => {
     expect(isCustomEx(null)).toBe(false)
     expect(isCustomEx(undefined)).toBe(false)
     expect(isCustomEx('cx1')).toBe(false)
+  })
+})
+
+describe('withCustom', () => {
+  it('registers a list for one call, and puts back what was there, also after an error', () => {
+    registerCustom([{ id: 'mine', n: 'Mine' }])
+    const both = () => [EXIDX.mine?.n, EXIDX.theirs?.n]
+    expect(withCustom([{ id: 'theirs', n: 'Theirs' }], both)).toEqual([undefined, 'Theirs'])
+    expect(both()).toEqual(['Mine', undefined])
+    expect(() => withCustom([{ id: 'theirs', n: 'Theirs' }], () => { throw new Error('no') })).toThrow('no')
+    expect(both()).toEqual(['Mine', undefined])
+    expect(withCustom(undefined, both)).toEqual([undefined, undefined])
+    expect(both()).toEqual(['Mine', undefined])
   })
 })
 

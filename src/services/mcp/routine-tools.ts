@@ -78,7 +78,15 @@ const savedBetween = (rev: number | null) => ({
  * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back.
  * `exact`: a revision the write must land on, no retry. → the tool's answer.
  */
-async function writePlan({ change, said = { weights: [] }, exact = null, dryRun = false, env, fetchImpl, view }: PlanWrite) {
+async function writePlan({
+  change,
+  said = { weights: [] },
+  exact = null,
+  dryRun = false,
+  env,
+  fetchImpl,
+  view
+}: PlanWrite) {
   const cfg = apiConfig(env)
   const opts = fetchImpl ? { fetchImpl } : {}
   const now = Date.now()
@@ -251,7 +259,7 @@ const exerciseSchema = z.object({
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.')
 })
 const UNIT_SAID =
-  "The unit the weights are in. Say it with every weight: a profile that was switched between kg and lb refuses weights without it, and any other takes its own."
+  'The unit the weights are in. Say it with every weight: a profile that was switched between kg and lb refuses weights without it, and any other takes its own.'
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 const routinePolicySchema = z
   .enum([...POLICIES_FOR.reps, 'default'])
