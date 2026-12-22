@@ -2,9 +2,9 @@
 // A food of your own typed from its label, changed and deleted: what the server keeps is per 100 g with
 // the lines the label did not have left out, and a save that fails leaves the form as it was typed.
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Food, OwnFoodBody } from '@forklift/contract/food/types'
+import type { Food, OwnFoodBody, Recipe } from '@forklift/contract/food/types'
 import { BROKE, OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
-import { aFood, id } from '../test/utils/food-fixtures.ts'
+import { aFood, aRecipe, id } from '../test/utils/food-fixtures.ts'
 import OwnFood from './OwnFood.tsx'
 
 const BAR = aFood(1, 'Oat bar', {
@@ -22,6 +22,7 @@ const CATALOGUE = aFood(5, 'Oat bar, plain', { source: 'off' })
 let mine: Food | null
 let energyUnit: 'kcal' | 'kj'
 let duplicates: Food[]
+let recipes: Recipe[]
 const keep = (which: string, b: OwnFoodBody): Food => ({ ...aFood(1, b.name), ...b, id: which, source: 'user' }) as Food
 
 const serve = () =>
@@ -34,6 +35,7 @@ const serve = () =>
       mine = null
       return { ok: true }
     },
+    'food.recipes.list': () => ({ items: recipes }),
     'food.foods.duplicates': () => ({ candidates: duplicates }),
     'food.foods.markDuplicate': () => ({ food: mine })
   })
@@ -47,6 +49,7 @@ beforeEach(() => {
   mine = null
   energyUnit = 'kcal'
   duplicates = []
+  recipes = []
   s = serve()
 })
 
@@ -184,6 +187,17 @@ describe('a food you added', () => {
     await screen.tap('Delete')
     await screen.until(() => expect(screen.at()).toBe(LIST))
     expect(mine).toBeNull()
+  })
+
+  it.each([
+    [['Trail mix'], 'It is in Trail mix. Recipes keep it with its numbers.'],
+    [['Trail mix', 'Cake', 'Bake', 'Porridge', 'Crumble'], 'It is in Trail mix, Cake, Bake and 2 more of your recipes.']
+  ])('says before it is deleted that %s use it', async (names, says) => {
+    recipes = names.map((n, i) => aRecipe(20 + i, n, [[BAR, 40]]))
+    recipes.push(aRecipe(30, 'Soup', [[CATALOGUE, 40]]))
+    await open(EDIT)
+    await screen.tap('Delete')
+    await screen.until(() => expect(screen.sheet()).toContain(says))
   })
 
   it('steps aside for the same food in the catalogue, with Undo', async () => {

@@ -86,6 +86,31 @@ it('saves what was changed and keeps the rest, its notes too', async () => {
   expect(screen.at()).toBe(LIST)
 })
 
+it('keeps an ingredient whose food was deleted', async () => {
+  const all = aRecipe(9, 'Chili', [
+    [BEANS, 400],
+    [RICE, 200]
+  ])
+  const ingredients = all.ingredients.map(i =>
+    i.name === 'Rice' ? { ...i, foodId: null, snapshot: { ...i.snapshot, foodId: RICE.id } } : i
+  )
+  recipe = { ...all, ingredients }
+  await open()
+  await screen.until(() => expect(screen.page()).toContain('Whole recipe: 1,120 kcal'))
+  await screen.type('Name', 'Chili sin carne')
+  await screen.tap('Save')
+  await screen.until(() => expect(screen.said()).toBe('Saved'))
+  expect(s.sent('food.recipes.update')).toMatchObject([
+    {
+      name: 'Chili sin carne',
+      ingredients: [
+        { foodId: BEANS.id, amount: 400, unit: 'g' },
+        { foodId: RICE.id, amount: 200, unit: 'g' }
+      ]
+    }
+  ])
+})
+
 it('works out a portion while the amounts are typed', async () => {
   await open()
   // 400 g of beans at 100 kcal and 200 g of rice at 360, in 4 portions

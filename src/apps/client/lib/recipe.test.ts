@@ -201,11 +201,15 @@ describe('the editor', () => {
           unit: 'g',
           name: 'Gone',
           brand: null,
-          snapshot: { source: 'user', basisUnit: 'g', nutrients: {} }
+          snapshot: { foodId: 'gone', source: 'user', basisUnit: 'g', nutrients: {} }
         }
       ]
     } as unknown as Recipe
-    expect(ingredientsOf(r).map(i => [i.key, i.foodId, i.amount])).toEqual([['i1', 'f', 80]])
+    // one whose food was deleted too
+    expect(ingredientsOf(r).map(i => [i.key, i.foodId, i.amount])).toEqual([
+      ['i1', 'f', 80],
+      ['i2', 'gone', 1]
+    ])
   })
   it('says why an import did not work', () => {
     expect(importErrorText({ code: 'no_recipe' })).toMatch(/No recipe found/)
