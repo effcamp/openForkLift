@@ -18,11 +18,12 @@ import { type Ctx } from './context.ts'
 import { DEF } from './defaults.ts'
 import { markOwed } from './owed.ts'
 import {
+  UNIT,
   changedAt,
+  followSwitch,
   inOurUnit,
   loadRecs,
   newOpId,
-  noteBase,
   noteSettled,
   noteUntimed,
   pullRecords,
@@ -143,12 +144,18 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   // With what a pull took of these records while they waited (applyPulled).
   const noted = new Map(r.inflight?.map(c => [c.opId, c]))
   const sent = batch.map(c => noted.get(c.opId) ?? c)
-  const S = ctx.get().S
-  const results = kept.map(x => (x.status === 'kept' ? { ...x, record: inOurUnit(S, [x.record])[0] ?? x.record } : x))
-  takeRecords(ctx, applyResults(S, r.known, sent, results, r.edits))
+  // The unit chosen here (a backup, a reset) lost to one chosen elsewhere: this copy goes over to that one first. Unless it
+  // was chosen once more since.
+  const won = kept.flatMap((x, i) =>
+    x.status === 'kept' && !((sent[i]?.seen ?? -1) >= x.record.version) ? [x.record] : []
+  )
+  const { base, unit } = followSwitch(ctx, r, r.edits?.[UNIT]?.again ? [] : won)
+  const results = kept.map(x =>
+    x.status === 'kept' ? { ...x, record: inOurUnit(base, [x.record], unit)[0] ?? x.record } : x
+  )
+  takeRecords(ctx, base, applyResults(base, r.known, sent, results, r.edits))
   batch.forEach((c, i) => {
     const x = kept[i]
-    if (x?.status === 'ok') noteBase(ctx, r, c, x.version)
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
   })
   r.inflight = null

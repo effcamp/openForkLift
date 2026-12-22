@@ -49,6 +49,8 @@ export function createWorld({ page = 1000 } = {}) {
     page,
     /** The simulator's own test breaks something on purpose here (faults.js). */
     fault: {},
+    /** What the server does when an app asks it to switch the unit (play.js, which has to know of it). */
+    switchUnit: (_d, to, convert) => w.server.switchUnit(to, convert),
     /** Told of each push and pull that reaches the server, when a run is played again to be read. */
     trace: null,
 
@@ -64,6 +66,9 @@ export function createWorld({ page = 1000 } = {}) {
         /** 'up', 'down' (nothing arrives), 'deaf' (it arrives, the answer is lost), 'slow' (both wait on `wire`). */
         link: 'up',
         wire: [],
+        /** What happens once the server has switched the unit for it: 'lost', the connection is gone before the answer is
+            there; 'stopped', the app is. `backIn`: in how many steps such a connection is there again. */
+        afterSwitch: null, backIn: 0,
         /** How much more fits, in characters; null: enough. `disk`: what all the phone's files
             may come to. */
         room: null, disk: Infinity,
@@ -157,6 +162,19 @@ function pulled(d, asked) {
   return { ...(world.fault.pull?.(server, d, got) ?? got), ...server.serverStart(heardIn(asked)), now: clock }
 }
 
+function switched(d, { unit, convert, ...asked }) {
+  const { server, clock } = world
+  const was = server.serverStart(heardIn(asked))
+  const is = was.putBackTo === null ? world.switchUnit(d, unit, convert) : server.unitSwitch()
+  world.trace?.(`${d.name} asks for ${unit}, ${convert ? 'converted' : 'only the label'}${was.putBackTo === null ? '' : ', and is told the server was put back'}`)
+  const then = d.afterSwitch
+  d.afterSwitch = null
+  if (then === 'stopped') world.kill(d)
+  if (then === 'lost') Object.assign(d, { link: 'down', backIn: 5 })
+  if (then) throw offline()
+  return { ...is, ...was, now: clock }
+}
+
 const ROUTES = {
   '/api/config': d => ({ signed_in: d.session }),
   '/api/login/device': d => { d.session = true; return { token: 'token', user: USER } },
@@ -165,6 +183,7 @@ const ROUTES = {
 }
 const SIGNED_IN = {
   '/api/me': () => ({ user: USER }),
+  '/api/gym/unit': (d, _asked, body) => switched(d, body),
   '/api/gym/sync': (d, asked, body) => (body ? pushed(d, body) : pulled(d, asked)),
 }
 function answer(d, path, opts) {

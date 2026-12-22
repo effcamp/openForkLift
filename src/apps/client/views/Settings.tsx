@@ -95,6 +95,8 @@ import {
 import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
 import { foodExport, withFood } from '../lib/backup-food.ts'
+import { useSave } from '../lib/use-save.ts'
+import { type UnitAnswer } from '../store/profile/types.ts'
 import { warmupAutoOf } from '@forklift/core/warmup-ramp'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button } from '../components/ui.tsx'
@@ -197,10 +199,18 @@ const timersPage = () => <TimedModes />
 
 const say = (message: string) => useUI.getState().toast(message)
 
+type UnitChoice = { unit: WeightUnit; convert: boolean }
+/** What to say of a switch that the screen does not show by itself. */
+const unitNews = (): Record<Exclude<UnitAnswer, 'done'>, string> => ({
+  offline: t('Switching kg and lb needs a connection to your server. Nothing was changed.'),
+  unheard: t('No answer from your server. If it did switch, this device follows once it is connected again.'),
+  refused: t('Your server did not switch the unit. Try again.')
+})
+
 // Two honest choices on a unit switch (issue #22): convert the numbers, or keep them and only
 // change the label — the old behaviour, still right for someone who logged in lb all along
 // under a kg label. Closing the sheet leaves the unit as it was.
-function askUnitSwitch(S: State, v: WeightUnit, setUnit: Store['setUnit']) {
+function askUnitSwitch(S: State, v: WeightUnit, choose: (to: UnitChoice) => void) {
   if (v === S.unit) return
   menuSheet({
     title: t('Convert to {0}?', v),
@@ -209,11 +219,11 @@ function askUnitSwitch(S: State, v: WeightUnit, setUnit: Store['setUnit']) {
       S.unit
     ),
     items: [
-      { icon: 'calculator', label: t('Convert the numbers'), onClick: () => setUnit(v) },
+      { icon: 'calculator', label: t('Convert the numbers'), onClick: () => choose({ unit: v, convert: true }) },
       {
         icon: 'pencil',
         label: t('Keep the numbers, change the label'),
-        onClick: () => setUnit(v, { convert: false })
+        onClick: () => choose({ unit: v, convert: false })
       }
     ]
   })
@@ -617,7 +627,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   const config = useStore(s => s.config)
   // One profile per server: creating it is offered only while the server has none.
   const signupOpen = config?.signup_open === true
-  const { update, setUnit, resetEverything: resetAll, resetDemo } = useStore()
+  const { update, resetEverything: resetAll, resetDemo } = useStore()
   const toast = useUI(s => s.toast)
   const fileRef = useRef<HTMLInputElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -688,7 +698,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
     signOutHere,
     signOutEverywhere,
     resetEverything,
-    switchUnit: (v: WeightUnit) => askUnitSwitch(S, v, setUnit),
     setScheduleMode: (v: string) => chooseScheduleMode(S, v, update),
     restPauseRow: <RestPauseRow S={S} update={update} />,
     warmupRestRow: <WarmupRestRow S={S} update={update} />,
@@ -791,7 +800,6 @@ interface PageCtx {
   signOutHere: Leave['signOutHere']
   signOutEverywhere: Leave['signOutEverywhere']
   resetEverything: Leave['resetEverything']
-  switchUnit: (v: WeightUnit) => void
   setScheduleMode: (v: string) => void
   restPauseRow: React.ReactNode
   warmupRestRow: React.ReactNode
@@ -1565,11 +1573,17 @@ function PlanPage({ p }: { p: PageCtx }) {
 }
 
 function UnitsPage({ p }: { p: PageCtx }) {
-  const { S, update, on, switchUnit } = p
+  const { S, update, on } = p
+  const { save: choose, busy } = useSave({
+    mutationFn: ({ unit, convert }: UnitChoice) => useStore.getState().setUnit(unit, { convert }),
+    onSuccess: answer => {
+      if (answer !== 'done') say(unitNews()[answer])
+    }
+  })
   return (
     <>
       <Section footer={t('Switching the unit offers to convert every stored weight.')}>
-        <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
+        <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')} subtitle={busy ? t('Switching…') : undefined}>
           <Segmented
             className="seg-inline"
             options={[
@@ -1577,7 +1591,7 @@ function UnitsPage({ p }: { p: PageCtx }) {
               { value: 'lb', label: 'lb' }
             ]}
             value={S.unit ?? 'kg'}
-            onChange={v => switchUnit(v)}
+            onChange={v => !busy && askUnitSwitch(S, v, choose)}
           />
         </Row>
         {/* Display only: one decimal reads fine for plate-loadable numbers, two for anyone whose

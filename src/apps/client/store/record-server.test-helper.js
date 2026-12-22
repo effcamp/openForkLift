@@ -13,7 +13,6 @@ const clone = v => JSON.parse(JSON.stringify(v))
 const key = (kind, id) => kind + ':' + id
 const pageOrigin = () => { try { return location.origin && location.origin !== 'null' ? location.origin : '' } catch { return '' } }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const unitless = ({ unit, ...r }) => r
 
 /** Storage emptied under a store that several tests share. What it knew of the server it has in memory and does not read
     again while the account stays, so another account is looked at in between. */
@@ -77,12 +76,9 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
     failing: null,
     /** How many records one page of a pull holds. */
     page: Infinity,
-    /** A server from before a change said its unit: it writes whatever comes, and says no unit. */
-    anyUnit: false,
   }
   // A device's changes, answered as POST /api/gym/sync does.
-  const apply = (changes) => rules.applyChanges(server.anyUnit ? changes.map(unitless) : changes)
-    .map(a => (server.anyUnit && a.record ? { ...a, record: unitless(a.record) } : a))
+  const apply = changes => rules.applyChanges(changes)
   /** Another device sends what its copy `S` holds differently from the server's records as it
       last saw them (`seen`, from `server.seen()`), each change made at `at`. */
   server.sendFrom = (seen, S, at) => {
@@ -119,8 +115,7 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
       const asked = new URL(path, 'http://x').searchParams
       const since = Number(asked.get('since')) || 0
       pulls.push(since)
-      const page = { ...rules.changesSince(since, server.page), ...rules.serverStart(heardIn(Object.fromEntries(asked))) }
-      return server.anyUnit ? { ...page, records: page.records.map(unitless) } : page
+      return { ...rules.changesSince(since, server.page), ...rules.serverStart(heardIn(Object.fromEntries(asked))) }
     }
     if (path === '/api/gym/sync' && opts?.method === 'POST') {
       const { changes, ...asked } = JSON.parse(opts.body)

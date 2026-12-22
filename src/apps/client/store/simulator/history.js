@@ -137,6 +137,7 @@ export function createHistory(first) {
   }
 }
 const times = t => t?.split('+') ?? []
-/** Whether a weight is the one it should be, but for the rounding of a unit switch. */
-export const near = (a, b) => Math.abs(a - b) < 0.8
+/** Whether weight `b` is the one it should be, `a`, but for the rounding of unit switches. That grows with the weight: switched
+    to lb three times, with only the label back in between, 50 kg is 534.5 lb, and 535.8 without rounding. */
+export const near = (a, b) => Math.abs(a - b) < Math.max(0.8, Math.abs(a) / 100)
 const said = t => (t === undefined ? 'not there' : `"${t}"`)

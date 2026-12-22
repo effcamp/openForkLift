@@ -160,17 +160,6 @@ it('only its label switched elsewhere meanwhile: every number stays, in the runn
   expect([doc.unit, weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['lb', 105, 60])
 })
 
-it('the unit switched here and not sent: what was logged elsewhere meanwhile is converted', async () => {
-  a.link = 'down'
-  await a.setUnit('lb')
-  await signOut()
-  await b.update(S => { S.workouts.push(workout('w4', 70, 'new', '2026-12-04')) })
-  await b.push()
-  await signIn()
-  const doc = await settled()
-  expect([doc.unit, weightOf(doc, 'w1'), weightOf(doc, 'w4')]).toEqual(['lb', LB(100), LB(70)])
-})
-
 it('what was logged signed out is added beside it, with the workout running', async () => {
   a.link = 'down'
   await a.update(note('w1', 'mine'))

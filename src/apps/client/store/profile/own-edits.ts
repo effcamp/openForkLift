@@ -1,6 +1,6 @@
 // What a copy holds edited and not settled by the server, put onto another copy of the same account: one kept at a
 // sign-out (kept.ts).
-import { convertEdits, unsettled } from '../../lib/edit-times.ts'
+import { unsettled } from '../../lib/edit-times.ts'
 import { patchProfile } from '../../lib/profile-records.ts'
 import { drop, editOf, keyOf, localRecords, type Edits, type Known } from '../../lib/record-sync.ts'
 import { DEF, asState, clone } from './defaults.ts'
@@ -16,18 +16,17 @@ export function inUnitWith(S: State, lead: State): State {
 
 /** `theirs`, which stands with the server as `r` says, with the unsettled edits of `mine` (`own`) in it, each with
     its own time and on the version it was made on, so that the server weighs it. One edited later in `theirs`
-    stays as it is there. */
+    stays as it is there, and so does its unit: the edits go over to that. */
 export function withOwnEdits(mine: State, own: Recs, theirs: State, r: Recs): { S: State; known: Known; edits: Edits } {
   const there = localRecords(theirs, r.known)
   const edits = unsettled(mine, own.known, own.edits ?? {}).filter(({ key, edit }) => {
+    if (key === 'setting:unit' || key === 'setting:unitSet') return false
     const e = editOf(r.edits ?? {}, key, there.get(key))
     return !e || e.at < edit.at
   })
-  const lead = edits.some(e => e.key === 'setting:unit') ? mine : theirs
-  const converted = localRecords(inUnitWith(mine, lead), own.known)
-  const to = inUnitWith(theirs, lead)
+  const converted = localRecords(inUnitWith(mine, theirs), own.known)
   const known = { ...r.known }
-  const noted = to === theirs ? { ...r.edits } : convertEdits(theirs, to, { ...r, edits: r.edits ?? {}, defaults: DEF })
+  const noted = { ...r.edits }
   // Of those on their way, the ones sent as they were before the edit here. Or `mine` has sent the record and not heard
   // the answer: that batch goes no further, and the server may have it, so taking it back is an edit as well.
   const sent = (batch: Recs['inflight'], key: string, before = Infinity) =>
@@ -47,7 +46,7 @@ export function withOwnEdits(mine: State, own: Recs, theirs: State, r: Recs): { 
   const S = asState(
     Object.assign(
       clone(DEF),
-      patchProfile(to, patches, (kind, id) => known[keyOf(kind, id)]?.o)
+      patchProfile(theirs, patches, (kind, id) => known[keyOf(kind, id)]?.o)
     )
   )
   return { S, known, edits: noted }

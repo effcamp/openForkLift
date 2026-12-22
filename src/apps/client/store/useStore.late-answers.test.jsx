@@ -51,7 +51,11 @@ async function settle() {
   expect(server.pulls.at(-1)).toBe(server.cursor()) // asking only for what is new
 }
 
+const realNow = Date.now
 beforeEach(async () => {
+  // Two edits are never in the same millisecond, as they can't be when a person makes them: the later one is the one to count.
+  let last = 0
+  vi.spyOn(Date, 'now').mockImplementation(() => (last = Math.max(realNow(), last + 1)))
   localStorage.clear()
   held = null
   uid = 'late-' + ++n
@@ -73,6 +77,7 @@ beforeEach(async () => {
   held = []
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   held = null
   localStorage.clear()
   useStore.setState({ S: clone(DEF), user: null, ready: false })
