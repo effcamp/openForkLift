@@ -24,6 +24,7 @@ import {
   userServings,
   checkIns,
 } from '@/db/schema'
+import { currentIngredients } from '../recipes/ingredients'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/user'
 import { settingsSchema, updateMeInput, type targetsSchema } from '@forklift/contract/food/schemas'
@@ -102,7 +103,7 @@ export async function exportUserData(db: Db, user: User) {
   const uid = user.id
   const myRecipes = await db.select().from(recipes).where(eq(recipes.userId, uid))
   const ingredients = myRecipes.length
-    ? await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, myRecipes.map((r) => r.id)))
+    ? await currentIngredients(db, uid, await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, myRecipes.map((r) => r.id))))
     : []
   const mySupps = await db.select().from(supplements).where(eq(supplements.ownerId, uid))
   const suppIngr = mySupps.length
