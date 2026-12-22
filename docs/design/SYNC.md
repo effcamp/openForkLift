@@ -140,14 +140,17 @@ When no answer came, nothing is noted: if the server did switch, the next pull t
 button says what is known (`UnitAnswer`). An app stopped in the middle is the same case. "Keep the numbers, change
 the label" goes the same way. A device without a server switches by itself (`switchHere`), and so does the tour.
 
-**Taking a switch over** (`overUnits` and `switchToFollow` in `records.ts`). When the pulled `unit` is not that of this copy, the whole copy goes
+**Taking a switch over** (`followSwitch` and `switchToFollow` in `records.ts`). When the pulled `unit` is not that of this copy, the whole copy goes
 over at once, the running workout included: converted, or with the new label only, as the pulled `unitSet` says. What was not sent keeps its
 edit time and goes out in the new unit (`afterSwitch` in `lib/edit-times.ts`), and what the server confirmed counts as confirmed with its
 converted numbers, which are the server's own, so nothing goes back. A backup put in place here that is not sent yet has chosen a
-unit too: of the two, the later one counts.
+unit too: of the two, the later one counts. When this device takes its own for the later one and the server does not, the answer to the push says so,
+and the copy goes over then (`sendBatch`). A `unit` that comes without its `unitSet` was read between those two writes, so
+the server is asked once more before anything is converted.
 
 **An app from before, beside this one**, sees another device's switch, made all at once. When it switches by itself, without a connection
-also, this app sees `unit` and `unitSet` come in, and the records after them.
+also, this app sees `unit` and `unitSet` come in, and the records after them. Given up: beside a phone with v0.54.0 or
+older that switches by itself, an edit not sent yet from before that switch loses, since that version wrote every record as edited then.
 
 **An API token or assistant** reads the profile in one unit (`loadProfile`), also while an old app is halfway through its
 switch: a record still in the other one is converted as it is read. It writes over the revision it read, and a switch moves

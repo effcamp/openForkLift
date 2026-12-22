@@ -254,13 +254,14 @@ export function newOpId() {
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 }
 
-export function takeRecords(ctx: Ctx, out: { S: Doc; known: Known; edits: Edits; changed: boolean }) {
+/** `base`: the copy the records went into, as followSwitch left it. */
+export function takeRecords(ctx: Ctx, base: State, out: { S: Doc; known: Known; edits: Edits; changed: boolean }) {
   const r = ctx.recs!
   r.known = out.known
   r.edits = out.edits
-  if (!out.changed) return
+  if (!out.changed && base === ctx.get().S) return
   const next = asState(Object.assign(clone(DEF), out.S))
-  next.active = carryActive(ctx.get().S, next)
+  next.active = carryActive(base, next)
   // A pass of this app's rotation that the records coming in left complete (each device finished
   // a session of it) starts its next pass here, as the finish that completed it would have
   // (core/rotation.ts), and that goes to the server like any change.
@@ -272,7 +273,7 @@ export function takeRecords(ctx: Ctx, out: { S: Doc; known: Known; edits: Edits;
   if (refill) r.edits = editsAfter(ctx, r, before, next)
 }
 
-const UNIT = keyOf('setting', 'unit')
+export const UNIT = keyOf('setting', 'unit')
 const UNIT_SET = keyOf('setting', 'unitSet')
 const UNIT_SETTINGS = new Set([UNIT, UNIT_SET])
 export const otherUnit = (unit: 'kg' | 'lb') => (unit === 'kg' ? 'lb' : 'kg')
@@ -299,10 +300,15 @@ function switchToFollow(S: State, got: SyncedRecord[], chosen?: number): UnitSwi
   const [unit, set] = [latest.get(UNIT), latest.get(UNIT_SET)]
   const to = unit?.data
   if (unit?.deleted || (to !== 'kg' && to !== 'lb') || to === (S.unit || 'kg')) return null
-  // Without `unitSet`, this was read between the two writes of a backup in that unit put in place elsewhere.
+  // A profile from before `unitSet` has none (readPages asked once more).
   const { at = 0, convert = true } = (set?.data ?? {}) as { at?: number; convert?: boolean }
   return chosen !== undefined && at <= chosen ? null : { to, convert }
 }
+
+// Read between the two writes of a unit chosen elsewhere by a backup, or by an app from before the server switched: how it was
+// switched is not said yet.
+const switchHalfRead = (S: State, read: SyncedRecord[]) =>
+  !!switchToFollow(S, read) && !read.some(r => keyOf(r.kind, r.id) === UNIT_SET)
 
 const unitChosenAt = (r: Recs, S: State) => editOf(r.edits ?? {}, UNIT, { h: hashOf(S.unit || 'kg') })?.at
 
@@ -379,8 +385,8 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   reached(ctx)
   if (got.length) {
     const S = ctx.get().S
-    const { base, records } = overUnits(ctx, r, got)
-    const out = applyPulled(base, r.known, records, {
+    const { base, unit } = followSwitch(ctx, r, got, unitChosenAt(r, S))
+    const out = applyPulled(base, r.known, inOurUnit(base, readableRecords(ctx, got), unit), {
       adopt,
       defaults: DEF,
       inflight: r.inflight,
@@ -390,8 +396,9 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     r.inflight = out.inflight
     // The server has the unit chosen here already, by an earlier switch there: one between the two must not win,
     // so the unit goes along with when it was chosen (unitSet).
-    if (out.edits[UNIT_SET] && r.edits?.[UNIT]) out.edits[UNIT] ??= r.edits[UNIT]
-    takeRecords(ctx, base === S ? out : { ...out, changed: true })
+    const chosen = r.edits?.[UNIT]
+    if (out.edits[UNIT_SET] && chosen) out.edits[UNIT] ??= chosen
+    takeRecords(ctx, base, out)
     if (out.held !== null) since = Math.min(since, out.held - 1)
   }
   r.cursor = Math.max(r.cursor, since)
@@ -432,6 +439,7 @@ async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): 
   let read: SyncedRecord[] = []
   let putBackTo: number | null = null
   let anew = false
+  let askedOnce = false
   for (;;) {
     const res = await timed(ctx, () => pullPage(since, heard))
     if (!isCurrent(ctx, tok)) return null
@@ -452,7 +460,8 @@ async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): 
     read.push(...(res.records || []))
     since = res.cursor
     const now = typeof res.now === 'number' ? res.now : serverNow(ctx)
-    if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo, anew }
+    if (!res.more && !askedOnce && switchHalfRead(ctx.get().S, read)) askedOnce = true
+    else if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo, anew }
     if (res.start) heard = heardAll(heard, res.start, since, now)
   }
 }
@@ -480,13 +489,13 @@ function sendBack(ctx: Ctx, r: Recs, { read, putBackTo }: Pages): boolean {
 
 // Before the records a pull brought (`got`) are taken in, a switch of the unit among them is carried out on what only this
 // device has: its unsent edits and the running workout (`base`). The rest of the copy goes over with them, to what the
-// server made of it. When the switch changed only the label, the numbers stay, and the unit comes in as any setting.
-function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[]) {
+// server made of it. When the switch changed only the label, the numbers stay. `chosen`: as in switchToFollow.
+export function followSwitch(ctx: Ctx, r: Recs, got: SyncedRecord[], chosen?: number) {
   const S = ctx.get().S
-  const unit = switchToFollow(S, got, unitChosenAt(r, S))
-  const base = unit?.convert ? convertStateUnit(S, unit.to) : S
+  const unit = switchToFollow(S, got, chosen)
+  const base = !unit ? S : unit.convert ? convertStateUnit(S, unit.to) : { ...S, unit: unit.to }
   if (base !== S) Object.assign(r, afterSwitch(S, base, { known: r.known, edits: r.edits ?? {} }))
-  return { base, records: inOurUnit(base, readableRecords(ctx, got), unit ?? undefined) }
+  return { base, unit: unit ?? undefined }
 }
 
 // Every record the server holds or held (a deleted one stays there as deleted), and the cursor after them.

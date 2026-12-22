@@ -13,7 +13,7 @@ import { type UnitAnswer } from './types.ts'
 type Unit = 'kg' | 'lb'
 
 /** With an account the server switches, all of it at once and for every device, and this one follows in the pull after
-    it, as any other does (records.ts overUnits). So it takes a connection. A device without a server switches by
+    it, as any other does (records.ts followSwitch). So it takes a connection. A device without a server switches by
     itself, before this gives back the hand. */
 export async function setUnit(ctx: Ctx, to: Unit, { convert = true }: { convert?: boolean } = {}): Promise<UnitAnswer> {
   if ((ctx.get().S.unit || 'kg') === to) return 'done'

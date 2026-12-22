@@ -12,7 +12,7 @@ vi.mock('../lib/api.ts', async () => {
 })
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
-import { convertWeight } from '@forklift/core/units'
+import { convertStateUnit, convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
 
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
@@ -460,7 +460,7 @@ it('a server put back from a backup, in the other unit: a change still goes out'
 // last edit of it left, whichever device that was made on, in the unit switched to last. More of them with
 // VITE_SWEEP (some 200 at a time: each one loads the app several times, and memory runs out) and VITE_SWEEP_FROM.
 describe('any order', () => {
-  async function play(seed) {
+  async function play(seed, { imports = false } = {}) {
     let x = seed
     const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
     const pages = seed % 2 ? 3 : Infinity
@@ -483,9 +483,11 @@ describe('any order', () => {
     }
     const last = new Map([['w1', { note: 'first', kg: 100 }], ['w2', { note: 'other', kg: 60 }]])
     let made = 2, target = null
+    const kgOf = new Map([['first', 100], ['other', 60]]) // the weight each note was written with
     const typed = (d, kg) => (d.S.unit === 'lb' ? LB(kg) : kg)
     const change = async (d, step) => {
       const note = d.name + step, kg = 40 + 5 * rnd(30)
+      kgOf.set(note, kg)
       const id = d.S.workouts[rnd(d.S.workouts.length || 1)]?.id
       const what = rnd(8)
       if (what === 7) { target = kg; return d.update(S => { S.targetW = S.unit === 'lb' ? kg * 2 : kg }) }
@@ -514,6 +516,11 @@ describe('any order', () => {
       } else if (act === 13 && !rnd(3)) {
         d.onWay.length = 0
         await d.restart()
+      } else if (act === 14 && imports) {
+        const backup = JSON.parse(JSON.stringify(convertStateUnit(d.S, rnd(2) ? 'lb' : 'kg')))
+        delete backup.active
+        if (rnd(2)) delete backup.unitSet
+        await d.on(s => { s.importBackup(backup) })
       }
     }
     for (const d of [a, b]) {
@@ -523,6 +530,8 @@ describe('any order', () => {
     later()
     const doc = await settle()
     const near = (w, kg) => Math.abs((doc.unit === 'lb' ? w / 2.2046 : w) - kg) < 1
+    // Of what a backup brings back only the numbers are known: each is still the one written with its note.
+    if (imports) return doc.workouts.filter(w => !near(weightOf(doc, w.id), kgOf.get(w.note))).map(w => [w.note, weightOf(doc, w.id), kgOf.get(w.note)])
     const wrong = [...last].filter(([id, e]) => (e ? noteOf(doc, id) !== e.note || !near(weightOf(doc, id), e.kg) : noteOf(doc, id) !== undefined))
       .map(([id, e]) => ({ id, ...e, is: [noteOf(doc, id), weightOf(doc, id)] }))
     return { unit: doc.unit === unit, wrong, target: target === null || doc.targetW > 0 }
@@ -531,5 +540,8 @@ describe('any order', () => {
   const from = Number(import.meta.env.VITE_SWEEP_FROM) || 0
   it.each(Array.from({ length: N }, (_, i) => from + i + 1))('every number in the unit chosen last, as its last edit left it (%i)', async seed => {
     expect(await play(seed)).toEqual({ unit: true, wrong: [], target: true })
+  })
+  it.each(Array.from({ length: N }, (_, i) => from + i + 1))('with backups in either unit put in place in between (%i)', async seed => {
+    expect(await play(seed, { imports: true })).toEqual([])
   })
 })

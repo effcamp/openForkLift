@@ -13,7 +13,8 @@ vi.mock('../lib/api.ts', async () => {
 })
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
-import { convertWeight } from '@forklift/core/units'
+import { convertStateUnit, convertWeight } from '@forklift/core/units'
+import { hashOf } from '../lib/record-sync.ts'
 import { twoDevices } from './two-devices.test-helper.js'
 
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
@@ -231,4 +232,96 @@ it('asked for when another device has done it already: that is taken over, and n
   const doc = await settle()
   expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(60), LB(80)])
   expect(running(a.S)).toBe(LB(70))
+})
+
+// Until a backup too has the server choose the unit (#502), it chooses one by itself, and so does an app from before.
+describe('a unit chosen by a device itself', () => {
+  const backupOf = (S, to) => {
+    const copy = JSON.parse(JSON.stringify(convertStateUnit(S, to)))
+    delete copy.active
+    delete copy.unitSet
+    return copy
+  }
+
+  it.each([[true, LB], [false, kg => kg]])('read between its two writes (converted: %j): this copy waits for the second', async (convert, inLb) => {
+    await a.update(S => { S.active = workout('run', 70) })
+    const S = server.doc(), at = clock
+    server.sendFrom(server.seen(), { ...S, unit: 'lb' }, at)
+    const { answer } = a
+    let first = true
+    a.answer = async (...x) => {
+      const got = await answer(...x)
+      if (first) server.sendFrom(server.seen(), { ...S, unit: 'lb', unitSet: { at, convert } }, at)
+      first = false
+      return got
+    }
+    await a.pull()
+    expect([a.S.unit, weightOf(a.S, 'w1'), running(a.S)]).toEqual(['lb', inLb(100), inLb(70)])
+    later()
+    expect(weightOf(await settle(), 'w1')).toBe(inLb(100))
+  })
+
+  it('a backup in kg here loses to a later one in lb there, whose unit says an earlier time: all of it goes over', async () => {
+    a.link = 'down'
+    const { answer } = b
+    let land, push
+    b.answer = async (path, opts) => {
+      const got = await answer(path, opts)
+      if (opts?.method === 'POST' && !land) await new Promise(resolve => { land = resolve })
+      return got
+    }
+    await b.on(s => { s.update(S => { S.restSec = 45 }); push = s.pushState() })
+    later()
+    await b.on(s => { s.importBackup(backupOf(b.S, 'lb')); void s.pushState() })
+    later(600_000)
+    await a.on(s => { s.importBackup(backupOf(a.S, 'kg')) })
+    await a.update(S => { S.workouts.push(workout('w3', 80, 'mine', '2026-12-03')); S.active = workout('run', 70) })
+    later(600_000)
+    await b.update(S => { S.restSec = 60 })
+    await b.on(async () => { land(); await push })
+    await b.push()
+    await b.pull()
+    later()
+    const doc = await settle()
+    expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(60), LB(80)])
+    expect(running(a.S)).toBe(LB(70))
+  })
+
+  it.each([[true, 90.75], [false, 200]])('a backup not sent yet, and switched there since (converted: %j): the running workout as all the rest', async (convert, w) => {
+    await a.setUnit('lb', { convert: false })
+    later()
+    await settle()
+    a.link = 'down'
+    await a.update(S => { S.active = workout('run', 200) })
+    later()
+    await a.on(s => { s.importBackup(backupOf(a.S, 'lb')) })
+    later()
+    await b.setUnit('kg', { convert })
+    later()
+    a.link = 'up'
+    await a.pull()
+    expect([a.S.unit, running(a.S)]).toEqual(['kg', w])
+    expect(running((await settle(), a.S))).toBe(w)
+  })
+
+  it.each([[true, LB], [false, kg => kg]])('by the version before without a connection, not sent when the app was updated (converted: %j)', async (convert, inLb) => {
+    a.link = 'down'
+    await a.update(S => { S.active = workout('run', 70) })
+    await a.on(() => {
+      const S = JSON.parse(localStorage.getItem('gym_state_v1'))
+      const next = { ...(convert ? convertStateUnit(S, 'lb') : { ...S, unit: 'lb' }), unitSet: { at: clock, convert }, _ts: clock }
+      const recs = JSON.parse(localStorage.getItem('gym_records'))
+      recs.edits = { 'setting:unit': { at: clock, h: hashOf('lb') }, 'setting:unitSet': { at: clock, h: hashOf(next.unitSet) } }
+      if (convert) for (const w of next.workouts) recs.edits['workout:' + w.id] = { at: 0, h: hashOf(w) }
+      localStorage.setItem('gym_state_v1', JSON.stringify(next))
+      localStorage.setItem('gym_records', JSON.stringify(recs))
+    })
+    await a.restart()
+    later()
+    await b.update(edit('w2', 'theirs', 65))
+    await b.push()
+    const doc = await settle()
+    expect([doc.unit, noteOf(doc, 'w2'), weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['lb', 'theirs', inLb(100), inLb(65)])
+    expect(running(a.S)).toBe(inLb(70))
+  })
 })
