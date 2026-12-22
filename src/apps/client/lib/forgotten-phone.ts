@@ -7,6 +7,10 @@
 // The page sleeps with the app in the background, so the notification is planned ahead (at
 // askAt) and the finish happens when the app wakes: the end saved is the last set plus its rest
 // either way, so a late finish loses nothing. A notification that went out counts as asked.
+//
+// Sets logged meanwhile on the workout's notification or the widget wait in the phone's queues. They
+// are taken in (`takeTaps`) before the question is put or the workout ended. While the app is gone the
+// phone moves the planned question with each of them itself (ForgottenAsk.java).
 import { MOBILE } from './mobile.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtClock } from '@forklift/core/format'
@@ -51,7 +55,8 @@ interface Notification {
   body?: string
   schedule?: { at: Date; allowWhileIdle?: boolean }
   actionTypeId?: string
-  extra?: { forgotten?: string | null } | null
+  /** `askMin`: what the phone moves the question by; `at`: when it goes out, as it was planned or moved. */
+  extra?: { forgotten?: string | null; askMin?: number; at?: number } | null
   isExactNotification?: boolean
 }
 interface ActionEvent {
@@ -63,6 +68,8 @@ interface Notifications extends ExactAlarmPlugin {
   cancel: (o: { notifications: { id: number }[] }) => Promise<unknown>
   checkPermissions: () => Promise<{ display: string }>
   schedule: (o: { notifications: Notification[] }) => Promise<unknown>
+  getByIds?: (o: { ids: number[] }) => Promise<{ notifications: Notification[] }>
+  removeDeliveredNotificationsById?: (o: { ids: number[] }) => Promise<unknown>
   registerActionTypes?: (o: {
     types: { id: string; actions: { id: string; title: string; foreground?: boolean }[] }[]
   }) => Promise<unknown>
@@ -77,6 +84,8 @@ export interface ForgottenOptions {
   finish: (opts?: { end?: number | undefined; auto?: 'idle' | undefined }) => unknown
   openPrompt: (props: PromptProps) => PromptHandle | null | undefined
   notifications?: Notifications
+  /** Takes in the sets that wait on the phone (lib/waiting-taps.ts). False when some may still wait. */
+  takeTaps?: () => Promise<boolean>
 }
 
 let deps: ForgottenOptions | null = null
@@ -158,6 +167,8 @@ async function planNow(wid: string | null, at: number): Promise<void> {
   try {
     await L.cancel({ notifications: [{ id: ASK_NOTIFICATION_ID }] }) // a failed cancel leaves planned unknown, so the next look tries again
     if (!key) {
+      // One that went out is about a workout that is over, or a question answered.
+      await L.removeDeliveredNotificationsById?.({ ids: [ASK_NOTIFICATION_ID] })
       writeForgottenState(wid, { notifyAt: 0 })
       return
     }
@@ -174,7 +185,7 @@ async function planNow(wid: string | null, at: number): Promise<void> {
         body: c.askBody,
         schedule: { at: new Date(at), allowWhileIdle: true },
         actionTypeId: ASK_ACTIONS,
-        extra: { forgotten: wid }
+        extra: { forgotten: wid, askMin: readForgottenPrefs().askMin, at }
       }
     ])
     // Planned for a workout that has ended since (the widget's taps read in one go
@@ -204,9 +215,50 @@ function askedAtOf(st: { askedAt: number; notifyAt: number }, now: number): numb
   return st.notifyAt && st.notifyAt <= now ? st.notifyAt : 0
 }
 
-/** One look at the running workout. Exported for the tests. */
-export function checkForgotten(now = Date.now()): ForgottenDecision | null {
-  if (!deps) return null
+let taking: Promise<void> | null = null
+/** Another look once the sets that wait on the phone are in. No look counts until then: each set taken in is a change, and
+    a rest that starts with it, though it was over long ago, would plan the question anew. */
+function lookWithTaps(): void {
+  taking ??= tapsIn()
+    .then(all => {
+      taking = null
+      checkForgotten(Date.now(), all ? 'in' : 'waiting')
+    })
+    .catch(() => {
+      taking = null
+    })
+}
+
+/** Takes in the sets that wait. False when some may still wait. */
+async function tapsIn(): Promise<boolean> {
+  await hearMoved() // first: taking them in may plan it anew
+  return (await deps?.takeTaps?.().catch(() => false)) ?? true
+}
+
+// The phone may have moved the question while the app was gone. One that went out then counts as asked too.
+async function hearMoved(): Promise<void> {
+  const wid = deps?.useStore.getState().S?.active?.id
+  if (!wid) return
+  try {
+    const { notifications = [] } = (await (await ln())?.L.getByIds?.({ ids: [ASK_NOTIFICATION_ID] })) ?? {}
+    const { forgotten, at } = notifications[0]?.extra ?? {}
+    if (forgotten !== wid || !at || at === readForgottenState(wid).notifyAt) return
+    writeForgottenState(wid, { notifyAt: at })
+    planned = null
+  } catch {
+    /* an older shell: as it was planned here */
+  }
+}
+
+/**
+ * One look at the running workout. `taps`: whether the sets that wait on the phone are in. Nothing is asked before they
+ * were looked for, and the workout is not ended while some may be missing. Exported for the tests.
+ */
+export function checkForgotten(
+  now = Date.now(),
+  taps: 'unknown' | 'in' | 'waiting' = deps?.takeTaps ? 'unknown' : 'in'
+): ForgottenDecision | null {
+  if (!deps || (taking && taps === 'unknown')) return null
   const { useStore, useUI } = deps
   const S = useStore.getState().S
   const A = S?.active
@@ -231,7 +283,12 @@ export function checkForgotten(now = Date.now()): ForgottenDecision | null {
     resting: runs.length > 0 && busyUntil <= now,
     restSec: lastRest(S)
   })
+  if ((d.state === 'end' || d.state === 'ask') && taps === 'unknown') {
+    lookWithTaps()
+    return null
+  }
   if (d.state === 'end') {
+    if (taps === 'waiting') return null // the next look tries again
     hide()
     void planNotification(null, 0)
     writeForgottenState(null, {})
@@ -279,11 +336,14 @@ export function keepGoing(at = Date.now()): void {
 
 /** "Finish": the ordinary finish, with the summary, ending now. */
 export function finishFromPrompt(): void {
-  const A = deps?.useStore.getState().S?.active
   hide()
-  if (!A) return
-  writeForgottenState(null, {})
-  deps?.finish()
+  const finish = () => {
+    if (!deps?.useStore.getState().S?.active) return
+    writeForgottenState(null, {})
+    deps.finish()
+  }
+  if (deps?.takeTaps) void tapsIn().then(finish, finish)
+  else finish()
 }
 
 /**
@@ -374,6 +434,7 @@ export function _resetForgottenPhone(): void {
   deps = null
   shown = null
   planned = null
+  taking = null
   planning = Promise.resolve()
   actionsRegistered = false
   clearTimeout(timer)

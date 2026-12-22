@@ -44,7 +44,9 @@ public class WidgetActionReceiver extends BroadcastReceiver {
             SharedPreferences.Editor e = p.edit().putString(WidgetLogger.STATE, next.toString());
             if (ev[0] != null) e.putString(WidgetLogger.EVENTS, WidgetLogger.append(events(p), ev[0]).toString());
             e.apply();
-            return ev[0] != null;
+            if (ev[0] == null) return false;
+            ForgottenAsk.setLogged(context.getApplicationContext(), ev[0].optString("wid", ""), ev[0].optLong("at"), 0);
+            return true;
         }
     }
 

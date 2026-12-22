@@ -8,6 +8,7 @@ const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 
 vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => h.platform === 'android' }))
 
 const W = await import('./widget-logger.ts')
+const { takenTaps } = await import('../test/utils/taps.ts')
 const CURL = '0294'      // dumbbell biceps curl
 const { buildWidgetSnapshot } = await import('./widgets.ts')
 
@@ -17,7 +18,7 @@ const S = (active, over = {}) => ({ unit: 'kg', restSec: 90, workouts: [], routi
 
 // A tiny store: update(fn) on a clone, like the app's.
 const store = S0 => {
-  const st = { S: S0, ready: true, saveNow: vi.fn(async () => {}) }
+  const st = { S: S0, ready: true, saveNow: vi.fn(async () => {}), ...takenTaps() }
   st.update = fn => { const next = structuredClone(st.S); fn(next); st.S = next }
   return st
 }

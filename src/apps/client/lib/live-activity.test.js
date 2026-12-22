@@ -9,6 +9,9 @@ vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => h.platform 
 vi.mock('@capacitor/core', () => ({ registerPlugin: name => h.registered?.(name) }))
 
 const L = await import('./live-activity.ts')
+const { takenTaps } = await import('../test/utils/taps.ts')
+let taps
+beforeEach(() => { taps = takenTaps() })
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })
@@ -113,7 +116,7 @@ describe('timed holds that run themselves on the Lock Screen', () => {
     const autoStop = vi.fn()
     const unbind = L.bindLiveActions({ setDone: vi.fn(), autoStop })
     const state = S({ ...A })
-    expect(L.applyLiveEvents([{ id: 'x1', type: 'autoStop', wid: 'w1', at: 1 }], () => ({ S: state }))).toEqual(['x1'])
+    expect(L.applyLiveEvents([{ id: 'x1', type: 'autoStop', wid: 'w1', at: 1 }], () => ({ S: state, ...taps }))).toEqual(['x1'])
     expect(autoStop).toHaveBeenCalledOnce()
     unbind()
   })
@@ -122,7 +125,7 @@ describe('timed holds that run themselves on the Lock Screen', () => {
 describe('the Done taps', () => {
   let state, calls
   const A = () => ({ id: 'w1', cur: 0, entries: [entry('0025', [set(), set()]), entry('0043', [set()])] })
-  const getState = () => ({ S: state })
+  const getState = () => ({ S: state, ...taps })
   const ev = (id, over = {}) => ({ id, type: 'setDone', wid: 'w1', exId: '0025', entryIdx: 0, setIdx: 0, at: 1234, ...over })
   let unbind = null
   const bind = () => {
@@ -162,7 +165,7 @@ describe('the Done taps', () => {
     const order = []
     let ready = false
     const saveNow = async () => { order.push('saved') }
-    L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { order.push('ack:' + ids) } }, () => ({ S: ready ? state : { active: null }, ready, saveNow }))
+    L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { order.push('ack:' + ids) } }, () => ({ S: ready ? state : { active: null }, ready, saveNow, ...taps }))
     unbind = L.bindLiveActions({ setDone: (idx, i) => { order.push('applied'); state.active.entries[idx].sets[i].done = true } })
     expect(await L.drainLiveEvents()).toEqual([])
     expect(order).toEqual([])
@@ -170,16 +173,14 @@ describe('the Done taps', () => {
     expect(await L.drainLiveEvents()).toEqual(['e1'])
     expect(order).toEqual(['applied', 'saved', 'ack:e1'])
   })
-  it.each([['', false], [', and storage refuses its id', true]])('leaves the tap queued when it could not be saved%s: applied once, acknowledged by a later drain', async (_, full) => {
+  it('leaves the tap queued when it could not be saved: applied once, acknowledged by a later drain', async () => {
     const acked = []
-    const set = full && vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('quota') })
     let saved = false
-    L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { acked.push(...ids) } }, () => ({ S: state, ready: true, saveNow: async () => saved }))
+    L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { acked.push(...ids) } }, () => ({ S: state, ready: true, saveNow: async () => saved, ...taps }))
     bind()
     await L.drainLiveEvents()
     await L.drainLiveEvents()
     expect(acked).toEqual([])
-    if (set) set.mockRestore()
     saved = true
     await L.drainLiveEvents()
     expect(calls).toHaveLength(1)
@@ -199,7 +200,7 @@ describe('the Done taps', () => {
 describe('Next exercise and Skip rest', () => {
   let state, calls, timer
   const A = () => ({ id: 'w1', cur: 0, entries: [entry('0025', [set(), set()]), entry('0043', [set({ done: true })]), entry('0001', [set()])] })
-  const getState = () => ({ S: state })
+  const getState = () => ({ S: state, ...taps })
   let unbind = null
   const bind = () => {
     unbind = L.bindLiveActions({
@@ -268,7 +269,7 @@ describe('Next exercise and Skip rest', () => {
 
 describe('startLiveActivitySync', () => {
   let state, timer, storeSubs, uiSubs, calls
-  const useStore = { getState: () => ({ S: state }), subscribe: fn => { storeSubs.push(fn); return () => {} } }
+  const useStore = { getState: () => ({ S: state, ...taps }), subscribe: fn => { storeSubs.push(fn); return () => {} } }
   const useUI = { getState: () => ({ timer }), subscribe: fn => { uiSubs.push(fn); return () => {} } }
   const plugin = (supported = true) => ({
     status: async () => ({ supported }),
@@ -285,7 +286,7 @@ describe('startLiveActivitySync', () => {
   it('at launch, an empty copy not restored yet does not end the running workout\'s activity', async () => {
     let ready = false
     const blank = { ...state, active: null }
-    const store = { getState: () => ({ S: ready ? state : blank, ready }), subscribe: useStore.subscribe }
+    const store = { getState: () => ({ S: ready ? state : blank, ready, ...taps }), subscribe: useStore.subscribe }
     L._setLivePluginForTest(plugin())
     const stop = await L.startLiveActivitySync({ useStore: store, useUI })
     await vi.runAllTimersAsync()

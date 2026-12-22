@@ -9,6 +9,7 @@ vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const G = await import('./live-glance.ts')
 const LL = await import('./live-layout.ts')
+const { takenTaps } = await import('../test/utils/taps.ts')
 const LA = await import('./live-activity.ts')
 const SM = await import('./live-samples.ts')
 
@@ -219,7 +220,7 @@ describe('the payload', () => {
 
 describe('buttons are events applied once, from any surface', () => {
   it('Log set from the notification and the same tap again log one set', () => {
-    let state = { S: S({ active: { id: 'w', start: NOW, cur: 0, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }] }] } }) }
+    let state = { ...takenTaps(), S: S({ active: { id: 'w', start: NOW, cur: 0, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }] }] } }) }
     const getState = () => state
     const done = []
     LA.bindLiveActions({ setDone: (i, j) => { done.push([i, j]); state.S.active.entries[i].sets[j].done = true } })
@@ -233,7 +234,7 @@ describe('buttons are events applied once, from any surface', () => {
     expect(done).toEqual([[0, 0]])
   })
   it('a weight step is an absolute value, so applying it twice changes nothing more', () => {
-    let state = { S: S({ active: { id: 'w', start: NOW, cur: 0, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8 }] }] } }) }
+    let state = { ...takenTaps(), S: S({ active: { id: 'w', start: NOW, cur: 0, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8 }] }] } }) }
     const getState = () => ({ ...state, update: fn => { const d = structuredClone(state.S); fn(d); state = { ...state, S: d } } })
     const ev = { id: 'tap', type: 'adjust', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0, field: 'w', value: 82.5, at: NOW }
     LA.applyLiveEvents([ev], getState)

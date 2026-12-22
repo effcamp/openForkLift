@@ -10,9 +10,10 @@
 // a small event ({ id, type: 'setDone', wid, exId, entryIdx, setIdx, at }), moves the card on to the
 // next set itself, and the page applies the event when it can: through the workout screen's own tick
 // (bindLiveActions), the one a tap in the app runs (rest timer, the high-water mark, the
-// end-of-workout sheet), never a second copy of it. Each event is applied once, by its id, and only
-// then acknowledged, which takes it out of the native queue; until the workout screen is there to
-// apply it, it waits there.
+// end-of-workout sheet), never a second copy of it; with another screen open that same tick runs
+// without it (bindAwayActions). Each event is applied once, by its id, which is in the save with
+// what it changed, and only then acknowledged, which takes it out of the native queue. One whose
+// workout has ended goes into the saved workout or is kept aside (lib/late-taps.ts).
 // Skip rest ({ type: 'restSkip', wid, at }) and Next exercise ({ type: 'next', wid, fromEntryIdx,
 // at }), which moves on without ticking anything, work the same way.
 //
@@ -25,7 +26,6 @@
 // addSet, pause. All of them end up in one applier, once per event id.
 //
 // No animations, ever (Gym visual licence). Android only, apart from the in-app card.
-import { readStored, strings } from './stored.ts'
 import { isAndroid } from './mobile.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { t } from '@forklift/core/i18n'
@@ -58,6 +58,7 @@ import {
 } from './live-glance.ts'
 import { setValues, sessionValues, heartSource, clip, effortText } from './live-tiles.ts'
 import { adjustFor, NO_EFFORT, withNumbers } from './live-adjust.ts'
+import { entryIndexOf, lateTap, tapsWait } from './late-taps.ts'
 import { isPaused } from '@forklift/core/workout-pause'
 import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from '@forklift/core/history'
 import type { Glance } from './live-glance.ts'
@@ -209,8 +210,6 @@ interface LivePlugin {
 }
 
 export const LIVE_VERSION = 4
-const APPLIED_KEY = 'gym_live_applied'
-const APPLIED_MAX = 300
 const SEND_DEBOUNCE_MS = 300
 // After the tap of a button only the page can draw (Previous exercise, Warm-up, Add set) the answer
 // goes out at once, with no timer in between (drainLiveEvents, sendNow): that send is the first
@@ -683,17 +682,9 @@ function liveExtras(
 /* ---------- applying the activity's events ---------- */
 
 let handlers: LiveHandlers | null = null // the workout screen's: setDone, next, restSkip, timer
-// What storage would not take, for as long as the app is open.
-let appliedHere: string[] = []
-const readApplied = (): string[] => [...(readStored(strings, APPLIED_KEY) ?? []), ...appliedHere]
-const writeApplied = (ids: string[]) => {
-  try {
-    localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX)))
-    appliedHere = []
-  } catch {
-    appliedHere = [...new Set(ids)]
-  }
-}
+// The same with the workout screen away (bindAwayActions).
+let away: (() => LiveHandlers) | null = null
+const acting = (): LiveHandlers | null => handlers ?? away?.() ?? null
 
 /**
  * Where Next exercise from `fromEntryIdx` goes: the first entry of the next unit with sets open, as
@@ -798,12 +789,6 @@ export function applyWarmToggle(s: Maybe<State>, idx: number, setIdx: number): b
   return true
 }
 
-function entryIndexOf(A: Workout, ev: LiveEvent): number {
-  if (ev.entryIdx != null && A.entries[ev.entryIdx] && String(A.entries[ev.entryIdx]!.id) === String(ev.exId))
-    return ev.entryIdx
-  return A.entries.findIndex(e => String(e.id) === String(ev.exId))
-}
-
 type ScreenEvent = (ev: LiveEvent, A: Workout, h: LiveHandlers) => void
 
 // The taps the workout screen's own handlers carry out.
@@ -850,7 +835,7 @@ function adjustFromEvent(ev: LiveEvent, A: Workout, getState: GetState): void {
     idx >= 0 &&
     ev.type === 'adjust' &&
     num(ev.value) != null &&
-    handlers?.adjust?.(idx, ev.setIdx!, ev.field!, ev.value!)
+    acting()?.adjust?.(idx, ev.setIdx!, ev.field!, ev.value!)
   if (idx >= 0 && !own && st?.update)
     st.update(s => {
       if (ev.type === 'warm') applyWarmToggle(s, idx, ev.setIdx!)
@@ -858,36 +843,58 @@ function adjustFromEvent(ev: LiveEvent, A: Workout, getState: GetState): void {
     })
 }
 
+const isOurs = (ev: LiveEvent, A: Maybe<Workout>): A is Workout =>
+  !!A && Array.isArray(A.entries) && !A.editingWorkoutId && (!ev.wid || ev.wid === String(A.id))
+
+// One tap onto the running workout. False when it has to wait for someone to carry it out.
+function applyToRunning(ev: LiveEvent, A: Workout, getState: GetState): boolean {
+  const onScreen = Object.hasOwn(SCREEN_EVENTS, ev.type) ? SCREEN_EVENTS[ev.type] : undefined
+  if (onScreen) {
+    const h = acting()
+    if (!h) return false
+    onScreen(ev, A, h)
+  } else if (ev.type === 'adjust' || ev.type === 'warm') adjustFromEvent(ev, A, getState)
+  return true
+}
+
+// One about a workout that is not running any more: only its sets still mean something (lib/late-taps.ts), with the numbers
+// changed before them (`steps`: those of this drain so far).
+function applyLate(ev: LiveEvent, st: StoreState, steps: LiveEvent[]): boolean {
+  if (ev.type === 'adjust') steps.push(ev)
+  if (ev.type !== 'setDone') return true
+  const mine = steps.filter(x => x.wid === ev.wid && x.entryIdx === ev.entryIdx && x.setIdx === ev.setIdx)
+  return lateTap(st, ev, {
+    changed: mine.map(x => ({ field: x.field, value: x.value })),
+    change: (s, idx) => {
+      for (const x of mine) applyAdjust(s, idx, ev.setIdx!, x.field, x.value)
+    }
+  })
+}
+
 /**
  * Applies the events not applied yet, in order, and returns the ids that are done with: applied
- * now, applied before, or about a workout that is not running any more. Without the workout
- * screen's actions the run stops, and that event and the ones after it stay queued.
+ * now, applied before (the save says which, store/profile/save.ts takeTap), or without a meaning any more. With nobody to
+ * carry one out, that event and the ones after it for the running workout stay queued.
  */
 export function applyLiveEvents(events: unknown, getState: GetState): string[] {
   if (!Array.isArray(events)) return []
-  const applied = readApplied()
   const done: string[] = []
+  const steps: LiveEvent[] = []
+  let held = false
   for (const ev of events as Maybe<LiveEvent>[]) {
-    if (!ev || typeof ev.id !== 'string') continue
-    if (applied.includes(ev.id)) {
-      done.push(ev.id)
-      continue
+    const st = getState()
+    if (!st || !ev || typeof ev.id !== 'string') continue
+    if (!st.tapTaken(ev.id)) {
+      const A = st.S?.active
+      if (isOurs(ev, A)) {
+        held ||= !applyToRunning(ev, A, getState)
+        if (held) continue
+      } else if (!applyLate(ev, st, steps)) continue
+      // In the same save as what it changed (docs/design/SYNC.md, "One save").
+      st.takeTap(ev.id)
     }
-    const A = getState()?.S?.active
-    const ours = A && Array.isArray(A.entries) && !A.editingWorkoutId && (!ev.wid || ev.wid === String(A.id))
-    if (ours) {
-      // A tap the workout screen acts on waits, unapplied, until the screen is there.
-      const onScreen = Object.hasOwn(SCREEN_EVENTS, ev.type) ? SCREEN_EVENTS[ev.type] : undefined
-      if (onScreen) {
-        if (!handlers) break
-        onScreen(ev, A, handlers)
-      } else if (ev.type === 'adjust' || ev.type === 'warm') adjustFromEvent(ev, A, getState)
-    }
-    // Applied, or meaningless now (another workout, a set that is gone or already ticked).
-    applied.push(ev.id)
     done.push(ev.id)
   }
-  writeApplied(applied)
   return done
 }
 
@@ -957,8 +964,9 @@ let sendNow: (() => void) | null = null
 // the queue before the tap was in it, and nothing else would look again before the next send's
 // timer, which a hidden page may never run: one more drain follows it (drainLiveEvents).
 let heard = false
-// Nothing is applied, acknowledged or sent before the store has its copy
-// back (boot's finishBoot), so a tap is never dropped against an empty, not yet restored state.
+// Whether the last drain read the queue (or there is none on this device).
+let queueRead = false
+// Nothing is sent before the store has its copy back (boot's finishBoot); taps wait for more (tapsWait).
 const storeReady = () => getStateRef?.()?.ready !== false
 
 /**
@@ -973,19 +981,28 @@ export function drainLiveEvents(): Promise<string[]> {
     heard = false
     try {
       const p = await livePlugin()
-      if (!p || !getStateRef || !storeReady()) return []
+      if (!p || !getStateRef || tapsWait(getStateRef())) {
+        queueRead = !p
+        pendingTaps = 0
+        return []
+      }
       const { events = [] } = (await p.LiveActivity.drain()) || {}
       seenIds = events.filter((ev): ev is LiveEvent => !!ev && typeof ev.id === 'string').map(ev => ev.id)
       // Before applying: the store's change schedules the send while applyLiveEvents still runs.
       if (events.some(ev => ev && PAGE_DRAWN.includes(ev.type))) tapSoon = true
       const done = applyLiveEvents(events, getStateRef)
-      pendingTaps = events.filter(ev => ev && typeof ev.id === 'string' && !done.includes(ev.id)).length
+      queueRead = true
+      const A = getStateRef()?.S?.active
+      pendingTaps = events.filter(
+        ev => ev && typeof ev.id === 'string' && !done.includes(ev.id) && isOurs(ev, A)
+      ).length
       direct = events.some(ev => ev && PAGE_DRAWN.includes(ev.type) && done.includes(ev.id))
       // Not saved: they stay queued, and are acked once a later drain finds them saved.
       if (done.length && (await getStateRef()?.saveNow?.()) === false) return done
       if (done.length) await p.LiveActivity.ack({ ids: done })
       return done
     } catch {
+      queueRead = false
       return []
     } finally {
       draining = null
@@ -1005,6 +1022,24 @@ export function drainLiveEvents(): Promise<string[]> {
     }
   })()
   return draining
+}
+
+/** Takes in what waits on the notification. False when some of it still waits, or the queue could not be read. */
+export async function takeLiveTaps(getState: GetState): Promise<boolean> {
+  getStateRef ??= getState
+  // A tap announced meanwhile is drained right after (`heard`).
+  do await drainLiveEvents()
+  while (draining)
+  return queueRead && !pendingTaps
+}
+
+/** What carries the taps out while the workout screen is not open (workout/screen/use-live-actions.ts awayActions). Returns
+    the unbind. */
+export function bindAwayActions(make: () => LiveHandlers): () => void {
+  away = make
+  return () => {
+    if (away === make) away = null
+  }
 }
 
 // Finish from a live widget opens the app: the workout screen opens its sheet once it is there.
@@ -1319,6 +1354,8 @@ export function _setLivePluginForTest(plugin: LivePlugin | null | undefined, get
 }
 export function _resetLiveActivity(): void {
   handlers = null
+  away = null
+  queueRead = false
   finishAsked = false
   pluginP = null
   getStateRef = null

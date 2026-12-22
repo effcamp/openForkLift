@@ -7,7 +7,7 @@ import { NO_DEVICE } from '../../store/profile/save.ts'
 export const SAVE = 'forklift.save'
 export const SAVE_FILE = 'DATA/forklift-save.json'
 
-const none = { v: 1, S: null, sync: null, user: null, lastSynced: 0, skew: 0, heard: 0, ...NO_DEVICE }
+const none = { v: 1, S: null, sync: null, user: null, lastSynced: 0, skew: 0, heard: 0, taken: [], ...NO_DEVICE }
 type Part = { [K in keyof Save]?: unknown }
 
 /** What a browser has saved; null when nothing is. An edit is saved once what runs is through: after an `await`. */

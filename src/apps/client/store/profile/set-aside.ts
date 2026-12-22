@@ -34,6 +34,23 @@ export function readableRecords(ctx: Ctx, got: SyncedRecord[]): SyncedRecord[] {
   })
 }
 
+/** A tap on the notification or the widget with no place in the copy. Answers false, and says nothing, when there is no
+    room: the phone's queue still has it. */
+export function asideTap(ctx: Ctx, tap: { id: string; changed?: object[] }): boolean {
+  const piece = { key: 'tap:' + tap.id, why: 'its workout has ended', data: tap, lost: true, gone: true }
+  const fresh = setAside([piece], 'device', ctx.device.owner)
+  if (!saveUnsaved()) return false
+  if (fresh) {
+    ctx.set({ asideRev: ctx.get().asideRev + 1 })
+    say(() =>
+      t(
+        'A set logged outside the app has no place in its workout, which has ended. It is kept in Settings, Data & backup.'
+      )
+    )
+  }
+  return true
+}
+
 export function setAsideList(ctx: Ctx) {
   return listSetAside(ctx.device.owner)
 }

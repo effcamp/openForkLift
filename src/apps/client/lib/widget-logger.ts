@@ -10,26 +10,27 @@
 // { id, type: 'setDone', wid, exId, entryIdx, setIdx, w, r, sec, at }, and moves the widget on to
 // the next set. The app applies the queue when it runs (applyWidgetEvents): through the workout
 // screen's own tick when that screen is open (rest timer, PR check), else straight into the
-// stored workout. Each event once, by its id, and only then acknowledged.
+// stored workout. Each event once, by its id, and only then acknowledged. One whose workout has
+// ended goes into the saved workout or is kept aside (lib/late-taps.ts).
 //
 // Text only: no exercise animations or pictures (Gym visual licence). Phone app only.
-import { readStored, strings } from './stored.ts'
 import { isAndroid } from './mobile.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, exerciseNameText } from '@forklift/core/format'
-import { modeOf, isBw, repStep, bestWeightForEntry } from '@forklift/core/history'
+import { modeOf, isBw, repStep } from '@forklift/core/history'
 import { shownWeight, exUnitOf } from '@forklift/core/ex-unit'
-import { isWarmupRow, isSideSet, syncSideAggregate } from '@forklift/core/workout-model'
+import { isWarmupRow } from '@forklift/core/workout-model'
 import { upcomingSets } from './live-activity.ts'
 import { weightLadder, withNumbers } from './live-adjust.ts'
 import { glanceOf, detailsFor, kindOf } from './live-glance.ts'
 import { setValues, clip } from './live-tiles.ts'
+import { entryIndexOf, lateTap, tapsWait, withSetTicked } from './late-taps.ts'
 import type { UpcomingSet } from './live-activity.ts'
 import type { Glance } from './live-glance.ts'
 import type { StoreApi } from 'zustand'
 import type { StoreState } from '../store/useStore.ts'
-import type { Entry, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
+import type { ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 export { weightLadder }
 
 /** A list the widget's − and + walk through: the values, their labels, and where it starts. */
@@ -90,8 +91,6 @@ type GetState = () => StoreState | null | undefined
 export const LOGGER_AHEAD = 5
 // Steps either side of the set's weight the widget can walk without the app.
 export const SEC_STEP = 5
-const APPLIED_KEY = 'gym_widget_applied'
-const APPLIED_MAX = 300
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
@@ -200,64 +199,35 @@ export function buildLogger(S: State | null | undefined): Logger | null {
 /* ---------- applying the widget's taps ---------- */
 
 let handlers: WidgetHandlers | null = null // the workout screen's, while it is open: setDone (its own tick)
-// What storage would not take, for as long as the app is open.
-let appliedHere: string[] = []
-const readApplied = (): string[] => [...(readStored(strings, APPLIED_KEY) ?? []), ...appliedHere]
-const writeApplied = (ids: string[]) => {
-  try {
-    localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX)))
-    appliedHere = []
-  } catch {
-    appliedHere = [...new Set(ids)]
-  }
-}
-
-function entryIndexOf(A: Workout, ev: WidgetEvent): number {
-  const at = A.entries[ev.entryIdx]
-  if (at && String(at.id) === String(ev.exId)) return ev.entryIdx
-  return A.entries.findIndex(e => String(e.id) === String(ev.exId))
-}
 
 /**
- * One widget tick applied to a store draft `s` without the workout screen: the numbers, the tick,
- * when it happened, and the exercise's best weight once all its sets are done (as the screen's own
- * tick does). Returns false when there is nothing to do (another workout, a set gone or done).
+ * One widget tick applied to a store draft `s` without the workout screen. Returns false when there is nothing to do
+ * (another workout, a set gone or done).
  */
 export function applyWidgetSet(s: State | null | undefined, ev: WidgetEvent): boolean {
   const A = s?.active
   if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || (ev.wid && String(A.id) !== String(ev.wid))) return false
   const idx = entryIndexOf(A, ev)
-  const e = idx >= 0 ? A.entries[idx] : null
-  const row = e?.sets?.[ev.setIdx]
-  if (!s || !e || !row || row.done) return false
-  let next = withNumbers(row, { w: num(ev.w), r: num(ev.r), sec: num(ev.sec) })
-  if (isSideSet(next))
-    next = syncSideAggregate({
-      ...next,
-      sides: { L: { ...next.sides.L, done: true }, R: { ...next.sides.R, done: true } }
-    })
-  next = { ...next, done: true, at: num(ev.at) || Date.now() }
-  delete next.planSec
-  const sets = e.sets.map((x, i) => (i === ev.setIdx ? next : x))
-  const entry: Entry = { ...e, sets }
-  if (sets.every(x => x.done)) entry.topW = bestWeightForEntry(entry) || null
-  s.active = { ...A, entries: A.entries.map((x, i) => (i === idx ? entry : x)) }
+  const row = A.entries[idx]?.sets?.[ev.setIdx]
+  if (!s || !row || row.done) return false
+  s.active = withSetTicked(A, idx, ev)
   return true
 }
 
-// One set ticked on the widget, onto the workout it was ticked in, when that set is still open.
-function applyEvent(ev: WidgetEvent, st: ReturnType<GetState>): void {
-  const A = st?.S?.active
-  if (!st || ev.type !== 'setDone' || !A || !Array.isArray(A.entries) || A.editingWorkoutId) return
-  if (ev.wid && ev.wid !== String(A.id)) return
+// One set ticked on the widget, onto the workout it was ticked in. False when it has to stay in the queue.
+function applyEvent(ev: WidgetEvent, st: ReturnType<GetState>): boolean {
+  if (!st || ev.type !== 'setDone') return true
+  const A = st.S?.active
+  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || (ev.wid && ev.wid !== String(A.id)))
+    return lateTap(st, ev)
   const idx = entryIndexOf(A, ev)
   const set = idx >= 0 ? A.entries[idx]?.sets?.[ev.setIdx] : null
-  if (!set || set.done) return
+  if (!set || set.done) return true
   if (!handlers) {
     st.update(s => {
       applyWidgetSet(s, ev)
     })
-    return
+    return true
   }
   // The numbers first, then the screen's own tick (rest timer, the end-of-workout sheet).
   st.update(s => {
@@ -271,27 +241,25 @@ function applyEvent(ev: WidgetEvent, st: ReturnType<GetState>): void {
     }
   })
   handlers.setDone(idx, ev.setIdx, { at: num(ev.at) })
+  return true
 }
 
 /**
- * Applies the events not applied yet, in order, and returns the ids done with: applied now,
- * applied before, or about a workout that is not running any more.
+ * Applies the events not applied yet, in order, and returns the ids done with: applied now, applied before (the save says
+ * which, store/profile/save.ts takeTap), or without a meaning any more.
  */
 export function applyWidgetEvents(events: unknown, getState: GetState): string[] {
   if (!Array.isArray(events)) return []
-  const applied = readApplied()
   const done: string[] = []
   for (const ev of events as (WidgetEvent | null)[]) {
     if (!ev || typeof ev.id !== 'string') continue
-    if (applied.includes(ev.id)) {
-      done.push(ev.id)
-      continue
+    const st = getState()
+    if (!st?.tapTaken(ev.id)) {
+      if (!applyEvent(ev, st)) continue
+      st?.takeTap(ev.id)
     }
-    applyEvent(ev, getState())
-    applied.push(ev.id)
     done.push(ev.id)
   }
-  writeApplied(applied)
   return done
 }
 
@@ -318,7 +286,8 @@ const plugin = () =>
 
 let getStateRef: GetState | null = null
 let draining: Promise<string[]> | null = null
-const storeReady = () => getStateRef?.()?.ready !== false
+// Whether the last drain left nothing behind: the queue was read, and what was in it is in the workout.
+let allIn = false
 
 /** Takes the widget's taps from the native queue, applies them, acks them once they are on disk. */
 export function drainWidgetEvents(): Promise<string[]> {
@@ -326,20 +295,32 @@ export function drainWidgetEvents(): Promise<string[]> {
   draining = (async () => {
     try {
       const p = await plugin()
-      if (!p || !getStateRef || !storeReady()) return []
+      if (!p || !getStateRef || tapsWait(getStateRef())) {
+        allIn = !p
+        return []
+      }
       const { events = [] } = (await p.WidgetBridge.drain()) || {}
       const done = applyWidgetEvents(events, getStateRef)
+      allIn = events.length === done.length
       // Not saved: they stay queued, and are acked once a later drain finds them saved.
       if (done.length && (await getStateRef()?.saveNow?.()) === false) return done
       if (done.length) await p.WidgetBridge.ack({ ids: done })
       return done
     } catch {
+      allIn = false
       return []
     } finally {
       draining = null
     }
   })()
   return draining
+}
+
+/** Takes in what waits on the widget. False when some of it still waits, or the queue could not be read. */
+export async function takeWidgetTaps(getState: GetState): Promise<boolean> {
+  getStateRef ??= getState
+  await drainWidgetEvents()
+  return allIn
 }
 
 /**
@@ -352,7 +333,8 @@ export async function startWidgetActions({ useStore }: { useStore: StoreApi<Stor
   if (!p) return () => {}
   getStateRef = () => useStore.getState()
   const off = useStore.subscribe((s, prev) => {
-    if (s.ready && !prev.ready) void drainWidgetEvents()
+    // What had to wait (tapsWait) goes on with the change it waited for.
+    if ((s.ready && !prev.ready) || (!allIn && s.S !== prev.S)) void drainWidgetEvents()
   })
   const sub = await p.WidgetBridge.addListener('widgetEvent', () => {
     void drainWidgetEvents()
@@ -379,4 +361,5 @@ export function _resetWidgetActions() {
   pluginP = null
   getStateRef = null
   draining = null
+  allIn = false
 }

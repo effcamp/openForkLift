@@ -37,6 +37,7 @@ public class WorkoutCardReceiver extends BroadcastReceiver {
         long now = System.currentTimeMillis();
         WorkoutCard.Move move;
         boolean handedOff = false;
+        boolean logged;
         synchronized (LOCK) {
             JSONObject attrs = WorkoutNotification.attributes(ctx);
             JSONObject state = WorkoutNotification.state(ctx);
@@ -55,6 +56,7 @@ public class WorkoutCardReceiver extends BroadcastReceiver {
             // Settings' "Try it" (attributes "pv"): the card moves along right here, but nothing is
             // queued for the page (no history) and no rest alarm or rest service starts.
             boolean preview = attrs.optBoolean("pv", false);
+            logged = !preview && LOG.equals(intent.getAction());
             if (!preview) WorkoutNotification.queue(ctx, move.event);
             WorkoutNotification.saveState(ctx, move.state);
             if (preview) {
@@ -72,6 +74,7 @@ public class WorkoutCardReceiver extends BroadcastReceiver {
                 RestAlert.cancel(ctx, RestAlert.NOTIFICATION_ID);
             }
         }
+        if (logged) ForgottenAsk.setLogged(ctx, wid, now, move.restMs);
         if (!handedOff) WorkoutNotification.refresh(ctx);
         LiveActivityPlugin.eventQueued();
     }

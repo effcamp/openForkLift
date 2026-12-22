@@ -109,6 +109,11 @@ export interface StoreState {
   copyOwner: () => string
   setAsideList: () => ReturnType<typeof listSetAside>
   dropAside: () => void
+  /** Whether this tap of the notification or the widget is in the copy already, and that it is now: saved with it. */
+  tapTaken: (id: string) => boolean
+  takeTap: (id: string) => void
+  /** A tap that has no place in the copy any more is kept aside, and that is said. False when there is no room for it. */
+  asideTap: (tap: { id: string; changed?: object[] }) => boolean
   finishPermSteps: () => void
   enterTourSandbox: (mut?: (S: State) => void) => void
   leaveTourSandbox: () => void
@@ -185,6 +190,8 @@ export interface Save extends Device {
   /** The server's clock minus this device's, and the server's clock in its last answer. */
   skew: number
   heard: number
+  /** The taps of the workout's notification and the widget that are in `S` (lib/waiting-taps.ts), the newest TAKEN_MAX. */
+  taken: string[]
 }
 
 /** Per-record sync, for this account on this server. */
