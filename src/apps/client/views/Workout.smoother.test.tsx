@@ -96,6 +96,8 @@ describe('warm-ups you went past', () => {
     open([lift(BENCH, [warm, work]), lift(CURL, [warm, work])])
     tick(0, 1)
     expect(A()?.cur).toBe(1)
+    // what the finish remembers as the weight for next time
+    expect(A()?.entries[0]?.topW).toBe(40)
     tick(1, 1)
     expect(sheet().textContent).toContain("That's the whole workout!")
     act(() => finishWorkoutSheet())
