@@ -300,7 +300,7 @@ function switchToFollow(S: State, got: SyncedRecord[], chosen?: number): UnitSwi
   const [unit, set] = [latest.get(UNIT), latest.get(UNIT_SET)]
   const to = unit?.data
   if (unit?.deleted || (to !== 'kg' && to !== 'lb') || to === (S.unit || 'kg')) return null
-  // A profile from before `unitSet` has none (readPages asked once more).
+  // A profile from before `unitSet` has none (pullRecords asked once more).
   const { at = 0, convert = true } = (set?.data ?? {}) as { at?: number; convert?: boolean }
   return chosen !== undefined && at <= chosen ? null : { to, convert }
 }
@@ -363,7 +363,9 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   let pages: Pages | null
   ctx.settled.add(settled)
   try {
-    pages = await readPages(ctx, tok, r.cursor, asked)
+    const ask = () => readPages(ctx, tok, r.cursor, asked)
+    pages = await ask()
+    if (pages && !neverSynced(r) && switchHalfRead(ctx.get().S, pages.read)) pages = await ask()
   } finally {
     ctx.settled.delete(settled)
   }
@@ -439,7 +441,6 @@ async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): 
   let read: SyncedRecord[] = []
   let putBackTo: number | null = null
   let anew = false
-  let askedOnce = false
   for (;;) {
     const res = await timed(ctx, () => pullPage(since, heard))
     if (!isCurrent(ctx, tok)) return null
@@ -460,8 +461,7 @@ async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): 
     read.push(...(res.records || []))
     since = res.cursor
     const now = typeof res.now === 'number' ? res.now : serverNow(ctx)
-    if (!res.more && !askedOnce && switchHalfRead(ctx.get().S, read)) askedOnce = true
-    else if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo, anew }
+    if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo, anew }
     if (res.start) heard = heardAll(heard, res.start, since, now)
   }
 }

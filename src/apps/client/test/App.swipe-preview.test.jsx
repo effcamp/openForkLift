@@ -6,6 +6,8 @@
 // at that position in the same pass. A cancelled swipe takes it away again.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '../lib/query.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
@@ -39,7 +41,7 @@ beforeEach(async () => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   scrolls = []
   window.scrollTo = vi.fn((x, y) => { scrolls.push([x, y]); Object.defineProperty(window, 'scrollY', { configurable: true, value: y }) })
-  await act(async () => { root.render(<App />) })
+  await act(async () => { root.render(<QueryClientProvider client={queryClient}><App /></QueryClientProvider>) })
   // Settings is its own chunk (App.tsx lazyView); the app fetches it right after the start. On a
   // busy machine the first import of that chunk outlasts waitFor's default second.
   await vi.waitFor(() => expect(document.querySelector('#app [data-back], #app .page-in > *')).not.toBeNull(), { timeout: 8000 })

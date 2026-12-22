@@ -3,6 +3,8 @@
 // stores the choice and nothing else (saved workouts keep their work-set volume).
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '../lib/query.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.tsx'
 
@@ -66,7 +68,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="units" />))
+const mount = () => act(() => root.render(<QueryClientProvider client={queryClient}><Settings page="units" /></QueryClientProvider>))
 const toggle = () => host.querySelector('[aria-label="Count warm-ups in volume"]')
 
 describe('Settings: count warm-ups in volume', () => {
