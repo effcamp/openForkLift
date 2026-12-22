@@ -110,12 +110,13 @@ export async function importProfile(db: Db, S: Record<string, unknown>): Promise
 }
 
 /** Every live record of the profile, each with the unit it says its weights are in. */
-export async function loadRecords(
-  db: Pick<Db, 'select'>
-): Promise<(ProfileRecord & { unit: string | null })[]> {
+export async function loadRecords(db: Pick<Db, 'select'>): Promise<(ProfileRecord & { unit: string | null })[]> {
   const out: (ProfileRecord & { unit: string | null })[] = []
   for (const [kind, t] of Object.entries(TABLES) as [Kind, (typeof TABLES)[Kind]][]) {
-    const rows = await db.select({ id: t.id, ord: t.ord, data: t.data, unit: t.unit }).from(t).where(sql`${t.deletedAt} is null`)
+    const rows = await db
+      .select({ id: t.id, ord: t.ord, data: t.data, unit: t.unit })
+      .from(t)
+      .where(sql`${t.deletedAt} is null`)
     for (const r of rows) out.push({ kind, ...r })
   }
   return out

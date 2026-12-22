@@ -30,10 +30,12 @@ function placeOf({ kind, id }: InUnit): { field: string; key: string | null } {
 /** The data in `to` of each of the `records` that is in the other unit; one that does not say is in `profile`, the
     profile's. Undefined where the new unit has no such record: a bar that is now the usual one for its exercise.
     One that cannot be read is left out, and so stays in the unit it says: an app sets it aside (its saved-data.ts),
-    and it must not keep the rest from being converted. */
+    and it must not keep the rest from being converted. The unit itself is left out too: who switches writes that. */
 export function dataIn<R extends InUnit>(records: R[], to: Unit, profile: Unit): Map<R, unknown> {
   const from = to === 'kg' ? 'lb' : 'kg'
-  const old = records.filter(r => asUnit(r.unit ?? profile) === from)
+  const old = records.filter(
+    r => asUnit(r.unit ?? profile) === from && !(r.kind === 'setting' && (r.id === 'unit' || r.id === 'unitSet'))
+  )
   const out = new Map<R, unknown>()
   if (!old.length) return out
   // What the conversion of one record reads of the others: exercises with a unit of their own, and the bars.

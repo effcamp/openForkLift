@@ -225,7 +225,10 @@ export async function switchUnit(db: Db, to: Unit, convert: boolean): Promise<Un
     }
     await set('unit', to)
     // Later than the switch before it, also when that was made on a clock running ahead: the later one counts.
-    const before = rows.find(r => r.kind === 'setting' && r.id === 'unitSet')?.data as { at?: number } | null | undefined
+    const before = rows.find(r => r.kind === 'setting' && r.id === 'unitSet')?.data as
+      | { at?: number }
+      | null
+      | undefined
     await set('unitSet', { at: Math.max(now, (Number(before?.at) || 0) + 1), convert })
     // An app that switched by itself may not have converted all of it yet. With only the label to change, what is
     // still in the other unit comes over to this one first.

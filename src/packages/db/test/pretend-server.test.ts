@@ -77,7 +77,11 @@ type Random = ReturnType<typeof randomness>
 // right, behind or ahead, in either unit or saying none, whole, deleted or not a change at all.
 function randomChange({ rnd, pick }: Random, versions: ReadonlyMap<string, number>, sent: string[], n: number) {
   const [kind, id, data] = pick([
-    ['workout', pick(['w1', 'w2', 'w3', 'w4', 'w5']), { d: '2026-12-0' + (1 + rnd(9)), entries: [lift(60 + rnd(9))], note: 'n' + n }],
+    [
+      'workout',
+      pick(['w1', 'w2', 'w3', 'w4', 'w5']),
+      { d: '2026-12-0' + (1 + rnd(9)), entries: [lift(60 + rnd(9))], note: 'n' + n }
+    ],
     ['workout', pick(['w1', 'w2', 'w3']), { note: 'same', entries: [] }],
     ['routine', pick(['r1', 'r2', 'r3', 'r4', 'r5']), { name: 'n' + n }],
     ['weigh_in', pick(['2026-12-01|1', '2026-12-02|7']), { d: '2026-12-01', w: 80 + rnd(5) }],
@@ -112,7 +116,8 @@ function randomWrite({ rnd, pick }: Random, S: Doc, n: number): string {
   const [workouts, routines, notes] = [S.workouts, S.routines, S.exNotes] as [Item[], Item[], Doc]
   const what = pick(['edit', 'edit', 'add', 'drop', 'move', 'move', 'note', 'setting', 'unit', 'nothing'])
   const list = pick([workouts, routines])
-  if (what === 'edit' && list.length) Object.assign(pick(list), { note: 'a' + n }, list === workouts && { entries: [lift(60 + rnd(9))] })
+  if (what === 'edit' && list.length)
+    Object.assign(pick(list), { note: 'a' + n }, list === workouts && { entries: [lift(60 + rnd(9))] })
   else if (what === 'add') list.splice(rnd(list.length + 1), 0, { id: 'a' + rnd(12) + (list === workouts ? 'w' : 'r') })
   else if (what === 'drop') list.splice(rnd(list.length || 1), 1)
   else if (what === 'move' && list.length) list.splice(rnd(list.length), 0, ...list.splice(rnd(list.length), 1))

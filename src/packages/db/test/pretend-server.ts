@@ -264,8 +264,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     /** `currentCursor`. */
     cursor: () => seq,
     /** `loadProfile`: the document as the records make it now. */
-    profile: (): Doc =>
-      profileIn([...recs.values()].filter(r => !r.deleted).map(r => ({ ...r, data: clone(r.data) }))),
+    profile: (): Doc => profileIn([...recs.values()].filter(r => !r.deleted).map(r => ({ ...r, data: clone(r.data) }))),
 
     noteStart,
     /** `serverStart`: its last start, and whether it was put back since what a device heard. */
