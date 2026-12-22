@@ -341,6 +341,78 @@ describe('a phone an earlier version already unpaired', () => {
     expect(await deviceToken()).toBe('TOKEN-NEW')
   })
 
+  // The pairing is a file too: with a full disk, a sign-in saves neither that nor the copy, and the file keeps what
+  // the sign-out before it left there.
+  describe('or one that signed in with a full disk (#502)', () => {
+    const FILES = ['opengym-state.json', 'opengym-state-owner.json', 'opengym-remote.json']
+    afterEach(() => h.refuse.clear())
+
+    // Paired and in step, signed out, and signed in again with no room for any file. Then the app is started anew.
+    async function signedInWithoutRoom() {
+      pairedPhone()
+      const srv = serverWith(SERVER_STATE)
+      const before = await freshStore()
+      await before.getState().boot()
+      await before.getState().disconnectServer()
+      expect(ids(readFile('opengym-state.json').workouts)).toEqual([])
+      for (const name of FILES) h.refuse.add(name)
+      await before.getState().connectToServer('gym.example.com', 'ABCD2345', async () => true)
+      expect(ids(before.getState().S.workouts)).toEqual(['w1'])
+      return srv
+    }
+
+    it('keeps its copy, not the emptied one in the file, and deletes nothing on the server', async () => {
+      const srv = await signedInWithoutRoom()
+      h.refuse.clear()
+      const useStore = await freshStore()
+      await useStore.getState().boot()
+      expect(useStore.getState().sync.lastError).toMatchObject({ code: 'not-paired' })
+      expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+      await sleep(0)
+      expect(ids(readFile('opengym-state.json').workouts)).toEqual(['w1'])
+
+      await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', async () => true)
+      await useStore.getState().syncNow()
+      expect(ids(srv.doc().workouts)).toEqual(['w1'])
+      expect(ids(srv.doc().routines)).toEqual(['push'])
+    })
+
+    it('sends what was logged since, also when the disk stays full', async () => {
+      const srv = await signedInWithoutRoom()
+      const first = await freshStore()
+      await first.getState().boot()
+      first.getState().update(s => { s.workouts.push(workout('w2', '2026-09-20')) })
+      const useStore = await freshStore()
+      await useStore.getState().boot()
+      expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
+      await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', async () => true)
+      await useStore.getState().syncNow()
+      expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2'])
+    })
+  })
+
+  // Stopped in the middle of a sign-out, the phone is still paired, and its next start takes the emptied copy for this
+  // account's. The time on it is later than any copy that was only pulled since (#502).
+  it('a paired phone does not take back the emptied copy of a sign-out that was cut short', async () => {
+    pairedPhone({ mirror: { ...clone(DEF), _ts: 9000 } })
+    const srv = serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().syncNow()
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    expect(ids(srv.doc().workouts)).toEqual(['w1'])
+  })
+
+  it('takes the file when that is the later copy of this account', async () => {
+    zombiePhone(week())
+    const later = { ...week(), _ts: 4000, workouts: [...week().workouts, workout('w-late', '2026-09-19')] }
+    h.files.set('DATA/opengym-state.json', JSON.stringify(later))
+    h.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: USER.id, ts: 4000 }))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w-week', 'w-late'])
+  })
+
   it('Disconnect does not wipe the week the server never saw', async () => {
     zombiePhone(week())
     const useStore = await freshStore()

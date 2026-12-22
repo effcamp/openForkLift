@@ -6,7 +6,7 @@
    is left out in turn, and what was wrong has to be gone each time. `kinds` is all it may do. That is still
    coarse: a new fault that needs the same trouble hides behind it. So the long run also counts them (`often`: how
    many of the runs 1 to 3000 it was), and the quick size takes them only in the runs that are named here (`quick`).
-   A record that is gone though nobody deleted it is excused only by the one entry that says so. */
+   A record that is gone though nobody deleted it would need an entry that says `gone`, and there is none. */
 
 const change = (run, f) => ({ ...run, steps: run.steps.map(f).filter(Boolean) })
 const drop = (...what) => run => change(run, s => !what.includes(s.do) && s)
@@ -53,14 +53,6 @@ export const KNOWN = [
     kinds: ['edit lost', 'came back', 'unit', 'weight'],
     needs: [drop('put back')],
     run: runOf([link('phone', 'down'), edit('phone', 'set rest time'), { by: 'server', do: 'put back', old: false }]),
-  },
-  {
-    cause: 'a phone signs out, and in again with no room for its files, so neither its pairing nor the copy is written: at the next start the emptied copy in the file counts as edited here, and all that the server has is deleted',
-    issue: '#502',
-    often: 1,
-    kinds: ['gone', 'edit lost'],
-    needs: [drop('full'), drop('leave')],
-    run: runOf([{ by: 'phone', do: 'leave' }, { by: 'phone', do: 'full', room: 5000, disk: 0 }, { by: 'phone', do: 'sign in' }]),
   },
   {
     cause: 'signed in without room in the storage: the app does not start again until there is room',
@@ -194,8 +186,7 @@ export async function causeOf(run, problems, play) {
   const has = (known, kind) => known.some(k => k.kinds.includes(kind))
   const covers = (...known) => kinds.every(kind => has(known, kind) || (kind === 'late' && until.length > 0 && until.every(k => has(known, k))))
   for (const known of KNOWN) if (covers(known) && (await all(known.needs.map(leaveOut => leaveOut(run))))) return known
-  // Two of them in one run: what each needs is taken out. Not where something is gone.
-  if (kinds.includes('gone')) return null
+  // Two of them in one run: what each needs is taken out.
   const fit = KNOWN.filter(k => k.kinds.some(kind => kinds.includes(kind) || until.includes(kind)))
   for (const known of fit)
     for (const other of fit)

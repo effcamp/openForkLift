@@ -228,6 +228,10 @@ batch sent without an answer yet, which goes again as it is so the server answer
     What waits for a save to let go of its own copy (the taps of the workout card and the widget, a kept copy) keeps it.
   - The owner file is written first and names two copies: the new one, and the one still in the file (`before`). Whatever
     fails, and wherever the app is killed, it names the copy that is there, so a paired phone takes it back (`namedCopy`).
+  - A start takes the file's copy only when it is this account's, later than the one in localStorage, and holds something
+    (`restoreFromMirror`), also when the phone has an account but lost its pairing. The emptied copy of a sign-out has a
+    later time than a copy that was only pulled since: with a full disk at the next sign-in, or a sign-out that was cut
+    short, it stayed in the file, counted as edited here, and deleted everything on the server (#502).
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it
