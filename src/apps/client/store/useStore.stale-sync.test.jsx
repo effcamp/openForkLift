@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 
 /* A request belongs to the account it was made for. One started while account A was signed in
-   and answered after this device moved on (another account signed in, the session ended,
-   another tab signed out) must not touch what the device holds now: not its copy, not where it
+   and answered after this device moved on (another account signed in, the session ended) must not touch what the device holds now: not its copy, not where it
    stands with the server, not the sync status, and it must not send anything in its name. A
    late answer used to fold A's server copy into B's and push the result under B's session.
    What A still owed is kept aside for A, as any account switch keeps it.

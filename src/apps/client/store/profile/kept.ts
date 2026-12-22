@@ -356,7 +356,8 @@ async function goOn(ctx: Ctx, tok: Session, state: State, sync: Recs): Promise<b
   // of the copy it replaces, what the kept one lacks would go out as deleted.
   localStorage.removeItem(RECORDS_KEY)
   persist(ctx, S, false, false)
-  putRecs(loadRecs(ctx), { ...sync, known, edits, cursor: Math.min(own.cursor, sync.cursor) })
+  // Read whole once, whatever this device had read before.
+  putRecs(loadRecs(ctx), { ...sync, known, edits, cursor: 0 })
   saveRecs(ctx)
   markOwed(ctx, true)
   if (MOBILE) await nativePersist(ctx, true) // the durable copy holds it before the stash goes
