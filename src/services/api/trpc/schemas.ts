@@ -106,12 +106,43 @@ export const syncPushInput = z.object({
     .describe('The changes to write, at most 500. A change that lost to a later edit comes back `kept`.')
 })
 
+const edit = z.object({
+  kind: z.string().describe('The kind of record, such as workout, routine or setting (src/packages/db records.ts).'),
+  id: z.string().describe('The record’s id within its kind.'),
+  at: z.number().describe('When the record was last edited, on the server’s clock, ms since the epoch.'),
+  data: z.unknown().optional().describe('The record as the device has it; left out when it was deleted.'),
+  deleted: z.boolean().optional().describe('True when that edit deleted it.'),
+  ord: z.number().nullish().describe('Its place in the list, for kinds kept in order.'),
+  movedAt: z.number().nullish().describe('When it was given that place, as `at`. Weighed apart from the edit.')
+})
+export const syncExchangeInput = z.object({
+  ...heard,
+  unit: z
+    .enum(['kg', 'lb'])
+    .describe('The unit of the device’s copy. Nothing is written while the profile is in the other.'),
+  since: z.number().int().min(0).default(0).describe('The cursor of the last answer; 0 for everything.'),
+  limit: z.number().int().min(1).max(5000).default(1000).describe('The most records one page holds (1 to 5000).'),
+  // As with a push: one that does not match is passed on, and refused by itself.
+  edits: z
+    .array(edit.catch(ctx => ctx.value as z.infer<typeof edit>))
+    .max(500)
+    .describe('The records edited on the device and not confirmed yet, each whole, at most 500.')
+})
+
 export const switchUnitInput = z.object({
   ...heard,
   unit: z.enum(['kg', 'lb']).describe('The unit to put the profile in. In that one already, nothing changes.'),
   convert: z
     .boolean()
-    .describe('True to convert every weight; false to keep the numbers and change only the unit they are in.')
+    .describe('True to convert every weight; false to keep the numbers and change only the unit they are in.'),
+  at: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      'When the switch was made, for one the server lost when it was put back to a backup: made again unless a later one is there. Left out, it is made now.'
+    )
 })
 
 export const pushSubscribeInput = z.object({

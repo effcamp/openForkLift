@@ -1,5 +1,5 @@
 // The pretend server the app's tests sync with (pretend-server.ts) and the real one (sync.ts, on Postgres) get the
-// same random list of pushes, pulls, an assistant's writes, starts and backups put back, and have to answer the same.
+// same random list of sync calls, pushes, pulls, an assistant's writes, starts and backups put back, and have to answer the same.
 // Needs Docker.
 // More of it: SIM_RUNS=2000 SIM_FROM=1 node --test test/pretend-server.test.ts
 import { after, before, mock, test } from 'node:test'
@@ -9,6 +9,7 @@ import {
   TABLE_NAMES,
   applyChanges,
   changesSince,
+  exchange,
   loadProfile,
   migrate,
   noteStart,
@@ -18,7 +19,7 @@ import {
   writeDiff,
   writeProfile
 } from '../index.ts'
-import type { Change, ChangeResult, Db, Heard, SyncedRecord } from '../index.ts'
+import type { Change, ChangeResult, Db, Heard, RecordEdit, SyncedRecord } from '../index.ts'
 import { pretendServer } from './pretend-server.ts'
 import type { Backup } from './pretend-server.ts'
 
@@ -111,6 +112,18 @@ function randomChange({ rnd, pick }: Random, versions: ReadonlyMap<string, numbe
   return Object.fromEntries(Object.entries(change).filter(([key]) => key !== without)) as Partial<Change>
 }
 
+// The same for the one call: with a time that is the record's own, just after it, now, before or far ahead, and a place
+// with a time of its own, or none.
+function randomEdit(random: Random, times: ReadonlyMap<string, [number, number]>, n: number): Partial<RecordEdit> {
+  const { rnd, pick } = random
+  const { opId: _, baseVersion: __, unit: ___, ...e } = randomChange(random, new Map(), [], n)
+  const [at, movedAt] = times.get(e.kind + ':' + e.id) ?? [0, 0]
+  const when = (was: number) =>
+    pick([was, was + 1, clock, clock, clock - 1000 * rnd(100), 0, clock + pick([9000, 3_600_000])])
+  if ('at' in e) e.at = when(at)
+  return rnd(3) ? { ...e, movedAt: pick([when(movedAt), null]) } : e
+}
+
 // What an assistant does to the profile it read.
 function randomWrite({ rnd, pick }: Random, S: Doc, n: number): string {
   const [workouts, routines, notes] = [S.workouts, S.routines, S.exNotes] as [Item[], Item[], Doc]
@@ -147,12 +160,13 @@ const putBack = () =>
   )
 
 async function editTimes() {
-  const rows = await db.$client.unsafe<{ key: string; at: string | null }[]>(
+  const rows = await db.$client.unsafe<{ key: string; at: string | null; moved: string | null }[]>(
     Object.entries(TABLE_NAMES)
-      .map(([kind, table]) => `select '${kind}:' || id as key, edited_at as at from ${table}`)
+      .map(([kind, table]) => `select '${kind}:' || id as key, edited_at as at, moved_at as moved from ${table}`)
       .join(' union all ')
   )
-  return Object.fromEntries(rows.map(r => [r.key, r.at === null ? null : Number(r.at)]))
+  const ms = (v: string | null) => (v === null ? null : Number(v))
+  return Object.fromEntries(rows.map(r => [r.key, [ms(r.at), ms(r.moved)]]))
 }
 
 async function play(seed: number) {
@@ -179,8 +193,33 @@ async function play(seed: number) {
 
   for (let n = 1; n <= 30; n++) {
     clock += 1000 * rnd(20) + 1 // each start has a time of its own
-    const act = rnd(14)
-    if (act < 6) {
+    const act = rnd(20)
+    if (act >= 14) {
+      const times = new Map([...pretend.recs].map(([key, r]) => [key, [r.at ?? 0, r.movedAt ?? 0] as [number, number]]))
+      const edits = Array.from({ length: rnd(4) }, (_, i) => randomEdit(random, times, n * 10 + i))
+      // An edit sent again, as after an answer that was lost.
+      if (edits[0] && !rnd(3)) edits.push(edits[0])
+      const [a, b] = heard.length && rnd(3) ? pick(heard) : []
+      const ask = { unit: pick(['kg', 'kg', 'lb'] as const), limit: pick([1, 3, 1000]), edits }
+      did.push('exchange ' + JSON.stringify({ ...ask, heard: b }))
+      const [real, mine] = [
+        await exchange(db, { ...ask, since: since[0], heard: a }),
+        pretend.exchange({ ...ask, since: since[1], heard: b })
+      ]
+      since = [real.cursor, mine.cursor]
+      // Places in the sequence and starts are each server's own: up to which records they are is compared.
+      const [all, own] = [(await changesSince(db, 0)).records, pretend.changesSince(0).records]
+      const upTo = (seq: number, of: SyncedRecord[]) => of.filter(r => r.seq <= seq).length
+      const told = (x: typeof real, of: SyncedRecord[]) => ({
+        ...x,
+        start: null,
+        cursor: upTo(x.cursor, of),
+        read: upTo(x.read, of),
+        putBackTo: x.putBackTo === null ? null : upTo(x.putBackTo, of),
+        unit: x.unit && { ...x.unit, seq: upTo(x.unit.seq, of) }
+      })
+      agree(told(real, all), told(mine, own))
+    } else if (act < 6) {
       const versions = new Map([...pretend.recs].map(([key, r]) => [key, r.version]))
       const batch = Array.from({ length: 1 + rnd(3) }, (_, i) => randomChange(random, versions, sent, n * 10 + i))
       did.push('push ' + JSON.stringify(batch))
@@ -192,8 +231,9 @@ async function play(seed: number) {
       agree((await writeDiff(db, S, next, clock)).written, pretend.writeDiff(S, next, clock))
     } else if (act === 13) {
       const [to, convert] = [pick(['kg', 'lb'] as const), rnd(3) > 0]
-      did.push(`switched to ${to}${convert ? '' : ', the label only'}`)
-      const [real, mine] = [await switchUnit(db, to, convert), pretend.switchUnit(to, convert)]
+      const at = pick([undefined, undefined, clock - 1000 * rnd(100), clock + 3_600_000])
+      did.push(`switched to ${to}${convert ? '' : ', the label only'}${at ? ' at ' + at : ''}`)
+      const [real, mine] = [await switchUnit(db, to, convert, at), pretend.switchUnit(to, convert, at)]
       agree({ ...real, seq: 0 }, { ...mine, seq: 0 })
     } else if (act === 10) {
       did.push('the server starts')
@@ -227,7 +267,7 @@ async function play(seed: number) {
       mine.map(r => ranked(r, rankOf(mine)))
     )
     // The time of its last edit decides who wins, and no answer tells it.
-    agree(await editTimes(), Object.fromEntries([...pretend.recs].map(([key, r]) => [key, r.at])))
+    agree(await editTimes(), Object.fromEntries([...pretend.recs].map(([key, r]) => [key, [r.at, r.movedAt ?? null]])))
     if (heard.length) {
       const [a, b] = pick(heard)
       const [is, says] = [await serverStart(db, a), pretend.serverStart(b)]

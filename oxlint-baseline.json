@@ -2117,11 +2117,8 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/packages/db/sync.ts": {
-   "typescript(no-explicit-any)": 1,
-   "typescript(no-non-null-assertion)": 7,
+   "typescript(no-non-null-assertion)": 6,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 4,
    "typescript(prefer-nullish-coalescing)": 2
   },
   "src/packages/db/test/body.test.ts": {
