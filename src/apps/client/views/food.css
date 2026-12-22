@@ -110,6 +110,7 @@ h2.lrow-m{margin:0;font:inherit}
 .food-form-n{max-width:9ch;padding:8px 0;text-align:end;background:none;border:0;color:inherit;font:inherit}
 .food-form-n::placeholder{color:var(--label-3)}
 .food-form-u{min-width:3ch}
+.food-form-scan{margin:-6px -8px -6px 0;background:none;color:var(--acc-ink)}
 .food-form-check{color:var(--orange)}
 .food-scan img{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:14px;background:var(--surface)}
 .food-scan output{display:block}

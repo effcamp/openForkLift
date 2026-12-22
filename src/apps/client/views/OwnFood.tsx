@@ -31,6 +31,7 @@ import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
 import { keptFood } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
+import { BarcodeField } from '../components/BarcodeField.tsx'
 import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { askDeleteFood } from '../components/FoodLibraryMenu.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
@@ -195,15 +196,7 @@ function DetailFields({ form, set }: { form: OwnFoodForm; set: (p: Partial<OwnFo
         />
       </FormRow>
       <FormRow label={t('Barcode')} htmlFor="of-bc">
-        <TextField
-          id="of-bc"
-          className="food-form-in"
-          value={form.barcode ?? ''}
-          inputMode="numeric"
-          maxLength={20}
-          placeholder={t('Optional')}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: digitsOnly(e.target.value) || null })}
-        />
+        <BarcodeField id="of-bc" value={form.barcode ?? ''} onChange={v => set({ barcode: v || null })} />
       </FormRow>
       <FormRow label={t('Category')} htmlFor="of-cat">
         <TextField
