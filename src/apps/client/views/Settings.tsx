@@ -1971,7 +1971,13 @@ function DataPage({ p }: { p: PageCtx }) {
   const { nav, S, user, update, fileRef, android, backupDir, hasMedia, on, resetEverything } = p
   return (
     <>
-      <Section title={t('Back up')}>
+      <Section
+        title={t('Back up')}
+        footer={
+          (user ? t('Exported backups include your food, but importing one does not restore it yet.') + ' ' : '') +
+          (MOBILE ? t('Auto-backup leaves food out.') : '')
+        }
+      >
         <Row
           icon="share"
           iconTint="var(--blue)"

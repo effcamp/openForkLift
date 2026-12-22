@@ -36,30 +36,45 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
     // The photos it brought are pending here and maybe gone from the server (a reset): sent now,
     // not after the ten-minute dedupe of the run before the reset.
     if (read.files.length) syncMedia({ force: true })
-    toast(t('Backup imported'))
+    // Food in the file stays there: said in a dialog that waits, as a toast is gone too soon for it.
+    if (read.food)
+      confirmSheet({
+        title: t('Backup imported'),
+        message: t(
+          'The food in the file was not restored. Your diary, recipes, saved meals and supplements are as they were before the import. Keep the file if you need that food.'
+        ),
+        confirmText: t('Got it'),
+        noCancel: true
+      })
+    else toast(t('Backup imported'))
     onDone?.()
   }
   // Signed in, the server is asked first: a workout logged since the backup was made, or on
   // another device meanwhile, would be deleted from the profile by the replace — said, with the
   // choice to merge those in instead (useStore importConflict / importBackup).
   const conflict = await importConflict(backup)
+  const foodStays = t(
+    'Food is not restored from the file. Your diary, recipes, saved meals and supplements stay as they are now.'
+  )
   if (conflict) {
     const n = conflict.workouts
     menuSheet({
       title: t('Import backup?'),
-      subtitle: conflict.device
-        ? t(
-            n === 1
-              ? 'This device has 1 workout that is not in this backup. Replacing deletes it.'
-              : 'This device has {0} workouts that are not in this backup. Replacing deletes them.',
-            n
-          )
-        : t(
-            n === 1
-              ? 'The server has 1 workout that is not in this backup, logged since it was made or on another device. Replacing deletes it.'
-              : 'The server has {0} workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.',
-            n
-          ),
+      subtitle: `${
+        conflict.device
+          ? t(
+              n === 1
+                ? 'This device has 1 workout that is not in this backup. Replacing deletes it.'
+                : 'This device has {0} workouts that are not in this backup. Replacing deletes them.',
+              n
+            )
+          : t(
+              n === 1
+                ? 'The server has 1 workout that is not in this backup, logged since it was made or on another device. Replacing deletes it.'
+                : 'The server has {0} workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.',
+              n
+            )
+      } ${foodStays}`,
       items: [
         { icon: 'trash', label: t('Replace anyway'), danger: true, onClick: () => apply(null) },
         { icon: 'merge', label: t('Merge them in'), onClick: () => apply(conflict) },
@@ -70,7 +85,7 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
   }
   confirmSheet({
     title: t('Import backup?'),
-    message: t('This replaces all current data with the backup file.'),
+    message: `${t('This replaces your workouts, routines, body data and settings with those in the backup file.')} ${foodStays}`,
     confirmText: t('Import'),
     danger: true,
     onConfirm: () => apply(null)
