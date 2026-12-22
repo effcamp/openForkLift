@@ -24,6 +24,7 @@ import {
   contributeFood, deleteContribution, findDuplicates, foodCategories, foodDto, getFood, lookupBarcode, markDuplicate,
   recentSearchList, rememberSearch, searchExternal, searchFoods, updateContribution,
 } from '@/modules/foods/service'
+import { listPantry, putInPantry, takeFromPantry } from '@/modules/foods/pantry'
 import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/servings'
 import { recipeReplacingEntries } from '@/modules/recipes/fromMeal'
 import { createRecipe, deleteRecipe, getOwnRecipe, importRecipeFromText, importRecipeFromUrl, listRecipes, recipeDto, updateRecipe } from '@/modules/recipes/service'
@@ -167,6 +168,15 @@ export const ops = {
   'favourites.set': async ({ db, user }: OpCtx, { foodId, on }: In<'favourites.set'>) => {
     await setFavourite(db, user.id, foodId, on)
     return { favourite: on }
+  },
+  'pantry.list': async ({ db, user }: OpCtx) => ({ items: await listPantry(db, user.id) }),
+  'pantry.put': async ({ db, user }: OpCtx, input: In<'pantry.put'>) => {
+    if (input.barcode) limit('barcode', user.id, LIMITS.externalLookup)
+    return putInPantry(db, user.id, input)
+  },
+  'pantry.take': async ({ db, user }: OpCtx, input: In<'pantry.take'>) => {
+    await takeFromPantry(db, user.id, input)
+    return { ok: true }
   },
   'servings.list': async ({ db, user }: OpCtx) => ({ items: await listMyServings(db, user.id) }),
   'servings.add': async ({ db, user }: OpCtx, input: In<'servings.add'>) => ({ serving: await addMyServing(db, user.id, input) }),

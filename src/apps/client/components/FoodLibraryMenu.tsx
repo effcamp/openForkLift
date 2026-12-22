@@ -18,6 +18,8 @@ import type { Food, Recipe, SavedMeal } from '@forklift/contract/food/types'
 export interface ItemActions {
   onEdit?: (() => void) | undefined
   onDuplicate?: (() => void) | undefined
+  /** takes it off the pantry's list */
+  onForget?: (() => void) | undefined
   onDelete?: (() => void) | undefined
 }
 
@@ -27,9 +29,10 @@ export function MoreButton({
   close,
   onEdit,
   onDuplicate,
+  onForget,
   onDelete
 }: ItemActions & { name: string; close: () => void }) {
-  if (!(onEdit ?? onDuplicate ?? onDelete)) return null
+  if (!(onEdit ?? onDuplicate ?? onForget ?? onDelete)) return null
   const then = (fn: () => void) => () => {
     close()
     fn()
@@ -45,6 +48,7 @@ export function MoreButton({
         menuPopover(e.currentTarget, label, [
           onEdit && { icon: 'pencil', label: t('Edit'), onClick: then(onEdit) },
           onDuplicate && { icon: 'copy', label: t('Duplicate'), onClick: then(onDuplicate) },
+          onForget && { icon: 'xmark', label: t('Remove from the pantry'), onClick: then(onForget) },
           onDelete && { icon: 'trash', label: t('Delete'), danger: true, onClick: then(onDelete) }
         ])
       }

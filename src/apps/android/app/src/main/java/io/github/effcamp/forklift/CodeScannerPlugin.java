@@ -15,6 +15,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +25,9 @@ import java.util.List;
  *
  * It opens the app's own camera screen (ScanActivity), which reads the code with zxing-cpp, an
  * open-source reader inside the app with no network code of its own: neither the pictures nor
- * anything about the scan leave the phone. It replaces Google's ML Kit scanner, which is closed
+ * anything about the scan leave the phone. scanMany (lib/put-away.ts) keeps that screen open for one code
+ * after the other: each is told to the page as `scanned`, which answers with what the screen says about
+ * it (card), and a button on that card comes back as `pressed`. It replaces Google's ML Kit scanner, which is closed
  * source, came through Play services and sends usage logs to Google.
  */
 @CapacitorPlugin(name = "CodeScanner")
@@ -44,8 +47,69 @@ public class CodeScannerPlugin extends Plugin {
         return false;
     }
 
+    /** The page that hears of scans while the screen stays open. */
+    private static WeakReference<CodeScannerPlugin> page = new WeakReference<>(null);
+
+    /** Whether a page is there to hear of them: after Android ended the app behind the scanner, none is. */
+    static boolean listening() {
+        CodeScannerPlugin plugin = page.get();
+        return plugin != null && plugin.getActivity() != null && !plugin.getActivity().isDestroyed();
+    }
+
+    static void scanned(String value, String format) {
+        JSObject code = new JSObject();
+        code.put("rawValue", value);
+        code.put("format", format);
+        tell("scanned", code);
+    }
+
+    static void pressed(String id) {
+        tell("pressed", new JSObject().put("id", id));
+    }
+
+    private static void tell(String event, JSObject what) {
+        CodeScannerPlugin plugin = page.get();
+        if (plugin != null) plugin.notifyListeners(event, what);
+    }
+
     @PluginMethod
     public void scan(PluginCall call) {
+        startActivityForResult(call, scanner(call), "scanResult");
+    }
+
+    @PluginMethod
+    public void scanMany(PluginCall call) {
+        page = new WeakReference<>(this);
+        Intent intent = scanner(call);
+        intent.putExtra(ScanActivity.EXTRA_DONE, call.getString("done", ""));
+        intent.putExtra(ScanActivity.EXTRA_HINT, call.getString("hint", ""));
+        startActivityForResult(call, intent, "scanManyResult");
+    }
+
+    @ActivityCallback
+    private void scanManyResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        String error = data == null ? null : data.getStringExtra(ScanActivity.EXTRA_ERROR);
+        if (error == null) call.resolve();
+        else call.reject(error);
+    }
+
+    /** What the open screen says about the last code. */
+    @PluginMethod
+    public void card(PluginCall call) {
+        ScanActivity.show(call.getData().toString());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void close(PluginCall call) {
+        ScanActivity.close();
+        call.resolve();
+    }
+
+    /** The camera screen, for the formats asked for. */
+    private Intent scanner(PluginCall call) {
         List<String> formats = new ArrayList<>();
         JSArray wanted = call.getArray("formats", new JSArray());
         for (int i = 0; i < wanted.length(); i++) {
@@ -56,7 +120,7 @@ public class CodeScannerPlugin extends Plugin {
         String[] list = formats.isEmpty() ? ALL : formats.toArray(new String[0]);
         Intent intent = new Intent(getContext(), ScanActivity.class);
         intent.putExtra(ScanActivity.EXTRA_FORMATS, list);
-        startActivityForResult(call, intent, "scanResult");
+        return intent;
     }
 
     @ActivityCallback

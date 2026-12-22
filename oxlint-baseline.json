@@ -491,7 +491,6 @@
    "typescript(no-non-null-assertion)": 3
   },
   "src/apps/client/lib/food-scan.ts": {
-   "eslint(preserve-caught-error)": 3,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 1
   },
@@ -1541,8 +1540,7 @@
    "typescript(no-unnecessary-type-conversion)": 1
   },
   "src/apps/client/views/OwnFood.tsx": {
-   "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 5,
+   "typescript(no-misused-promises)": 4,
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/views/PermissionSteps.tsx": {

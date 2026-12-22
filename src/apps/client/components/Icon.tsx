@@ -274,6 +274,14 @@ const P: Record<string, JSX.Element> = {
     </>
   ),
 
+  /* a jar: the pantry */
+  jar: (
+    <>
+      <path d="M7.4 3.6h9.2v3.2H7.4zM8.4 6.8C7 7.6 6 8.8 6 10.4v7.4a2.6 2.6 0 0 0 2.6 2.6h6.8a2.6 2.6 0 0 0 2.6-2.6v-7.4c0-1.6-1-2.8-2.4-3.6" />
+      <path d="M6 12.6h12" />
+    </>
+  ),
+
   /* ---- actions ---- */
   plus: <path d="M12 5.2v13.6M5.2 12h13.6" />,
   minus: <path d="M5.2 12h13.6" />,

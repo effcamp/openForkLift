@@ -105,13 +105,21 @@ interface ToastAction {
   /** At the top of the screen: Android's own screenshot preview covers the bottom. */
   top?: boolean | undefined
   run: () => void
+  /** a second one, beside it */
+  more?: ToastMore | undefined
   id: number
+}
+interface ToastMore {
+  label: string
+  icon: string
+  run: () => void
 }
 interface ToastOpts {
   action?: string
   icon?: string
   top?: boolean
   onAction?: () => void
+  more?: ToastMore | undefined
   ms?: number
 }
 type WorkDone = (elapsed: number, info?: { chimed?: boolean; abandoned?: boolean; endedAt?: number }) => void
@@ -143,7 +151,7 @@ export interface UIState {
   closeSheet: (id: string) => void
   closeAll: () => void
   toast: (msg: string, opts?: ToastOpts) => void
-  runToastAction: () => void
+  runToastAction: (more?: boolean) => void
   dismissToast: () => void
   pauseToast: () => void
   resumeToast: () => void
@@ -655,20 +663,24 @@ function uiBasics(
     // the action as a button at its end and holds still while a finger rests on it (pauseToast). A
     // new toast replaces the one showing, action and all: the old Undo is gone, what it would have
     // undone stays done. The action runs once at most, and the toast goes with it.
-    toast(msg, { action, icon, top, onAction, ms } = {}) {
+    toast(msg, { action, icon, top, onAction, more, ms } = {}) {
       const withAction = !!(action && typeof onAction === 'function')
       clearTimeout(toastTm)
       toastLeft = ms || (withAction ? TOAST_ACTION_MS : TOAST_MS)
       toastSeq += 1
-      set({ toastMsg: msg, toastAction: withAction ? { label: action, icon, top, run: onAction, id: toastSeq } : null })
+      set({
+        toastMsg: msg,
+        toastAction: withAction ? { label: action, icon, top, run: onAction, more, id: toastSeq } : null
+      })
       runToast(set)
     },
-    runToastAction() {
+    runToastAction(more = false) {
       const act = get().toastAction
       if (!act) return
       clearTimeout(toastTm)
       set({ toastMsg: '', toastAction: null })
-      act.run()
+      if (more) act.more?.run()
+      else act.run()
     },
     // The toast's ×: gone now, its action with it (what it would have undone stays done).
     dismissToast() {

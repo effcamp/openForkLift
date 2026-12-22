@@ -11,6 +11,7 @@ import { shortName } from '../lib/food-name.ts'
 import { rememberPortion } from '../lib/food-queries.ts'
 import { recipeBasis } from '../lib/recipe.ts'
 import type { ItemActions } from './FoodLibraryMenu.tsx'
+import { usedUpAction } from './PantryActions.tsx'
 import { foodAmountSheet, type AmountChoice } from './FoodAmountSheet.tsx'
 import type { DiaryEntry, Food, MyServing, NewEntry, NutritionBasis, Recipe } from '@forklift/contract/food/types'
 
@@ -71,7 +72,8 @@ export const portionText = (item: Loggable): string =>
 export const portionKcal = (item: Loggable): number | null =>
   nutrientsFor(item.basis, item.start.amount, item.start.unit)?.energy ?? null
 
-const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
+type ToastOpts = Parameters<ReturnType<typeof useUI.getState>['toast']>[1]
+const toast = (msg: string, opts?: ToastOpts) => useUI.getState().toast(msg, opts)
 const mealName = (into: LogInto, id: string): string | null => {
   const m = into.meals.find(x => x.id === id)
   return m ? mealLabel(m) : null
@@ -93,8 +95,8 @@ const add = async (
   return { entry, undone: () => void rememberPortion(id, before ?? null) }
 }
 
-/** Says what went where, with Undo. */
-function sayLogged(name: string, meal: string | null, made: DiaryEntry[], undone?: () => void): void {
+/** Says what went where, with Undo, and Used up for what is in the pantry. */
+function sayLogged(name: string, meal: string | null, made: DiaryEntry[], undone?: () => void, food?: Food): void {
   toast(t('Logged {0}', name) + (meal ? ` · ${meal}` : ''), {
     action: t('Undo'),
     onAction: () => {
@@ -102,7 +104,8 @@ function sayLogged(name: string, meal: string | null, made: DiaryEntry[], undone
       const [one, ...more] = made
       const undo: Promise<unknown> = one && !more.length ? diary.remove(one) : diary.removeMany(made)
       undo.then(undone).catch(e => toast((e as Error).message))
-    }
+    },
+    more: usedUpAction(food)
   })
 }
 
@@ -123,7 +126,7 @@ export function logSheet(item: Loggable, into: LogInto, actions?: ItemActions): 
     favourite: item.food,
     onSave: async c => {
       const { entry, undone } = await add(item, into.date, c)
-      sayLogged(item.short, mealName(into, c.meal), [entry], undone)
+      sayLogged(item.short, mealName(into, c.meal), [entry], undone, item.food)
     }
   })
 }
@@ -132,11 +135,11 @@ export function logSheet(item: Loggable, into: LogInto, actions?: ItemActions): 
 export async function logNow(
   name: string,
   into: LogInto,
-  run: () => Promise<{ made: DiaryEntry[]; undone?: () => void }>
+  run: () => Promise<{ made: DiaryEntry[]; undone?: () => void; food?: Food | undefined }>
 ): Promise<void> {
   try {
-    const { made, undone } = await run()
-    sayLogged(name, mealName(into, into.meal), made, undone)
+    const { made, undone, food } = await run()
+    sayLogged(name, mealName(into, into.meal), made, undone, food)
   } catch (e) {
     toast((e as Error).message)
   }
@@ -146,5 +149,5 @@ export async function logNow(
 export const logAgain = (item: Loggable, into: LogInto): Promise<void> =>
   logNow(item.short, into, async () => {
     const { entry, undone } = await add(item, into.date, { ...item.start, meal: into.meal, basis: item.basis })
-    return { made: [entry], undone }
+    return { made: [entry], undone, food: item.food }
   })

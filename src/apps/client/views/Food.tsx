@@ -200,7 +200,7 @@ function EntryRow({
   return (
     <button type="button" className="lrow tap food-entry" onClick={open}>
       <span className="lrow-m">
-        <span className={'lrow-t' + (shown?.fold ? ' food-fold' : '')}>
+        <span className={'lrow-t' + (shown?.fold ? ' food-name' : '')}>
           {shown?.text ?? e.name}
           {quick && <QuickMark />}
         </span>

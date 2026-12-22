@@ -76,7 +76,7 @@ type Search = Omit<AppRouterInputs['food']['foods']['search'], 'page'>
 type Portion = Food['last']
 type Lists = { items?: Food[]; pages?: { items: Food[] }[] }
 /**
- * The portion a food was just logged at, in the lists that show one: Recent, Most often and search.
+ * The portion a food was just logged at, in the lists that show one: Recent, Most often, search and the pantry.
  * They are not asked again for it, which would move the rows. Returns what they said before.
  */
 export function rememberPortion(id: string, last: Portion): Portion {
@@ -99,6 +99,10 @@ export function rememberPortion(id: string, last: Portion): Portion {
     // as old as it was: still asked again when it is next shown
     if (isInvalidated) q.invalidate()
   }
+  queryClient.setQueryData(food.pantry.list.queryKey(), r => {
+    before ??= r?.items.find(i => i.food?.id === id)?.food?.last
+    return r && { items: r.items.map(i => (i.food?.id === id ? { ...i, food: { ...i.food, last: last ?? null } } : i)) }
+  })
   return before
 }
 
@@ -137,6 +141,7 @@ export async function diaryChanged(...dates: string[]): Promise<void> {
   later(
     food.foods.recent.pathFilter(),
     food.foods.frequent.pathFilter(),
+    food.pantry.pathFilter(),
     food.analytics.pathFilter(),
     food.diary.logged.pathFilter(),
     food.diary.shopping.pathFilter(),
@@ -184,6 +189,7 @@ export function libraryChanged(): void {
     food.foods.frequent.pathFilter(),
     food.foods.categories.pathFilter(),
     food.foods.duplicates.pathFilter(),
+    food.pantry.pathFilter(),
     food.recipes.list.pathFilter()
   )
 }

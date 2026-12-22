@@ -2,7 +2,7 @@
 // CodeScannerPlugin.java), never to Google's ML Kit. A closed scanner is a back-out, not an error.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const cs = vi.hoisted(() => ({ supported: true, answer: null, error: null, calls: [] }))
+const cs = vi.hoisted(() => ({ supported: true, answer: null, error: null, calls: [], heard: new Map(), end: null }))
 vi.mock('./mobile.ts', () => ({ MOBILE: true }))
 vi.mock('@capacitor/core', () => ({
   registerPlugin: name => {
@@ -10,11 +10,15 @@ vi.mock('@capacitor/core', () => ({
     return {
       isSupported: async () => ({ supported: cs.supported }),
       scan: async opts => { cs.calls.push('scan'); cs.opts = opts; if (cs.error) throw cs.error; return cs.answer },
+      scanMany: async opts => { cs.opts = opts; if (cs.error) throw new Error(cs.error.message); await new Promise(r => { cs.end = r }) },
+      card: async c => { cs.calls.push(c) },
+      close: async () => cs.end(),
+      addListener: async (event, f) => { cs.heard.set(event, f); return { remove: async () => { cs.heard.delete(event) } } },
     }
   },
 }))
 
-import { scanCode, webScanner, importCodeFromImage } from './scan.ts'
+import { scanCode, scanMany, webScanner, importCodeFromImage } from './scan.ts'
 
 beforeEach(() => { cs.supported = true; cs.answer = null; cs.error = null })
 
@@ -49,5 +53,33 @@ describe('scanCode in the app', () => {
   it('every build of the app scans natively; a photo is decoded in the page', async () => {
     expect(await webScanner()).toBe(false)
     expect(await importCodeFromImage(null)).toBeNull()
+  })
+})
+
+describe('scanMany, one code after the other', () => {
+  const o = { formats: ['EAN_13'], done: 'Done', hint: 'Hold one up' }
+  it('hands on every code and button until it is closed, then stops listening', async () => {
+    const got = []
+    let close
+    const over = scanMany(o, (say, end) => {
+      close = end
+      return { scanned: c => { got.push(c); say({ title: c.value }) }, pressed: id => got.push(id) }
+    })
+    await vi.waitFor(() => expect(cs.end).toBeTypeOf('function'))
+    cs.heard.get('scanned')({ rawValue: '5901234123457', format: 'EAN_13' })
+    cs.heard.get('scanned')({ rawValue: '', format: 'EAN_13' })
+    cs.heard.get('pressed')({ id: 'undo' })
+    expect(got).toEqual([{ value: '5901234123457', fmt: 'ean13' }, 'undo'])
+    expect(cs.calls.at(-1)).toEqual({ title: '5901234123457' })
+    close()
+    await over
+    expect(cs.heard.size).toBe(0)
+    expect(cs.opts).toEqual(o)
+  })
+  it('a refused camera says so', async () => {
+    cs.error = new Error('camera permission denied')
+    await expect(scanMany(o, () => ({ scanned() {}, pressed() {} }))).rejects.toThrow('permission-denied')
+    cs.supported = false
+    await expect(scanMany(o, () => ({ scanned() {}, pressed() {} }))).rejects.toThrow('unsupported')
   })
 })

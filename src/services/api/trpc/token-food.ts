@@ -327,16 +327,18 @@ export const tokenFoodRouter = router({
     }),
   // GET /foods/recent, /saved-meals, /recipes
   library: read
-    .meta({ description: 'What the person logs from: recent foods, saved meals and recipes.' })
+    .meta({ description: 'What the person logs from: recent foods, what is at home, saved meals and recipes.' })
     .query(async ({ ctx }) => {
-      const [mine, recent, saved, recipes] = await Promise.all([
+      const [mine, recent, pantry, saved, recipes] = await Promise.all([
         ctx.food('servings.list'),
         ctx.food('foods.recent'),
+        ctx.food('pantry.list'),
         ctx.food('savedMeals.list'),
         ctx.food('recipes.list')
       ])
       return {
         recent: recent.items.map(f => food(f, mine.items)),
+        pantry: pantry.items.flatMap(i => (i.food && !i.usedUpAt ? [food(i.food, mine.items)] : [])),
         savedMeals: saved.items.map(m => ({
           id: m.id,
           name: m.name,

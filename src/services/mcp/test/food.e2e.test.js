@@ -97,6 +97,10 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const salt = (await food('foods.create', { name: 'Test salt', brand: null, category: null, barcode: null, basisUnit: 'g', packageQuantity: null, nutrients: { energy: 0 }, servings: [] })).food
     await food('recipes.create', { name: 'Salt water', servings: 1, cookedWeightG: null, ingredients: [{ foodId: salt.id, amount: 5, unit: 'g' }] })
 
+    await food('pantry.put', { foodId: skyr.id })
+    await food('pantry.put', { foodId: salt.id })
+    await food('pantry.take', { foodId: salt.id })
+
     const whey = (await food('supplements.create', {
       brand: null, name: 'Whey', category: 'protein', form: 'powder', servingQuantity: 30, servingUnit: 'g', servingWeightG: 30, barcode: null,
       ingredients: [{ name: 'Protein', amount: 24, unit: 'g', amountBasis: 'nutrient', nutrientCode: 'protein', compoundId: null }]
@@ -207,6 +211,8 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     // What was logged comes before what was only put in a recipe.
     expect(library.recent_foods.map(f => [f.name, !!f.last_logged])).toEqual([['Test skyr', true], ['Test salt', false]])
     expect((await call(c, 'search_foods', { limit: 1 })).recent_foods.map(f => f.name)).toEqual(['Test skyr'])
+    // At home; the salt is used up.
+    expect(library.in_pantry.map(f => f.name)).toEqual(['Test skyr'])
     expect(library.saved_meals).toMatchObject([{ name: 'Usual breakfast', energy_kcal: 189 }])
     expect(library.meals_of_the_day.map(m => m.meal_id)).toContain('breakfast')
     const m = await call(c, 'match_meal', { text: '200 g test skyr' })
