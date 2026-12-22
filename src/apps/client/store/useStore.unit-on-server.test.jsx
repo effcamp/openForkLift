@@ -117,6 +117,21 @@ it('a device that switched by itself to the same unit, without a connection: con
   expect([doc.unit, noteOf(doc, 'w1'), weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['lb', 'mine', LB(105), LB(60)])
 })
 
+it('one that switched by itself with only the label: a third, away all the while, still converts what only it has', async () => {
+  a.link = b.link = 'down'
+  await a.update(S => { S.workouts.push(workout('w3', 80, 'new', '2026-12-03')); S.active = workout('run', 70, 'running', '2026-12-03') })
+  server.switchUnit('lb', true)
+  later()
+  await b.setUnit('lb', { convert: false })
+  later()
+  b.link = 'up'
+  await b.pull()
+  await b.push()
+  const doc = await settle()
+  expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(60), LB(80)])
+  expect(running(a.S)).toBe(LB(70))
+})
+
 it('a device that switched before, and hears of the switch back on the server: back once', async () => {
   await a.setUnit('lb')
   later()

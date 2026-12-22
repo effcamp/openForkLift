@@ -118,12 +118,15 @@ device that got no answer asks again. A record that cannot be read stays as it i
 **What a device is told.** The answer has `unit`, `convert` and `seq`, and `start`, `putBackTo` and `now` as a push has. The
 numbers come with the next pull, for the device that asked as for every other.
 
-- `seq` is the place of the `unit` record: **the point since when**. A device whose cursor is before it has a copy in
-  the unit from before, and brings over what only it has (edits not sent, the running workout): converted when
-  `unitSet.convert` is true, otherwise as they are. A device whose cursor is at `seq` or past it has done so.
+- **What to convert goes by the unit the device's own copy is in.** When that is not the profile's, it brings over what only it has (edits
+  not sent, the running workout): converted when `convert` is true, otherwise as they are. When it is the same there is nothing to do,
+  also after a switch there and back.
+- `seq` is **the point since when**: the place of the `unit` record. A device that has pulled up to there has heard of the
+  switch. It says no more than that: an app that restores a backup, or made the same switch by itself, says the unit again and moves it.
 - `unit` and `unitSet` come before every record the switch wrote. They can be on the page before those (`more`).
 - `convert` is that of the switch that counts. When another device was first, that may not be what this one asked for: go
-  by the answer, or the pulled `unitSet`, and never by the button.
+  by the answer, or the pulled `unitSet`, and never by the button. When two devices made the same switch, one of them with only the label,
+  it is true: the numbers on the server were converted (`sameSwitch`).
 - Only the last switch is known. A device that slept through two of them, one with and one without `convert`, goes by the last.
 - `putBackTo` not null: nothing was switched. Read the server first, and ask again.
 
@@ -140,7 +143,7 @@ a connection, to the same unit, its numbers are the server's. `store/useStore.un
 **An API token or assistant** reads the profile in one unit (`loadProfile`), also while an old app is halfway through its
 switch: a record still in the other one is converted as it is read. It writes over the revision it read, and a switch moves
 that, so a write from before it gets a 409. What the revision cannot see is an assistant that read 100 kg, and says 100 after the switch. So in a profile
-that was ever switched (it has a `unitSet`), the MCP tools that take weights refuse them without a `unit`, and convert those
+that may have been switched (it has a `unitSet`, which a restored backup sets too), the MCP tools that take weights refuse them without a `unit`, and convert those
 that say one. A call that is tried again after a 409 keeps the unit it was first read in.
 
 ### Put back to an earlier backup

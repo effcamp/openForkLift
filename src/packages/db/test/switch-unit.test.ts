@@ -353,6 +353,46 @@ void test('an old app that switched offline to the unit the server was put in me
   assert.deepEqual(was, lb)
 })
 
+void test('an old app that made the same switch by itself, only the label: the numbers here were converted, and that is what counts', async () => {
+  await switchUnit(db, 'lb', true)
+  await push(
+    { kind: 'setting', id: 'unit', data: 'lb' },
+    { kind: 'setting', id: 'unitSet', data: { at: Date.now() + 5, convert: false } }
+  )
+  // The device that got no answer asks again, and one that was away pulls: both hear that numbers were converted.
+  assert.equal((await switchUnit(db, 'lb', true)).convert, true)
+  assert.equal(((await loadProfile(db)).unitSet as { convert: boolean }).convert, true)
+  assert.deepEqual(await profile(), inUnit(DOC, 'lb'))
+  // The other way round: only the label here, and the old app sends its numbers converted.
+  await switchUnit(db, 'kg', false)
+  await oldSwitch('kg', true)
+  assert.equal((await unitSwitch(db)).convert, true)
+  // A switch that is one says for itself how it was made.
+  await oldSwitch('lb', false)
+  assert.equal((await unitSwitch(db)).convert, false)
+})
+
+void test('while an old app is halfway, a token writes what it changed and nothing else', async () => {
+  await oldSwitch('lb', true)
+  const was = await stored()
+  const S = await loadProfile(db)
+  const after = structuredClone(S)
+  // The number that the record holds in kg, meant in lb now.
+  liftIn(after, 'w3').entries = [{ id: 'c1', sets: [set(40)] }]
+  assert.equal(weightOf(S, 'w3'), 88)
+  const { written } = await writeDiff(db, S, after, Date.now(), await settledCursor(db))
+  assert.equal(written, 1)
+  assert.equal(weightOf(await loadProfile(db), 'w3'), 40)
+  const others = (rows: Doc[]) => rows.filter(r => r.id !== 'w3')
+  assert.deepEqual(others(await stored()), others(was))
+  // Put in another place, it keeps its number and its unit.
+  const again = await loadProfile(db)
+  const turned = { ...again, workouts: (again.workouts as Doc[]).toReversed() }
+  await writeDiff(db, again, turned, Date.now(), await settledCursor(db))
+  assert.deepEqual(plain(await loadProfile(db)), plain(turned))
+  assert.equal((await storedLift('w1')).unit, 'kg')
+})
+
 void test('an old app that has not heard of the switch: its edit in the old unit is refused until it converts it', async () => {
   await switchUnit(db, 'lb', true)
   const cur = await storedLift('w1')

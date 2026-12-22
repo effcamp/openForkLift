@@ -131,9 +131,11 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       if (cur && c.at > (cur.at ?? -Infinity)) cur.at = c.at
       return { opId, status: 'ok', version: cur?.version ?? 0, seq: cur?.seq ?? 0 }
     }
+    const how = c.kind === 'setting' && c.id === 'unitSet' && !c.deleted
+    if (how && cur && !cur.deleted && cur.unit === unit && (cur.data as { convert?: boolean } | null)?.convert)
+      c.data = { ...(c.data as object), convert: true }
     const written = write({ ...c, unit: c.unit ?? unit }, cur)
-    if (c.kind === 'setting' && c.id === 'unitSet' && (c.data as { convert?: boolean } | null)?.convert === false)
-      relabel(unit)
+    if (how && (c.data as { convert?: boolean } | null)?.convert === false) relabel(unit)
     return { opId, status: 'ok', ...written }
   }
 
@@ -252,11 +254,15 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       return n
 
       function writeChanged(r: ProfileRecord, prev: ProfileRecord | undefined, place: number | undefined): boolean {
-        if (prev && place === undefined && same(prev.data, r.data)) return false
+        const left = prev && same(prev.data, r.data)
+        if (left && place === undefined) return false
         const cur = recs.get(keyOf(r.kind, r.id)) ?? null
         const ord = place ?? (r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null)
-        if (cur && !cur.deleted && same(cur.data, r.data) && cur.ord === ord) return false
-        write({ kind: r.kind, id: r.id, at, ord, data: r.data, unit }, cur)
+        const live = cur && !cur.deleted ? cur : null
+        const is = left && live ? { data: live.data, unit: live.unit ?? null } : { data: r.data, unit }
+        const inUnit = !live?.unit || !is.unit || live.unit === is.unit
+        if (live && inUnit && same(live.data, is.data) && live.ord === ord) return false
+        write({ kind: r.kind, id: r.id, at, ord, ...is }, cur)
         return true
       }
     },

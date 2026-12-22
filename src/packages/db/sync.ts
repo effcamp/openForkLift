@@ -188,10 +188,12 @@ async function relabel(sql: TransactionSql, unit: string | null): Promise<void> 
 /** The unit the profile is in, and the last switch to it. */
 export interface UnitSwitch {
   unit: Unit
-  /** Whether that switch converted the numbers; false when it changed only the label, or there was none. */
+  /** Whether that switch converted the numbers; false when it changed only the label, or there was none. When two
+      devices made the same one, whether either did. */
   convert: boolean
-  /** Its place among the records: a device that has read up to there has its copy in this unit, and one that has not
-      still has to bring its own numbers over. 0 when the profile never said a unit. */
+  /** The place of the `unit` record: a device that has read up to there has heard of the switch. An app that says the
+      same unit again moves it, so what a device has to convert goes by the unit its copy is in. 0 when the profile
+      never said one. */
   seq: number
 }
 async function lastSwitch(sql: Db['$client'] | TransactionSql): Promise<UnitSwitch> {
@@ -251,8 +253,18 @@ export async function switchUnit(db: Db, to: Unit, convert: boolean): Promise<Un
 const relabels = (c: Change) =>
   c.kind === 'setting' && c.id === 'unitSet' && (c.data as { convert?: boolean } | null)?.convert === false
 
+/** `unitSet` sent for a switch that had been made already, as by a device that switched on its own meanwhile (the one
+    that is there says the unit the profile is still in): of the two, one that converted counts. Its numbers are the
+    ones here, and a device that hears only now has to do the same. */
+function sameSwitch(c: Change, cur: Row | null, unit: string | null): Change {
+  const again = c.kind === 'setting' && c.id === 'unitSet' && !c.deleted && cur && !cur.deleted_at && cur.unit === unit
+  const { convert } = (again ? (cur.data ?? {}) : {}) as { convert?: boolean }
+  return convert ? { ...c, data: { ...(c.data as object), convert } } : c
+}
+
 /** Writes a change to a profile in `unit`. */
-async function writeIn(sql: TransactionSql, unit: string | null, c: Change, cur: Row | null) {
+async function writeIn(sql: TransactionSql, unit: string | null, sent: Change, cur: Row | null) {
+  const c = sameSwitch(sent, cur, unit)
   const written = await write(sql, { ...c, unit: c.unit ?? unit }, cur)
   if (relabels(c)) await relabel(sql, unit)
   return written
@@ -472,6 +484,10 @@ function notMoved(ids: string[], was: string[]): (id: string) => boolean {
   }
 }
 
+/** Whether a record holds this already: the same data, and not in another unit. */
+const holds = (r: Row, is: { data?: unknown; unit: string | null }) =>
+  same(r.data, is.data) && (!r.unit || !is.unit || r.unit === is.unit)
+
 /** Writes one record of the new document unless it is what the writer saw (`prev`) and keeps its
     place, or what the table already holds. Returns whether it wrote. */
 async function writeChanged(
@@ -481,14 +497,17 @@ async function writeChanged(
   place: number | undefined,
   { at, unit }: { at: number; unit: string | null }
 ): Promise<boolean> {
-  if (prev && place === undefined && same(prev.data, r.data)) return false
+  const left = !!prev && same(prev.data, r.data)
+  if (left && place === undefined) return false
   const [cur = null] = await sql<
     Row[]
   >`select id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
   const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
-  if (cur && !cur.deleted_at && same(cur.data, r.data) && (cur.ord ?? null) === ord) return false
-  const baseVersion = cur?.version || 0
-  await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion, at, ord, data: r.data, unit }, cur)
+  const live = cur && !cur.deleted_at ? cur : null
+  // What the writer left as it was stays so, in the unit it is in: they may have read it converted (loadProfile).
+  const is = left && live ? { data: live.data, unit: live.unit } : { data: r.data, unit }
+  if (live && (live.ord ?? null) === ord && holds(live, is)) return false
+  await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur?.version || 0, at, ord, ...is }, cur)
   return true
 }
 
