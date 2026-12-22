@@ -9,8 +9,8 @@ import { openApp } from '../open-app.ts'
 import { openMeal } from '../open-meal.ts'
 
 const PASSWORD = 'correct horse battery staple'
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// a day of its own: other specs log food today, in the meal the clock picks, which is lunch around noon
+const DAY = '2026-05-12'
 
 type Api = {
   post: (proc: string, data: object) => Promise<{ status: number; body: unknown }>
@@ -40,10 +40,9 @@ async function signIn(page: Page, baseURL: string): Promise<Api> {
   }
 }
 
-/** Lunch today: two foods of one's own and a quick entry, after clearing what earlier runs left. */
-async function lunch(api: Api, tag: string): Promise<{ date: string; foods: string[] }> {
-  const date = iso(new Date())
-  const day = (await api.ask('diary.day', { date })) as Day
+/** Lunch on its day: two foods of one's own and a quick entry, after clearing what earlier runs left. */
+async function lunch(api: Api, tag: string): Promise<{ foods: string[] }> {
+  const day = (await api.ask('diary.day', { date: DAY })) as Day
   for (const e of day.meals.find(m => m.id === 'lunch')?.entries ?? []) await api.post('diary.remove', { id: e.id })
   for (const r of ((await api.ask('recipes.list', {})) as Named).items)
     if (r.name.endsWith('(e2e meal)')) await api.post('recipes.remove', { id: r.id })
@@ -56,12 +55,20 @@ async function lunch(api: Api, tag: string): Promise<{ date: string; foods: stri
     const id = (made.body as { food: { id: string } }).food.id
     foods.push(id)
     expect(
-      (await api.post('diary.add', { date, mealSlot: 'lunch', foodId: id, amount, unit: 'g', sourceKind: 'search' }))
-        .status
+      (
+        await api.post('diary.add', {
+          date: DAY,
+          mealSlot: 'lunch',
+          foodId: id,
+          amount,
+          unit: 'g',
+          sourceKind: 'search'
+        })
+      ).status
     ).toBe(200)
   }
   const quick = await api.post('diary.add', {
-    date,
+    date: DAY,
     mealSlot: 'lunch',
     amount: 1,
     unit: 'serving',
@@ -69,11 +76,11 @@ async function lunch(api: Api, tag: string): Promise<{ date: string; foods: stri
     sourceKind: 'custom'
   })
   expect(quick.status).toBe(200)
-  return { date, foods }
+  return { foods }
 }
 
 async function makeRecipe(page: Page, tag: string) {
-  await openApp(page, '/#/food', page.getByRole('region', { name: 'Lunch', exact: true }))
+  await openApp(page, `/#/food?date=${DAY}`, page.getByRole('region', { name: 'Lunch', exact: true }))
   await openMeal(page, 'Lunch')
   await page.getByRole('button', { name: 'More for Lunch' }).click()
   await page.getByRole('button', { name: 'Make a recipe' }).click()
@@ -86,13 +93,13 @@ async function makeRecipe(page: Page, tag: string) {
   await page.getByLabel('Name', { exact: true }).fill(`Chicken rice ${tag} (e2e meal)`)
 }
 
-const lunchOf = async (api: Api, date: string) =>
-  ((await api.ask('diary.day', { date })) as Day).meals.find(m => m.id === 'lunch')?.entries ?? []
+const lunchOf = async (api: Api) =>
+  ((await api.ask('diary.day', { date: DAY })) as Day).meals.find(m => m.id === 'lunch')?.entries ?? []
 
 test('a meal becomes a recipe that takes its foods’ place', async ({ page, baseURL }) => {
   const api = await signIn(page, baseURL ?? '')
   const tag = `r${Date.now() % 100000}`
-  const { date, foods } = await lunch(api, tag)
+  const { foods } = await lunch(api, tag)
   await makeRecipe(page, tag)
   await page.getByRole('switch', { name: 'Put it in Lunch instead of its foods' }).click()
   await page.screenshot({ path: test.info().outputPath('editor.png'), fullPage: true })
@@ -101,7 +108,7 @@ test('a meal becomes a recipe that takes its foods’ place', async ({ page, bas
   await openMeal(page, 'Lunch')
   await expect(page.getByRole('region', { name: 'Lunch' }).getByRole('button', { name: /^Chicken rice/ })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('replaced.png') })
-  const entries = await lunchOf(api, date)
+  const entries = await lunchOf(api)
   expect(entries.map(e => e.name)).toEqual([`Chicken rice ${tag} (e2e meal)`, 'Sauce (quick)'])
   expect(entries[0]?.recipeId).toBeTruthy()
   await api.post('recipes.remove', { id: entries[0]?.recipeId ?? '' })
@@ -112,7 +119,7 @@ test('a meal becomes a recipe that takes its foods’ place', async ({ page, bas
 test('a meal becomes a recipe and stays as it was', async ({ page, baseURL }) => {
   const api = await signIn(page, baseURL ?? '')
   const tag = `k${Date.now() % 100000}`
-  const { date, foods } = await lunch(api, tag)
+  const { foods } = await lunch(api, tag)
   await makeRecipe(page, tag)
   await expect(page.getByRole('switch', { name: 'Put it in Lunch instead of its foods' })).toHaveAttribute(
     'aria-checked',
@@ -120,7 +127,7 @@ test('a meal becomes a recipe and stays as it was', async ({ page, baseURL }) =>
   )
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'New recipe' })).toBeHidden()
-  const entries = await lunchOf(api, date)
+  const entries = await lunchOf(api)
   expect(entries.map(e => e.name)).toEqual([`Rice ${tag}`, `Chicken ${tag}`, 'Sauce (quick)'])
   const saved = ((await api.ask('recipes.list', {})) as Named).items.find(
     r => r.name === `Chicken rice ${tag} (e2e meal)`
