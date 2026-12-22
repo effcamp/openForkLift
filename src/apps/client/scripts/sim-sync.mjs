@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+/* Plays the sync simulator (docs/design/SYNC_SIMULATOR.md) at length, in a few test processes side by side:
+
+     pnpm sim:sync                          the runs 1 to 3000
+     pnpm sim:sync --runs 500 --from 3001   others
+     pnpm sim:sync --jobs 2                 on a busy machine
+     pnpm sim:sync --run '{"seed":…}'       one run again, with all that was sent and answered
+
+   It ends with an error when there is a failure that store/simulator/known-failures.js does not have, or many more
+   of a known one than it says. */
+import { spawn } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parseArgs } from 'node:util'
+import { KNOWN, OFTEN_OF } from '../store/simulator/known-failures.js'
+
+const { values } = parseArgs({
+  options: {
+    runs: { type: 'string', default: String(OFTEN_OF) },
+    from: { type: 'string', default: '1' },
+    jobs: { type: 'string', default: String(Math.max(1, Math.min(6, availableParallelism() >> 2))) },
+    run: { type: 'string' },
+  },
+})
+const PART = 100 // runs in one process: it keeps every start of the app in memory
+const out = mkdtempSync(join(tmpdir(), 'sim-sync-'))
+
+function vitest(name, env) {
+  const file = join(out, name)
+  return new Promise(resolve => {
+    const child = spawn('pnpm', ['exec', 'vitest', 'run', 'store/sync-simulator.test.jsx'], {
+      cwd: join(import.meta.dirname, '..'),
+      env: { ...process.env, ...env, VITE_SIM_OUT: file },
+    })
+    let said = ''
+    for (const s of [child.stdout, child.stderr]) s.on('data', d => { said += d })
+    child.on('close', code => resolve({ code, said, text: existsSync(file) ? readFileSync(file, 'utf8') : '' }))
+  })
+}
+
+async function playAgain() {
+  const { code, said, text } = await vitest('run', { VITE_SIM_RUN: values.run })
+  console.log(text || said)
+  return code
+}
+
+async function playMany() {
+  const [runs, from, jobs] = [Number(values.runs), Number(values.from), Number(values.jobs)]
+  const parts = []
+  for (let at = from; at < from + runs; at += PART) parts.push({ from: at, runs: Math.min(PART, from + runs - at) })
+  const results = []
+  let broken = 0
+  const worker = async () => {
+    for (let part = parts.shift(); part; part = parts.shift()) {
+      const { code, said, text } = await vitest(String(part.from), { VITE_SIM_FROM: part.from, VITE_SIM_RUNS: part.runs })
+      const got = text.split('\n').filter(Boolean).map(line => JSON.parse(line))
+      results.push(...got)
+      if (code || got.length !== part.runs) {
+        broken++
+        console.log(`The runs from ${part.from} did not get to their end:\n${said}`)
+      }
+      for (const r of got) if (r.text) console.log(r.text + '\n')
+      if (process.stdout.isTTY) console.log(`${results.length} of ${runs} runs`)
+    }
+  }
+  await Promise.all(Array.from({ length: jobs }, worker))
+
+  const fresh = results.filter(r => r.text).length
+  console.log(`${results.length} runs from ${from}: ${results.filter(r => !r.text && r.cause === null).length} well, ${fresh} with a new failure.`)
+  let more = 0
+  KNOWN.forEach((known, i) => {
+    const n = results.filter(r => r.cause === i).length
+    const before = (known.often * runs) / OFTEN_OF
+    const tooMany = n > 2 * before + 5
+    if (tooMany) more++
+    console.log(`${String(n).padStart(5)}  ${known.cause} (${known.issue}; before: ${Math.round(before)})${tooMany ? '  MORE OFTEN THAN BEFORE' : ''}`)
+  })
+  return fresh || more || broken ? 1 : 0
+}
+
+try {
+  process.exitCode = await (values.run ? playAgain() : playMany())
+} finally {
+  rmSync(out, { recursive: true, force: true })
+}
