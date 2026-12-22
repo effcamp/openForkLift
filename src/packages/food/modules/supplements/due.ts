@@ -50,6 +50,17 @@ export function takenAt(times: string[], intakes: Taken[]): Map<string, Taken> {
   return out
 }
 
+/** The times a new schedule took away: not those moved, which have a new time in their place (the nearest). */
+export function timesTakenAway(before: string[], after: string[]): string[] {
+  let gone = before.filter((t) => !after.includes(t))
+  for (const time of after.filter((t) => !before.includes(t))) {
+    const away = (t: string) => Math.abs(minutes(t) - minutes(time))
+    const [from] = [...gone].sort((a, b) => away(a) - away(b))
+    gone = gone.filter((t) => t !== from)
+  }
+  return gone
+}
+
 /** The doses of a day. Before the supplement was added, only those taken for that day afterwards. */
 export function dosesOn(s: Stacked, date: string, intakes: Taken[]) {
   const { schedule } = s

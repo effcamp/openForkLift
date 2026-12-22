@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from './food-body.ts'
+import { checkInFor, kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from './food-body.ts'
 
 const NOW = Date.parse('2026-12-14T12:00:00')
 
@@ -23,6 +23,15 @@ describe('the body numbers for the food screens', () => {
     expect(latestWeightKg({ bodyweight: [] }, NOW)).toBeNull()
     expect(latestWeightKg({ bodyweight: [{ d: '2026-06-01', w: 90, t: 1 }] }, NOW)).toBeNull()
     expect(latestWeightKg(null, NOW)).toBeNull()
+  })
+  it('drops a pace of its own that goes against the goal, and keeps one that fits', () => {
+    const none = { kgPerWeek: undefined, pctPerWeek: undefined, taper: false }
+    expect(checkInFor('gain', { kgPerWeek: -0.5, taper: false })).toEqual(none)
+    expect(checkInFor('lose', { pctPerWeek: 0.25, taper: false })).toEqual(none)
+    expect(checkInFor('gain', { kgPerWeek: 0, taper: false })).toEqual(none)
+    expect(checkInFor('lose', { pctPerWeek: -0.7 })).toEqual({ pctPerWeek: -0.7 })
+    expect(checkInFor('maintain', { kgPerWeek: -0.5 })).toEqual({ kgPerWeek: -0.5 })
+    expect(checkInFor('gain', undefined)).toBeUndefined()
   })
   it('converts for the screen', () => {
     expect(weightUnitOf({ unit: 'lb' })).toBe('lb')

@@ -12,7 +12,8 @@ import type { User } from '@/server/user'
 import { searchKey } from '../foods/text'
 import { LICENSES } from '../sources/licenses'
 import type { NormalizedSupplement } from '../sources/dsld'
-import { addedOn, dosesOn } from './due'
+import { dayOf } from '@forklift/core/time'
+import { addedOn, dosesOn, timesTakenAway } from './due'
 import { normalizeIngredient, supplementContribution } from './normalize'
 import type { intakeSchema, searchSupplementsInput, stackSchema, stackUpdateSchema, userSupplementSchema } from '@forklift/contract/food/schemas'
 
@@ -207,6 +208,13 @@ async function ownStackItem(db: Db, userId: string, id: string) {
 
 export async function updateStack(db: Db, user: User, id: string, input: z.infer<typeof stackUpdateSchema>) {
   const cur = await ownStackItem(db, user.id, id)
+  const gone = timesTakenAway(cur.schedule?.times ?? [], input.schedule?.times ?? cur.schedule?.times ?? [])
+  // a dose taken at a time that is gone was that dose, not the next one of its day (due.ts takenAt)
+  if (gone.length)
+    await db
+      .update(supplementIntakes)
+      .set({ scheduledTime: null })
+      .where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.supplementId, cur.supplementId), inArray(supplementIntakes.scheduledTime, gone), gte(supplementIntakes.date, dayOf(Date.now(), 'Etc/GMT+12'))))
   const [row] = await db
     .update(userSupplements)
     .set({

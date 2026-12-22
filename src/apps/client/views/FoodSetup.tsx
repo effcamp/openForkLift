@@ -12,6 +12,7 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
 import { logWeighIn } from '@forklift/core/bodyweight'
 import {
+  checkInFor,
   goalFits,
   inUnit,
   kgToUnit,
@@ -477,7 +478,8 @@ export default function FoodSetup() {
   const today = todayISO()
   const year = new Date().getFullYear()
   const unit = weightUnitOf(S)
-  const p = useFoodUser()?.settings.profile
+  const settings = useFoodUser()?.settings
+  const p = settings?.profile
   const latestKg = latestWeightKg(S)
 
   const fromLog = trainingDaysFromLog(
@@ -529,7 +531,8 @@ export default function FoodSetup() {
         trainingDays,
         ...(resting ? { restingKcal: Math.round(resting) } : {})
       }
-      await saveTargets(today, targets, { profile })
+      const checkIn = checkInFor(goal, settings?.checkIn)
+      await saveTargets(today, targets, { profile, ...(checkIn !== settings?.checkIn ? { checkIn } : {}) })
       // the body answers are the gym's: one sex, birth year and height, and a new weight is a weigh-in
       const typedNew = weight !== null && (latestKg === null || Math.abs(kgToUnit(latestKg, unit) - weight) >= 0.1)
       useStore.getState().update((s: Record<string, unknown>) => {
@@ -580,8 +583,6 @@ export default function FoodSetup() {
 
       {(goal === 'lose' || goal === 'gain') && <PaceSection goal={goal} pace={pace} setPace={setPace} unit={unit} />}
 
-      {goalWeight.asks && <GoalWeightSection goal={goal} goalWeight={goalWeight} unit={unit} />}
-
       <BodySection
         sex={sex}
         setSex={setSex}
@@ -599,6 +600,9 @@ export default function FoodSetup() {
         unit={unit}
         year={year}
       />
+
+      {/* below the weight it is about: it comes and goes while that is typed */}
+      {goalWeight.asks && <GoalWeightSection goal={goal} goalWeight={goalWeight} unit={unit} />}
 
       <Section title={t('Your day')}>
         {EVERYDAY.map(e => (

@@ -1,7 +1,7 @@
 // The body numbers the food screens take from the gym's own profile (root docs/design/SYNC.md): the
 // latest weigh-in, in kg for the maths and in the profile's unit for the screen.
 import { bodyweightAt, type BwEntry } from '@forklift/core/bodyweight'
-import type { Goal } from '@forklift/contract/food/types'
+import type { CheckInSettings, Goal } from '@forklift/contract/food/types'
 
 export const LB_PER_KG = 2.2046226218
 
@@ -25,6 +25,16 @@ export const inUnit = (v: number, from: WeightUnit, to: WeightUnit): number =>
 /** Whether a goal weight lies the way the goal goes: the check-in holds the weight once it is reached. */
 export const goalFits = (goal: Goal | null, weight: number, target: number): boolean =>
   goal === 'gain' ? target > weight : goal === 'lose' ? target < weight : true
+
+/**
+ * The check-in's settings for a new goal: without a pace of their own that goes the other way or holds,
+ * which the check-in would follow instead of the goal.
+ */
+export function checkInFor(goal: Goal | null, set: CheckInSettings | undefined): CheckInSettings | undefined {
+  const own = set?.pctPerWeek ?? set?.kgPerWeek
+  if (own === undefined || !(goal === 'gain' ? own <= 0 : goal === 'lose' && own >= 0)) return set
+  return { ...set, kgPerWeek: undefined, pctPerWeek: undefined }
+}
 
 /** The body weight now, in kg: the weigh-ins of the last 60 days (core/bodyweight.ts), else null. */
 export function latestWeightKg(S: unknown, now = Date.now()): number | null {

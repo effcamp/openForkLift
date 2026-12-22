@@ -50,16 +50,23 @@ it('saves the answers and the targets as they were changed, after a save that fa
   expect(useStore.getState().S.bodyweight).toMatchObject([{ w: 70.5 }])
 })
 
-const known = (goal: string) => ({
+const known = (goal: string, checkIn?: object) => ({
   id: 'u',
   energyUnit: 'kcal',
   unitSystem: 'metric',
-  settings: { profile: { goal, sex: 'male', birthYear: 1990, heightCm: 180, everyday: 'mixed', trainingDays: 3 } }
+  settings: {
+    profile: { goal, sex: 'male', birthYear: 1990, heightCm: 180, everyday: 'mixed', trainingDays: 3 },
+    checkIn
+  }
 })
-const setup = async (goal: string, S: Record<string, unknown>) => {
+let sent: FoodSettings = {}
+const setup = async (goal: string, S: Record<string, unknown>, checkIn?: object) => {
   serveFood({
-    'food.me.get': () => ({ user: known(goal) }),
-    'food.me.update': () => ({ user: known(goal) }),
+    'food.me.get': () => ({ user: known(goal, checkIn) }),
+    'food.me.update': ({ settings }: { settings: FoodSettings }) => {
+      sent = settings
+      return { user: known(goal, checkIn) }
+    },
     'food.targets.set': (row: { targets: DayTargets }) => ({ target: row })
   })
   const bodyweight = [{ d: todayISO(), w: 82.5, t: Date.now() }]
@@ -78,6 +85,16 @@ it('asks for a goal weight that fits when the old one lies the other way', async
   await screen.tap('Save these targets')
   await screen.until(() => expect(screen.at()).toBe('/food/targets'))
   expect(useStore.getState().S.targetW).toBe(88)
+})
+
+it('drops a losing pace of the check-in when the goal is to gain', async () => {
+  await setup('gain', { targetW: 77 }, { kgPerWeek: -0.5, taper: false })
+  await screen.tap(/^Some moving/)
+  await screen.tap('Male')
+  await screen.type('Goal weight (kg)', '88')
+  await screen.tap('Save these targets')
+  await screen.until(() => expect(screen.at()).toBe('/food/targets'))
+  expect(sent.checkIn).toEqual({ taper: false })
 })
 
 it('asks when losing with a goal weight above too, and an emptied one is none', async () => {

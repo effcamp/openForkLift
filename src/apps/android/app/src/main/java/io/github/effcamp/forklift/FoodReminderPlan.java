@@ -154,14 +154,19 @@ final class FoodReminderPlan {
         return out;
     }
 
-    /** The snoozed reminders still to come: without those due now and those gone by. */
+    /**
+     * The snoozed reminders still to come: without those due now. One gone by without ringing stays for
+     * REMEMBER_MS: a clock that ran ahead and was set back has it still to come.
+     */
     static JSONObject stillSnoozed(JSONObject snoozed, long now) {
         JSONObject out = new JSONObject();
         for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
             String k = it.next();
             JSONObject s = snoozed.optJSONObject(k);
             try {
-                if (s != null && s.optLong("at", 0) > now + EARLY_MS) out.put(k, s);
+                if (s == null) continue;
+                long at = s.optLong("at", 0);
+                if (at > now + EARLY_MS || (at <= now - LATE_MS && at > now - REMEMBER_MS)) out.put(k, s);
             } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
         }
         return out;

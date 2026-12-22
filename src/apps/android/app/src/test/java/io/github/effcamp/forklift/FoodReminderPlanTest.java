@@ -170,6 +170,20 @@ public class FoodReminderPlanTest {
     }
 
     @Test
+    public void aSnoozedDoseRingsAfterTheClockRanAheadAndWasSetBack() throws Exception {
+        long tap = at("2026-12-18", "12:05", HALIFAX);
+        JSONObject snoozed = FoodReminderPlan.snooze(new JSONObject(), reminder("a", "2026-12-18", "12:00"), 30, tap);
+        // 28 hours ahead the alarm goes off: too old to ring, and not forgotten
+        long ahead = tap + 28 * 3_600_000L;
+        assertTrue(FoodReminderPlan.dueSnoozed(snoozed, ahead).isEmpty());
+        JSONObject left = FoodReminderPlan.stillSnoozed(snoozed, ahead);
+        assertEquals(-1, FoodReminderPlan.nextSnoozed(left, ahead));
+        assertEquals(tap + 30 * 60_000L, FoodReminderPlan.nextSnoozed(left, tap + 60_000L));
+        // days later it is gone for good
+        assertEquals(0, FoodReminderPlan.stillSnoozed(snoozed, tap + 72 * 3_600_000L).length());
+    }
+
+    @Test
     public void snoozingAgainReplacesTheEarlierSnooze() throws Exception {
         long tap = at("2026-12-18", "12:05", HALIFAX);
         JSONObject once = FoodReminderPlan.snooze(new JSONObject(), reminder("a", "2026-12-18", "12:00"), 15, tap);

@@ -167,6 +167,16 @@ describe('stack, schedule and intake history', () => {
     expect(await doses()).toEqual([['09:00', true], ['20:00', true]])
     await run(alice, 'stack.remove', { id })
   })
+  it('leaves the evening dose open when the time of the one taken is taken away', async () => {
+    const day = new Date().toISOString().slice(0, 10)
+    const added = (await run(alice, 'stack.add', { supplementId: wheyId, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 }, addedOn: day })).json as { item: { id: string } }
+    const { id } = added.item
+    await run(alice, 'intakes.take', { supplementId: wheyId, servings: 1, date: day, scheduledTime: '08:00' })
+    await run(alice, 'stack.update', { id, schedule: { times: ['20:00'], days: [], servings: 1 } })
+    const { items } = (await run(alice, 'stack.list', { date: day })).json as { items: { id: string; today: { doses: object[] } }[] }
+    expect(items.find((i) => i.id === id)?.today.doses).toEqual([{ time: '20:00', servings: 1, taken: false }])
+    await run(alice, 'stack.remove', { id })
+  })
   it('feeds the supplements ring: doses taken against doses due, from the day it joined the stack', async () => {
     const today = new Date().toISOString().slice(0, 10)
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
