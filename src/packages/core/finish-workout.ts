@@ -3,7 +3,7 @@
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
-import { finishedCut, isShort, liveRows } from './cut-sets.ts'
+import { finishedCut, isShort, savedRows } from './cut-sets.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
@@ -186,7 +186,7 @@ export function buildCompletedWorkout(
         id: entry.id,
         // Only what was logged — the live-session bookkeeping on a row stays behind (finishedRow).
         // An exercise that was skipped keeps the sets it had logged; its open ones were cut.
-        sets: liveRows(entry).map(finishedRow),
+        sets: savedRows(entry).map(finishedRow),
         topW: bestWeightForEntry(entry) || null,
         target: entry.target || null,
         // Which routine this entry came from, and whether it counts for progression. Written

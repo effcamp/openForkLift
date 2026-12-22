@@ -4,6 +4,7 @@
 // editor's own save (lib/session-edit.ts). Otherwise the store keeps it aside and says so (asideTap).
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.ts'
 import { withNumbers } from './live-adjust.ts'
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import { bestWeightForEntry } from '@forklift/core/history'
 import { isSideSet, syncSideAggregate } from '@forklift/core/workout-model'
 import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
@@ -53,7 +54,7 @@ export function withSetTicked(A: Workout, idx: number, tap: SetTap): Workout {
   delete next.planSec
   const sets = e.sets.map(x => (x === row ? next : x))
   const entry: Entry = { ...e, sets }
-  if (sets.every(x => x.done)) entry.topW = bestWeightForEntry(entry) || null
+  if (!hasOpenSets(entry)) entry.topW = bestWeightForEntry(entry) || null
   return { ...A, entries: A.entries.map(x => (x === e ? entry : x)) }
 }
 

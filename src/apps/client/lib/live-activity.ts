@@ -30,7 +30,7 @@ import { isAndroid } from './mobile.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { t } from '@forklift/core/i18n'
 import { exerciseNameText, fmtNum } from '@forklift/core/format'
-import { isSkipped, liveRows } from '@forklift/core/cut-sets'
+import { isOpen, liveRows } from '@forklift/core/cut-sets'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from '@forklift/core/history'
 import { viewRow, exUnitTag, exUnitOf, inEntryUnit } from '@forklift/core/ex-unit'
 import { isWarmupRow, WEIGHT_ORIGIN_MANUAL } from '@forklift/core/workout-model'
@@ -259,14 +259,14 @@ export function upcomingSets(S: Maybe<Partial<State>>): UpcomingSet[] {
     const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
     try {
-      rest = restSecFor(A.entries, unit, id => defaultRest(S, id)) || 0
+      rest = restSecFor(A.entries, unit, (id, cfg) => defaultRest(S, id, cfg)) || 0
     } catch {
-      rest = defaultRest(S, A.entries[unit[0] ?? 0]?.id)
+      rest = defaultRest(S, A.entries[unit[0] ?? 0]?.id, A.entries[unit[0] ?? 0]?.target)
     }
     for (let r = 0; r < rounds; r++) {
       const inRound = unit.filter(i => {
-        const s = A.entries[i]?.sets?.[r]
-        return s && !s.done && !isSkipped(A.entries[i])
+        const e = A.entries[i]
+        return !!e?.sets?.[r] && isOpen(e, r)
       })
       inRound.forEach((i, k) => {
         const restAfter = k === inRound.length - 1 ? warmupRestSecFor(A.entries[i], r, rest, S.warmupRestSec) : 0

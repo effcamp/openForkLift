@@ -11,8 +11,8 @@ const restText = (sec: number) => (sec > 0 ? fmtRest(sec) : t('No timer'))
 // The default rest, no timer, or a time of its own: the warm-ups' three choices. The picker
 // opens on the rest that applies now (#735), and 0:00 on it is no timer.
 function OwnRest({ d }: SectionProps) {
-  const { ex, c, setC, st } = d
-  // No rest of its own: the default rest timer's, which may itself be off.
+  const { ex, c, setC, st, cardio } = d
+  // No rest of its own: the default rest timer's, which may itself be off, and none for cardio.
   return (
     <RestRow
       {...{ c, setC }}
@@ -20,8 +20,8 @@ function OwnRest({ d }: SectionProps) {
       tint="var(--orange)"
       title={t('Rest for this exercise')}
       note={t('Rest after each set of this exercise. No timer means no countdown, you go when you’re ready.')}
-      byDefault={t('Default ({0})', fmtRest(defaultRest(st, ex.id)))}
-      start={restStartValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id))}
+      byDefault={cardio ? null : t('Default ({0})', fmtRest(defaultRest(st, ex.id, c)))}
+      start={restStartValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id, c))}
     />
   )
 }
@@ -29,8 +29,8 @@ function OwnRest({ d }: SectionProps) {
 // The rest after this exercise's last set, into the next one (D#487): the profile's, else like the
 // work sets.
 function NextRest({ d }: SectionProps) {
-  const { c, setC, st } = d
-  const nextAll = typeof st.nextRestSec === 'number' ? st.nextRestSec : null
+  const { c, setC, st, cardio } = d
+  const nextAll = typeof st.nextRestSec === 'number' && !cardio ? st.nextRestSec : null
   return (
     <RestRow
       {...{ c, setC }}
@@ -50,7 +50,7 @@ function WarmupRest({ d }: SectionProps) {
   const { ex, c, setC, st } = d
   // What a warm-up rests without one of its own, for its row and for its picker to open on (#735):
   // the profile's choice, a share of the work sets' rest or a time (core/rest-defaults.ts).
-  const warmApplies = warmupRest(st.warmupRestSec, ownExerciseRest(c) ?? defaultRest(st, ex.id))
+  const warmApplies = warmupRest(st.warmupRestSec, ownExerciseRest(c) ?? defaultRest(st, ex.id, c))
   return (
     <RestRow
       {...{ c, setC }}

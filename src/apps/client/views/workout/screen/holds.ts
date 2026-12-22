@@ -1,5 +1,5 @@
 // Timed sets: a hold that runs on the work timer, writes what was held to its row and ticks it.
-import { isSkipped } from '@forklift/core/cut-sets'
+import { isOpen } from '@forklift/core/cut-sets'
 import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
 import { modeOf } from '@forklift/core/history'
@@ -150,7 +150,7 @@ export function useHolds(flow: Flow) {
           const en = liveState().active?.entries?.[owner.idx]
           const row = en?.sets?.[owner.i]
           // Only the set it counted in for, while it is still that one and still open.
-          if (!row || en?.id !== owner.id || row.done || isSkipped(en) || useUI.getState().work) return
+          if (!row || en?.id !== owner.id || !isOpen(en, owner.i) || useUI.getState().work) return
           startTimed(flow, owner.idx, owner.i, undefined, { startedAt })
         },
         forecast: (owner: Owner) =>

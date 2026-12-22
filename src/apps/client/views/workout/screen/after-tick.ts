@@ -2,7 +2,7 @@
 import { hasOpenSets } from '@forklift/core/cut-sets'
 import { supersetUnits } from '@forklift/core/history'
 import type { SetRow } from '@forklift/core/model'
-import { pickedSetRest, restInUnit, SWITCH_SIDES_SEC } from '@forklift/core/rest-in-unit'
+import { pickedSetRest, restInUnit, restIntoNext, SWITCH_SIDES_SEC } from '@forklift/core/rest-in-unit'
 import {
   nextUnfinishedUnit,
   restAfterSet,
@@ -11,8 +11,7 @@ import {
   setProgressHighWater,
   sideRestFor,
   opensRound,
-  supersetFlowStep,
-  transitionRestFor
+  supersetFlowStep
 } from '@forklift/core/supersetFlow'
 import { isWarmupRow, type Side } from '@forklift/core/workout-model'
 import { useUI } from '../../../store/useUI.ts'
@@ -64,7 +63,7 @@ function restEarned(S: Live, { A, idx, i, unit = [idx], unitDone, nextUnit }: Om
   if (own != null) return own
   // The exercise is done and another follows: the rest into it may be a transition of its
   // own (D#487), the exercise's or the profile's.
-  const into = unitDone && nextUnit ? transitionRestFor(A.entries, unit, S.nextRestSec) : null
+  const into = unitDone && nextUnit ? restIntoNext(S, A.entries, unit) : null
   if (into !== null) return into
   return restInUnit(S, A.entries, unit, idx, i)
 }

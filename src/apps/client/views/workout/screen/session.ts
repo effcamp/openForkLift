@@ -1,4 +1,5 @@
 // What the parts of the workout screen share about the open workout, worked out once per render.
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import { supersetUnits, unitOf } from '@forklift/core/history'
 import type { SetRow } from '@forklift/core/model'
 import { isPaused } from '@forklift/core/workout-pause'
@@ -50,5 +51,6 @@ export function sessionOf(S: Live): Session {
   }
 }
 
-export const allDone = (e: LiveEntry) => e.sets.length > 0 && e.sets.every((s: SetRow) => s.done)
+/** Nothing left to do in it; a warm-up passed over is not left (core/cut-sets.ts). */
+export const allDone = (e: LiveEntry) => e.sets.length > 0 && !hasOpenSets(e)
 export const doneSets = (e: LiveEntry) => e.sets.filter((s: SetRow) => s.done).length

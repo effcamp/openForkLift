@@ -5,6 +5,7 @@ import { t, tn } from '@forklift/core/i18n'
 import { modeOf, setSpanAt } from '@forklift/core/history'
 import { fmtNum } from '@forklift/core/format'
 import { setBandsOf, usesBands } from '@forklift/core/bands'
+import { isOff } from '@forklift/core/cut-sets'
 import { withCardioBy } from '@forklift/core/distance'
 import { maxRecordAt } from '@forklift/core/pyramid'
 import { setNoteOf } from '@forklift/core/set-notes'
@@ -138,6 +139,8 @@ function SetLines({ b, s, i, past }: { b: Block; s: SetRow; i: number; past: Pas
   )
 }
 
+const hasDoneWarmup = (s: SetRow) => isWarmupRow(s) && hasCompletedWork(s)
+
 function SetItem({ b, s, i, past, optsId }: Omit<RowProps, 'trends'> & { past: Past }) {
   const { entry, mode } = b
   const warm = isWarmupRow(s)
@@ -148,9 +151,15 @@ function SetItem({ b, s, i, past, optsId }: Omit<RowProps, 'trends'> & { past: P
   const second = rows === 2 && first === i ? entry.sets[i + 1] : undefined
   const drawnBefore = first !== i
   const row = { b, trends: past.trends, optsId }
+  // A warm-up the work sets began without (core/cut-sets.ts): it steps back, and can still be ticked.
+  const passed = (k: number) => isWarmupRow(entry.sets[k]) && !hasCompletedWork(entry.sets[k]) && isOff(entry, k)
   return (
-    <div>
-      {warm && !warmBefore && <div className="setph">{t('Warm-up')}</div>}
+    <div className={passed(i) ? 'passed' : undefined}>
+      {warm && !warmBefore && (
+        <div className="setph">
+          {entry.sets.some(hasDoneWarmup) || !passed(i) ? t('Warm-up') : t('Warm-up · skipped')}
+        </div>
+      )}
       {!warm && warmBefore && <div className="setsep" />}
       {!warm && s.max && <MaxLine b={b} s={s} H={past.H} />}
       {!drawnBefore && (

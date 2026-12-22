@@ -61,10 +61,10 @@ function sidesItem({ entry, perSide, joined, setApart }: Block) {
 }
 
 // The exercise's own rest, or the default it falls back to (core/supersetFlow.ts restSecFor).
-function restText({ S, entry }: Block): string {
+function restText({ S, entry, mode }: Block): string {
   const own = ownExerciseRest(entry.target)
-  if (own === 0) return t('No timer')
-  return own ? fmtRest(own) : t('Default ({0})', fmtRest(defaultRest(S, entry.id)))
+  if (own === 0 || (own == null && mode === 'cardio')) return t('No timer')
+  return own ? fmtRest(own) : t('Default ({0})', fmtRest(defaultRest(S, entry.id, entry.target)))
 }
 
 // Off for today (#475): its open sets are cut, which counts as neither done nor missed.

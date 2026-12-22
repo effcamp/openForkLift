@@ -42,7 +42,7 @@ function Reason({ b, guidance }: { b: Block; guidance: Guidance }) {
       <Icon name={guidanceIcon(plan)} />
       <span>
         <strong>{t(policyLabel)}</strong> · {t(...(why as [string, ...unknown[]]))}
-        {prog?.rpe != null && <> · {t('aim for {0}', effortText(b.S, prog.rpe))}</>}
+        {prog?.rpe != null && b.mode !== 'cardio' && <> · {t('aim for {0}', effortText(b.S, prog.rpe))}</>}
       </span>
     </button>
   )
