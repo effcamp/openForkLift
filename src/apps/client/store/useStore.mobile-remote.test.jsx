@@ -22,12 +22,12 @@ const h = vi.hoisted(() => {
   // `refuse`: file names whose writes fail, like a full disk.
   const refuse = new Set()
   const at = (step, path) => { if (step === 'written' && refuse.has(path.replace('.next.', '.'))) throw new Error('No space left on device') }
-  return { files: new Map(), server: null, calls: [], refuse, at }
+  return { files: new Map(), server: null, calls: [], refuse, at, rings: new Set() }
 })
 
 vi.mock('@capacitor/filesystem', async () => (await import('../test/utils/phone-files.ts')).phoneFiles(h))
 vi.mock('@capacitor/local-notifications', () => ({
-  LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async () => {} },
+  LocalNotifications: { cancel: async o => { for (const n of o.notifications) h.rings.delete(n.id) }, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async o => { for (const n of o.notifications) h.rings.add(n.id) } },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
 vi.mock('@capacitor/core', async () => { const plugins = (await import('../test/utils/phone-files.ts')).pluginsWith(h); return { Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: plugins } })
@@ -516,6 +516,42 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
     await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))
     expect(ids(srv.doc().workouts)).toEqual(['w1'])
     expect(save().stashes).toEqual({})
+  })
+
+  it('its reminders stop with it', async () => {
+    pairedPhone()
+    serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.checkinReminder = { on: true, time: '08:00', tz: s.tz, items: { weight: { every: 7 } } } })
+    await sleep(900)
+    await vi.waitFor(() => expect(h.rings.size).toBeGreaterThan(0))
+    await useStore.getState().pushState()
+    expect(await useStore.getState().disconnectServer()).toEqual({ owed: false })
+    await sleep(20)
+    await vi.waitFor(() => expect(h.rings.size).toBe(0))
+  })
+
+  it('what is ticked while the server is asked to sign out is not called saved, and is kept', async () => {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.active = { id: 'now', start: 1, entries: [{ id: 'bench', sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: false }] }] } })
+    await useStore.getState().pushState()
+    let answer
+    const asked = new Promise(resolve => {
+      h.server = (path, ...more) => (path === '/api/logout' ? new Promise(r => { answer = () => r(json(200, { ok: true })); resolve() }) : srv.handle(path, ...more))
+    })
+    const left = useStore.getState().disconnectServer({ force: true })
+    await asked
+    useStore.getState().update(s => { s.active.entries[0].sets[1].done = true })
+    expect(await useStore.getState().saveNow()).toBe(false)
+    answer()
+    await left
+    expect(await useStore.getState().saveNow()).toBe(true)
+    expect(save().stashes[BASE + '|u1'].state.active.entries[0].sets.map(s => s.done)).toEqual([true, true])
+    expect(useStore.getState().S.active).toBeNull()
   })
 
   it('keeps nothing of it when the server says it has it all', async () => {

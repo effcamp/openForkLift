@@ -8,8 +8,9 @@ import { Button } from './ui.tsx'
    that would be gone with the page. It goes on as soon as a save works again. Meanwhile the sync goes on behind it, so
    what was logged last still gets to the server. The phone never stops you: it says so in a line (SyncBanner.tsx). */
 export default function NoRoom() {
-  const unsaved = useStore(s => s.unsaved)
-  return unsaved ? <Stopped /> : null
+  // The sign-in stays open: nothing is logged before it, and what makes the room may be the sync after it (move.ts).
+  const stopped = useStore(s => s.unsaved && !!s.user)
+  return stopped ? <Stopped /> : null
 }
 
 function Stopped() {

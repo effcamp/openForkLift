@@ -134,11 +134,13 @@ function takeFile(raw: Raw, file: Doc, of: Doc | null) {
   const saved = file as Partial<State>
   const here = (raw.S ?? {}) as Partial<State>
   const newer = (Number(saved._ts) || 0) > (Number(here._ts) || 0)
+  const same = saved._ts === here._ts
   if (raw.user) {
-    if (newer) takeAccounts(raw, raw.user.id, file, of)
+    // Of the same time it counts when the storage had no room for what the sync knew: that is with the file then.
+    if (newer || (same && !raw.sync)) takeAccounts(raw, raw.user.id, file, of)
     return
   }
-  if (hasData(here) && (!hasData(saved) || (!newer && saved._ts !== here._ts))) return
+  if (hasData(here) && (!hasData(saved) || (!newer && !same))) return
   if (raw.owner) return // of an account that is not signed in: its own copy is the one in the storage
   raw.S = mendedFrom(raw, file)?.S ?? file
   raw.sync = null
@@ -146,12 +148,11 @@ function takeFile(raw: Raw, file: Doc, of: Doc | null) {
 
 /** The same, later than the storage's, of the account that is signed in. */
 function takeAccounts(raw: Raw, who: string, file: Doc, of: Doc | null) {
-  const saved = file as Partial<State>
   // An emptied one (a sign-out leaves it) carries the time it was emptied at, later than any copy that was only pulled
   // since. Taken, it would delete all that the server has (#502). A new account's first workout is still taken.
-  if (!hasData(saved) && (hasData(raw.S ?? {}) || !saved.active)) return
-  const named = ownerOf(of, saved)
-  if ((raw.owner && raw.owner !== who) || named?.owner !== who) return
+  if (!hasData(file) && (hasData(raw.S ?? {}) || !file.active)) return
+  const named = namedFor(raw, who, file, of)
+  if (!named) return
   raw.owner = who
   const mended = mendedFrom(raw, file)
   const base = raw.pairing?.base
@@ -167,6 +168,16 @@ function takeAccounts(raw: Raw, who: string, file: Doc, of: Doc | null) {
   }
   raw.left = mended?.left
   raw.S = mended?.S ?? file
+}
+/** What the owner file says of it, when it is this account's. */
+function namedFor(raw: Raw, who: string, file: Partial<State>, of: Doc | null): Named | null {
+  if (raw.owner && raw.owner !== who) return null
+  const named = ownerOf(of, file)
+  if (named) return named.owner === who ? named : null
+  // Stopped before it was written whose it is: not to be taken for this account's, nor to be thrown away.
+  const here = raw.S as Partial<State> | null
+  if (file._ts !== here?._ts && setAsideText(JSON.stringify(file), who)) aside(raw, 1)
+  return null
 }
 const recsIn = (v: unknown) => parseAs(recsShape, JSON.stringify(v ?? null)) as Recs | null
 

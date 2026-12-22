@@ -23,7 +23,8 @@ export const signedIn = p => !!p.app.state().user
 /** Whether it says that the last edits are not saved. */
 export const saysUnsaved = p => !!p.app && p.app.state().unsaved
 // A browser stops there, until there is room (components/NoRoom.tsx). A phone goes on.
-const stopped = p => !p.device.phone && saysUnsaved(p)
+// The sign-in stays open.
+const stopped = p => !p.device.phone && saysUnsaved(p) && signedIn(p)
 /** Whether its screens are open to somebody: started, signed in, and no question on them. */
 export const usable = p => !!p.app && p.app.state().ready && signedIn(p) && !p.app.state().sync.held && !p.app.away && !stopped(p)
 /** Whether it waits for a sign-in: nobody is signed in, or the server says that the sign-in is over. */

@@ -31,6 +31,7 @@ const change = (restSec: number) =>
 beforeEach(() => {
   page = document.body.appendChild(document.createElement('div'))
   root = createRoot(page)
+  useStore.setState({ user: { id: 'u1', name: 'me' } })
   act(() =>
     root.render(
       <>
@@ -43,6 +44,7 @@ beforeEach(() => {
 afterEach(async () => {
   vi.restoreAllMocks()
   await change(90)
+  useStore.setState({ user: null })
   act(() => root.unmount())
   page.remove()
 })
@@ -70,23 +72,33 @@ it('stops the app when it cannot, and lets it go on once a save works', async ()
   expect(useStore.getState().S.restSec).toBe(105)
 })
 
-it('goes on by itself when somebody comes back to it and there is room, also signed out', async () => {
+it('goes on by itself when somebody comes back to it and there is room', async () => {
   room(false)
   await change(108)
-  expect(useStore.getState().user).toBeNull()
   expect(screen()).not.toBeNull()
   room(true)
   await act(async () => window.dispatchEvent(new Event('focus')))
   expect(screen()).toBeNull()
 })
 
+it('leaves the sign-in open, and tries again there too', async () => {
+  useStore.setState({ user: null })
+  room(false)
+  await change(109)
+  expect(useStore.getState().unsaved).toBe(true)
+  expect(screen()).toBeNull()
+  room(true)
+  await act(async () => window.dispatchEvent(new Event('focus')))
+  expect(useStore.getState().unsaved).toBe(false)
+})
+
 it('says so when the server has it all', async () => {
   room(false)
   await change(110)
-  const { user, sync } = useStore.getState()
-  await act(async () => useStore.setState({ user: { id: 'u1', name: 'me' }, sync: { ...sync, status: 'ok' } }))
+  const { sync } = useStore.getState()
+  await act(async () => useStore.setState({ sync: { ...sync, status: 'ok' } }))
   expect(screen()?.textContent).toContain('Everything you logged is on your server.')
-  await act(async () => useStore.setState({ user, sync }))
+  await act(async () => useStore.setState({ sync }))
 })
 
 it('gives what is on the page as a backup file', async () => {

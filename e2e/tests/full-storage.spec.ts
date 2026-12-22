@@ -13,7 +13,8 @@ test('a browser with no room left stops, says so, and goes on once there is some
   await makeOwner(request, baseURL)
   const { page } = await device(browser, baseURL)
   const name = `Full ${crypto.randomUUID().slice(0, 8)}`
-  const ex = [{ id: '0025', sets: 2, reps: 8, weight: 60 }]
+  // One no other spec trains: what they suggest next goes by the history.
+  const ex = [{ id: '0085', sets: 2, reps: 8, weight: 60 }]
   await put(page, baseURL, 'routine', { id: `e2e-${crypto.randomUUID()}`, name, emoji: 'barbell', ex })
   const routine = page.getByText(name).first()
   await openApp(page, '/#/workout', routine)

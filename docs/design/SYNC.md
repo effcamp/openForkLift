@@ -332,16 +332,19 @@ of what went wrong at a stop or a full disk came from two of them that did not m
 - **No room**: the last save stays as it is, and the next change tries again, as does going to the background or coming
   back (`unsaved`). What waits for a save to let go of its own copy (the taps of the workout card and the widget) keeps it.
   The phone goes on in memory and says so on every screen (`SyncBanner.tsx`). A browser stops with a screen that says what to do
-  (`NoRoom.tsx`), while the sync goes on behind it.
+  (`NoRoom.tsx`), while the sync goes on behind it. Signed out it does not: the sign-in has to stay open.
 - **A sign-out** is one write as well (`leaving.ts`): before it the device is signed in with all it had, after it signed out,
-  with what had to be kept in the same save. Without room for that nothing changes, and it says so.
+  with what had to be kept in the same save. Without room for that nothing changes, and it says so. What is still ticked
+  on the notification or the watch while the server is told is kept too, and not called saved until then (`saveNow`).
 - **A save that cannot be read**: the phone's app does not start on an empty copy. It says so and tries again (`main.ts`).
   One that is there but is no save is set aside as text.
 - **The save of an earlier version** (`move.ts`, with step 9 of #502 it goes): read once, when there is no new one yet. It is in
   localStorage and in the file `opengym-state.json`, which could be the later of the two.
   - The file counts when it is this account's (`opengym-state-owner.json` names the copy in it), later than the one in
     localStorage, and holds something. The emptied copy of a sign-out has a later time than one that was only pulled since,
-    and once deleted everything on the server.
+    and once deleted everything on the server. Of the same time it counts when localStorage has lost what the sync knew, which
+    is with the file then: the copy and what is known of it always come from the same place.
+  - A later file that nothing names was stopped before it was written whose it is. It is set aside, not taken.
   - A record that cannot be read in the file (#452) stays as localStorage has it, with the edit of it that waits there; one
     that is not there either comes back from the server (`move-mend.ts`).
   - The old save is not touched until the new one has synced completely once (`letGoOfOld`), so a start that does not get

@@ -10,7 +10,7 @@ import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
 import { owedResult, withActive, withCopy } from './kept.ts'
 import { dropOld } from './move.ts'
-import { NO_DEVICE, save, saveNow } from './save.ts'
+import { NO_DEVICE, save, saveNow, tellPhone, write } from './save.ts'
 import { register } from './saving.ts'
 import { newSession } from './session.ts'
 import { type LeaveResult, type Save, type Stashes } from './types.ts'
@@ -76,11 +76,11 @@ function signedOut(ctx: Ctx, stashes: Stashes, unpair: boolean): Save {
     room for that, and nothing has changed. */
 async function saveSignedOut(ctx: Ctx, out: Save): Promise<boolean> {
   ctx.leaving = out
-  if (await saveNow(ctx)) return true
+  if (await write(ctx)) return true
   // With nothing to keep, a full disk is no reason to stay: the file makes the room for an empty one.
   if (MOBILE && !Object.keys(out.stashes).length) {
     await dropSaveFile().catch(() => {})
-    if (await saveNow(ctx)) return true
+    if (await write(ctx)) return true
   }
   ctx.leaving = null
   void saveNow(ctx)
@@ -103,6 +103,7 @@ export async function clearLocalSession(
   newSession(ctx)
   setSync(ctx, { offline: false, auth: false, lastError: null, pending: false, held: false, lastSynced })
   save(ctx)
+  tellPhone(ctx, true) // no reminders of an account that has left
   if (device.old) {
     try {
       await dropOld()
@@ -180,6 +181,7 @@ async function leave(ctx: Ctx, { force = false, unpair = false, everywhere = fal
   // user out of the one place that did not reach. The caller reports it.
   if (everywhere) await trpcClient.auth.logoutAll.mutate(undefined, ALONE)
   const out = signedOut(ctx, whatIsNeeded(ctx, left.owed, sure), unpair)
+  const { S } = ctx.get()
   if (!(await saveSignedOut(ctx, out))) return owedResult(left, { stashed: false })
   await dropPush() // while the session can still tell the server which row is this browser's
   // The device is signed out either way. A request that did not get through leaves the cookie
@@ -192,6 +194,8 @@ async function leave(ctx: Ctx, { force = false, unpair = false, everywhere = fal
     ))
   )
     out.logoutOwed = false
+  // Edited while the server was asked, by a tap on the notification or the watch: that is kept as well.
+  if (ctx.get().S !== S) out.stashes = whatIsNeeded(ctx, ctx.get().unsyncedChanges().owed, sure)
   await clearLocalSession(ctx, out)
   return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
 }

@@ -57,8 +57,14 @@ export function saveLater(ctx: Ctx): void {
 /** All of it as it is now, saved. What hands a change over from somewhere that keeps its own copy until told (the
     queues of the watch and of the running workout's notification) waits for this before it lets go of it. False when
     it could not be saved: the last save is there still, the app goes on in memory and says so (`unsaved`), and the
-    next change tries again. */
-export function saveNow(ctx: Ctx): Promise<boolean> {
+    next change tries again. Also false while a sign-out is under way: what is saved then is what that leaves. */
+export async function saveNow(ctx: Ctx): Promise<boolean> {
+  const { leaving } = ctx
+  return (await write(ctx)) && !leaving && !ctx.leaving
+}
+
+/** The same, for what a sign-out leaves too (leaving.ts). */
+export function write(ctx: Ctx): Promise<boolean> {
   ctx.saveDue = ctx.saveIdle = false
   if (MOBILE) {
     ctx.saveAgain = true

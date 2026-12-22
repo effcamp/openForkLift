@@ -11,7 +11,7 @@ vi.mock('../lib/api.ts', async original => {
   const { request } = sim
   const { trpcOverRest } = await import('../test/utils/trpc.ts')
   const post = (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) })
-  return { ...(await original()), api: request, trpcFetch: trpcOverRest(request), setRemoteAuth: (_base, token) => { sim.token = token }, deviceSignIn: () => post('/api/login/device', {}) }
+  return { ...(await original()), api: request, trpcFetch: trpcOverRest(request), setRemoteAuth: (_base, token) => { sim.token = token }, deviceSignIn: () => post('/api/login/device', {}), passwordLogin: async () => (await post('/api/login/password', {})).user }
 })
 vi.mock('@capacitor/filesystem', () => ({ Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' }, Encoding: { UTF8: 'utf8' }, Filesystem: sim.Filesystem }))
 vi.mock('@aparajita/capacitor-secure-storage', () => ({ SecureStorage: sim.SecureStorage }))
@@ -25,7 +25,7 @@ vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= awa
   return { ...m, builtInCatalogue: () => all, activeCatalogue: () => all }
 })))
 
-import { copyOf, edit, inStep, openApp, signIn } from './simulator/app.js'
+import { copyOf, edit, inStep, mustSignIn, openApp, signIn } from './simulator/app.js'
 import { Filesystem, SaveFile, SecureStorage, createWorld, fill, installWorld, request } from './simulator/world.js'
 import { saveFilePlugin } from '../test/utils/phone-files.ts'
 import v61 from './old-saves/v0.61.1.json'
@@ -154,6 +154,29 @@ describe.each(RELEASES)('a phone with %s, updated to this version', release => {
     expect(oldOf(d)).toEqual({})
   })
 
+  it('and the storage had no room for what the sync knew: what only the file has of it counts, and all of it gets there', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const of = JSON.parse(d.files.get('DATA/opengym-state-owner.json'))
+    d.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: of.owner, ts: of.ts, sync: JSON.parse(d.storage.get('gym_records')) }))
+    d.storage.delete('gym_records')
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(oldOf(d)).toEqual({})
+  })
+
+  it('stopped before the file said whose it is: it is set aside, not taken and not thrown away', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const file = JSON.parse(d.files.get('DATA/opengym-state.json'))
+    file._ts += 5000
+    file.active.entries[0].sets[2].done = true
+    d.files.set('DATA/opengym-state.json', JSON.stringify(file))
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(Object.entries(oldOf(d))).toEqual([[expect.stringMatching(/^gym_unread_copy:\d+:me$/), JSON.stringify(file)]])
+  })
+
   it('stopped at any write of the start and the first sync, and started again: the same', async () => {
     for (const state of ['waiting', 'stoppedMoving']) {
       let at = 0
@@ -266,5 +289,18 @@ describe('a browser with the save of v0.65.0', () => {
     expect(oldOf(d)).toEqual({})
     expect(says(d).unsaved).toBe(false)
     expect(JSON.parse(d.storage.get('forklift.save')).S.workouts).toHaveLength(4)
+  })
+
+  it('the same with a sign-in that is over: signing in again is possible, and makes the room', async () => {
+    const { w, d } = browser()
+    fill(d, 100)
+    d.session = false
+    await start(w, d)
+    await online(w, d)
+    expect(mustSignIn(d.process)).toBe(true)
+    w.inside(d.process, () => signIn(d.process))
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(says(d).unsaved).toBe(false)
   })
 })
