@@ -41,6 +41,8 @@ export interface Food {
   defaultServingId: string | null
   packageQuantity: number | null
   packageUnit: 'g' | 'ml' | null
+  /** the ingredients as the pack lists them, where known */
+  ingredientsText?: string | null
   /** recent foods: when it was last logged or put in a recipe. Not sent any more, kept for older apps */
   usedAt?: number
   /** recent and frequent foods, and those a search found: the portion logged last time; none for one only ever put in a recipe */

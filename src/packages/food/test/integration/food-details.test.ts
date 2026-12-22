@@ -1,6 +1,7 @@
 // A note and pictures on any food, and one's own version of a catalogue food, which takes over all that
 // hung on the original and gives it back when it is deleted. What was logged never changes.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { FoodOp, FoodOps } from '@forklift/contract/food/ops'
 import { exportedJson, freshDb, run, signUp } from '../helpers'
 import { pictureHashes } from '@/modules/foods/details'
 import { upsertFoods } from '@/modules/foods/service'
@@ -20,7 +21,7 @@ beforeEach(() => resetRateLimits())
 const DAY = '2026-12-01'
 let n = 0
 /** Twelve digits with their check digit. */
-const ean = (d: string) => d + ((10 - ([...d].reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) % 10)
+const ean = (d: string) => d + ((10 - (Array.from(d).reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) % 10)
 const catalogued = async (over: object = {}) => {
   const code = ean(`20012345${String(1000 + n++)}`)
   const [f] = await upsertFoods(h.db, [
@@ -34,10 +35,10 @@ const catalogued = async (over: object = {}) => {
   ])
   return { id: f.id, code, name: (over as { name?: string }).name ?? `Crackers ${n}` }
 }
-const ok = async (op: Parameters<typeof run>[1], input?: object, who = alice) => {
+const ok = async <K extends FoodOp>(op: K, input?: object, who = alice): Promise<FoodOps[K]['out']> => {
   const r = await run(who, op, input)
   expect(r.status, `${op} ${JSON.stringify(r.json)}`).toBe(200)
-  return r.json
+  return r.json as FoodOps[K]['out']
 }
 const file = (c: string) => ({ hash: c.repeat(64), mime: 'image/webp', size: 180_000, width: 1600, height: 1200 })
 const picture = (c: string, small: string) => ({ ...file(c), poster: { ...file(small), size: 9000, width: 480, height: 360 } })
@@ -90,7 +91,7 @@ describe('one’s own version of a catalogue food', () => {
       name: f.name + ' (right)', brand: 'Bakery', barcode: f.code, basisUnit: 'g', nutrients: { energy: 420, protein: 9 },
       servings: [{ label: '1 pack', quantity: 40, unit: 'g' }, { label: '1 bowl', quantity: 60, unit: 'g' }], packageQuantity: 180, copyOf: f.id, ...over,
     }).then((r) => r.food)
-  const energyOf = async () => Math.round((await ok('diary.day', { date: DAY })).totals.food.totals.energy)
+  const energyOf = async () => Math.round((await ok('diary.day', { date: DAY })).totals.food.totals.energy ?? 0)
 
   it('takes over everything, stands in for it, and gives it all back when it is deleted', async () => {
     const f = await catalogued({ name: 'Zwieback' })
@@ -108,14 +109,14 @@ describe('one’s own version of a catalogue food', () => {
     const mine = await correct(f)
     expect(mine).toMatchObject({ copyOf: f.id, ingredientsText: 'wheat, salt' })
     // the portion it was logged in is still that portion
-    expect(mine.servings.map((s: { id: string }) => s.id)).toEqual(['p8', 's1'])
+    expect(mine.servings.map((s) => s.id)).toEqual(['p8', 's1'])
     const seen = async (name: string) => {
       expect(names(await ok('foods.search', { q: f.name, page: 1, pageSize: 20 }))).toEqual([name])
       expect(names(await ok('foods.recent'))).toEqual([name])
       expect(names(await ok('foods.frequent', { today: DAY }))).toEqual([name])
       expect(names(await ok('favourites.list'))).toEqual([name])
-      expect((await ok('pantry.list')).items.map((i: { food: { name: string } }) => i.food.name)).toEqual([name])
-      expect((await ok('foods.barcode', { code: f.code })).food.name).toBe(name)
+      expect((await ok('pantry.list')).items.map((i) => i.food?.name)).toEqual([name])
+      expect(await ok('foods.barcode', { code: f.code })).toMatchObject({ food: { name } })
     }
     await seen(mine.name)
     expect(await ok('foods.details', { id: mine.id })).toMatchObject({ note: 'Top shelf', pictures: [file('e')] })

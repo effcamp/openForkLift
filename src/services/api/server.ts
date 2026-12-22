@@ -51,7 +51,15 @@ import { scopedState, mergeScoped, readCategories, allows, ScopeError, DEFAULT_D
 import { createGrants, letClientsAsk, clientHostAllowed, ALL_SCOPES } from './grants.ts'
 import type { Grant } from './grants.ts'
 import { ACCESS_PREFIX, KEY_PREFIX } from './auth.ts'
-import { callFood, exportFood, foodPictures, nutritionReady, openNutrition, readFoodPictures, type ExportAsked } from './nutrition.ts'
+import {
+  callFood,
+  exportFood,
+  foodPictures,
+  nutritionReady,
+  openNutrition,
+  readFoodPictures,
+  type ExportAsked
+} from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
 import { TOKEN_CATEGORIES, TOKEN_DAYS, type TokenCategory, type TokenLevel } from '@forklift/contract/tokens'
 import type { Profile } from './profile.ts'

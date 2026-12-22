@@ -44,7 +44,7 @@ const count = (name: string): void => {
 
 // What follows these in an address is an id, or a barcode.
 const WITH_ID =
-  /^(\/(?:plan\/(?:r|prog)|connect|food\/(?:foods|recipes|entry|meals|supplements|barcode|nutrients)))\/(?!new$)[^/]+/
+  /^(\/(?:plan\/(?:r|prog)|connect|food\/(?:foods|details|recipes|entry|meals|supplements|barcode|nutrients)))\/(?!new$)[^/]+/
 /** A screen's route as App.tsx has it: ids are `:id`. */
 export const screenOf = (pathname: string): string =>
   pathname

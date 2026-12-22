@@ -454,7 +454,13 @@ async function download(c: Ctx, tk: Ticket, hash: string, expect: Expect | null,
   }
   // Signed out or in as someone else meanwhile: the file is not kept for them.
   if (!current(c, tk)) throw gone()
-  const w = Promise.resolve(c.d.media.put(hash, new Blob([bytes], { type: mime }), { mime, pending: false, ...(expect?.food ? { food: true } : {}) }))
+  const w = Promise.resolve(
+    c.d.media.put(hash, new Blob([bytes], { type: mime }), {
+      mime,
+      pending: false,
+      ...(expect?.food ? { food: true } : {})
+    })
+  )
   c.writing.add(w)
   try {
     await w

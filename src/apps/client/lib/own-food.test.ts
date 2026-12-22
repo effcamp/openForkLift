@@ -99,3 +99,36 @@ describe('categories', () => {
     expect(categoryLabel('Snacks')).toBe('Snacks')
   })
 })
+
+describe('a food put right', () => {
+  const was = food({
+    nutrients: { energy: 401.236, protein: 10, iron: 0.004, vitamin_c: 12 },
+    servings: [
+      { id: 's1', label: 'bar', quantity: 40, unit: 'g' },
+      { id: 's2', label: 'half', quantity: 20, unit: 'g' },
+      { id: 's3', label: 'pack', quantity: 1, unit: 'serving' }
+    ]
+  })
+  it('keeps what the form does not show, and what was not touched to the last digit', () => {
+    const f = formFromFood(was)
+    const b = bodyFromForm({ ...f, values: { ...f.values, protein: 12 } }, 'serving', was)
+    expect(b.nutrients).toEqual({ energy: 401.236, protein: 12, iron: 0.004, vitamin_c: 12 })
+    expect(b.servings.map(s => s.label)).toEqual(['bar', 'half'])
+  })
+  it('does not name one size twice, and lets go of what no longer fits', () => {
+    const f = formFromFood(was)
+    expect(bodyFromForm({ ...f, servingSize: 20 }, 'serving', was).servings).toEqual([
+      { label: 'bar', quantity: 20, unit: 'g' }
+    ])
+    const ml = bodyFromForm({ ...f, basisUnit: 'ml' }, 'serving', was)
+    expect(ml.nutrients).toEqual({ energy: 401.24, protein: 10, iron: 0 })
+    expect(ml.servings.map(s => s.label)).toEqual(['bar'])
+  })
+  it('one the catalogue has per serving only needs that serving’s size', () => {
+    const f = formFromFood(
+      food({ basisUnit: 'serving', servings: [{ id: 's', label: 'slice', quantity: 1, unit: 'serving' }] })
+    )
+    expect(f).toMatchObject({ per: 'serving', servingSize: null, basisUnit: 'g' })
+    expect(formProblem(f)).toBe('serving')
+  })
+})

@@ -21,6 +21,7 @@ import { bindUI } from '../../components/ui.tsx'
 import { _forgetDays } from '../../lib/food-days.ts'
 import { queryClient } from '../../lib/query.ts'
 import { useFood } from '../../store/useFood.ts'
+import { useDetailsWaiting } from '../../store/useFoodDetails.ts'
 import { usePantryWaiting } from '../../store/usePantry.ts'
 import { useUI } from '../../store/useUI.ts'
 import { fakeServer, Refuse } from './food-server.ts'
@@ -38,6 +39,9 @@ const INPUT = {
   'food.foods.update': takes.updateFoodInput,
   'food.foods.remove': takes.foodIdInput,
   'food.foods.markDuplicate': takes.markDuplicateInput,
+  'food.foods.note': takes.foodNoteInput,
+  'food.foods.addPicture': takes.addPictureInput,
+  'food.foods.removePicture': takes.removePictureInput,
   'food.pantry.put': takes.putPantryInput,
   'food.pantry.take': takes.takePantryInput,
   'food.recipes.create': takes.createRecipeInput,
@@ -144,6 +148,7 @@ export function foodScreen() {
     _forgetDays()
     useFood.setState({ outbox: [], refused: [] })
     usePantryWaiting.setState({ waiting: [] })
+    useDetailsWaiting.setState({ waiting: [] })
     host = document.body.appendChild(document.createElement('div'))
     root = createRoot(host)
   })

@@ -944,13 +944,7 @@ interface SweepResult {
   skipped: boolean
 }
 // One profile's sweep against what still needs its files (`refs`): never infer anything from not knowing.
-function sweepEntry(
-  e: UserEntry,
-  refs: Set<string> | null,
-  now: () => number,
-  graceMs: number,
-  log: Log
-): SweepResult {
+function sweepEntry(e: UserEntry, refs: Set<string> | null, now: () => number, graceMs: number, log: Log): SweepResult {
   const res = { removed: 0, freedBytes: 0, skipped: false }
   if (!refs) {
     res.skipped = true
@@ -1054,6 +1048,14 @@ function sweepFolders(
   return out
 }
 
+/** Every file something needs: the profile, or what is kept beside it. Null unless both are known. */
+function needed(state: unknown, beside: ReadonlySet<string> | null): Set<string> | null {
+  if (!state || !beside) return null
+  const refs = referencedHashes(state)
+  for (const h of beside) refs.add(h)
+  return refs
+}
+
 /**
  * The per-instance media store. `dir` is DATA_DIR/uploads. `readState(uid)` returns the
  * profile's stored state, or null when there is none or it does not parse — the store sweeps
@@ -1098,15 +1100,7 @@ export function createMediaStore({
   }
   const usageOf = (e: UserEntry): Usage => ({ bytes: e.bytes, count: e.count, quotaBytes })
 
-  // Every file something needs: the profile, or what is kept beside it. Null unless both are known.
-  const needed = (state: unknown): Set<string> | null => {
-    const beside = kept()
-    if (!state || !beside) return null
-    const refs = referencedHashes(state)
-    for (const h of beside) refs.add(h)
-    return refs
-  }
-  const neededBy = (uid: string) => needed(stateIn(readState, uid))
+  const neededBy = (uid: string) => needed(stateIn(readState, uid), kept())
 
   function noteState(uid: string, state: unknown): boolean {
     const id = safe(uid)
@@ -1117,7 +1111,7 @@ export function createMediaStore({
     if (!e.hashes.size) return false
     const marks = readMarks(e)
     // while it is not known what else is needed, a file only ever loses its mark
-    const refs = needed(state)
+    const refs = needed(state, kept())
     const changed = reconcile(e, refs ?? referencedHashes(state), marks, refs && now())
     if (changed) writeMarks(e, marks)
     return changed

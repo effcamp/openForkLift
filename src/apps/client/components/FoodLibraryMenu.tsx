@@ -5,6 +5,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
+import { detailsMoved } from '../store/useFoodDetails.ts'
 import { t } from '@forklift/core/i18n'
 import { createFood, createRecipe, deleteFood, deleteRecipe } from '../lib/food-queries.ts'
 import { bodyFromForm, formFromFood } from '../lib/own-food.ts'
@@ -100,14 +101,20 @@ function InRecipes({ foodId }: { foodId: string }) {
   )
 }
 
-export const askDeleteFood = (id: string, done?: () => void) =>
+/** One's own version of a catalogue food gives its place, its note and its pictures back to that one. */
+export const askDeleteFood = (f: Food, done?: () => void) =>
   askDelete(
-    t('Delete this food?'),
+    f.copyOf ? t('Delete your version?') : t('Delete this food?'),
     <>
-      {t('It leaves your foods and search. Days you logged it on keep their numbers.')}
-      <InRecipes foodId={id} />
+      {f.copyOf
+        ? t('The food as it was before comes back, with your note and pictures. Days you logged keep their numbers.')
+        : t('It leaves your foods and search, with its note and pictures. Days you logged it on keep their numbers.')}
+      <InRecipes foodId={f.id} />
     </>,
-    () => deleteFood(id),
+    async () => {
+      await deleteFood(f)
+      if (f.copyOf) detailsMoved(f.id, f.copyOf)
+    },
     done
   )
 export const askDeleteMeal = (m: SavedMeal, done?: () => void) =>
@@ -164,10 +171,10 @@ export const ownFoodActions = (f: Food, edit: Edit): ItemActions => ({
       async () =>
         (
           await createFood(
-            bodyFromForm({ ...formFromFood(f), name: copyName(f.name, 200), barcode: null }, t('serving'))
+            bodyFromForm({ ...formFromFood(f), name: copyName(f.name, 200), barcode: null }, t('serving'), f)
           )
         ).id,
       edit
     ),
-  onDelete: () => askDeleteFood(f.id)
+  onDelete: () => askDeleteFood(f)
 })

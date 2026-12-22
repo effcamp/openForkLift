@@ -309,7 +309,10 @@ export const contributionSchema = z.object({
   packageQuantity: z.number().positive().max(1_000_000).nullish().describe('What the whole pack holds, in g or ml.'),
   density: z.number().positive().max(5).nullish().describe('Grams per ml, when known.'),
   ingredientsText: z.string().max(4000).nullish().describe('The ingredients as the pack lists them.'),
-  copyOf: z.uuid().nullish().describe(
+  copyOf: z
+    .uuid()
+    .nullish()
+    .describe(
       'The catalogue food this is a corrected copy of. It may share its barcode, and takes its place in search, the pantry, favourites and recipes; days logged keep their numbers.'
     )
 })

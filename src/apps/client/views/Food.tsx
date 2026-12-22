@@ -169,6 +169,7 @@ function EntryRow({
           },
           onIngredients:
             e.recipeId || e.snapshot.made ? () => void nav(`/food/entry/${e.id}?date=${e.date}`) : undefined,
+          detailsOf: e.foodId,
           quick,
           onEdit: quick ? () => quickEntrySheet({ date: e.date, meal: e.mealSlot, meals, entry: e }) : undefined,
           onDuplicate: () => {

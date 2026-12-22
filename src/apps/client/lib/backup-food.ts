@@ -4,6 +4,7 @@
 // part is there only when the server answered. Importing a backup restores the gym part only: the food
 // part is not a profile field and is left out of the imported state, and the food on the server stays
 // as it is. The import says so (components/backup-restore.ts), until it can restore food too (#502).
+import type { PictureFile } from '@forklift/contract/food/types'
 import { api } from './api.ts'
 
 export const FOOD_KEY = 'food'
@@ -34,6 +35,8 @@ const LISTS = [
   'savedMeals',
   'contributedFoods',
   'pantry',
+  'foodNotes',
+  'foodPictures',
   'supplementStack',
   'supplementIntakes'
 ] as const
@@ -45,6 +48,13 @@ export function holdsFood(state: object): boolean {
     const list = food?.[k]
     return Array.isArray(list) && list.length > 0
   })
+}
+
+/** A food's pictures and their small ones, by the export: the profile does not name them. */
+export const foodPictureFiles = (state: unknown): PictureFile[] => {
+  const list = (state as { food?: { foodPictures?: { file: PictureFile; poster: PictureFile | null }[] } } | null)?.food
+    ?.foodPictures
+  return Array.isArray(list) ? list.flatMap(p => (p.poster ? [p.poster, p.file] : [p.file])) : []
 }
 
 /** A backup read back: the food part is never a field of the profile. */

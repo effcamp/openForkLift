@@ -31,6 +31,18 @@ describe('export with photos & videos', () => {
     expect(JSON.parse(await entries[0].blob.text())).toEqual(JSON.parse(JSON.stringify(S, null, 2)))
   })
 
+  it('takes the pictures of foods along, which only the food part names', async () => {
+    const media = createMediaStore(memoryBackend())
+    const photo = jpeg(), poster = png()
+    const file = { hash: await sha256Hex(photo), mime: 'image/jpeg', size: photo.length, width: 4, height: 3 }
+    const small = { ...file, hash: await sha256Hex(poster), mime: 'image/png' }
+    await media.put(small.hash, new Blob([poster]), { mime: 'image/png' })
+    const S = { ...stateWith([]), food: { foodPictures: [{ foodId: 'a', file, poster: small }, { foodId: 'b', file, poster: null }] } }
+    const out = await exportBackupZip(S, { media, fetchOne: h => media.put(h, new Blob([photo]), { mime: 'image/jpeg' }) })
+    expect(out).toMatchObject({ included: 2, missing: 0 })
+    expect((await readZip(out.blob)).map(e => e.name).slice(1, 3)).toEqual([`media/${small.hash}.png`, `media/${file.hash}.jpg`])
+  })
+
   it('only exports archives the import path accepts at the entry limit', async () => {
     const media = createMediaStore(memoryBackend())
     const S = stateWith([])

@@ -65,15 +65,17 @@ export function formFromFood(f: Food): OwnFoodForm {
     values[key] = typeof n === 'number' ? round2(n) : null
   }
   const s = f.servings?.find(x => x.unit !== 'serving')
+  // the catalogue has some per serving only, whose size it does not know: that is asked for
+  const perServing = f.basisUnit === 'serving'
   return {
     name: f.name,
     brand: f.brand ?? '',
     category: f.category ?? '',
     basisUnit: f.basisUnit === 'ml' ? 'ml' : 'g',
-    per: '100',
+    per: perServing ? 'serving' : '100',
     values,
-    servingLabel: s?.label ?? '',
-    servingSize: s?.quantity ?? null,
+    servingLabel: s?.label.slice(0, 80) ?? '',
+    servingSize: perServing ? null : (s?.quantity ?? null),
     packageSize: f.packageQuantity ?? null,
     barcode: f.barcode ?? null
   }
@@ -87,14 +89,35 @@ export function formProblem(f: OwnFoodForm): 'name' | 'energy' | 'serving' | nul
   return null
 }
 
-/** The body for POST or PUT /foods. `servingWord` names a serving the person left unnamed. */
-export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
-  const k = f.per === 'serving' && f.servingSize ? 100 / f.servingSize : 1
+const ON_FORM = new Set<string>(LABEL_FIELDS.map(f => f.key))
+/** What a food had that the form does not show (vitamins, its other portions), while that still fits. */
+function besides(f: OwnFoodForm, was: Food | undefined): Pick<OwnFoodBody, 'nutrients' | 'servings'> {
   const nutrients: Record<string, number> = {}
+  if (was?.basisUnit !== f.basisUnit) return { nutrients, servings: [] }
+  for (const [code, n] of Object.entries(was.nutrients))
+    if (!ON_FORM.has(code) && typeof n === 'number') nutrients[code] = n
+  const [shown, ...rest] = was.servings.filter(s => s.unit !== 'serving')
+  const size = (s: { quantity: number; unit: string }) => s.quantity === f.servingSize && s.unit === f.basisUnit
+  const servings = rest
+    .filter(s => s !== shown && !size(s))
+    .map(s => ({ label: s.label.slice(0, 80), quantity: s.quantity, unit: s.unit as 'g' | 'ml' }))
+  return { nutrients, servings: servings.slice(0, 9) }
+}
+
+/**
+ * The body for POST or PUT /foods. `servingWord` names a serving the person left unnamed. `was` is the
+ * food the form was filled with: what the form does not show of it stays.
+ */
+export function bodyFromForm(f: OwnFoodForm, servingWord: string, was?: Food): OwnFoodBody {
+  const k = f.per === 'serving' && f.servingSize ? 100 / f.servingSize : 1
+  const other = besides(f, was)
+  const nutrients = { ...other.nutrients }
   for (const { key } of LABEL_FIELDS) {
     const raw = f.values[key]
     if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) continue
-    nutrients[key] = raw * k
+    const exact = was?.basisUnit === f.basisUnit ? was.nutrients[key] : null
+    // shown rounded, and left as it was
+    nutrients[key] = k === 1 && typeof exact === 'number' && round2(exact) === raw ? exact : raw * k
   }
   const size = f.servingSize && f.servingSize > 0 ? f.servingSize : null
   return {
@@ -104,7 +127,10 @@ export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
     barcode: f.barcode,
     basisUnit: f.basisUnit,
     nutrients,
-    servings: size ? [{ label: f.servingLabel.trim() || servingWord, quantity: size, unit: f.basisUnit }] : [],
+    servings: [
+      ...(size ? [{ label: f.servingLabel.trim() || servingWord, quantity: size, unit: f.basisUnit }] : []),
+      ...other.servings
+    ],
     packageQuantity: f.packageSize && f.packageSize > 0 ? f.packageSize : null
   }
 }

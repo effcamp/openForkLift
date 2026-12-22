@@ -89,7 +89,10 @@ async function send(w: DetailWrite): Promise<FoodDetails> {
   if (w.op === 'note') return foods.note.mutate({ foodId, note: w.note })
   if (w.op === 'remove') return foods.removePicture.mutate({ foodId, hash: w.hash })
   await sendFiles(filesOf(w.picture))
-  return foods.addPicture.mutate({ foodId, picture: w.picture as Parameters<typeof foods.addPicture.mutate>[0]['picture'] })
+  return foods.addPicture.mutate({
+    foodId,
+    picture: w.picture as Parameters<typeof foods.addPicture.mutate>[0]['picture']
+  })
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -114,7 +117,7 @@ export function flushDetails(): Promise<void> {
         if (!(e instanceof Refused) && !isRefused(e)) return later()
         over()
         if (w.op === 'add') for (const f of filesOf(w.picture)) await mediaStore.dropFood(f.hash)
-        if (e instanceof Refused) useUI.getState().toast(e.message)
+        useUI.getState().toast((e as Error).message)
       }
     }
   })().finally(() => {
@@ -130,8 +133,7 @@ async function write(foodId: string, w: Parameters<typeof add>[1]): Promise<void
   if (waiting().length && !timer) await flushDetails()
 }
 type OneOf<T> = T extends unknown ? Omit<T, 'id' | 'foodId'> : never
-const add = (foodId: string, w: OneOf<DetailWrite>) =>
-  setWaiting(enqueue(waiting(), { ...w, id: newId(), foodId } as DetailWrite))
+const add = (foodId: string, w: OneOf<DetailWrite>) => setWaiting(enqueue(waiting(), { ...w, id: newId(), foodId }))
 
 /** What waits for one food is about another: a version of one's own took its place, or gave it back. */
 export function detailsMoved(from: string, to: string): void {

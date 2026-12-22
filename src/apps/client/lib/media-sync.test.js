@@ -327,6 +327,25 @@ describe('localMediaGc', () => {
     expect((await media.list()).map(r => r.hash).sort()).toEqual([hex('b'), hex('c'), hex('d')])
   })
 
+  it('keeps a food\'s pictures, which the state does not name, until they are none or the cap needs their room', async () => {
+    const S = { customEx: [] }
+    await media.put(hex('a'), new Blob([new Uint8Array(200 * MB)]), { mime: 'image/webp', pending: false, food: true })
+    await media.put(hex('b'), new Blob(['b']), { mime: 'image/webp', pending: true, food: true })
+    await media.put(hex('c'), new Blob(['c']), { mime: 'image/webp', pending: false, food: true })
+    clock += 2 * 3600000
+    const sync = make(appStore({ S }))
+    await sync.localMediaGc()
+    expect((await media.list()).map(r => r.hash).sort()).toEqual([hex('a'), hex('b'), hex('c')])
+    await media.dropFood(hex('c'))
+    await sync.localMediaGc()
+    expect(await media.has(hex('c'))).toBe(false)
+    await media.put(hex('d'), new Blob([new Uint8Array(150 * MB)]), { mime: 'image/webp', pending: false, food: true })
+    clock += 2 * 3600000
+    await sync.localMediaGc()
+    // over the cap: the one looked at longest ago goes, one the server does not have never
+    expect((await media.list()).map(r => r.hash).sort()).toEqual([hex('b'), hex('d')])
+  })
+
   it('waits for boot: before `ready` nothing is removed, and the clean-up runs once it flips', async () => {
     // A phone whose WebView storage was evicted: memory and localStorage are empty, the only
     // reference to the file is in the state file boot has not restored yet.
