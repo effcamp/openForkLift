@@ -76,17 +76,21 @@ const mealName = (into: LogInto, id: string): string | null => {
   const m = into.meals.find(x => x.id === id)
   return m ? mealLabel(m) : null
 }
-const portionOf = (item: Loggable, last: Food['last']) => {
-  if (item.food) rememberPortion(item.food.id, last)
-}
-const add = async (item: Loggable, date: string, c: AmountChoice): Promise<DiaryEntry> => {
+/** Logs it, and says how the lists' portion goes back when it is undone. */
+const add = async (
+  item: Loggable,
+  date: string,
+  c: AmountChoice
+): Promise<{ entry: DiaryEntry; undone: () => void }> => {
   const entry = await diary.add(
     { date, mealSlot: c.meal, amount: c.amount, unit: c.unit, sourceKind: item.sourceKind, ...item.ref },
     item.name,
     c.basis
   )
-  portionOf(item, { amount: c.amount, unit: c.unit, mealSlot: c.meal })
-  return entry
+  const id = item.food?.id
+  if (!id) return { entry, undone: () => {} }
+  const before = rememberPortion(id, { amount: c.amount, unit: c.unit, mealSlot: c.meal })
+  return { entry, undone: () => void rememberPortion(id, before ?? null) }
 }
 
 /** Says what went where, with Undo. */
@@ -118,8 +122,8 @@ export function logSheet(item: Loggable, into: LogInto, actions?: ItemActions): 
     foodId: item.food?.id,
     favourite: item.food,
     onSave: async c => {
-      const entry = await add(item, into.date, c)
-      sayLogged(item.short, mealName(into, c.meal), [entry], () => portionOf(item, item.food?.last))
+      const { entry, undone } = await add(item, into.date, c)
+      sayLogged(item.short, mealName(into, c.meal), [entry], undone)
     }
   })
 }
@@ -128,11 +132,11 @@ export function logSheet(item: Loggable, into: LogInto, actions?: ItemActions): 
 export async function logNow(
   name: string,
   into: LogInto,
-  run: () => Promise<DiaryEntry[]>,
-  undone?: () => void
+  run: () => Promise<{ made: DiaryEntry[]; undone?: () => void }>
 ): Promise<void> {
   try {
-    sayLogged(name, mealName(into, into.meal), await run(), undone)
+    const { made, undone } = await run()
+    sayLogged(name, mealName(into, into.meal), made, undone)
   } catch (e) {
     toast((e as Error).message)
   }
@@ -140,9 +144,7 @@ export async function logNow(
 
 /** A row's +: the portion the row shows, into the meal, staying on the list for the next one. */
 export const logAgain = (item: Loggable, into: LogInto): Promise<void> =>
-  logNow(
-    item.short,
-    into,
-    async () => [await add(item, into.date, { ...item.start, meal: into.meal, basis: item.basis })],
-    () => portionOf(item, item.food?.last)
-  )
+  logNow(item.short, into, async () => {
+    const { entry, undone } = await add(item, into.date, { ...item.start, meal: into.meal, basis: item.basis })
+    return { made: [entry], undone }
+  })

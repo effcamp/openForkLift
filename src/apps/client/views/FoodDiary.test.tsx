@@ -109,6 +109,17 @@ describe('adding a food', () => {
     await screen.get('Log Rice, 100 g')
   })
 
+  it('Recent offers the amount just logged, until it is undone', async () => {
+    await add()
+    await screen.tap(/^Oats/)
+    await screen.type('Amount', '85')
+    await screen.tap('Log')
+    await screen.get('Log Oats, 85 g')
+    await screen.tap('Undo')
+    await screen.get('Log Oats, 60 g')
+    expect(s.calls.filter(c => c.path === 'food.foods.recent')).toHaveLength(1)
+  })
+
   it('a row’s + logs what the search says it was logged at last', async () => {
     const last = { amount: 180, unit: 'g', mealSlot: 'lunch' }
     s = serve({ 'food.foods.search': () => ({ items: [{ ...RICE, last }], page: 1, hasMore: false }) })

@@ -13,7 +13,7 @@ import { fmtNum, todayISO } from '@forklift/core/format'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
-import { listNames, type Shown } from '../lib/food-name.ts'
+import { givenNames, listNames, type Shown } from '../lib/food-name.ts'
 import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
 import { mostOften, namedLike, proteinPer100kcal, tidySearches, usualFirst } from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
@@ -166,12 +166,23 @@ function FoodRow({
   )
 }
 
-function RecipeRow({ r, into, edit }: { r: Recipe; into: LogInto; edit: (id: string) => void }) {
+function RecipeRow({
+  r,
+  fold,
+  into,
+  edit
+}: {
+  r: Recipe
+  fold: boolean | undefined
+  into: LogInto
+  edit: (id: string) => void
+}) {
   const item = recipeToLog(r)
   const { weightG, perServing, flags } = r.nutrition
   return (
     <LogRow
       name={r.name}
+      fold={fold}
       sub={t('1 portion') + (weightG ? ` · ${measureText(weightG / r.servings, 'g')}` : '')}
       kcal={perServing.energy}
       atLeast={flags.energy === 'partial'}
@@ -240,13 +251,25 @@ function SavedMealSheet({
   )
 }
 
-const logMeal = (m: SavedMeal, into: LogInto) => logNow(m.name, into, () => diary.logMeal(m.id, into.date, into.meal))
+const logMeal = (m: SavedMeal, into: LogInto) =>
+  logNow(m.name, into, async () => ({ made: await diary.logMeal(m.id, into.date, into.meal) }))
 
 /** Meals saved from the day (⋯ on a meal): + puts all their foods into the meal at once. */
-function MealRow({ m, into, edit }: { m: SavedMeal; into: LogInto; edit: (id: string) => void }) {
+function MealRow({
+  m,
+  fold,
+  into,
+  edit
+}: {
+  m: SavedMeal
+  fold: boolean | undefined
+  into: LogInto
+  edit: (id: string) => void
+}) {
   return (
     <LogRow
       name={m.name}
+      fold={fold}
       sub={shortNames(m.items, 3)}
       kcal={m.totals.totals.energy}
       atLeast={m.totals.flags.energy === 'partial'}
@@ -399,6 +422,7 @@ function Favourites({ into }: { into: LogInto }) {
 
 function Recipes({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
   const { data, error } = useQuery(recipesQuery())
+  const names = givenNames(data ?? [])
   return (
     <>
       <Button icon="plus" className="food-new" onClick={() => edit('new')}>
@@ -417,7 +441,7 @@ function Recipes({ into, edit }: { into: LogInto; edit: (id: string) => void }) 
           />
         }
       >
-        {r => <RecipeRow key={r.id} r={r} into={into} edit={edit} />}
+        {(r, i) => <RecipeRow key={r.id} r={r} fold={names[i]?.fold} into={into} edit={edit} />}
       </Rows>
     </>
   )
@@ -425,6 +449,7 @@ function Recipes({ into, edit }: { into: LogInto; edit: (id: string) => void }) 
 
 function Meals({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
   const { data, error } = useSavedMeals()
+  const names = givenNames(data ?? [])
   return (
     <Rows
       list={data}
@@ -433,7 +458,7 @@ function Meals({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
         <div className="muted small food-note">{t('No saved meals yet. Save one with ⋯ on a meal of the day.')}</div>
       }
     >
-      {m => <MealRow key={m.id} m={m} into={into} edit={edit} />}
+      {(m, i) => <MealRow key={m.id} m={m} fold={names[i]?.fold} into={into} edit={edit} />}
     </Rows>
   )
 }
@@ -578,6 +603,7 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
   // recipes and saved meals are not in the catalogue's search: they are few, and found here by name
   const recipes = namedLike(useQuery(recipesQuery()).data ?? [], words)
   const meals = namedLike(useSavedMeals().data ?? [], words)
+  const ownNames = givenNames([...recipes, ...meals])
   const asked = useSettled(words, SEARCH_DELAY_MS)
   const { items, error, hasNextPage, isFetching, fetchNextPage } = useFoodPages(
     { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
@@ -600,11 +626,17 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
       </div>
       {own && (
         <div className="sect-b food-own-found">
-          {recipes.map(r => (
-            <RecipeRow key={r.id} r={r} into={into} edit={edit('recipes', 'recipes')} />
+          {recipes.map((r, i) => (
+            <RecipeRow key={r.id} r={r} fold={ownNames[i]?.fold} into={into} edit={edit('recipes', 'recipes')} />
           ))}
-          {meals.map(m => (
-            <MealRow key={m.id} m={m} into={into} edit={edit('meals', 'meals')} />
+          {meals.map((m, i) => (
+            <MealRow
+              key={m.id}
+              m={m}
+              fold={ownNames[recipes.length + i]?.fold}
+              into={into}
+              edit={edit('meals', 'meals')}
+            />
           ))}
         </div>
       )}

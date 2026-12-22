@@ -23,11 +23,19 @@ describe('one name', () => {
     ['Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D', 'Milk, reduced fat, 2% milkfat'],
     ['Chicken breast, NS as to cooking method, skin not eaten', 'Chicken breast, cooked'],
     ['Broccoli, raw', 'Broccoli, raw'],
+    ['Chicken breast, fried, coated, skin / coating not eaten, from raw', 'Chicken breast, fried, coated, no coating'],
+    // only the fat, or the marrow: another food than the meat
+    ['Turkey, all classes, skin and separable fat only, roasted', 'Turkey … skin and separable fat only, roasted'],
+    ['Game meat, Indigenous, caribou (reindeer), bone marrow, raw', 'Indigenous … bone marrow, raw'],
     // too long still: the middle goes, a state and its "not" do not
     ['Frozen entree, pasta, chicken and vegetables,  Alfredo sauce, heated', 'Frozen entree, pasta … heated'],
     [
       'Fruit flavored drink, with high vitamin C, powdered, not reconstituted',
       'Fruit flavored drink … powdered, not reconstituted'
+    ],
+    [
+      'Pork, cured, ham with natural juices, whole, boneless, separable lean only, heated, roasted',
+      'Pork, cured, ham … heated, roasted'
     ]
   ])('%s', (full, short) => {
     expect(shortName(usda(full))).toBe(short)
@@ -56,6 +64,15 @@ describe('the names of a list', () => {
       'Chicken breast, meat only, raw',
       'Chicken breast, raw'
     ])
+  })
+
+  it('tell two apart that differ in what "…" took', () => {
+    expect(
+      texts(
+        'Margarine, tub, non-hydrogenated, canola oil (includes some sunflower oil)',
+        'Margarine, tub, non-hydrogenated, canola oil (includes some sunflower oil), unsalted'
+      )
+    ).toEqual(['Margarine, tub, non-hydrogenated …', 'Margarine, tub, non-hydrogenated … unsalted'])
   })
 
   it('are the same for a food that is there twice', () => {
@@ -90,7 +107,7 @@ describe('every food of the catalogues', () => {
     const cooked =
       /cooked|roasted|grilled|broiled|braised|boiled|fried|stewed|baked|steamed|simmered|microwaved|poached|scrambled/i
     const lost = [...short].filter(([full, s]) => {
-      const told = full.replace(/fresh or frozen|from raw|dry heat/gi, '')
+      const told = full.replace(/fresh or frozen|from raw|dry heat|\(.*?\)/gi, '')
       const words = told.match(/\b(not reconstituted|raw|uncooked|dry|dried|canned|frozen|unprepared|powder)\b/gi) ?? []
       return (
         words.some(w => !s.toLowerCase().includes(w.toLowerCase())) ||
@@ -104,7 +121,12 @@ describe('every food of the catalogues', () => {
   it('nearly always fits on two lines, and never reads like another one', () => {
     expect([...short.values()].filter(s => s.length > 46).length / all.length).toBeLessThan(0.015)
     const names = [...new Map(all.map(n => [n.toLowerCase().replaceAll(/[\s,]+/g, ' '), n])).values()]
-    const shown = listNames(names.map(usda)).map(n => n.text.toLowerCase().replaceAll(/[ ,…]+/g, ' '))
+    const shown = listNames(names.map(usda)).map(n =>
+      n.text
+        .toLowerCase()
+        .replaceAll(/[ ,…]+/g, ' ')
+        .trim()
+    )
     const seen = new Set<string>()
     expect(shown.filter(s => seen.size === seen.add(s).size)).toEqual([])
   })

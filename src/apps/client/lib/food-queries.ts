@@ -73,19 +73,33 @@ export const useFavourites = (enabled = true) =>
   useQuery(food.favourites.list.queryOptions(undefined, { enabled, staleTime: SETTLED, select: r => r.items }))
 
 type Search = Omit<AppRouterInputs['food']['foods']['search'], 'page'>
-/** The portion a food was just logged at, in the search results that are open: asking again would move the rows. */
-export const rememberPortion = (id: string, last: Food['last']): void => {
-  queryClient.setQueriesData<{ pages: { items: Food[] }[]; pageParams: unknown[] }>(
-    {
-      queryKey: food.foods.search.pathKey(),
-      predicate: q => (q.state.data as { pages?: unknown } | undefined)?.pages !== undefined
-    },
-    d =>
-      d && {
-        ...d,
-        pages: d.pages.map(p => ({ ...p, items: p.items.map(f => (f.id === id ? { ...f, last } : f)) }))
-      }
-  )
+type Portion = Food['last']
+type Lists = { items?: Food[]; pages?: { items: Food[] }[] }
+/**
+ * The portion a food was just logged at, in the lists that show one: Recent, Most often and search.
+ * They are not asked again for it, which would move the rows. Returns what they said before.
+ */
+export function rememberPortion(id: string, last: Portion): Portion {
+  let before: Portion
+  const inItems = (items: Food[]) =>
+    items.map(f => {
+      if (f.id !== id) return f
+      before ??= f.last
+      return { ...f, last }
+    })
+  const lists = [food.foods.recent, food.foods.frequent, food.foods.search]
+  for (const q of lists.flatMap(l => queryClient.getQueryCache().findAll(l.pathFilter()))) {
+    const d = q.state.data as Lists | undefined
+    if (!d?.items && !d?.pages) continue
+    const { isInvalidated, dataUpdatedAt: updatedAt } = q.state
+    const next: Lists = d.pages
+      ? { ...d, pages: d.pages.map(p => ({ ...p, items: inItems(p.items) })) }
+      : { ...d, items: inItems(d.items ?? []) }
+    queryClient.setQueryData(q.queryKey, next, { updatedAt })
+    // as old as it was: still asked again when it is next shown
+    if (isInvalidated) q.invalidate()
+  }
+  return before
 }
 
 /**

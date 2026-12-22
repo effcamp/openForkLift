@@ -23,6 +23,10 @@ const COOKED_BY =
 const STATE =
   /\b(raw|(un|pre-?)?cooked|(un|re)?heated|(un)?prepared|dry|dried|dehydrated|frozen|canned|powder(ed)?|condensed|(un)?diluted|concentrate|reconstituted|cured|smoked|toasted|roasted|grilled|broiled|braised|boiled|fried|stewed|baked|steamed|simmered|microwaved|poached|scrambled|barbecued|ready-to-\w+)\b/i
 
+/** Only the fat or the skin of the animal, or with it: "Turkey, roasted" would be another food. */
+const FATTY =
+  /^((skin and )?separable fat\b.*|(leaf|back|subcutaneous|intermuscular)? ?fat( only)?|(bone )?marrow|suet|skin( only| and breading)?|(with|no) (skin|coating))$/i
+
 /** The shelf a food is filed under, when the words after it name the food: "Fish, salmon". */
 const SHELF = /^(fish|crustaceans|mollusks|nuts|seeds|spices|game meat|grains|snacks|cereals( ready-to-eat)?)$/i
 const MEAT = /^(chicken|turkey|duck|goose|beef|pork|lamb|veal|bison|deer|elk)$/i
@@ -37,7 +41,7 @@ const CUT_ITSELF =
 /** Goes without saying. */
 const PLAIN = [
   /^broilers?( or fryers?)?$/,
-  /^((boneless|skinless)( and (boneless|skinless))?|meat only|skin not eaten|lip off)$/,
+  /^((boneless|skinless)( and (boneless|skinless))?|prepared skinless|meat only|skin not eaten|lip off)$/,
   /^(all grades|choice|select|prime)$/,
   /^trimmed to .*fat$/,
   /^\d+ ?mm\b.*trim\b.*$/,
@@ -59,8 +63,10 @@ const SHORTER: [RegExp, string][] = [
   [/^(separable )?lean and fat$/i, 'with fat'],
   [/^ns as to .*cooking method$/i, 'cooked'],
   [/^meat and skin$/i, 'with skin'],
-  [/^skin( \/ coating)? eaten$/i, 'with skin'],
-  [/^skin( \/ coating)? not eaten$/i, 'no skin'],
+  [/^skin eaten$/i, 'with skin'],
+  [/^skin not eaten$/i, 'no skin'],
+  [/^skin \/ coating eaten$/i, 'with coating'],
+  [/^skin \/ coating not eaten$/i, 'no coating'],
   [/^composite of (trimmed )?retail cuts.*$/i, 'all cuts'],
   [/^trimmed to (.*fat)$/i, '$1'],
   [/ with equal volume /i, ' with '],
@@ -111,11 +117,12 @@ function fit(text: string, max: number, keep: (word: string) => boolean): string
     !kept(i) &&
     // "baked or broiled", "not reconstituted"
     !(LEADS_ON.test(words[i] ?? '') && kept(i + 1) && (kept(i - 1) || NOT.test(words[i] ?? '')))
-  /** Where its part starts, for a short one: "lean only" goes whole, it says the wrong thing by half. */
+  const starts = words.map((_, i) => words.findLastIndex((w, k) => k < i && w.endsWith(',')) + 1)
+  const partLength = (i: number) => starts.filter(from => from === starts[i]).length
+  /** Where to cut from: a short part goes whole, since half of "lean only" says something else. */
   const start = (i: number) => {
-    let from = i
-    while (from > first && !/[,…]$/.test(words[from - 1] ?? '')) from--
-    return i - from < 3 && words.slice(from, i + 1).every((_, n) => goes(from + n)) ? from : i
+    const from = starts[i] ?? i
+    return partLength(i) < 4 && words.slice(from, i + 1).every((_, n) => goes(from + n)) ? from : i
   }
   for (let i = words.length - 1; i >= first && show().length > max; i--) {
     if (!goes(i)) continue
@@ -144,8 +151,12 @@ function said(
   if (MEAT.test(left[0] ?? '') && CUT.test(left[cut] ?? '')) left.splice(0, 1, `${left[0]} ${left.splice(cut, 1)[0]}`)
   // one that has to be told from another says at least what it is: "Soup, cream", "Beef chuck, cross rib roast"
   const what = left[1] && left[1].split(' ').length < 4 ? [left[1]] : []
-  const must = new Set((say.length ? [...say, ...what] : []).flatMap(p => shorter(p).split(' ')).map(bare))
-  const s = fit(left.map(shorter).join(', '), max, w => STATE.test(w) || must.has(bare(w)))
+  const must = new Set(
+    [...(say.length ? [...say, ...what] : []), ...left.slice(1).filter(p => FATTY.test(shorter(p)))]
+      .flatMap(p => shorter(p).split(' '))
+      .map(bare)
+  )
+  const s = fit(left.map(shorter).join(', '), max, w => (STATE.test(w) && !w.startsWith('(')) || must.has(bare(w)))
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
@@ -170,7 +181,11 @@ export interface Shown {
 const STARTS = 30
 
 /** A name as the eye takes it: capitals, commas and "…" tell nothing apart. */
-const look = (name: string) => name.toLowerCase().replaceAll(/[ ,…]+/g, ' ')
+const look = (name: string) =>
+  name
+    .toLowerCase()
+    .replaceAll(/[ ,…]+/g, ' ')
+    .trim()
 
 /** The names of one list, in its order: no two different foods of it read the same. */
 export function listNames(list: readonly Named[]): Shown[] {
@@ -181,6 +196,10 @@ export function listNames(list: readonly Named[]): Shown[] {
     return { text, fold: !isCatalogue(f) && !names.some((n, k) => n !== text && starts[k] === starts[i]) }
   })
 }
+
+/** The same for recipes and saved meals, which all have the name they were given. */
+export const givenNames = (list: readonly { name: string }[]): Shown[] =>
+  listNames(list.map(x => ({ name: x.name, source: 'user' })))
 
 function toldApart(list: readonly Named[]): string[] {
   let names = list.map(shortName)
@@ -208,7 +227,7 @@ function apart(f: Named, group: readonly string[], max: number): string {
   const out = spare(parts)
   const has = (p: string) => (o: readonly string[]) => o.includes(p.toLowerCase())
   const telling = parts.filter(p => !/^cooked$/i.test(p) && !others.every(has(p)))
-  const own = telling.filter(p => !others.some(has(p))).toSorted((a, b) => a.length - b.length)
+  const own = telling.filter(p => !others.some(has(p))).sort((a, b) => a.length - b.length)
   const say = own.length ? own.slice(0, 1) : telling
   for (const p of say) out.delete(p)
   return said(parts, out, say, max)
