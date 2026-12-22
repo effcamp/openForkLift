@@ -19,7 +19,8 @@ export function putSave(part: Part) {
   localStorage.setItem(SAVE, JSON.stringify({ ...none, ...saved(), ...part }))
 }
 
-export const savedIn = (files: Map<string, string>): Save | null => JSON.parse(files.get(SAVE_FILE) ?? 'null') as Save | null
+export const savedIn = (files: Map<string, string>): Save | null =>
+  JSON.parse(files.get(SAVE_FILE) ?? 'null') as Save | null
 export function putSaveIn(files: Map<string, string>, part: Part) {
   files.set(SAVE_FILE, JSON.stringify({ ...none, ...savedIn(files), ...part }))
 }

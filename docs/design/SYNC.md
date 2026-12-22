@@ -309,16 +309,52 @@ stays where it is and is tried again on the next start.
 
 ## On the device (`src/apps/client/lib/record-sync.ts`)
 
-The store (`store/profile/records.ts`, `push-pull.ts`) keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server
+The store (`store/profile/records.ts`, `push-pull.ts`) keeps, per account and server (`sync` in the save, below), what it last agreed with the server
 about each record (version, a hash of its data, its place), the cursor of the last pull, and a
 batch sent without an answer yet, which goes again as it is so the server answers it once.
+
+### One save
+
+All that a restart has to know is one save (#502, `store/profile/save.ts`): the copy of the profile, what the sync knows
+of it, whose it is, the server, who is signed in, a sign-in's open question, and the copies kept at a sign-out. It is
+written whole, so a stop at any moment leaves the save from before or the new one, never half of one, and no start has to
+find out which of several parts go together. Up to v0.65 there were a dozen localStorage keys and four files, and most
+of what went wrong at a stop or a full disk came from two of them that did not match.
+
+- **Where** (`lib/save-file.ts`): on the phone the file `forklift-save.json`. The app's own plugin (`SaveFile.java`) writes it
+  beside the old one, forces it to the disk (`fsync`) and renames it over the old one in one step. In a browser it is one
+  localStorage key, `forklift.save`. The token stays in the phone's secure storage.
+- **When**: every change, at once. What changes in one go is saved in one go, and while a write is under way the next ones
+  wait and go together (`saveNow`). Measured in the Android app on an emulator with 900 workouts (1.7 MB): 17 ms of the
+  page's time and about 200 ms until it is on the disk. localStorage took 14 ms, but the WebView writes that to the disk later:
+  killed in the middle of a workout, the app lost the last 0.3 to 1 second that way, and at most the write under way with
+  the file.
+- **No room**: the last save stays as it is, and the next change tries again, as does going to the background or coming
+  back (`unsaved`). What waits for a save to let go of its own copy (the taps of the workout card and the widget) keeps it.
+  The phone goes on in memory and says so on every screen (`SyncBanner.tsx`). A browser stops with a screen that says what to do
+  (`NoRoom.tsx`), while the sync goes on behind it.
+- **A sign-out** is one write as well (`leaving.ts`): before it the device is signed in with all it had, after it signed out,
+  with what had to be kept in the same save. Without room for that nothing changes, and it says so.
+- **A save that cannot be read**: the phone's app does not start on an empty copy. It says so and tries again (`main.ts`).
+  One that is there but is no save is set aside as text.
+- **The save of an earlier version** (`move.ts`, with step 9 of #502 it goes): read once, when there is no new one yet. It is in
+  localStorage and in the file `opengym-state.json`, which could be the later of the two.
+  - The file counts when it is this account's (`opengym-state-owner.json` names the copy in it), later than the one in
+    localStorage, and holds something. The emptied copy of a sign-out has a later time than one that was only pulled since,
+    and once deleted everything on the server.
+  - A record that cannot be read in the file (#452) stays as localStorage has it, with the edit of it that waits there; one
+    that is not there either comes back from the server (`move-mend.ts`).
+  - The old save is not touched until the new one has synced completely once (`letGoOfOld`), so a start that does not get
+    to its end begins again from it. If it cannot be read the app does not start, and nothing is given up or sent.
+  - `store/old-saves.test.jsx` opens saves that v0.61.1 and v0.65.0 wrote, and stops the app at each write on the way.
+
+### What it knows of each record
 
 - **Push**: the records this copy holds differently from what the server confirmed, as changes
   on the versions last seen, each with the time of its own edit; 500 at a time. A change that lost comes back
   with the server's record, which the copy takes, unless the record was edited here since.
-- **When each record was edited** (#440, #443, `lib/edit-times.ts`): `gym_records` keeps, for every record the
-  server has not settled, when it was last edited here and a hash of what that edit left (`edits`). Saved in the
-  same write as the rest, right after the copy itself, so a restart changes nothing. With one time for all
+- **When each record was edited** (#440, #443, `lib/edit-times.ts`): the save keeps, for every record the
+  server has not settled, when it was last edited here and a hash of what that edit left (`edits`). With one time for all
   changes, an old edit won over a newer one from another device whenever something else was edited later.
   - An edit made while a batch with that record is on its way or waiting is marked (`again`): the batch's
     answer does not settle it. If the batch lost, the record stays as it is here and goes out next, still on
@@ -328,16 +364,14 @@ batch sent without an answer yet, which goes again as it is so the server answer
     record. What only this device converted goes out with time 0, so it loses to any edit it meets, and the server keeps the time of
     the record's last edit. When the hash no longer matches, the time is not used, and the
     change goes out as made when the copy last changed (`_ts`).
-  - Check-ins in the old form (#487) are turned round once, when a copy is taken: at the start, from the phone's file,
-    a kept copy or a backup (`store/profile/day-forms.ts`, `lib/new-days.ts`). The hashes in `gym_records` are
+  - Check-ins in the old form (#487) are turned round when a copy is taken: at the start, a kept
+    copy or a backup (`lib/new-days.ts`). The hashes of what the server had are
     turned with them, so a day the server had is not sent, and one it had not goes out with the time it was given.
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
-    the batch on its way counts as edited since. The same goes for the phone's file when it is newer than localStorage.
-  - A record that cannot be read in that file (#452) is no edit and no deletion. It stays as localStorage has it, with
-    the edit of it that waits there; one that is not there either comes back from the server (`mendFile`, `phone-file.ts`).
-  - The same for one that cannot be read in localStorage, where there is no other copy (`recsAfterMending`, `loading.ts`):
+    the batch on its way counts as edited since.
+  - A record that cannot be read in the saved copy is no edit and no deletion (`recsAfterMending`, `loading.ts`):
     it comes back from the server. A row that lost its id (#489) may be any record the copy has no more, so all of
     those in its list come back, but the ones noted as deleted here (`withNameless`). The same for a row that still goes
     by a name, where the sync knows nothing of that and the row is broken, or a workout without an id (`strays`): it
@@ -349,7 +383,7 @@ batch sent without an answer yet, which goes again as it is so the server answer
     in the server's future, cannot be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
     clock that was put back, a push asks for that first. A smaller change made without a connection, which
     leaves a time that could be right and is later than the edit before it, is not noticed.
-- **One tab of a browser** (#502, `lib/one-tab.ts`). All tabs share the saved copy and `gym_records`, so only one runs the
+- **One tab of a browser** (#502, `lib/one-tab.ts`). All tabs share the save, so only one runs the
   app: the one that holds the browser's lock `forklift-tab` (Web Locks), which goes by itself when that tab is closed or
   crashes. `main.ts` asks for it before it loads anything of the app; the sync knows nothing of tabs. An installed web
   app counts as a tab, and the Android app does not ask.
@@ -362,33 +396,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
     lock any more, and starts over.
   - What was only in memory for want of room (below) is lost with the tab, as at a restart.
   - Plain http has no such lock (localhost has). The app then opens in every tab, and nothing keeps two of them apart:
-    the last one to save wins. Only `gym_records` is never saved beside a copy from another tab (`otherCopy`): what that
-    copy lacks would go out as deleted.
-- **No room for the copy** (#453): `gym_records` is never saved ahead of the copy, or a restart would count what the
-  older copy lacks as deleted. While the copy's save is refused, both stay as they were saved last and the rest waits in
-  memory (`saveRecs`), so a restart goes on from there, with the edits that were not sent by then. The same while what
-  was read off the server is waiting for the copy made of it: a sign-in's question, "Merge them in" (`takeKnown`,
-  `saveTaken`).
-  - When `gym_records` holds nothing unsent, it makes room for an edit made here (`giveRoom`).
-  - On a phone what is in memory goes beside the file (`sync` in `opengym-state-owner.json`), so that the next start does
-    not take what was only pulled for an edit.
-  - The other way round, a copy saved without `gym_records` (the app was closed between the two writes) has edits without
-    a time: they get that of the copy, at the first edit or sync after the start (`noteUntimed`).
-- **The phone's file** (`lib/mobile.ts`): the profile, whose copy it is (`opengym-state-owner.json`), the copies kept
-  at a sign-out and a few choices are each written whole to a second file (`….next.json`), which then takes the first
-  one's name. A save that fails, on a full disk for example, leaves the last good file as it was.
-  - The Filesystem plugin's move on Android deletes the file it replaces first. Stopped in between, the second file is the
-    only whole one: reading falls back to it, and the next save finishes that move before it writes.
-  - The app goes on in memory and says so on every screen (`unsaved`, `SyncBanner.tsx`; in a browser when localStorage
-    refuses the copy). It tries again at each change, and when the app goes to the background or comes back.
-    What waits for a save to let go of its own copy (the taps of the workout card and the widget, a kept copy) keeps it.
-  - The owner file is written first and names two copies: the new one, and the one still in the file (`before`). Whatever
-    fails, and wherever the app is killed, it names the copy that is there, so a paired phone takes it back (`namedCopy`).
-  - A start takes the file's copy only when it is this account's, later than the one in localStorage, and holds something
-    (`restoreFromMirror`), also when the phone has an account but lost its pairing. The emptied copy of a sign-out has a
-    later time than a copy that was only pulled since: with a full disk at the next sign-in, or a sign-out that was cut
-    short, it stayed in the file, counted as edited here, and deleted everything on the server (#502). While a sign-in
-    still asks about the copy that was here, the file is nobody's, for the same reason.
+    the last one to save wins, with its copy and what it knows of that, so nothing is taken for deleted
+    (`useStore.other-copy.test.jsx`).
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it
@@ -406,7 +415,7 @@ batch sent without an answer yet, which goes again as it is so the server answer
   (`withOwnEdits`). A kept copy without `sync` (from an older version of the app, or a guest's
   under an open sign-in question), or one without `heard` whose server was made anew or put back from a backup (`sameServer`:
   a record known then is there no more, nor as deleted), cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
-- **A server put back to an earlier backup** (#502, `lib/put-back.ts`; `sendBack` in `records.ts`). `gym_records` keeps what was
+- **A server put back to an earlier backup** (#502, `lib/put-back.ts`; `sendBack` in `records.ts`). The save keeps what was
   heard of the server (`heard`): its start, `read`, up to where everything was pulled (`pulled`) and when (`at`). Told
   `putBackTo`, a pull reads everything from the start, and what is known of the versions is forgotten:
   - What the server has at the version this device knew, or a later one, from before `putBackTo` was not lost, and is as in
@@ -442,10 +451,10 @@ remembers between calls, such as the timers and the request in flight).
 | The empty profile and its defaults | `defaults.ts` |
 | A change: an edit, an edited past workout | `edits.ts` (its draft in `draft.ts`) |
 | Switching kg and lb | `unit.ts` (asking), `records.ts` (taking it over) |
-| Saving this copy on the device, and when it is sent | `saving.ts` |
-| What is kept in localStorage, under which key | `storage.ts` |
-| Reading the copy at the start, and data that cannot be read | `loading.ts`, `set-aside.ts` |
-| The phone's file, the copy that survives a cleared WebView | `phone-file.ts` |
+| The one save | `save.ts` (its parts in `types.ts` and `shapes.ts`) |
+| Changing the copy, and when that is sent | `saving.ts` |
+| Reading the save at the start, and data that cannot be read | `loading.ts`, `set-aside.ts` |
+| The save of an earlier version | `move.ts`, `move-mend.ts` |
 | Sending and fetching records | `push-pull.ts`, `records.ts` |
 | When to ask the server again | `checks.ts` |
 | What this device still owes the server | `owed.ts` |
@@ -458,5 +467,5 @@ remembers between calls, such as the timers and the request in flight).
 | The tour's sandbox | `tour.ts` |
 
 Who is signed in on which server is the session (`session.ts`): an answer that arrives for one this device
-has left is dropped. In these files the order of the steps is often the point (the owner is written before
-the copy, the marker before the data), and the comments say why.
+has left is dropped. In these files the order of the steps is often the point (what changes together is changed before
+the next `await`, so that it is saved in one go), and the comments say why.

@@ -21,14 +21,7 @@ import { unsyncedChanges } from './profile/owed.ts'
 import { saveNow } from './profile/save.ts'
 import { pullState, pushState, syncNow } from './profile/push-pull.ts'
 import { dropAside, setAsideList } from './profile/set-aside.ts'
-import {
-  afterConnect,
-  connectToServer,
-  loadConfig,
-  refreshConfig,
-  setGuest,
-  setUser
-} from './profile/signing-in.ts'
+import { afterConnect, connectToServer, loadConfig, refreshConfig, setGuest, setUser } from './profile/signing-in.ts'
 import { firstCopy, listen } from './profile/start.ts'
 import { enterTourSandbox, finishPermSteps, leaveTourSandbox } from './profile/tour.ts'
 import type { StoreState } from './profile/types.ts'

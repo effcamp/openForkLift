@@ -34,7 +34,7 @@ interface Adoption {
   /** The question was put to the person. */
   asked: boolean
   /** The server's profile as last read, its `state` null when it has none. This device goes by it once the copy made
-      of it is in place (takeKnown). */
+      of it is in place. */
   doc: ServerDoc | null
 }
 

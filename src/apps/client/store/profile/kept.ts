@@ -16,7 +16,15 @@ import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
 import { checked } from './set-aside.ts'
 import { recsShape } from './shapes.ts'
-import { type LeaveResult, type Recs, type Save, type Session, type Stash, type Stashes, type Unsynced } from './types.ts'
+import {
+  type LeaveResult,
+  type Recs,
+  type Save,
+  type Session,
+  type Stash,
+  type Stashes,
+  type Unsynced
+} from './types.ts'
 import { t } from '@forklift/core/i18n'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { keptHashes } from '@forklift/core/media-refs'
@@ -206,7 +214,10 @@ export function withActive(ctx: Ctx): Stashes {
     ? clone(prev.state)
     : asState(Object.assign(clone(DEF), { _ts: 0, unit: ctx.get().S.unit || 'kg' }))
   state.active = clone(carryActive(ctx.get().S, state))
-  return { ...all, [key]: stashEntry(server, user.id, user.name || '', { state, sync: prev?.sync ?? null }, prev?.adopt) }
+  return {
+    ...all,
+    [key]: stashEntry(server, user.id, user.name || '', { state, sync: prev?.sync ?? null }, prev?.adopt)
+  }
 }
 
 // Back on the server and account a forced sign-out or disconnect left: the kept copy goes on from where it stood,
@@ -252,7 +263,11 @@ interface Kept extends Copy {
 // offline: the pull brings what was changed elsewhere since, and the edits go out with their own times, for the
 // server to weigh. What this copy holds that was not sent either goes along. False when it was not done, because
 // this account was left meanwhile (or the tour shows a copy of its own).
-async function goOn(ctx: Ctx, tok: Session, { key, kept, state, sync }: Kept & { kept: Stash; sync: Recs }): Promise<boolean> {
+async function goOn(
+  ctx: Ctx,
+  tok: Session,
+  { key, kept, state, sync }: Kept & { kept: Stash; sync: Recs }
+): Promise<boolean> {
   // One on its way would land in another copy than it was asked for, and move the cursor past what this one lacks.
   while (ctx.pulling || ctx.pushing) await (ctx.pulling ?? ctx.pushing)
   if (!isCurrent(ctx, tok) || ctx.sandbox) return false

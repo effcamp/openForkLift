@@ -670,10 +670,8 @@ export function createMediaSync(deps: Partial<Deps> = {}) {
    * pending files are never evicted, and a guest's or a local phone's referenced files are never
    * evicted at all — for them this is the only copy.
    *
-   * Not before boot has finished (`ready`): until then the state in memory can be the one
-   * localStorage held while the copy boot is about to restore — the phone's file mirror, the
-   * server's pull — refers to files memory does not know yet, and on a phone in local mode those
-   * files are the only copy. A call that comes too early is remembered and runs once `ready`
+   * Not before boot has finished (`ready`): until then the server's pull may still bring what refers
+   * to files memory does not know yet. A call that comes too early is remembered and runs once `ready`
    * flips (start). Resolves false when it did not run.
    */
   async function localMediaGc(): Promise<boolean> {

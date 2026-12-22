@@ -223,7 +223,7 @@ export async function recordPull(ctx: Ctx, tok: Session) {
   if (r.inflight || countPending(ctx.get().S, r.known, r.edits)) await ctx.get().pushState()
   else {
     tellPutBack(ctx)
-      confirmed(ctx)
+    confirmed(ctx)
   }
 }
 

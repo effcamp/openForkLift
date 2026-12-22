@@ -33,5 +33,4 @@ export const writeSaveFile = (text: string) => writeFile(FILE, text)
 export const dropSaveFile = () => dropFile(FILE)
 
 /** The save, wherever this device has it. */
-export const readSave = async (): Promise<string | null> =>
-  MOBILE ? readSaveFile() : localStorage.getItem(SAVE_KEY)
+export const readSave = async (): Promise<string | null> => (MOBILE ? readSaveFile() : localStorage.getItem(SAVE_KEY))

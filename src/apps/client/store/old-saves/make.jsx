@@ -109,5 +109,5 @@ it('writes them', async () => {
     if (left.files[NEXT] && !left.files[FILE]) phones.stoppedMoving ??= left
   }
   expect(Object.keys(phones)).toEqual(['waiting', 'signedOut', 'stoppedWriting', 'stoppedMoving'])
-  writeFileSync(`${out}/${release}.json`, JSON.stringify({ server, before, phones }, null, 1) + '\n')
+  writeFileSync(`${out}/${release}.json`, JSON.stringify({ server, before, phones }) + '\n')
 })

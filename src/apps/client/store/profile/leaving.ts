@@ -88,7 +88,10 @@ async function saveSignedOut(ctx: Ctx, out: Save): Promise<boolean> {
 }
 
 /** The same in memory. */
-export async function clearLocalSession(ctx: Ctx, { S, sync, user, lastSynced, skew: _, heard: _h, v: _v, ...device }: Save) {
+export async function clearLocalSession(
+  ctx: Ctx,
+  { S, sync, user, lastSynced, skew: _, heard: _h, v: _v, ...device }: Save
+) {
   const hadMedia = keptHashes(ctx.get().S).size > 0
   ctx.leaving = null
   ctx.offlineChanges = false // a push the previous account owed is not this one's to announce
@@ -181,7 +184,14 @@ async function leave(ctx: Ctx, { force = false, unpair = false, everywhere = fal
   await dropPush() // while the session can still tell the server which row is this browser's
   // The device is signed out either way. A request that did not get through leaves the cookie
   // behind, still valid, so the logout is owed until the server answers it (see boot).
-  if (everywhere || (await askLogout().then(() => true, () => false))) out.logoutOwed = false
+  if (
+    everywhere ||
+    (await askLogout().then(
+      () => true,
+      () => false
+    ))
+  )
+    out.logoutOwed = false
   await clearLocalSession(ctx, out)
   return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
 }

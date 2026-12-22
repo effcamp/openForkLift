@@ -3,7 +3,14 @@
 import { editsAfterMending } from '../../lib/edit-times.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
-import { DEFAULT_AT, knownAfterMending, patchRecords, sentBeforeMending, strays, withNameless } from '../../lib/record-sync.ts'
+import {
+  DEFAULT_AT,
+  knownAfterMending,
+  patchRecords,
+  sentBeforeMending,
+  strays,
+  withNameless
+} from '../../lib/record-sync.ts'
 import { checkProfile, checkRecords, type Broken } from '../../lib/saved-data.ts'
 import { SAVE_KEY, readSaveFile } from '../../lib/save-file.ts'
 import { setAside, setAsideText } from '../../lib/set-aside.ts'

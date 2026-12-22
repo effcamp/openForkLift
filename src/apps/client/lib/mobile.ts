@@ -347,7 +347,7 @@ export async function printHtml(html: string, name: string, { paper = 'a4' }: { 
 }
 
 // "Auto-backup on changes" (Settings): a dated snapshot dropped into Documents/ForkLift/ —
-// visible in a file manager, unlike the private mirror nativeSave keeps
+// visible in a file manager, unlike the app's own save (lib/save-file.ts)
 // — so whatever the user points at that folder (a sync app, a manual copy) always has something
 // recent. One file per day; later triggers the same day just overwrite it.
 //
@@ -404,7 +404,7 @@ export async function writeAutoBackup(state: unknown): Promise<void> {
       /* owned by another install, or the disk said no: the next name */
     }
   }
-  if (!name) return // best effort — the private mirror in Directory.Data still has the data
+  if (!name) return // best effort — the app's own save still has the data
   // Pruning waits for a successful write: a full disk must never cost the copies already there.
   await pruneAutoBackups(fs, name)
 }

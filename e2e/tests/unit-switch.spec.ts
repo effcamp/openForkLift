@@ -55,7 +55,9 @@ async function switchTo(page: Page, unit: 'kg' | 'lb') {
 
 type Copy = { unit?: string; workouts?: { name?: string; entries: { sets: { w: number; r: number }[] }[] }[] }
 const copyOf = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1') ?? '{}') as unknown) as Promise<Copy>
+  page.evaluate(
+    () => (JSON.parse(localStorage.getItem('forklift.save') ?? '{}') as { S?: unknown }).S ?? {}
+  ) as Promise<Copy>
 const unitOf = async (page: Page) => (await copyOf(page)).unit ?? 'kg'
 
 /** The unit the server has; it holds none for a profile that never chose one. */
@@ -96,7 +98,7 @@ test('a unit switch and what the other device changed meanwhile', async ({ brows
   const a = await device(browser, baseURL)
   const b = await device(browser, baseURL)
   await openApp(a.page, '/#/settings/units', a.page.getByText('Weight unit'))
-  await expect.poll(() => a.page.evaluate(() => !!localStorage.getItem('gym_state_v1'))).toBe(true)
+  await expect.poll(() => a.page.evaluate(() => !!localStorage.getItem('forklift.save'))).toBe(true)
   await switchTo(a.page, 'kg')
   await expect.poll(() => unitThere(a.page)).toBe('kg')
   const [bench, other] = [`Bench ${Date.now()}`, `Press ${Date.now()}`]

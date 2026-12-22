@@ -315,7 +315,8 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   r.cursor = Math.max(r.cursor, since)
   if (first) noteAllRead(r, pages)
   // Every half minute the server has nothing new: not worth a save.
-  if (got.length || putBack || r.cursor !== was || r.heard?.start !== asked?.start || r.heard?.read !== asked?.read) save(ctx)
+  if (got.length || putBack || r.cursor !== was || r.heard?.start !== asked?.start || r.heard?.read !== asked?.read)
+    save(ctx)
   else saveLater(ctx)
   return true
 }

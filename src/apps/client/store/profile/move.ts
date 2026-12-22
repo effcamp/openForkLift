@@ -95,7 +95,12 @@ export function oldFromStorage(): Raw | null {
 
 /** The same on the phone, with its files. Rejects when one is there and cannot be read: nothing is given up then. */
 export async function oldFromPhone(): Promise<Raw | null> {
-  const [file, of, kept, pairing] = [await readOld(STATE), await readOld(OWNER), await readOld(STASHES), await readOld(PAIRING)]
+  const [file, of, kept, pairing] = [
+    await readOld(STATE),
+    await readOld(OWNER),
+    await readOld(STASHES),
+    await readOld(PAIRING)
+  ]
   const here = oldFromStorage()
   if (!here && ![file, of, kept, pairing].some(f => f.text)) return null
   const raw: Raw = here ?? { old: true, aside: 0 }
@@ -106,7 +111,8 @@ export async function oldFromPhone(): Promise<Raw | null> {
   raw.user ??= paired?.user ?? null
   for (const [key, e] of Object.entries((kept.doc ?? {}) as Stashes))
     if (!(Number(raw.stashes?.[key]?.at) > Number(e?.at))) raw.stashes = { ...raw.stashes, [key]: e }
-  if (!file.doc && file.text && setAsideText(file.text, raw.user?.id || raw.owner || '')) raw.aside = (raw.aside ?? 0) + 1
+  if (!file.doc && file.text && setAsideText(file.text, raw.user?.id || raw.owner || ''))
+    raw.aside = (raw.aside ?? 0) + 1
   if (file.doc) takeFile(raw, file.doc, of.doc)
   return raw
 }
