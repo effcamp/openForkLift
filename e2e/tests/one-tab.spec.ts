@@ -26,7 +26,8 @@ async function signedIn(
   await makeOwner(request, baseURL)
   const { page } = await device(browser, baseURL)
   const name = `Tab ${crypto.randomUUID().slice(0, 8)}`
-  const ex = [{ id: '0025', sets: 2, reps: 8, weight: 60 }]
+  // One no other spec trains: what they suggest next goes by the history.
+  const ex = [{ id: '0032', sets: 2, reps: 8, weight: 60 }]
   await put(page, baseURL, 'routine', { id: `e2e-${crypto.randomUUID()}`, name, emoji: 'barbell', ex })
   return { page, name }
 }
@@ -40,19 +41,15 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   const { page: old, name } = await signedIn(browser, request, baseURL)
   // Every write that reaches the storage from the old tab.
   await old.addInitScript(() => {
-    const { setItem } = Storage.prototype
+    const real = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem')?.value as (k: string, v: string) => void
     const written: string[] = []
     Object.assign(window, { written })
     Storage.prototype.setItem = function (key: string, value: string) {
       written.push(key)
-      setItem.call(this, key, value)
+      real.call(this, key, value)
     }
   })
-  // Asked past Playwright, which waits for a page that is on its way to another.
-  const cdp = await old.context().newCDPSession(old)
-  const ask = async (expression: string) =>
-    (await cdp.send('Runtime.evaluate', { expression, returnByValue: true })).result.value as unknown
-  const writes = () => ask('written.length')
+  const writes = () => old.evaluate(() => (window as unknown as { written: string[] }).written.length)
   await openApp(old, '/#/workout', old.getByText(name).first())
   await old.waitForLoadState('networkidle')
 
@@ -78,17 +75,14 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   await expect(elsewhere(now)).toBeVisible()
   expect(asked).toEqual([])
 
-  // The page that takes the old one's place is slow to come: until then the old one is still there.
-  let reload = async () => {}
+  // The server has no page for the old tab to start over with, so it lives on as it was stopped.
   await old.route(
     url => url.pathname === '/',
-    route => {
-      reload = () => route.continue()
-    }
+    route => route.fulfill({ status: 204 })
   )
   const again = now.waitForRequest(PUSH)
   await useHere(now).click()
-  await expect.poll(() => ask('document.body.innerText')).toContain('ForkLift is open in another tab')
+  await expect(elsewhere(old)).toBeVisible()
   expect(opIds(await again)).toEqual(expect.arrayContaining(batch))
   await expect(now.getByText(name).first()).toBeVisible()
   await expect(elsewhere(now)).toHaveCount(0)
@@ -97,7 +91,7 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   const before = await writes()
   expect(before).toBeGreaterThan(0)
   await land()
-  await ask("void window.dispatchEvent(new Event('online'))") // makes the app ask the server at once
+  await old.evaluate(() => window.dispatchEvent(new Event('online'))) // makes the app ask the server at once
   await now.waitForTimeout(3000) // longer than an edit waits before it is sent
   expect(after).toEqual([])
   expect(await writes()).toBe(before)
@@ -106,14 +100,13 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   expect(await onDevice(now, name)).toHaveLength(1)
 
   // And back again.
-  await old.unroute(PUSH)
-  await reload()
+  await old.unrouteAll()
+  await old.reload()
   await useHere(old).click()
   await expect(old.getByText(name).first()).toBeVisible()
   await expect(elsewhere(now)).toBeVisible()
   await expect(useHere(now)).toBeVisible()
   // Its own reload is no second tab.
-  await old.unrouteAll()
   await old.reload()
   await expect(old.getByText(name).first()).toBeVisible()
   await expect(elsewhere(old)).toHaveCount(0)
@@ -134,6 +127,8 @@ test('a running workout and its rest go on in the other tab, also when the first
   const rest = (page: Page) => page.getByRole('button', { name: 'Skip', exact: true })
   await expect(rest(old)).toBeVisible()
 
+  // Something of the old tab that always has a write waiting.
+  await old.evaluate(() => void setInterval(() => localStorage.setItem('e2e', String(performance.now())), 10))
   const cdp = await old.context().newCDPSession(old)
   await cdp.send('Page.setWebLifecycleState', { state: 'frozen' })
   const now = await old.context().newPage()
@@ -144,8 +139,14 @@ test('a running workout and its rest go on in the other tab, also when the first
   await now.getByRole('checkbox', { name: 'Set 1 done' }).click() // taken back
   await expect(now.getByText('0/2 sets')).toBeVisible()
 
+  const last = () => now.evaluate(() => localStorage.getItem('e2e'))
+  const asleep = await last()
+  expect(asleep).not.toBeNull()
+  await now.waitForTimeout(300)
+  expect(await last()).toBe(asleep)
   await cdp.send('Page.setWebLifecycleState', { state: 'active' })
   await expect(useHere(old)).toBeVisible()
+  expect(await last()).toBe(asleep)
   await expect(rest(old)).toHaveCount(0)
   await now.reload()
   await expect(now.getByText('0/2 sets')).toBeVisible()

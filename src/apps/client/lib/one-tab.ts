@@ -22,8 +22,7 @@ export function onlyTab(): Promise<void> {
         .request(LOCK, how, () => {
           ours = true
           clearTimeout(tooLong)
-          // This page was asleep: another tab may have taken over since, and that would only be heard after what waited here.
-          document.addEventListener('resume', stop)
+          // Back from the browser's cache of pages left behind: a page in there has lost the lock.
           window.addEventListener('pageshow', e => {
             if (e.persisted) stop()
           })

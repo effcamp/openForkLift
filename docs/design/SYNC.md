@@ -207,8 +207,9 @@ batch sent without an answer yet, which goes again as it is so the server answer
     stops there and then: from that moment nothing it does reaches the storage or the server, also when an answer
     comes in late, and it starts over, which ends its timers. What it had not sent is saved, and goes out from the
     new tab, a batch without an answer as it was.
-  - A tab the browser had frozen starts over when it wakes, before anything that waited in it runs: it may have lost the
-    lock meanwhile.
+  - A tab the browser had put to sleep hears that it lost the lock before anything that waited in it runs (measured in
+    Chromium, and in `e2e/tests/one-tab.spec.ts`). One that comes back from the cache of pages left behind has no
+    lock any more, and starts over.
   - What was only in memory for want of room (below) is lost with the tab, as at a restart.
   - Plain http has no such lock (localhost has). The app then opens in every tab, and nothing keeps two of them apart:
     the last one to save wins.
