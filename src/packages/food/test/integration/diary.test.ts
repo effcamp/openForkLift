@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { freshDb, run, signUp } from '../helpers'
 import { upsertFoods } from '@/modules/foods/service'
-import { foods } from '@/db/schema'
+import { diaryEntries, foods } from '@/db/schema'
 import type { NormalizedFood } from '@/modules/sources/types'
 
 let h: Awaited<ReturnType<typeof freshDb>>
@@ -97,6 +97,23 @@ describe('logging and totals', () => {
     expect(r.status).toBe(422)
     expect(r.json.error.code).toBe('needs_density')
     expect((await run(alice, 'diary.add', { date: D, mealSlot: 'brunch', foodId: oats, amount: 1, unit: 'g' })).status).toBe(400)
+  })
+  it('keeps a newer change when one that waited on a device arrives late (#505)', async () => {
+    const day = '2026-03-05'
+    type Answer = { entry: { id: string; amount: number } }
+    const { entry } = (await run(alice, 'diary.add', { date: day, mealSlot: 'lunch', foodId: milk, amount: 100, unit: 'ml' })).json as Answer
+    const change = async (amount: number, agoMs?: number) =>
+      ((await run(alice, 'diary.update', { id: entry.id, amount, agoMs })).json as Answer).entry.amount
+    // logged two hours ago
+    const HOUR = 3_600_000
+    await h.db.update(diaryEntries).set({ updatedAt: new Date(Date.now() - 2 * HOUR) }).where(eq(diaryEntries.id, entry.id))
+    expect(await change(150, HOUR)).toBe(150)
+    // an older one from another device, then a newer one that waited too
+    expect(await change(120, HOUR + 60_000)).toBe(150)
+    expect(await change(170, HOUR / 2)).toBe(170)
+    // made now, by the other device; the first one's answer was lost and it is sent again
+    expect(await change(200)).toBe(200)
+    expect(await change(170, HOUR / 2)).toBe(200)
   })
   it('keeps a measured zero distinct from unknown', async () => {
     const r = await run(alice, 'diary.add', { date: '2026-10-05', mealSlot: 'snacks', foodId: water, amount: 500, unit: 'ml' })

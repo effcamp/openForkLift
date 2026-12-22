@@ -256,8 +256,8 @@ const read = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.t
 const write = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.tokenFood(ctx.req, ctx.t, 'apply') } }))
 
 // An entry's own note and what went into a recipe are not among what a token reads, so it does not
-// write them either.
-const tokenUpdateInput = updateEntryInput.omit({ note: true, estimated: true, recipe: true })
+// write them either. Its changes don't wait on a device, so they have no age.
+const tokenUpdateInput = updateEntryInput.omit({ note: true, estimated: true, recipe: true, agoMs: true })
 
 // Never files the words among the person's own recent searches, which the app shows them.
 const tokenSearchInput = searchFoodsInput.pick({ q: true, page: true, pageSize: true, sort: true, mine: true })
