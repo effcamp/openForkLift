@@ -93,6 +93,17 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
   })
 })
 
+// sync.switchUnit, which these two devices do not call yet: it must bring them no failure they do not have already.
+describe.skipIf(VITE_SIM_OUT || VITE_SIM_RUN)('two devices beside a newer app that has the server switch the unit', () => {
+  it('end up the same as beside each other', { timeout: 120_000 }, async () => {
+    for (let seed = 1; seed <= 15; seed++) {
+      const run = game.writeRunBeside(seed)
+      const { problems, log } = await play(run)
+      expect(problems.length === 0 || (await cause(run, problems)), log.join('\n') + problems.map(p => p.text).join('; ')).toBeTruthy()
+    }
+  })
+})
+
 // What must never go wrong, and comes up in the random orders too seldom to count on.
 describe.skipIf(VITE_SIM_OUT)('a device without a connection', () => {
   const run = (other, steps) => ({ seed: 0, other, page: 1000, skew: [0, 0], steps: steps.map((s, i) => ({ n: i + 1, wait: 20_000, by: 'other', x: 0, y: 0, kg: 100, ...s })) })
