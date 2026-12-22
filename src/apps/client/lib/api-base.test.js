@@ -133,12 +133,18 @@ describe('what nginx forwards to the API', () => {
   })
 
   it('no block hands the API the target as it came in', () => {
-    const passes = [...render('/gym').matchAll(/\bproxy_pass\s+([^;]+);/g)].map(m => m[1])
+    const conf = render('/gym')
+    const passes = part => [...part.matchAll(/\bproxy_pass\s+([^;]+);/g)].map(m => m[1])
       .filter(to => to.startsWith('$api_upstream'))
-    // /api/, /api/media/ and the OAuth discovery documents; on the public door, the documents and
-    // the token endpoints.
-    expect(passes.length).toBe(5)
-    for (const to of passes) expect(to).toBe('$api_upstream$api_request_uri')
+    const door = conf.lastIndexOf('server {')
+    // /api/, /api/media/ and the OAuth discovery documents.
+    expect(passes(conf.slice(0, door))).toEqual(Array(3).fill('$api_upstream$api_request_uri'))
+    // The public door: the documents and the token endpoints, each written out
+    // (scripts/gateway.test.mjs runs it).
+    expect(passes(conf.slice(door))).toEqual([
+      '$api_upstream/.well-known/$public_document$public_document_of',
+      '$api_upstream/api/oauth/$public_oauth_call'
+    ])
   })
 
   it('takes a passed-through prefix off, query and all', () => {

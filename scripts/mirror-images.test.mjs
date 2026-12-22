@@ -35,3 +35,9 @@ void test('the checks run the Postgres of the compose file, from its copy', () =
   assert.equal(/TEST_POSTGRES_IMAGE: (\S+)/.exec(workflow('checks'))[1], copyOf(postgres))
   for (const f of ['src/packages/test-postgres/index.ts', 'scripts/dev.mjs']) assert.match(read(f), new RegExp(`'${postgres}'`))
 })
+
+void test('the checks start the gateway on the web image\'s base, from its copy', () => {
+  const nginx = [...bases].find(image => image.startsWith('nginx/'))
+  assert.equal(/TEST_NGINX_IMAGE: (\S+)/.exec(workflow('checks'))[1], copyOf(nginx))
+  assert.match(read('scripts/gateway.test.mjs'), new RegExp(`'${nginx}'`))
+})

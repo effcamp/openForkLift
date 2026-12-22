@@ -137,7 +137,7 @@ test("another profile's file is exactly as missing as one that was never uploade
   assert.deepEqual((await (await h.post('/api/media/missing', { hashes: [M.sha(bytes)] }, U2)).json()).missing, [M.sha(bytes)]);
   // A path that is not a hash is no media route at all.
   assert.equal((await h.get('A'.repeat(64))).status, 404);
-  assert.equal((await fetch(`${h.api}/api/media/..%2Fstate-${U1}.json`, { headers: cookie(U1) })).status, 404);
+  assert.equal((await fetch(`${h.api}/api/media/..%2Fstate-${U1}.json`, { headers: cookie(U1) })).status, 400);
 });
 
 test('refusals: a wrong hash, SVG, a video posing as an image — each leaves nothing on disk', async t => {
