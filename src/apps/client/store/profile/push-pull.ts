@@ -132,6 +132,8 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   if (!Array.isArray(res?.results) || res.results.length !== batch.length)
     throw new Error('The server did not answer every change.')
   if (settled()) return true
+  // Before the pull below: put back between the two, the server may not know this start, and only then does it say so.
+  noteHeard(ctx, r, batch, asked, res)
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322). The same
@@ -157,7 +159,6 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
   })
   r.inflight = null
-  noteHeard(ctx, r, batch, asked, res)
   if (r.back) r.back = stillBack(r.back, batch, kept)
   save(ctx)
   return refused ? 'old unit' : true

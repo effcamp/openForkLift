@@ -174,6 +174,24 @@ describe('what the server lost goes back', () => {
     expect(notes(await settled(a))).toEqual([['w1', 'first'], ['w2', 'other'], ['w4', 'new']])
   })
 
+  it('put back between the answer to a push and the pull that one asks for, by a server started again before it', async () => {
+    const backup = server.backup()
+    server.restart()
+    await a.update(S => { note('w1', 'here')(S); add(workout('w4', 70, 'new', '2026-12-04'))(S) })
+    later()
+    await edit(b, note('w1', 'there')) // the later one: the push of `a` has to pull it
+    const { answer } = a
+    a.answer = async (path, opts) => {
+      const got = await answer(path, opts)
+      if (opts?.method === 'POST') { a.answer = answer; server.putBack(backup) }
+      return got
+    }
+    await a.push()
+    later()
+    const doc = await settled(a, b)
+    expect(notes(doc)).toEqual([['w1', 'there'], ['w2', 'other'], ['w3', 'third'], ['w4', 'new']])
+  })
+
   it('put back once more before everything was sent', async () => {
     const backup = server.backup()
     await edit(a, add(workout('w4', 70, 'new', '2026-12-04')))
