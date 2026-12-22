@@ -223,8 +223,7 @@ test('a new record made on several devices at the same moment is that of the lat
     const answers = await Promise.all([3, 2, 1].map(n => say([routine(`new${i}`, `by ${n}`, T + n)])))
     assert.equal(nameIn((await say([])).records, `new${i}`), 'by 3')
     // An earlier one that came later hears of it.
-    for (const [n, a] of answers.entries())
-      if (!a.written) assert.ok((find(a.records, `new${i}`)?.at ?? 0) > T + 3 - n)
+    for (const [n, a] of answers.entries()) if (!a.written) assert.ok((find(a.records, `new${i}`)?.at ?? 0) > T + 3 - n)
   }
 })
 

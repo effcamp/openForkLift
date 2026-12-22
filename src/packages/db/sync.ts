@@ -788,7 +788,7 @@ async function writeChanged(
   // What the writer left as it was stays so, in the unit it is in: they may have read it converted (loadProfile).
   const is = left && live ? { data: live.data, unit: live.unit } : { data: r.data, unit }
   const edited = !live || !holds(live, is)
-  if (!edited && (live.ord ?? null) === ord) return false
+  if (!edited && live.ord === ord) return false
   const times = timesOnTop(timesOf(cur), at, { edited, moved: place !== undefined && place !== live?.ord })
   await write(sql, { kind: r.kind, id: r.id, ord, ...is }, cur, times)
   return true
