@@ -12,17 +12,18 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, saved, useStore } from '../test/utils/saved.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const HOUR = 3_600_000
 
-beforeEach(() => {
-  emptied(useStore)
-  localStorage.setItem('gym_owner', USER.id)
+beforeEach(async () => {
+  localStorage.clear()
+  await reopen({ owner: USER.id })
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh }, config: null })
 })
 afterEach(() => {
@@ -34,6 +35,7 @@ it('a phone an hour ahead stamps its edits on the server\'s clock', async () => 
   api.mockReset()
   const srv = recordServer(api, { ...clone(DEF) }, { fallback: async () => ({ ok: true }) })
   srv.markInStep(USER.id)
+  await reopen()
   // the server's clock is an hour behind this device's: every sync answer says so
   const serve = api.getMockImplementation()
   api.mockImplementation(async (path, opts) => {
@@ -42,7 +44,7 @@ it('a phone an hour ahead stamps its edits on the server\'s clock', async () => 
   })
   useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, user: USER, ready: true, sync: { ...fresh } })
   await useStore.getState().syncNow()                       // a pull measures the clock
-  expect(Number(localStorage.getItem('gym_clock_offset'))).toBeLessThan(-HOUR + 1_000)
+  expect(saved().skew).toBeLessThan(-HOUR + 1_000)
 
   useStore.getState().update(s => { s.restSec = 75 })
   await useStore.getState().pushState()

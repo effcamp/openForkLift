@@ -13,6 +13,7 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { twoDevices } from './two-devices.test-helper.js'
+import { SAVE, putOldSave, saved, savedRecs } from '../test/utils/saved.ts'
 
 const workout = (id, note, d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [], note })
 const shown = S => S.workouts.map(w => [w.id, w.note])
@@ -46,7 +47,7 @@ const edit = async (d, mut) => { clock += 60_000; await d.update(mut) }
 /** No room for the copy of device a while `run` runs. */
 const noRoom = async run => {
   await a.on(async () => {}) // its storage in place first
-  refuse = k => k === 'gym_state_v1'
+  refuse = k => k === SAVE
   await run()
   refuse = () => false
 }
@@ -144,44 +145,43 @@ describe('there is no room for a copy with the server\'s records in it', () => {
       await s.adoptProfile(async () => {
         clock += 1000
         a.useStore.getState().update(S => { S.restSec = 45 }) // with room still
-        refuse = k => k === 'gym_state_v1'
+        refuse = k => k === SAVE
         return add
       })
     })
     await a.restart()
     refuse = () => false
+    await a.on(s => s.adoptProfile(async () => add)) // it asks again: the answer was not saved
     await settle()
     expect(server.doc().workouts.map(w => w.id)).toEqual(expect.arrayContaining(['w1', 'w2']))
     expect(deletions()).toEqual([])
   })
 })
 
-/* The two share the room there is: what the sync knows makes way for the copy when it holds nothing unsent. */
-it('workouts logged offline are saved in the room of gym_records, and sent after a restart', async () => {
+/* The browser stops there (components/NoRoom.tsx), and goes on once a save works. */
+it('what could not be saved is, as soon as there is room, and is sent after a restart', async () => {
   a.link = 'down'
-  await a.on(async () => {})
-  const size = () => Object.entries(localStorage).reduce((n, [k, v]) => n + k.length + v.length, 0)
-  const most = size() + 20
-  refuse = (k, v) => size() - (localStorage.getItem(k)?.length ?? -k.length) + v.length > most
-  for (const id of ['n1', 'n2', 'n3']) {
-    await edit(a, S => { S.workouts.push(workout(id, id, '2026-12-04')) })
-    await a.push()
-  }
+  await noRoom(async () => {
+    await edit(a, S => { S.workouts.push(workout('n1', 'n1', '2026-12-04')) })
+    expect(a.useStore.getState().unsaved).toBe(true)
+    expect(await a.on(s => s.saveNow())).toBe(false)
+  })
+  expect(await a.on(s => s.saveNow())).toBe(true)
+  expect(a.useStore.getState().unsaved).toBe(false)
   await a.restart()
-  refuse = () => false
   a.link = 'up'
   await settle()
-  expect(server.doc().workouts.map(w => w.id)).toEqual(['w1', 'w2', 'n1', 'n2', 'n3'])
+  expect(server.doc().workouts.map(w => w.id)).toEqual(['w1', 'w2', 'n1'])
 })
 
-/* Stopped between the two writes of an edit, or without room for the second: the copy has it, and gym_records does
-   not say when it was made. */
+/* A version up to v0.65 stopped between the two writes of an edit, or without room for the second: the copy has it, and
+   what the sync knew does not say when it was made. */
 describe('an edit the time of which was not saved', () => {
   beforeEach(async () => {
     a.link = 'down'
-    refuse = k => k === 'gym_records'
+    const before = await a.on(() => savedRecs())
     await edit(a, note('w1', 'mine'))
-    refuse = () => false
+    await a.on(() => putOldSave({ ...saved(), sync: before }))
     await a.restart()
   })
   it('does not win over a later one by an edit made after the restart', async () => {

@@ -8,6 +8,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeServer } from './utils/food-server.ts'
+import { putSave } from './utils/saved.ts'
 
 const phone = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1') // lib/mobile.ts MOBILE
@@ -46,8 +47,8 @@ const USER = { id: 'u1', name: 'Tester' }
 const PAIRED = { mode: 'remote', base: 'https://gym.example.com', token: 'TOKEN', user: USER }
 const NOT_CONNECTED = 'This phone is not connected to a server.'
 // Signed in the last time the app ran: this is what lets a screen show before the start is done.
-localStorage.setItem('gym_user', JSON.stringify(USER))
-localStorage.setItem('gym_owner', USER.id)
+putSave({ user: USER })
+putSave({ owner: USER.id })
 
 let root: Root
 let host: HTMLElement

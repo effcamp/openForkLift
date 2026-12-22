@@ -14,6 +14,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
+import { putSave, saved } from '../test/utils/saved.ts'
 
 const ME = { id: 'me', name: 'Olga' }
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
@@ -68,12 +69,16 @@ async function signIn(ask = async () => true) {
   })
   later()
 }
-const stashes = () => a.on(() => JSON.parse(localStorage.getItem('gym_stash')))
-const changeStash = change => a.on(() => {
-  const all = JSON.parse(localStorage.getItem('gym_stash'))
-  for (const e of Object.values(all)) change(e)
-  localStorage.setItem('gym_stash', JSON.stringify(all))
-})
+const stashes = () => a.on(() => (Object.keys(saved().stashes).length ? saved().stashes : null))
+const changeStash = async change => {
+  await a.on(() => {
+    const all = saved().stashes
+    for (const e of Object.values(all)) change(e)
+    putSave({ stashes: all })
+  })
+  await a.restart()
+  a.useStore.setState({ user: null })
+}
 /** Both devices and the server hold the same, nothing is left to send, and nothing is kept any more. */
 async function settled() {
   for (let i = 0; i < 3; i++) for (const d of [a, b]) { await d.pull(); later(1000) }

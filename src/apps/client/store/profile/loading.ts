@@ -109,7 +109,11 @@ function openedCopy(raw: Raw, owner: string): { S: State; sync: Recs | null; asi
   const read = mended(asState(sanitizeAccent(Object.assign(clone(DEF), state))), sync, broken)
   const S = inNewDays(read.S)
   const r = read.sync && recsInNewDays(read.S, read.sync)
-  if (r && raw.untimed && !neverSynced(r)) r.edits = timedEdits({ clockSkew: Number(raw.skew) || 0 }, r, S)
+  if (r && raw.untimed && !neverSynced(r)) {
+    // From before edits had times (mending made an empty list of none).
+    if (!recs?.edits && !Object.keys(r.edits ?? {}).length) delete r.edits
+    r.edits = timedEdits({ clockSkew: Number(raw.skew) || 0 }, r, S)
+  }
   return { S, sync: r, aside }
 }
 

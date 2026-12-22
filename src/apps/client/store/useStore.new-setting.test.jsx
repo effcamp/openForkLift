@@ -11,15 +11,16 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
-import { DEF, useStore } from './useStore.ts'
+import { recordServer } from './record-server.test-helper.js'
+import { DEF } from './profile/defaults.ts'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const { showWater: _new, ...before } = clone(DEF)
 const signedIn = S => useStore.setState({ S, user: { id: 'user-1' }, ready: true, config: { records: true } })
 
-beforeEach(() => {
-  emptied(useStore)
+beforeEach(async () => {
+  localStorage.clear(); await reopen()
   api.mockReset()
 })
 afterEach(() => {
@@ -28,16 +29,17 @@ afterEach(() => {
 })
 
 // A server in step with this device before the update, which then loads with the default filled in.
-const updated = () => {
+const updated = async () => {
   const server = recordServer(api, before)
   server.markInStep('user-1')
+  await reopen()
   signedIn(clone(DEF))
   return server
 }
 
 describe('a setting that came with an update', () => {
   it('takes what another device chose, instead of putting the default over it', async () => {
-    const server = updated()
+    const server = await updated()
     server.write({ ...before, showWater: false }, Date.now() - 60_000)
     await useStore.getState().pullState()
     expect(useStore.getState().S.showWater).toBe(false)
@@ -46,7 +48,7 @@ describe('a setting that came with an update', () => {
   })
 
   it('keeps that choice when an edit made offline is sent before anything is pulled', async () => {
-    const server = updated()
+    const server = await updated()
     server.write({ ...before, showWater: false }, Date.now() - 60_000)
     useStore.getState().update(S => {
       S.restSec = 75
@@ -57,7 +59,7 @@ describe('a setting that came with an update', () => {
   })
 
   it('is settled once when the server only has a deletion of it, and can still be switched off', async () => {
-    const server = updated()
+    const server = await updated()
     server.write({ ...before, showWater: false }, Date.now() - 60_000)
     server.write(before, Date.now() - 30_000)
     await useStore.getState().pullState()
@@ -73,7 +75,7 @@ describe('a setting that came with an update', () => {
   })
 
   it('switched off here stays off through a restart and a sync', async () => {
-    const server = updated()
+    const server = await updated()
     await useStore.getState().pullState()
     expect(server.doc().showWater).toBe(true)
     useStore.getState().update(S => {

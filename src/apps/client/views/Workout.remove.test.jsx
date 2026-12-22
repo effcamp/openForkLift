@@ -7,6 +7,7 @@ import Workout from './Workout.tsx'
 import { removeActiveExercise } from './workout/screen/rows.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { savedCopy } from '../test/utils/saved.ts'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -222,7 +223,7 @@ describe('remove-exercise edge cases', () => {
     expect(A.entries[A.cur].id).toBe('c')
   })
 
-  it('persists the shortened active session for reload without changing completed history', () => {
+  it('persists the shortened active session for reload without changing completed history', async () => {
     const first = entry('same')
     first.target.marker = 'keep-first'
     const second = entry('same')
@@ -233,7 +234,8 @@ describe('remove-exercise edge cases', () => {
 
     act(() => { removeActiveExercise(1) })
 
-    const persisted = JSON.parse(localStorage.getItem('gym_state_v1'))
+    await null // saved once what runs is through
+    const persisted = savedCopy()
     expect(persisted.workouts).toEqual(workouts)
     expect(persisted.active.entries.map(e => e.id)).toEqual(['same', 'other'])
     expect(persisted.active.entries[0].target.marker).toBe('keep-first')

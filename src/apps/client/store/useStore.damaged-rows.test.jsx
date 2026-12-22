@@ -12,6 +12,7 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { twoDevices } from './two-devices.test-helper.js'
+import { SAVE, putOldSave, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
 const workout = (id, note, day) => ({ id, d: '2026-12-0' + day, start: day, end: day + 1, entries: [], note })
 const shown = S => S.workouts.map(w => [w.id, w.note])
@@ -40,15 +41,15 @@ const edit = async (d, mut) => { clock += 60_000; await d.update(mut) }
 const offline = async run => { a.link = 'down'; await run(); a.link = 'up' }
 const note = (id, text) => S => { S.workouts.find(w => w.id === id).note = text }
 const remove = id => S => { S.workouts = S.workouts.filter(w => w.id !== id) }
-const stored = key => JSON.parse(localStorage.getItem(key))
 /** Device a's saved copy damaged while the app was closed, and the app started on it. `older`: what the sync knows
-    as it was before the last change (the app was closed between the two writes). */
-const damage = async (mut, { older } = {}) => {
+    as it was before the last change. A version up to v0.65 left that, when it was closed between its two writes. */
+const damage = async (mut, { older, full } = {}) => {
   await a.on(async () => {
-    const S = stored('gym_state_v1')
+    const S = savedCopy()
     mut(S)
-    localStorage.setItem('gym_state_v1', JSON.stringify(S))
-    if (older) localStorage.setItem('gym_records', older)
+    if (older) putOldSave({ ...saved(), S, sync: JSON.parse(older) })
+    else putSave({ S })
+    if (full) refuse = k => k === SAVE
   })
   await a.restart()
 }
@@ -121,7 +122,7 @@ describe('a row that lost its id', () => {
 
   it('and what the sync knows is older than the copy: nothing is deleted, the edit goes out', async () => {
     await offline(async () => {
-      const older = await a.on(() => localStorage.getItem('gym_records'))
+      const older = await a.on(() => JSON.stringify(savedRecs()))
       await edit(a, note('w3', 'mine'))
       await damage(ways['is null'], { older })
     })
@@ -138,7 +139,7 @@ describe('a row that lost its id', () => {
       ['a garbled id and nothing else', S => { S.workouts[1] = { id: 'w2x' } }],
     ]) it(`has ${String(how)}, what the sync knows is ${String(when)}`, async () => {
       await offline(async () => {
-        const older = before(await a.on(() => localStorage.getItem('gym_records')))
+        const older = before(await a.on(() => JSON.stringify(savedRecs())))
         await edit(a, note('w3', 'mine'))
         await damage(mut, { older })
       })
@@ -163,7 +164,7 @@ describe('a row that lost its id', () => {
   it('in a profile from before the edits had times', async () => {
     await offline(async () => {
       await edit(a, note('w3', 'mine'))
-      const older = await a.on(() => JSON.stringify({ ...stored('gym_records'), edits: undefined }))
+      const older = await a.on(() => JSON.stringify({ ...savedRecs(), edits: undefined }))
       await damage(ways['is null'], { older })
     })
     await settle()
@@ -172,8 +173,7 @@ describe('a row that lost its id', () => {
   })
 
   it('and there is no room to note it', async () => {
-    refuse = k => k === 'gym_records'
-    await damage(ways['is null'])
+    await damage(ways['is null'], { full: true })
     await a.pull()
     expect(shown(a.S)).toEqual(ALL)
     refuse = () => false
@@ -189,7 +189,7 @@ describe('part of a record the sync does not know yet', () => {
   /** Both devices weigh in on the same day; the row of device a, which has not sent it, loses its readings. */
   const both = async (opts = {}) => {
     a.link = 'down'
-    const older = opts.older && await a.on(() => localStorage.getItem('gym_records'))
+    const older = opts.older && await a.on(() => JSON.stringify(savedRecs()))
     await edit(b, day(81, { ins: [{ id: 'i1', w: 81 }] }))
     await b.push()
     await edit(a, day(70, { ins: [{ id: 'i2', w: 70 }] }))
@@ -229,12 +229,10 @@ describe('part of a record the sync does not know yet', () => {
 })
 
 describe('what is not damage', () => {
-  it('a weigh-in given another time, the app closed before its save was numbered', async () => {
+  it('a weigh-in given another time, an earlier version closed before its save was numbered', async () => {
     await offline(async () => {
-      await a.on(async () => {})
-      refuse = k => k === 'gym_state_wid'
       await edit(a, S => { S.bodyweight = [{ ...S.bodyweight[0], t: 8 }] })
-      refuse = () => false
+      await a.on(() => putOldSave(saved()))
       await a.restart()
     })
     await settle()
@@ -249,7 +247,7 @@ describe('what is not damage', () => {
     server.posts.length = 0
     await offline(async () => {
       await edit(a, S => { S.routines = [...S.routines].reverse() })
-      const older = await a.on(() => JSON.stringify({ ...stored('gym_records'), edits: undefined }))
+      const older = await a.on(() => JSON.stringify({ ...savedRecs(), edits: undefined }))
       await damage(ways['is null'], { older })
     })
     await settle()
@@ -257,22 +255,23 @@ describe('what is not damage', () => {
     expect(server.sent()[0].at).toBeGreaterThan(0)
   })
 
-  it('a workout logged while storage is full, after a start that had something to mend', async () => {
+  it('a workout logged with the storage full, and saved once there was room, after a start that had something to mend', async () => {
     await a.on(async () => {})
     const size = () => Object.entries(localStorage).reduce((n, [k, v]) => n + k.length + v.length, 0)
     await offline(async () => {
       await a.on(async () => {
-        const S = stored('gym_state_v1')
+        const S = savedCopy()
         S.workouts[1] = null
-        localStorage.setItem('gym_state_v1', JSON.stringify(S))
+        putSave({ S })
       })
       const max = size() // full to the last byte
       refuse = (k, v) => size() - (localStorage.getItem(k)?.length ?? -k.length) + v.length > max
       await a.restart()
       await edit(a, S => { S.workouts.push(workout('w4', 'new', 4)) })
+      refuse = () => false
+      expect(await a.on(s => s.saveNow())).toBe(true)
       await a.restart()
       expect(shown(a.S)).toContainEqual(['w4', 'new'])
-      refuse = () => false
     })
     await settle()
     expect(deletions()).toEqual([])

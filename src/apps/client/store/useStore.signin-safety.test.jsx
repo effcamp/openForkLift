@@ -14,13 +14,14 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
+import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const up = f => useStore.getState().update(f)
 
-beforeEach(() => { localStorage.clear(); api.mockReset(); useStore.setState({ S: { ...clone(DEF), _ts: 1 }, user: null, ready: true }) })
+beforeEach(async () => { localStorage.clear(); await reopen(); api.mockReset(); useStore.setState({ S: { ...clone(DEF), _ts: 1 }, user: null, ready: true }) })
 afterEach(() => { localStorage.clear() })
 
 describe('sign-in "Add them" keeps the account\'s own entries and history', () => {

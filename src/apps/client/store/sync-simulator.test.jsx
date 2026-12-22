@@ -30,7 +30,7 @@ vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'denied' }), schedule: async () => {} },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: name => (name === 'SaveFile' ? sim.SaveFile : {}) }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast() {}, stopRest() {}, abandonWork() {} }) } }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
 // The built-in exercises are the same at every start, and slow to read.
@@ -43,9 +43,9 @@ import { EDITS } from './simulator/app.js'
 import { FAULTS } from './simulator/faults.js'
 import { KNOWN, causeOf, playKnown } from './simulator/known-failures.js'
 import * as game from './simulator/play.js'
-import { Filesystem, SecureStorage, installWorld, request } from './simulator/world.js'
+import { Filesystem, SaveFile, SecureStorage, installWorld, request } from './simulator/world.js'
 
-Object.assign(sim, { request, Filesystem, SecureStorage })
+Object.assign(sim, { request, Filesystem, SaveFile, SecureStorage })
 
 // Many runs in a test, and a busy machine now and then.
 vi.setConfig({ testTimeout: 60_000 })

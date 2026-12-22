@@ -12,6 +12,7 @@ const addThem = async () => true // the question at a sign-in: "Add them"
 export async function openApp(p) {
   vi.resetModules()
   vi.stubEnv('VITE_MOBILE', p.device.phone ? '1' : '')
+  if (p.device.phone) await (await import('../profile/loading.ts')).loadSave() // as main.ts
   const { useStore, DEF } = await import('../useStore.ts')
   p.app = { state: useStore.getState, DEF, away: false, noStart: null }
   useStore.getState().boot().catch(e => { p.app.noStart = e.message })
@@ -19,12 +20,16 @@ export async function openApp(p) {
 
 export const copyOf = p => p.app.state().S
 export const signedIn = p => !!p.app.state().user
+/** Whether it says that the last edits are not saved. */
+export const saysUnsaved = p => !!p.app && p.app.state().unsaved
+// A browser stops there, until there is room (components/NoRoom.tsx). A phone goes on.
+const stopped = p => !p.device.phone && saysUnsaved(p)
 /** Whether its screens are open to somebody: started, signed in, and no question on them. */
-export const usable = p => !!p.app && p.app.state().ready && signedIn(p) && !p.app.state().sync.held && !p.app.away
+export const usable = p => !!p.app && p.app.state().ready && signedIn(p) && !p.app.state().sync.held && !p.app.away && !stopped(p)
 /** Whether it waits for a sign-in: nobody is signed in, or the server says that the sign-in is over. */
 export function mustSignIn(p) {
   const { ready, user, sync } = p.app.state()
-  return ready && !p.app.away && (!user || sync.status === 'auth')
+  return ready && !p.app.away && !stopped(p) && (!user || sync.status === 'auth')
 }
 
 export const edit = (p, change) => p.app.state().update(change)

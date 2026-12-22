@@ -15,6 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest: vi.f
 
 import { convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
+import { putSave, savedRecs } from '../test/utils/saved.ts'
 
 const ME = { id: 'me', name: 'Olga' }
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
@@ -38,8 +39,8 @@ const sync = async (...ds) => { for (const d of ds) { await d.pull(); later(1000
 
 /** As an app from before the server's starts left it. */
 const forgetHeard = () => {
-  const { heard: _, ...r } = JSON.parse(localStorage.getItem('gym_records'))
-  localStorage.setItem('gym_records', JSON.stringify(r))
+  const { heard: _, ...r } = savedRecs()
+  putSave({ sync: r })
 }
 
 async function settled(...ds) {
@@ -212,11 +213,11 @@ describe('the app stopped halfway', () => {
     await edit(a, add(workout('w4', 70, 'new', '2026-12-04')), remove('w3'))
     server.putBack(backup)
     assistant(add(workout('w5', 40, 'assistant', '2026-12-05')))
-    const was = await a.on(() => localStorage.getItem('gym_records'))
+    const was = await a.on(() => JSON.stringify(savedRecs()))
     a.answer = (answer => (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) })(a.answer)
     await a.pull()
     expect(find(a.S, 'w5')).toBeTruthy()
-    await a.on(() => localStorage.setItem('gym_records', was))
+    await a.on(() => putSave({ sync: JSON.parse(was) }))
     await a.restart()
     a.answer = b.answer
     a.answer = async (path, opts) => ({ ...await devices.reach(path, opts) })
@@ -356,7 +357,7 @@ it('an edit undone before the send goes back all the same', async () => {
   a.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) }
   await a.pull()
   await a.on(() => { // closed before the first of it was on its way
-    localStorage.setItem('gym_records', JSON.stringify({ ...JSON.parse(localStorage.getItem('gym_records')), inflight: null }))
+    putSave({ sync: { ...savedRecs(), inflight: null } })
   })
   await a.restart()
   await a.update(S => { note('w1', 'changed my mind')(S); note('w4', 'changed my mind')(S) })

@@ -9,6 +9,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 
 import { useStore } from './useStore.ts'
 import { mergeHeartRate, mergeWeighIns } from '../lib/health-read.ts'
+import { savedCopy } from '../test/utils/saved.ts'
 
 // 17:00 on the 14th on the machine's clock, so the fixture days are the local ones in any time zone.
 const T0 = new Date(2026, 9, 14, 17, 0, 0).getTime()
@@ -32,7 +33,7 @@ describe('health-read through the copy-on-access update()', () => {
     }, false)
   })
 
-  it('fills the heart rate without touching the previous state, and stamps the workout', () => {
+  it('fills the heart rate without touching the previous state, and stamps the workout', async () => {
     const before = useStore.getState().S
     const frozen = JSON.stringify(before)
     let changed = false
@@ -48,7 +49,8 @@ describe('health-read through the copy-on-access update()', () => {
     expect(after.bodyweight).toBe(before.bodyweight)
     expect(after.workouts).not.toBe(before.workouts)
     // what is saved carries the reading
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
+    await null // saved once what runs is through
+    const saved = savedCopy()
     expect(saved.workouts.find(x => x.id === 'w1').hr).toMatchObject({ src: 'hc' })
   })
 

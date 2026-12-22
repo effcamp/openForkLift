@@ -3,6 +3,7 @@
    original is kept (lib/set-aside.ts), and nothing is deleted on the server for being unreadable
    here. The store reads the saved copy when it is imported, so each test imports it afresh. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SAVE, putOldSave, putSave, saved as inSave, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
 const h = vi.hoisted(() => ({ toasts: [] }))
 vi.mock('../lib/api.ts', async () => {
@@ -32,10 +33,10 @@ async function start(saved, { synced = null, known = synced, inflight = null, ow
     server = recordServer(api, { ...clone(DEF), ...known })
     localStorage.clear()
     if (owner === ME) {
-      localStorage.setItem('gym_user', JSON.stringify({ id: ME, name: 'F' }))
-      localStorage.setItem('gym_owner', ME)
+      putSave({ user: { id: ME, name: 'F' } })
+      putSave({ owner: ME })
       server.markInStep(ME)
-      if (inflight) localStorage.setItem('gym_records', JSON.stringify({ ...JSON.parse(localStorage.getItem('gym_records')), inflight }))
+      if (inflight) putSave({ sync: { ...savedRecs(), inflight } })
     }
     before?.()
     if (known !== synced) server.write({ ...clone(DEF), ...synced })
@@ -44,7 +45,8 @@ async function start(saved, { synced = null, known = synced, inflight = null, ow
     api = (await import('../lib/api.ts')).api
     api.mockImplementation(answer)
   }
-  if (saved !== undefined) localStorage.setItem('gym_state_v1', typeof saved === 'string' ? saved : JSON.stringify(saved))
+  if (typeof saved === 'string') putOldSave({ ...inSave(), S: saved }, { together: true })
+  else if (saved !== undefined) putSave({ S: saved })
   ;({ useStore } = await import('./useStore.ts'))
   if (synced) {
     useStore.setState({ ready: true, config: { records: true } })
@@ -135,7 +137,7 @@ describe('a broken piece and the sync around it', () => {
     const active = { id: 'a1', d: '2026-12-05', entries: [null, { id: '0025', sets: [] }] }
     localStorage.clear()
     const kept = { ...clone(DEF), workouts: [], active }
-    await start({ ...clone(DEF), ...PROFILE() }, { synced: PROFILE(), before: () => localStorage.setItem('gym_stash', JSON.stringify({ ['|' + ME]: { server: null, uid: ME, name: 'F', at: 1, state: kept } })) })
+    await start({ ...clone(DEF), ...PROFILE() }, { synced: PROFILE(), before: () => putSave({ stashes: { ['|' + ME]: { server: null, uid: ME, name: 'F', at: 1, state: kept } } }) })
     await useStore.getState().adoptProfile(async () => true)
     expect(useStore.getState().S.active.entries).toEqual([{ id: '0025', sets: [] }])
   })
@@ -153,7 +155,7 @@ describe('what was removed in Settings', () => {
   })
   it('a full storage keeps the old copy, which still holds the original', async () => {
     const saved = JSON.stringify({ ...PROFILE(), workouts: [...PROFILE().workouts, { id: 'w9' }] })
-    localStorage.setItem('gym_state_v1', saved)
+    putSave({ S: JSON.parse(saved) })
     const real = localStorage.setItem.bind(localStorage)
     const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
       if (k === 'gym_set_aside') throw new DOMException('full', 'QuotaExceededError')
@@ -161,7 +163,7 @@ describe('what was removed in Settings', () => {
     })
     const S = await start()
     expect(ids(S)).toEqual(['w1', 'w2', 'w3'])
-    expect(localStorage.getItem('gym_state_v1')).toBe(saved)
+    expect(JSON.stringify(savedCopy())).toBe(saved)
     expect(aside().pieces.length).toBe(1)
     full.mockRestore()
   })
@@ -175,6 +177,23 @@ describe('a saved copy that is not JSON', () => {
     expect(ids(useStore.getState().S)).toEqual(['w1', 'w2', 'w3'])
     expect(server.sent().filter(c => c.deleted)).toEqual([])
     expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3'])
+  })
+  it('nor is anything when it is the whole save', async () => {
+    await start({ ...PROFILE() }, { synced: PROFILE() })
+    await null
+    const text = localStorage.getItem(SAVE).slice(0, -20)
+    useStore.setState({ user: null, ready: false })
+    localStorage.setItem(SAVE, text)
+    vi.resetModules()
+    ;({ useStore } = await import('./useStore.ts'))
+    expect(useStore.getState().user).toBeNull() // the sign-in screen, and then the server fills it again
+    useStore.setState({ ready: true })
+    useStore.getState().setUser({ id: ME, name: 'F' }, { adopt: true })
+    await useStore.getState().adoptProfile(async () => true)
+    await useStore.getState().pushState()
+    expect(aside().copies).toEqual([text])
+    expect(ids(useStore.getState().S)).toEqual(['w1', 'w2', 'w3'])
+    expect(server.sent().filter(c => c.deleted)).toEqual([])
   })
   it('gone altogether, the same: the server fills it again', async () => {
     await start(undefined, { synced: PROFILE() })

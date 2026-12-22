@@ -41,6 +41,7 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: extras => h.ask(extras) }))
 
 import { recordServer } from './record-server.test-helper.js'
 import { trpcHttpOverRest } from '../test/utils/trpc.ts'
+import { putSave, saved } from '../test/utils/saved.ts'
 
 const BASE = 'https://gym.example.com'
 const USER = { id: 'u1', name: 'andi' }
@@ -101,8 +102,8 @@ function localPhone() {
   const S = { ...clone(DEF), _ts: 5000, workouts: [workout('phone-1', '2026-09-20')] }
   h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local' }))
   h.files.set('DATA/opengym-state.json', JSON.stringify(S))
-  localStorage.setItem('gym_state_v1', JSON.stringify(S))
-  localStorage.setItem('gym_guest', '1')
+  putSave({ S })
+  putSave({ guest: true })
 }
 
 let stores = []
@@ -153,7 +154,7 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     expect(srv.posts).toHaveLength(0)
     expect(ids(srv.doc().workouts)).toHaveLength(12)
     expect(ids(useStore.getState().S.workouts)).toEqual(ids(TWELVE))
-    expect(localStorage.getItem('gym_adopt')).toBeNull()
+    expect(saved()?.adopt ?? null).toBeNull()
     // and sync is back: the next change goes to the server as usual
     useStore.getState().update(s => { s.workouts.push(workout('after', '2026-09-25')) })
     await useStore.getState().pushState()
@@ -216,7 +217,7 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     expect(srv.posts).toHaveLength(0)
 
     answer.resolve(false)
-    while (localStorage.getItem('gym_adopt')) await sleep(5)
+    while (saved()?.adopt) await sleep(5)
     await sleep(20)
     expect(srv.posts).toHaveLength(0)
     expect(ids(srv.doc().workouts)).toHaveLength(12)

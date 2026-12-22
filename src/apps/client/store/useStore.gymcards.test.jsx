@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 
 import { DEF, useStore } from './useStore.ts'
+import { savedCopy } from '../test/utils/saved.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 
@@ -27,7 +28,7 @@ describe('gymCards state', () => {
     expect(useStore.getState().S.gymCards).toEqual([])
   })
 
-  it('adds a card via update and persists it to localStorage', () => {
+  it('adds a card via update and persists it to localStorage', async () => {
     useStore.getState().update(s => {
       s.gymCards.push({ id: 'c1', label: 'FitZone', value: 'ABC123', fmt: 'qrcode' })
     }, false)
@@ -37,7 +38,8 @@ describe('gymCards state', () => {
     expect(cards[0]).toMatchObject({ id: 'c1', label: 'FitZone', value: 'ABC123', fmt: 'qrcode' })
 
     // persist() writes the whole state under the app's storage key — the card must be in it.
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
+    await null // saved once what runs is through
+    const saved = savedCopy()
     expect(saved.gymCards).toHaveLength(1)
     expect(saved.gymCards[0].value).toBe('ABC123')
   })
@@ -77,9 +79,10 @@ describe('lastGymCardId', () => {
     expect(useStore.getState().S.lastGymCardId).toBeNull()
   })
 
-  it('persists to localStorage like any other field', () => {
+  it('persists to localStorage like any other field', async () => {
     useStore.getState().update(s => { s.lastGymCardId = 'c9' }, false)
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
+    await null // saved once what runs is through
+    const saved = savedCopy()
     expect(saved.lastGymCardId).toBe('c9')
   })
 

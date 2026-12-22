@@ -12,10 +12,11 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, hasData, useStore } from './useStore.ts'
+import { DEF, hasData } from './profile/defaults.ts'
 import { exerciseNameFor, t } from '@forklift/core/i18n'
 import { checkProfile } from '../lib/saved-data.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { recordServer } from './record-server.test-helper.js'
+import { SAVE, reopen, saved, savedCopy, useStore } from '../test/utils/saved.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const routine = id => ({ id, name: id, ex: [] })
@@ -25,8 +26,8 @@ const rids = S => S.routines.map(r => r.id)
 // Nothing of `owner`'s profile went to the server: no record names its routine or workout.
 const noneOf = (srv, prefix) => srv.sent().filter(c => String(c.id).startsWith(prefix))
 
-beforeEach(() => {
-  emptied(useStore)
+beforeEach(async () => {
+  localStorage.clear(); await reopen()
   api.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
@@ -46,7 +47,8 @@ describe('the first pull and the pulls after it', () => {
 
     expect(rids(useStore.getState().S)).toEqual(['remote'])
     expect(useStore.getState().S.active).toEqual(active)
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).active).toEqual(active)
+    await null
+    expect(savedCopy().active).toEqual(active)
     expect(srv.posts).toHaveLength(0)
   })
 
@@ -137,13 +139,12 @@ describe('signing in as a different profile', () => {
     expect(useStore.getState().S.routines).toEqual([])
     expect(useStore.getState().S.bodyweight).toEqual([])
     expect(useStore.getState().S.active).toBeNull()
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines).toEqual([])
-    expect(localStorage.getItem('gym_owner')).toBe('B')
+    expect(savedCopy().routines).toEqual([])
+    expect(saved().owner).toBe('B')
   })
 
   it('adopts the new profile own state even when it is older or a push failed after expiry', async () => {
     signInAsAThenExpire()
-    localStorage.setItem('gym_dirty', '1')   // a debounced push that hit the 401
     const srv = recordServer(api, { ...clone(DEF), routines: [routine('B-routine')] })
 
     useStore.getState().setUser({ id: 'B', name: 'B' })
@@ -152,7 +153,7 @@ describe('signing in as a different profile', () => {
     expect(noneOf(srv, 'A')).toEqual([])
     expect(useStore.getState().S.routines.map(r => r.id)).toEqual(['B-routine'])
     expect(useStore.getState().S.active).toBeNull()   // A's in-progress workout is not carried over
-    expect(localStorage.getItem('gym_dirty')).toBeNull()
+    expect(useStore.getState().unsyncedChanges().owed).toBe(false)
   })
 
   it('the same profile signing in again keeps and pushes its own local copy', async () => {
@@ -171,7 +172,7 @@ describe('signing in as a different profile', () => {
     useStore.getState().setUser({ id: 'A', name: 'A' })
     await useStore.getState().pullState()
     await useStore.getState().signOut()
-    expect(localStorage.getItem('gym_owner')).toBeNull()
+    expect(saved().owner).toBe('')
     expect(hasData(useStore.getState().S)).toBe(false)
 
     useStore.getState().update(s => { s.routines.push(routine('guest')) }, false)
@@ -191,14 +192,14 @@ describe('push failures', () => {
 
     srv.failing = httpError(401)
     await useStore.getState().pushState()
-    expect(localStorage.getItem('gym_dirty')).toBe('1')
+    expect(useStore.getState().unsyncedChanges().owed).toBe(true)
     expect(toast).not.toHaveBeenCalled()
 
     srv.failing = httpError(413)
     await useStore.getState().pushState()
     await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
     expect(toast.mock.calls[0][0]).toMatch(/too large/)
-    expect(localStorage.getItem('gym_dirty')).toBe('1')
+    expect(useStore.getState().unsyncedChanges().owed).toBe(true)
 
     await useStore.getState().pushState()
     await new Promise(r => setTimeout(r, 0))
@@ -207,7 +208,7 @@ describe('push failures', () => {
     // A push that goes through ends the streak: the next refusal is news again.
     srv.failing = null
     await useStore.getState().pushState()
-    expect(localStorage.getItem('gym_dirty')).toBeNull()
+    expect(useStore.getState().unsyncedChanges().owed).toBe(false)
     useStore.getState().update(s => { s.restSec = 75 }, false)
     srv.failing = httpError(413)
     await useStore.getState().pushState()
@@ -225,7 +226,7 @@ describe('a save this device refuses', () => {
     const guard = new Proxy(store, {
       get(target, prop) {
         const value = Reflect.get(target, prop)
-        if (prop === 'setItem') return (key, v) => { if (key === 'gym_state_v1') throw new DOMException('quota', 'QuotaExceededError'); return store.setItem(key, v) }
+        if (prop === 'setItem') return (key, v) => { if (key === SAVE) throw new DOMException('quota', 'QuotaExceededError'); return store.setItem(key, v) }
         return typeof value === 'function' ? value.bind(target) : value
       }
     })
@@ -239,15 +240,18 @@ describe('a save this device refuses', () => {
     const undo = refusingStorage()
     try {
       useStore.getState().update(s => { s.workouts.push(workout('logged-with-no-room')) }, false)
+      await null
       expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['logged-with-no-room'])
-      expect(localStorage.getItem('gym_dirty')).toBe('1')
+      expect(useStore.getState().unsyncedChanges().owed).toBe(true)
       expect(useStore.getState().unsaved).toBe(true)
       useStore.getState().update(s => { s.restSec = 120 }, false)
+      await null
       expect(useStore.getState().S.restSec).toBe(120)
       expect(useStore.getState().unsaved).toBe(true)
     } finally { undo() }
     useStore.getState().update(s => { s.restSec = 90 }, false)
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).restSec).toBe(90)
+    await null
+    expect(savedCopy().restSec).toBe(90)
     expect(useStore.getState().unsaved).toBe(false)
   })
 })

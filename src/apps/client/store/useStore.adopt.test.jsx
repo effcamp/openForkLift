@@ -5,6 +5,7 @@
    while open and flags offline / unsynced for the banner. The server is the fake one of
    record-server.test-helper.js. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { putSave, saved } from '../test/utils/saved.ts'
 
 const { api, toast, sheetAsk } = vi.hoisted(() => ({ api: vi.fn(), toast: vi.fn(), sheetAsk: vi.fn() }))
 vi.mock('../lib/api.ts', async () => {
@@ -30,6 +31,14 @@ const wids = S => S.workouts.map(w => w.id)
 const server = { ...clone(DEF), unit: 'lb', restSec: 60, workouts: [workout('w1')], routines: [routine('r1')], week: { 1: ['r1'] } }
 // what a guest tracked after signing out: newer, one workout, its own routine and settings
 const guest = { ...clone(DEF), _ts: 900, unit: 'kg', restSec: 120, workouts: [workout('w9', '2026-09-11')], routines: [routine('rg')], week: { 2: ['rg'] }, active: { id: 'running' } }
+
+/** Another start of the app, on what is saved. */
+async function reload(part = {}) {
+  useStore.setState({ user: null, ready: false })
+  putSave(part)
+  vi.resetModules()
+  ;({ DEF, hasData, useStore } = await import('./useStore.ts'))
+}
 
 let srv
 beforeEach(async () => {
@@ -140,8 +149,8 @@ describe('adoptProfile — sign-in takes the server profile', () => {
 
   it('alwaysAsk: the account this copy already belongs to is not asked about its own data', async () => {
     emptyServer()
+    await reload({ owner: 'user-1' })
     useStore.setState({ S: clone(guest), ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
-    localStorage.setItem('gym_owner', 'user-1')
     useStore.getState().setUser({ id: 'user-1', name: 'Ana' })
     const ask = vi.fn(async () => false)
     await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
@@ -153,24 +162,26 @@ describe('adoptProfile — sign-in takes the server profile', () => {
 describe('offline and unsynced flags', () => {
   it('a push that cannot reach the server marks offline + pending and keeps the change owed', async () => {
     srv.markInStep('user-1')
+    await reload()
     signedIn({ ...clone(DEF), ...srv.doc() })
     useStore.getState().update(s => { s.workouts.push(workout('w2')) })
     srv.failing = netErr()
     await useStore.getState().pushState()
     expect(useStore.getState().sync).toMatchObject({ offline: true, pending: true })
-    expect(localStorage.getItem('gym_dirty')).toBe('1')
+    expect(useStore.getState().unsyncedChanges().owed).toBe(true)
     // back online: the `online` event checks with the server first (the pull clears the offline
     // flag), then the owed push lands, the flags clear, and the user hears about it once
     srv.failing = null
     window.dispatchEvent(new Event('online'))
     await vi.waitFor(() => expect(useStore.getState().sync).toMatchObject({ offline: false, pending: false }))
-    expect(localStorage.getItem('gym_dirty')).toBeNull()
+    expect(useStore.getState().unsyncedChanges().owed).toBe(false)
     expect(wids(srv.doc())).toEqual(['w1', 'w2'])
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Back online and synced with the server.'))
   })
 
   it('a push the server refused is pending but not offline', async () => {
     srv.markInStep('user-1')
+    await reload()
     signedIn({ ...clone(DEF), ...srv.doc() })
     useStore.getState().update(s => { s.workouts.push(workout('w2')) })
     srv.failing = Object.assign(new Error('HTTP 500'), { status: 500, data: {} })
@@ -183,6 +194,7 @@ describe('offline and unsynced flags', () => {
 describe('the check on resume', () => {
   it('pulls what changed since the last pull, and only that', async () => {
     srv.markInStep('user-1')
+    await reload()
     signedIn({ ...clone(DEF), ...srv.doc() })
     const cursor = srv.cursor()
     window.dispatchEvent(new Event('online'))   // forced: no throttle
@@ -197,6 +209,7 @@ describe('the check on resume', () => {
 
   it('a check that cannot reach the server only flags offline', async () => {
     srv.markInStep('user-1')
+    await reload()
     signedIn({ ...clone(DEF), ...srv.doc() })
     srv.failing = netErr()
     window.dispatchEvent(new Event('online'))
@@ -211,7 +224,8 @@ describe('web sign-in: nothing syncs while the question is open', () => {
   it('no pull, push or check before the answer; Keep takes the server copy as it is then', async () => {
     signedIn(clone(guest), { user: null })
     useStore.getState().setUser({ id: 'user-1' }, { adopt: true })
-    expect(JSON.parse(localStorage.getItem('gym_adopt'))).toMatchObject({ uid: 'user-1', rejoined: false })
+    await null
+    expect(saved().adopt).toMatchObject({ uid: 'user-1', rejoined: false })
     let answer
     const ask = vi.fn(() => new Promise(r => { answer = r }))
     const done = useStore.getState().adoptProfile(ask)
@@ -230,7 +244,7 @@ describe('web sign-in: nothing syncs while the question is open', () => {
     await done
     expect(srv.posts).toHaveLength(0)
     expect(wids(useStore.getState().S)).toEqual(['w1', 'w-other'])
-    expect(localStorage.getItem('gym_adopt')).toBeNull()
+    expect(saved()?.adopt ?? null).toBeNull()
   })
 
   it('a sign-in whose adoption could not reach the server keeps sync held and asks again on the next check', async () => {
@@ -248,7 +262,7 @@ describe('web sign-in: nothing syncs while the question is open', () => {
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
     expect(srv.posts).toHaveLength(0)
     expect(wids(useStore.getState().S)).toEqual(['w1'])
-    expect(localStorage.getItem('gym_adopt')).toBeNull()
+    expect(saved()?.adopt ?? null).toBeNull()
   })
 })
 
@@ -260,7 +274,7 @@ describe('the sign-in hold: never stuck, and only about what the device had', ()
     expect(useStore.getState().sync.status).toBe('held')
     sheetAsk.mockResolvedValueOnce(false)
     window.dispatchEvent(new Event('online'))
-    await vi.waitFor(() => expect(localStorage.getItem('gym_adopt')).toBeNull())
+    await vi.waitFor(() => expect(saved()?.adopt ?? null).toBeNull())
     await vi.waitFor(() => expect(useStore.getState().sync.status).not.toBe('held'))
     expect(sheetAsk).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
     expect(wids(useStore.getState().S)).toEqual(['w1'])
@@ -296,8 +310,8 @@ describe('the sign-in hold: never stuck, and only about what the device had', ()
 // previous account could not make offline was announced by the next account's first push.
 describe('the back-online toast belongs to the account that was offline', () => {
   it('is not said after another account signs in', async () => {
-    localStorage.setItem('gym_owner', 'user-1')
     srv.markInStep('user-1')
+    await reload()
     signedIn({ ...clone(DEF), ...srv.doc() })
     useStore.getState().update(s => { s.restSec = 75 })
     srv.failing = netErr()

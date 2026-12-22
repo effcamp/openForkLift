@@ -14,9 +14,10 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
+import { DEF } from './profile/defaults.ts'
 import { withOverride } from '../lib/structuralBalance.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, saved, useStore } from '../test/utils/saved.ts'
 
 const DIPS = 'poliquin:dips'
 const PULLUPS = 'atg:pullups'
@@ -26,13 +27,13 @@ const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const signedIn = S => useStore.setState({ S, user: USER, ready: true, sync: { ...fresh } })
 // The server holds `S` and this device agrees with it.
-const inStep = S => { signedIn(clone(S)); const srv = recordServer(api, S); srv.markInStep(USER.id); return srv }
+const inStep = async S => { const srv = recordServer(api, S); srv.markInStep(USER.id); await reopen(); signedIn(clone(S)); return srv }
 // What the screen's "Change exercise" and "Use default exercise" write.
 const choose = (key, id) => useStore.getState().update(s => { s.balanceOverrides = withOverride(s.balanceOverrides, key, id) })
 
-beforeEach(() => {
-  emptied(useStore)
-  localStorage.setItem('gym_owner', USER.id)
+beforeEach(async () => {
+  localStorage.clear()
+  await reopen({ owner: USER.id })
   api.mockReset(); toast.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh } })
 })
@@ -43,7 +44,7 @@ afterEach(() => {
 
 describe('a role chosen here and a conflict with the other device', () => {
   it('keeps the choice and the clear made here over the older ones the other device wrote', async () => {
-    const srv = inStep({ ...clone(DEF), balanceOverrides: { [PULLUPS]: { id: '0017', _ts: 90 } } })
+    const srv = await inStep({ ...clone(DEF), balanceOverrides: { [PULLUPS]: { id: '0017', _ts: 90 } } })
     // The other device picked the dips machine before the choice here, then logged a set.
     const there = srv.doc()
     there.balanceOverrides[DIPS] = { id: '0251', _ts: 50 }
@@ -64,7 +65,7 @@ describe('a role chosen here and a conflict with the other device', () => {
   })
 
   it('takes the other device\'s choice when it was made after the one here', async () => {
-    const srv = inStep({ ...clone(DEF) })
+    const srv = await inStep({ ...clone(DEF) })
     choose(DIPS, '0009')
     const mine = useStore.getState().S.balanceOverrides[DIPS]._ts
     srv.write({ ...srv.doc(), balanceOverrides: { [DIPS]: { id: '2364', _ts: mine + 1_000 } } }, Date.now() + 1_000)
@@ -78,7 +79,7 @@ describe('a role chosen here and a conflict with the other device', () => {
 
 describe('a role chosen before a forced sign-out', () => {
   it('is kept aside and comes back on the next sign-in over the server\'s older choice', async () => {
-    inStep({ ...clone(DEF) })
+    await inStep({ ...clone(DEF) })
 
     choose(DIPS, '0009')
     const chosen = clone(useStore.getState().S.balanceOverrides[DIPS])
