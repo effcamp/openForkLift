@@ -1103,6 +1103,14 @@ body.chips-dragging *{cursor:inherit}
 .lrow>.timef{margin-inline-start:auto}
 .timef::-webkit-calendar-picker-indicator{filter:invert(.5)}
 :root[data-theme="light"] .timef::-webkit-calendar-picker-indicator{filter:none}
+/* A time and a switch in one row (Settings, Food, Meal reminders). They stay side by side: when the title
+   leaves no room for both, they go under it together, flush right (#503). To fit beside "Breakfast" on
+   a 360px phone the field is only as wide as its time: no arrow (older WebViews), and the clock icon
+   (newer ones) is invisible and covers the field, so a tap anywhere on it opens the picker. */
+.lrow-end{display:flex;align-items:center;gap:10px;flex:none;margin-inline-start:auto}
+.lrow-end>.timef{appearance:none;width:auto;position:relative;padding-inline:8px}
+.lrow-end>.timef::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0}
+.lrow:has(>.lrow-end)>.lrow-m{max-width:calc(100% - 41px);overflow-wrap:break-word}
 
 /* --- stepper --- */
 .stp-w{display:flex;flex-direction:column;gap:6px;min-width:0}
