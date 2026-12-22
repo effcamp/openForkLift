@@ -329,6 +329,11 @@ of what went wrong at a stop or a full disk came from two of them that did not m
   page's time and about 200 ms until it is on the disk. localStorage took 14 ms, but the WebView writes that to the disk later:
   killed in the middle of a workout, the app lost the last 0.3 to 1 second that way, and at most the write under way with
   the file.
+- **Taps from outside the app** (the workout's notification and the widget): the phone keeps each in a queue until it is in a save. The
+  save says which are in it (`taken`), so a stop after it, before the queue let go, does not take one in twice, and a stop
+  before it loses none. They are taken in on any screen, and before a workout is ended as forgotten (`lib/waiting-taps.ts`). One whose
+  workout has ended goes into the saved workout when it is clear which set it was, and is set aside otherwise (`lib/late-taps.ts`).
+  The queue keeps that one a minute longer, since what is set aside is in the WebView's storage, which is on disk later.
 - **No room**: the last save stays as it is, and the next change tries again, as does going to the background or coming
   back (`unsaved`). What waits for a save to let go of its own copy (the taps of the workout card and the widget) keeps it.
   The phone goes on in memory and says so on every screen (`SyncBanner.tsx`). A browser stops with a screen that says what to do

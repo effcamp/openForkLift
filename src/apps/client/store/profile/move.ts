@@ -231,7 +231,8 @@ function roomOfOld(ctx: Ctx): boolean {
 }
 
 export async function dropOld(): Promise<void> {
-  for (const key of ALL_KEYS) localStorage.removeItem(key)
+  // The last two: which taps of the notification and the widget were in it, which the save says now (Save.taken).
+  for (const key of [...ALL_KEYS, 'gym_live_applied', 'gym_widget_applied']) localStorage.removeItem(key)
   if (MOBILE) for (const name of [STATE, OWNER, STASHES, PAIRING]) await dropFile(name)
 }
 

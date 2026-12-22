@@ -299,6 +299,16 @@ export const canReopen = (
   now: number = Date.now()
 ): boolean => !!w && !!rec && rec.wid != null && rec.wid === w.id && num(rec.until) > now
 
+// The running workout as it was, with the sets that came into the saved one after it ended (lib/late-taps.ts).
+function withLateSets(A: Workout, w: Workout): Workout {
+  const entries = A.entries.map((e, i) => {
+    const late = w.entries[i]
+    if (late?.id !== e.id || Number(late.cut) > 0) return e
+    return { ...e, sets: e.sets.map((x, k) => (!x.done && late.sets[k]?.done ? late.sets[k] : x)) }
+  })
+  return { ...A, entries }
+}
+
 /**
  * Undoes the finish on the store's draft `s`: the saved workout goes, the running one comes back
  * (with idle counted from now), and the best weights its finish raised go back to what they were
@@ -320,6 +330,6 @@ export function applyReopen(s: State, rec: ReopenRecord | null | undefined, now:
     }
   }
   if (rec.sessionTargets !== undefined) s.sessionTargets = rec.sessionTargets
-  s.active = { ...rec.active, reopenedAt: now }
+  s.active = { ...withLateSets(rec.active, w), reopenedAt: now }
   return true
 }

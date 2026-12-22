@@ -31,8 +31,8 @@ export function live(ctx: Ctx): State {
 
 function whatIsHere(ctx: Ctx): Save {
   const { user, sync } = ctx.get()
-  const { clockSkew: skew, heard, recs, device } = ctx
-  return { v: 1, S: live(ctx), sync: recs, user, ...device, lastSynced: sync.lastSynced, skew, heard }
+  const { clockSkew: skew, heard, taken, recs, device } = ctx
+  return { v: 1, S: live(ctx), sync: recs, user, ...device, lastSynced: sync.lastSynced, skew, heard, taken }
 }
 
 function textOf({ S, ...rest }: Save): string {
@@ -52,6 +52,15 @@ export function save(ctx: Ctx): void {
     save, or as the app goes to the background. */
 export function saveLater(ctx: Ctx): void {
   ctx.saveIdle = true
+}
+
+// More than the phone's two queues hold (EventQueue.java, WidgetLogger.java), so none that still waits there is forgotten.
+const TAKEN_MAX = 700
+
+/** This tap is in the copy now. In one save with what it changed, so that a stop leaves both or neither. */
+export function takeTap(ctx: Ctx, id: string): void {
+  ctx.taken = [...ctx.taken, id].slice(-TAKEN_MAX)
+  save(ctx)
 }
 
 /** All of it as it is now, saved. What hands a change over from somewhere that keeps its own copy until told (the

@@ -61,6 +61,12 @@ export function setAside(broken: Broken[], from: Source, owner: string): number 
   saveUnsaved()
   return fresh.length
 }
+/** When the piece `key` was set aside; 0 when it is not kept in the storage, -1 when the person removed it. */
+export function asideSince(owner: string, key: string): number {
+  const kept = stored().find(x => x.owner === owner && x.key === key)
+  if (kept) return kept.at
+  return removed().some(name => name.startsWith(owner + ' ') && name.endsWith(' ' + key)) ? -1 : 0
+}
 /** Tries again what storage refused: after a smaller copy was written, there may be room. True when
     nothing is left that only this run of the app holds. */
 export function saveUnsaved(): boolean {

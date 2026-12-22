@@ -67,7 +67,8 @@ function signedOut(ctx: Ctx, stashes: Stashes, unpair: boolean): Save {
     old: ctx.device.old,
     lastSynced: 0,
     skew: ctx.clockSkew,
-    heard: ctx.heard
+    heard: ctx.heard,
+    taken: ctx.taken
   }
 }
 
@@ -90,7 +91,7 @@ async function saveSignedOut(ctx: Ctx, out: Save): Promise<boolean> {
 /** The same in memory. */
 export async function clearLocalSession(
   ctx: Ctx,
-  { S, sync, user, lastSynced, skew: _, heard: _h, v: _v, ...device }: Save
+  { S, sync, user, lastSynced, skew: _, heard: _h, taken: _t, v: _v, ...device }: Save
 ) {
   const hadMedia = keptHashes(ctx.get().S).size > 0
   ctx.leaving = null

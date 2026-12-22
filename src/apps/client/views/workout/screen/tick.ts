@@ -32,6 +32,8 @@ export interface TickAt {
 export interface TickOpts {
   /** The hold that ticks this set has just ended with its own chime (below). */
   quiet?: boolean
+  /** When it was done, for a tick heard of later (the notification's, the widget's). Now otherwise. */
+  when?: number
   onFocusProgress?: FocusProgress
 }
 
@@ -66,7 +68,7 @@ function dropKeyboard() {
 }
 
 // Flips the row's tick, and says whether the set is now done.
-function flip(e: LiveEntry, { i, side }: TickAt, editing: boolean): boolean {
+function flip(e: LiveEntry, { i, side }: TickAt, editing: boolean, when = Date.now()): boolean {
   // A per-side tick flips just that side; the row's own `done` (both sides) is then
   // recomputed by toggleSide, so every completion check below still reads a single boolean.
   // The whole row of one (its one tick, the notification's Log set) takes both sides with it.
@@ -75,7 +77,7 @@ function flip(e: LiveEntry, { i, side }: TickAt, editing: boolean): boolean {
   else e.sets[i]!.done = !e.sets[i]!.done
   const row = e.sets[i]!
   // When the work happened, for the session's end (core/finish-workout.ts sessionEnd).
-  if (!editing && (side ? row.sides![side].done : row.done)) row.at = Date.now()
+  if (!editing && (side ? row.sides![side].done : row.done)) row.at = when
   // A finished row has no use for a plan set aside by a hold that did not finish.
   if (row.done && row.planSec != null) delete row.planSec
   return !!row.done
@@ -88,14 +90,14 @@ interface Ticked {
   workoutDone: boolean
 }
 
-function writeTick(at: TickAt, quiet: boolean): Ticked {
+function writeTick(at: TickAt, quiet: boolean, when?: number): Ticked {
   const was = liveState()
   const A = was.active
   const editing = isEditing()
   const out: Ticked = { checked: false, exDone: false, workoutDone: false }
   update((s: Live) => {
     const e = s.active.entries[at.idx]!
-    out.checked = flip(e, at, editing)
+    out.checked = flip(e, at, editing, when)
     if (!out.checked || editing) return
     // A set logged while paused (#976): you are back, and so is the clock.
     if (isPaused(s.active)) resumeWorkout(s.active)
@@ -119,11 +121,11 @@ function writeTick(at: TickAt, quiet: boolean): Ticked {
 }
 
 /** Ticks or unticks a set, or one side of it, and does what follows from it. */
-export function tickSet(flow: Flow, at: TickAt, { quiet = false, onFocusProgress }: TickOpts = {}) {
+export function tickSet(flow: Flow, at: TickAt, { quiet = false, when, onFocusProgress }: TickOpts = {}) {
   dropKeyboard()
   const { idx, i, side } = at
   const mode = modeAt(idx)
-  const { checked, exDone, workoutDone } = writeTick(at, quiet)
+  const { checked, exDone, workoutDone } = writeTick(at, quiet, when)
   if (isEditing()) return
   if (checked && !quiet) cheerRecord(idx, i)
   if (workoutDone) workoutCompleteSheet()
