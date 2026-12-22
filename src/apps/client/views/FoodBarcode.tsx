@@ -128,7 +128,7 @@ function NotFound({
           </Button>
         )}
         {pantryBack && !kept && (
-          <Button variant="tinted" icon="box" onClick={keep}>
+          <Button variant="tinted" icon="jar" onClick={keep}>
             {t('Keep it, fill it in later')}
           </Button>
         )}
@@ -166,7 +166,13 @@ function pathsOf(params: URLSearchParams) {
     addPath: recipe || home ? null : '/food/add?' + new URLSearchParams({ date, ...meal }).toString(),
     newPath: (barcode: string) =>
       '/food/foods/new?' +
-      new URLSearchParams({ barcode, date, ...meal, ...(recipe ? { for: recipe } : {}), ...pantryParams(params) }).toString(),
+      new URLSearchParams({
+        barcode,
+        date,
+        ...meal,
+        ...(recipe ? { for: recipe } : {}),
+        ...pantryParams(params)
+      }).toString(),
     dayPath,
     back: recipe ? backToRecipe(recipe) : home ? pantryPath(params) : dayPath
   }
@@ -247,14 +253,29 @@ export default function FoodBarcode() {
 
   return (
     <div className="narrow food">
-      <PageHeader back={back} from={recipe ? t('Recipe') : home ? t('Pantry') : t('Food')} title={t('Barcode')} sub={code} />
+      <PageHeader
+        back={back}
+        from={recipe ? t('Recipe') : home ? t('Pantry') : t('Food')}
+        title={t('Barcode')}
+        sub={code}
+      />
 
       <LookupNote state={state} code={code} retry={() => void lookup.refetch()} />
       {r?.status === 'found' && (
-        <ProductCard food={r.food} onLog={log} action={recipe ? t('Add to the recipe') : home ? t('Add to pantry') : undefined} />
+        <ProductCard
+          food={r.food}
+          onLog={log}
+          action={recipe ? t('Add to the recipe') : home ? t('Add to pantry') : undefined}
+        />
       )}
       {r?.status === 'not_found' && (
-        <NotFound r={r} newPath={newPath} addPath={addPath} pantryBack={home ? back : null} retry={() => void lookup.refetch()} />
+        <NotFound
+          r={r}
+          newPath={newPath}
+          addPath={addPath}
+          pantryBack={home ? back : null}
+          retry={() => void lookup.refetch()}
+        />
       )}
 
       {state.kind !== 'looking' && (

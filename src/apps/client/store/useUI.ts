@@ -668,7 +668,10 @@ function uiBasics(
       clearTimeout(toastTm)
       toastLeft = ms || (withAction ? TOAST_ACTION_MS : TOAST_MS)
       toastSeq += 1
-      set({ toastMsg: msg, toastAction: withAction ? { label: action, icon, top, run: onAction, more, id: toastSeq } : null })
+      set({
+        toastMsg: msg,
+        toastAction: withAction ? { label: action, icon, top, run: onAction, more, id: toastSeq } : null
+      })
       runToast(set)
     },
     runToastAction(more = false) {

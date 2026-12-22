@@ -18,13 +18,13 @@ function change(run: Promise<unknown>, said: string, back: () => Promise<unknown
 
 export function putInPantry(food: Food): void {
   const was = pantryPlace({ food })
-  if (was === 'home') return ui().toast(t('{0} is in your pantry already', shortName(food)))
-  change(pantry.put({ food }), t('{0} is in your pantry', shortName(food)), () =>
+  if (was === 'home') return ui().toast(t('Already in your pantry: {0}', shortName(food)))
+  change(pantry.put({ food }), t('Put away {0}', shortName(food)), () =>
     was === 'usedUp' ? pantry.usedUp({ food }) : pantry.forget({ food })
   )
 }
 export function markUsedUp(food: Food): void {
-  change(pantry.usedUp({ food }), t('{0} is used up', shortName(food)), () => pantry.put({ food }))
+  change(pantry.usedUp({ food }), t('Used up {0}', shortName(food)), () => pantry.put({ food }))
 }
 /** Off the list for good, with what is used up too. */
 export function removeFromPantry(food: Food): void {
@@ -49,7 +49,7 @@ export function PantryButton({ food, large = false }: { food: Food; large?: bool
   return (
     <Button
       {...(large ? { variant: 'tinted' } : { size: 'xs', className: 'food-portion-btn' })}
-      icon={home ? 'check' : 'box'}
+      icon={home ? 'check' : 'jar'}
       onClick={() => (home ? markUsedUp(food) : putInPantry(food))}
     >
       {home ? t('Used up') : t('Add to pantry')}

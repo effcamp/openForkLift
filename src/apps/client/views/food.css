@@ -257,7 +257,7 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .fw-week{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
 /* The pantry (components/FoodPantry.tsx). */
 .pantry-ways{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.pantry-ways>*{flex:1 1 auto;width:auto}
+.pantry-ways .btn{flex:1 1 auto;width:auto;margin:0}
 .pantry-unknown{margin-bottom:12px}
 .pantry-used{margin-top:16px}
 .pantry-used>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--label)}

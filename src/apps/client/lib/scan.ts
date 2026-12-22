@@ -99,7 +99,10 @@ const failed = (e: unknown): unknown =>
  */
 export async function scanMany(
   o: { formats: string[]; done: string; hint: string },
-  on: (say: (c: ScanCard) => void, close: () => void) => {
+  on: (
+    say: (c: ScanCard) => void,
+    close: () => void
+  ) => {
     scanned: (c: ScannedCode) => void
     pressed: (id: string) => void
   }

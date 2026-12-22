@@ -53,6 +53,7 @@ Why a feature works the way it does.
 | [FATIGUE_SETS_MODEL](design/FATIGUE_SETS_MODEL.md) | How hard sets feed the recovery map |
 | [NUTRITION_TARGETS](design/NUTRITION_TARGETS.md) | How calorie and macro targets are worked out |
 | [FOOD_AND_WEIGHT](design/FOOD_AND_WEIGHT.md) | How the app tells whether the food log explains the scale |
+| [PANTRY](design/PANTRY.md) | What is at home: putting shopping away with the scanner, logging and cooking from it, and what "used up" keeps |
 | [SCALE](design/SCALE.md) | Reading a body scale over Bluetooth: when it listens, what it shows, and how to add a scale |
 | [FOOD_SEARCH_SCRIPTS](design/FOOD_SEARCH_SCRIPTS.md) | Searching foods named in Chinese, and adding another script |
 | [EXERCISE_MUSCLES](design/EXERCISE_MUSCLES.md) | How the catalogue says what an exercise trains: patterns and muscle shares |

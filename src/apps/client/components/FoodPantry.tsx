@@ -43,9 +43,7 @@ function UnknownRow({ row, onOpen }: { row: PantryRow; onOpen: () => void }) {
       <button type="button" className="lrow tap food-entry" onClick={onOpen}>
         <span className="lrow-m">
           <span className="lrow-t">{row.waiting ? t('Waiting to send') : t('Not known yet')}</span>
-          <span className="lrow-s">
-            {row.waiting ? code : t('{0} · Tap to fill it in', code)}
-          </span>
+          <span className="lrow-s">{row.waiting ? code : t('{0} · Tap to fill it in', code)}</span>
         </span>
       </button>
       <button
@@ -77,7 +75,7 @@ function UsedUp({ rows, into, edit }: { rows: (PantryRow & { food: Food })[]; in
               kind="search"
               into={into}
               note={usedUpAt ? t('Used up {0}', dayText(usedUpAt)) : undefined}
-              act={{ icon: 'box', label: t('Put {0} back in the pantry', food.name), run: () => putInPantry(food) }}
+              act={{ icon: 'jar', label: t('Put {0} back in the pantry', food.name), run: () => putInPantry(food) }}
               {...editOf(food, edit)}
               actions={{ onForget: () => removeFromPantry(food) }}
             />
@@ -121,11 +119,7 @@ export default function FoodPantry({ into, tab, edit }: { into: LogInto; tab: bo
       {unknown.length > 0 && (
         <div className="sect-b pantry-unknown">
           {unknown.map(r => (
-            <UnknownRow
-              key={r.barcode ?? r.id}
-              row={r}
-              onOpen={() => go(barcodePath(r.barcode, back))}
-            />
+            <UnknownRow key={r.barcode ?? r.id} row={r} onOpen={() => go(barcodePath(r.barcode, back))} />
           ))}
         </div>
       )}
@@ -135,7 +129,7 @@ export default function FoodPantry({ into, tab, edit }: { into: LogInto; tab: bo
           error={error}
           empty={
             <EmptyState
-              icon="box"
+              icon="jar"
               title={used.length ? t('Nothing at home') : t('Your pantry is empty')}
               text={t(
                 'Scan what you bought while you put it away, snacks too. It waits here to be logged, and counts for nothing until then.'

@@ -242,7 +242,10 @@ export const foodRouter = router({
   // The pantry: what is at home.
   pantry: router({
     list: food
-      .meta({ description: 'What the person has at home, newest first, then what is used up. Being in it does not count as eaten.' })
+      .meta({
+        description:
+          'What the person has at home, newest first, then what is used up. Being in it does not count as eaten.'
+      })
       .query(({ ctx }) => ctx.food('pantry.list')),
     put: food
       .meta({

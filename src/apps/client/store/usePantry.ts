@@ -57,8 +57,7 @@ export const pantryFood = (barcode: string): Food | null => foodOf(rowsNow(), { 
 
 /** What became of a write. `waits`: no answer yet, it is sent again by itself. */
 export type Outcome =
-  | { done: true; was: 'new' | 'home' | 'usedUp' | null; food: Food | null; barcode: string | null }
-  | { done: false }
+  { done: true; was: 'new' | 'home' | 'usedUp' | null; food: Food | null; barcode: string | null } | { done: false }
 
 async function send(w: PantryWrite): Promise<Extract<Outcome, { done: true }>> {
   const what = w.foodId ? { foodId: w.foodId } : { barcode: w.barcode ?? '' }
@@ -142,7 +141,8 @@ export function flushPantry(): Promise<void> {
         if (!r.done && isLatest(w)) return
       } catch {
         // gone for good, a food that was deleted since. A write of just now tells its own screen.
-        if (w.op === 'put' && w.waits) useUI.getState().toast(t('{0} could not be put in your pantry.', w.food?.name ?? w.barcode ?? ''))
+        if (w.op === 'put' && w.waits)
+          useUI.getState().toast(t('{0} could not be put in your pantry.', w.food?.name ?? w.barcode ?? ''))
       }
     }
   })().finally(() => {

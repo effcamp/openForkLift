@@ -321,6 +321,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] Nutrition module in the app: diary, barcode scan, foods, recipes, targets, built offline-first with an
       outbox (Wave 3, #73 to #115)
 - [x] Retire the openNutrition Next.js pages; food runs in the one API (#110)
+- [x] The pantry: shopping put away with a scanner that stays open, then logged or cooked from (docs/design/PANTRY.md)
 
 ### Phase 6: Health Connect
 - [ ] One merged native plugin: read (changes token) and write (workouts, nutrition)

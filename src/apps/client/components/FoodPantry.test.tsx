@@ -36,7 +36,11 @@ const start = (...inIt: (Food | string)[]) => {
     'food.foods.recent': () => ({ items: [rice] }),
     'food.foods.recentSearches': () => ({ items: [] }),
     'food.foods.sources': () => ({ sources: [] }),
-    'food.foods.search': ({ page }: { page: number }) => ({ items: [oats, aFood(7, 'Oat bran')], page, hasMore: false }),
+    'food.foods.search': ({ page }: { page: number }) => ({
+      items: [oats, aFood(7, 'Oat bran')],
+      page,
+      hasMore: false
+    }),
     'food.foods.barcode': ({ code }: { code: string }) => ({ status: 'not_found', barcode: code, providerErrors: [] }),
     'food.foods.create': (b: { name: string; barcode: string }) => {
       const food = aFood(8, b.name, { barcode: b.barcode, source: 'user' })
@@ -73,7 +77,7 @@ it('a snack is one tap to log, at the serving of its label, and one more when it
   expect(p.has()).toEqual(['Oat cookies', 'Rolled oats']) // logging does not take it out
   await screen.tap('Used up')
   await screen.until(() => expect(p.has()).toEqual(['(Oat cookies)', 'Rolled oats']))
-  expect(screen.said()).toBe('Oat cookies is used up')
+  expect(screen.said()).toBe('Used up Oat cookies')
   await screen.tap('Undo')
   await screen.until(() => expect(p.has()).toEqual(['Oat cookies', 'Rolled oats']))
 })

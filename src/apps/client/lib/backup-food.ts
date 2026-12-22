@@ -28,7 +28,15 @@ export function withFood<S extends object>(state: S, food: unknown): S | (S & { 
 }
 
 /** What of the export someone would miss (nutrition's exportUserData): not the words searched for. */
-const LISTS = ['diary', 'recipes', 'savedMeals', 'contributedFoods', 'pantry', 'supplementStack', 'supplementIntakes'] as const
+const LISTS = [
+  'diary',
+  'recipes',
+  'savedMeals',
+  'contributedFoods',
+  'pantry',
+  'supplementStack',
+  'supplementIntakes'
+] as const
 
 /** Whether a backup file has food in it: something in at least one of those lists. */
 export function holdsFood(state: object): boolean {

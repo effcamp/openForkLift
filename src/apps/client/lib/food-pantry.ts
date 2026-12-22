@@ -1,4 +1,4 @@
-// The pantry (docs/FOOD_PANTRY.md): what is at home, as the server has it (`food.pantry.list`), and
+// The pantry (docs/design/PANTRY.md): what is at home, as the server has it (`food.pantry.list`), and
 // what was put in or taken out on this phone and has not reached the server yet. A write waits here by
 // the product it is about, one per product: the last thing said about it is what holds, and saying it
 // twice changes nothing on the server, so sending it again is always safe. Pure; the sending is in
@@ -127,7 +127,9 @@ const shape = z.array(
     op: z.enum(['put', 'take', 'forget']),
     foodId: z.optional(z.string()),
     barcode: z.optional(z.string()),
-    food: z.optional(z.looseObject({ id: z.string(), name: z.string(), basisUnit: z.string(), nutrients: z.looseObject({}) })),
+    food: z.optional(
+      z.looseObject({ id: z.string(), name: z.string(), basisUnit: z.string(), nutrients: z.looseObject({}) })
+    ),
     at: z.number()
   })
 )

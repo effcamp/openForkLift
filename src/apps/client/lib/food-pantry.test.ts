@@ -6,7 +6,12 @@ import type { PantryItem } from '@forklift/contract/food/types'
 const oats = aFood(1, 'Rolled oats', { brand: 'Mill & Co', barcode: '2001234510028' })
 const skyr = aFood(2, 'Skyr', { barcode: '2001234510011' })
 const pie = aFood(3, 'Leftover pie')
-const item = (id: string, food: PantryItem['food'], usedUpAt: string | null = null, barcode = food?.barcode ?? null) => ({
+const item = (
+  id: string,
+  food: PantryItem['food'],
+  usedUpAt: string | null = null,
+  barcode = food?.barcode ?? null
+) => ({
   id,
   barcode,
   addedAt: '2026-12-01T10:00:00.000Z',
@@ -22,7 +27,9 @@ describe('what waits, on top of the list', () => {
     expect(names(list, writeOf('put', { food: pie }, 'w'))).toEqual(['Leftover pie', 'Rolled oats', '-Skyr'])
     expect(names(list, writeOf('put', { food: oats }, 'w'))).toEqual(['Rolled oats', '-Skyr'])
     // by the 12 digits of the same code too
-    expect(names([item('a', { ...oats, barcode: '0036000291452' })], writeOf('put', { barcode: '036000291452' }, 'w'))).toEqual(['Rolled oats'])
+    expect(
+      names([item('a', { ...oats, barcode: '0036000291452' })], writeOf('put', { barcode: '036000291452' }, 'w'))
+    ).toEqual(['Rolled oats'])
   })
   it('a barcode shows as one until its food is known', () => {
     const rows = withWaiting(list, [{ ...writeOf('put', { barcode: '4006381333931' }, 'w'), waits: true }])

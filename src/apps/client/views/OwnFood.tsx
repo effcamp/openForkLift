@@ -166,13 +166,7 @@ interface ScanCtx {
   to: string | null
   tab: string | null
 }
-const backOf = (
-  scanned: string,
-  scanCtx: ScanCtx,
-  toLog: boolean,
-  dayPath: string,
-  params: URLSearchParams
-) => {
+const backOf = (scanned: string, scanCtx: ScanCtx, toLog: boolean, dayPath: string, params: URLSearchParams) => {
   if (scanned) return barcodePath(scanned, scanCtx)
   if (scanCtx.for) return backToRecipe(scanCtx.for)
   if (scanCtx.to) return pantryPath(params)

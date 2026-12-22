@@ -247,7 +247,14 @@ function AmountSheet({
           {brand && <div className="muted small">{brand}</div>}
         </div>
         {favourite && <Star food={favourite} />}
-        <MoreButton name={name} close={close} onEdit={onEdit} onDuplicate={onDuplicate} onForget={onForget} onDelete={onDelete} />
+        <MoreButton
+          name={name}
+          close={close}
+          onEdit={onEdit}
+          onDuplicate={onDuplicate}
+          onForget={onForget}
+          onDelete={onDelete}
+        />
       </div>
       <div className="food-amount-row">
         <NumberField
