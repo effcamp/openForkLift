@@ -5,6 +5,7 @@
 //   Dumbbell curl 12 kg: 12, 12, 10
 //   Plank 3x60s
 //   Treadmill 20 min 3 km
+//   Split squat 3x10 20kg each side
 //
 // Three steps, each pure so the sheet (components/TypedWorkoutSheet.tsx) can show every line as it
 // was read before anything is saved:
@@ -23,11 +24,14 @@ import {
   everydayScore,
   isCardio,
   isHold,
+  isOneLimb,
   EXIDX,
   canonicalExId
 } from '@forklift/core/exercises'
 import { exerciseCandidates, aliasMatches, nameKey } from '@forklift/core/exercise-match'
+import { lastLoggedShape } from '@forklift/core/history'
 import { LOG_LIMITS } from '@forklift/core/log-workout'
+import { loadKindFor } from '@forklift/core/plates'
 import { speedUnitOf, KMH_PER_MPH } from '@forklift/core/speed'
 import type { Exercise, State } from '@forklift/core/model'
 
@@ -75,6 +79,8 @@ export interface TypedLine {
   sets: ReadSet[]
   words: string[]
   unread: string[]
+  /** "each side" was on the line: its reps and times are one side's. 'leg' when it named the leg. */
+  perSide?: 'side' | 'leg'
 }
 /** One set as the sheet shows it and log_workout takes it. */
 export interface TypedSet {
@@ -86,9 +92,12 @@ export interface TypedSet {
   distance?: number
   rir?: number
   rpe?: number
+  /** The reps or seconds are done on each side. */
+  perSide?: boolean
 }
 /** Why a line cannot be saved (typedWorkoutInput). */
-export type TypedProblem = 'name' | 'match' | 'unread' | 'sets' | 'reps' | 'time' | 'cardio' | 'mixed' | 'limit'
+export type TypedProblem =
+  'name' | 'match' | 'unread' | 'sets' | 'reps' | 'time' | 'cardio' | 'mixed' | 'side' | 'limit'
 /** One typed line as the sheet shows it. */
 export interface TypedRow {
   name: string
@@ -201,7 +210,6 @@ const FILLER = new Set([
   'by',
   'each',
   'per',
-  'side',
   'total',
   'à',
   'a',
@@ -212,6 +220,12 @@ const FILLER = new Set([
 ])
 const BODYWEIGHT = new Set(['bw', 'bodyweight'])
 const EFFORT_WORDS = new Set(['rpe', 'rir'])
+
+// "each side", "per leg", "10 a side", "10/side": what is on the line was done on both sides. Before the
+// numbers only the words that can't belong to a name ("a side plank" is a plank). "Both legs" is not
+// among them: that is the two together, so it stays a note.
+const SIDE_NAME = /[\s,(]+(?:on\s+)?(?:(?:each|ea|per)\s+(side|leg|arm)|both\s+side)s?[\s)]*$/i
+const SIDE_REST = /(?:\b(?:on\s+)?(?:each|ea|per|a)\s+|\/\s*)(side|leg|arm)s?\b|\b(?:on\s+)?both\s+sides?\b/gi
 
 const LIST_MARK = /^\s*(?:[-*•·–]+|\d{1,2}[.)])\s+/
 
@@ -467,8 +481,15 @@ function spreadAt(sets: ReadSet[], at: ReadSet | null): void {
 
 /** One typed line as { line, name, sets, words, unread }. */
 export function readTypedLine(line: string): TypedLine {
-  const { name, rest } = splitTypedLine(line)
-  const k = tokenize(rest)
+  const split = splitTypedLine(line)
+  const said: string[] = []
+  const take = (_: string, limb: string | undefined) => {
+    said.push(limb?.toLowerCase() ?? 'side')
+    return ' '
+  }
+  const name = split.name.replace(SIDE_NAME, take).trim()
+  const k = tokenize(split.rest.replace(SIDE_REST, take))
+  const perSide: Pick<TypedLine, 'perSide'> = said.length ? { perSide: said.includes('leg') ? 'leg' : 'side' } : {}
   const sets: ReadSet[] = [],
     words: string[] = [],
     unread: string[] = []
@@ -477,7 +498,7 @@ export function readTypedLine(line: string): TypedLine {
   const ctx: Ctx = { carry: null, carryUsed: true, at: null, list: groups > 1 && k.some(t => t.t === 'sep') }
   // Two plain numbers and nothing else ("Curl 15 12") are a weight and its reps.
   if (k.length === 2 && isPlain(k[0]) && isPlain(k[1]) && Number.isInteger(k[1].v)) {
-    return { line, name, sets: [{ w: k[0].v, u: null, reps: k[1].v }], words, unread }
+    return { line, name, sets: [{ w: k[0].v, u: null, reps: k[1].v }], words, unread, ...perSide }
   }
   let group = 0 // where the current group's sets start, for an effort said after them
   for (let i = 0; i < k.length; ) {
@@ -504,7 +525,7 @@ export function readTypedLine(line: string): TypedLine {
   }
   sets.push(...unusedCarry(ctx))
   spreadAt(sets, ctx.at)
-  return { line, name, sets: sets.slice(0, LOG_LIMITS.maxSets + 1), words, unread }
+  return { line, name, sets: sets.slice(0, LOG_LIMITS.maxSets + 1), words, unread, ...perSide }
 }
 
 /** Every non-empty line of `text` (new lines or ";" between exercises), at most one past the limit. */
@@ -595,6 +616,17 @@ function catalogueMatch(S: Profile, name: unknown): TypedMatch {
 const round1 = (v: number) => Math.round(v * 10) / 10
 const round2 = (v: number) => Math.round(v * 100) / 100
 
+// Whether a line's "each side" can be saved as left and right. On a lift with plates on both ends it says
+// how the bar was loaded ("bench 3x10 20kg each side"), unless the lift is one you do a side at a time.
+const PLATED = new Set(['leverage machine', 'sled machine'])
+const ONE_SIDED = /lunge|split|step[- ]?ups?\b|pistol|alternat|\bside\b(?! pov)/i
+function takesSides(S: Profile, ex: NonNullable<ReturnType<typeof exOf>>, said: 'side' | 'leg'): boolean {
+  if (isCardio(ex)) return false
+  if (said === 'leg' || isOneLimb(ex) || ONE_SIDED.test(ex.n || '')) return true
+  if (loadKindFor(S, ex.id) !== 'pairs' && !PLATED.has(ex.eq ?? '')) return true
+  return lastLoggedShape(S as State, ex.id).side
+}
+
 // A cardio line: its minutes, distance and effort; no reps or weight.
 function cardioRow(l: TypedLine, row: TypedRow, toDist: (d: number, u: Unit | null | undefined) => number): TypedRow {
   const fail = (problem: TypedProblem): TypedRow => ({ ...row, problem })
@@ -624,7 +656,10 @@ function liftRow(
   const timed = l.sets.map(s => hold || s.min != null || s.sec != null)
   if (timed.some(Boolean) && !timed.every(Boolean)) return fail('mixed')
   if (!timed[0] && l.sets.some(s => s.reps == null)) return fail('reps')
-  const sets = l.sets.map(s => typedSet(s, !!timed[0], hold, toUnit))
+  const sets = l.sets.map(s => ({
+    ...typedSet(s, !!timed[0], hold, toUnit),
+    ...(l.perSide ? { perSide: true } : {})
+  }))
   if (sets.some(s => overLimit(s, unit))) return fail('limit')
   return { ...row, sets, mode: timed[0] ? 'time' : 'reps' }
 }
@@ -644,7 +679,7 @@ function typedSet(
 }
 
 const overLimit = (s: TypedSet, unit: 'kg' | 'lb'): boolean =>
-  (s.reps != null && (s.reps < 1 || s.reps > LOG_LIMITS.maxReps)) ||
+  (s.reps != null && (s.reps < 1 || s.reps * (s.perSide ? 2 : 1) > LOG_LIMITS.maxReps)) ||
   (s.seconds != null && (s.seconds < 1 || s.seconds > LOG_LIMITS.maxSec)) ||
   (s.weight != null && (unit === 'lb' ? s.weight * LB_TO_KG : s.weight) > LOG_LIMITS.maxKg)
 
@@ -657,7 +692,8 @@ const overLimit = (s: TypedSet, unit: 'kg' | 'lb'): boolean =>
  * cannot be saved: 'name' (no name before the numbers), 'match' (no exercise found), 'unread' (a
  * number or sign it could not place), 'sets' (no sets), 'reps' (a set without its reps), 'time'
  * (cardio without its minutes), 'cardio' (cardio given reps or a weight), 'mixed' (timed and
- * counted sets, or a distance, on a lift) or 'limit' (more than a set or a workout holds).
+ * counted sets, or a distance, on a lift), 'side'
+ * ("each side" on something not logged by side) or 'limit' (more than a set or a workout holds).
  * `ready` once there is a row and none has a problem.
  */
 export function typedWorkoutInput(
@@ -700,6 +736,7 @@ export function typedWorkoutInput(
     if (row.unread.length) return fail('unread')
     if (!l.sets.length) return fail('sets')
     const ex = exOf(S, hit.id)
+    if (ex && l.perSide && !takesSides(S, ex, l.perSide)) return fail('side')
     return isCardio(ex) ? cardioRow(l, row, toDist) : liftRow(l, row, ex, toUnit, unit)
   })
   const ready = rows.length > 0 && rows.every(r => !r.problem)

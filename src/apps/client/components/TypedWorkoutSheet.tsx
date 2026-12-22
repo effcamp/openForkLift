@@ -41,6 +41,7 @@ const PROBLEM: Record<string, ((r: TypedRow) => string) | undefined> = {
   time: () => t('How long? Cardio goes in minutes, like 20 min.'),
   cardio: () => t('Cardio is minutes and distance, like 20 min 3 km.'),
   mixed: () => t('Reps or time on one exercise, not both.'),
+  side: () => t('This one isn’t logged by side. Type the total instead.'),
   limit: () => t('That’s more than a workout holds. Check the numbers.')
 }
 
@@ -63,6 +64,7 @@ export function typedSetsText(row: TypedRow | null | undefined, S: State | null 
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   const one = (s: TypedSet) =>
     (s.seconds != null ? fmtSec(s.seconds) : tn('{0} rep', '{0} reps', s.reps)) +
+    (s.perSide ? ' ' + t('each side') : '') +
     (s.weight && s.weight > 0 ? ' · ' + fmtNum(s.weight) + ' ' + unit : s.bw ? ' · ' + t('Bodyweight') : '') +
     effortOf(s)
   const runs: { text: string; n: number }[] = []

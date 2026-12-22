@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.ts'
 import { NOTE_MAX } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import { Button } from '../components/ui.tsx'
+import { useKeepOnClose } from '../lib/use-keep-on-close.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { ui } from './shared.ts'
 
@@ -21,15 +22,21 @@ function SessionNote({ close }: { close: () => void }) {
   useEffect(() => {
     if (!A) close()
   }, [!A])
-  if (!A) return null
 
-  const save = () => {
+  const write = () => {
     const text = note.trim().slice(0, NOTE_MAX)
     update(s => {
       if (!s.active) return
       if (text) s.active.note = text
       else delete s.active.note
     })
+  }
+  const leave = useKeepOnClose(note, write)
+  if (!A) return null
+
+  const save = () => {
+    leave()
+    write()
     close()
   }
 
