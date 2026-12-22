@@ -27,6 +27,7 @@ import {
   revokeSessionInput,
   revokeTokensInput,
   switchUnitInput,
+  syncExchangeInput,
   syncPullInput,
   syncPushInput,
   tokenWriteInput,
@@ -119,8 +120,16 @@ export const appRouter = router({
   // What a scoped token reads of the food diary: the MCP server's food tools.
   tokenFood: tokenFoodRouter,
 
-  // Per-record sync (docs/design/SYNC.md), the owner's only.
+  // Per-record sync (docs/design/SYNC.md), the owner's only. `exchange` is the whole of it; `pull` and `push` are for
+  // the apps from before it.
   sync: router({
+    exchange: sessionProcedure
+      .meta({
+        description:
+          'Writes the records the device edited, each if it is the later edit, and answers all that was written since its cursor. All of it or nothing.'
+      })
+      .input(syncExchangeInput)
+      .mutation(({ ctx, input }) => ctx.ops.syncExchange(ctx.user, input)),
     pull: sessionProcedure
       .meta({ description: 'Every record written after the cursor, oldest first, a page at a time.' })
       .input(syncPullInput)

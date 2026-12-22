@@ -226,7 +226,8 @@ test('the server switches kg and lb: once, for every device, and an assistant wr
   const { now, ...answer } = one.body;
   assert.equal(typeof now, 'number');
   assert.ok(answer.seq > first.cursor);
-  assert.deepEqual(answer, { unit: 'lb', convert: true, seq: answer.seq, start: first.start, putBackTo: null });
+  assert.ok(answer.at <= now && answer.at > now - 60_000);
+  assert.deepEqual(answer, { unit: 'lb', convert: true, seq: answer.seq, at: answer.at, start: first.start, putBackTo: null });
   // The answer was lost and it asks again, or another device asks for the same with the other choice.
   for (const convert of [true, false]) assert.deepEqual({ ...(await flip({ unit: 'lb', convert, ...heard })).body, now }, one.body);
 
@@ -249,4 +250,45 @@ test('the server switches kg and lb: once, for every device, and an assistant wr
   assert.notEqual(lost.body.putBackTo, null);
   assert.equal(lost.body.unit, 'lb');
   assert.equal((await token('GET', 'get')).body.state.unit, 'lb');
+  // One that was made before the last switch is not made again.
+  assert.equal((await flip({ unit: 'kg', convert: true, at: answer.at - 1 })).body.unit, 'lb');
+  assert.equal((await flip({ unit: 'kg', convert: true, at: 'now' })).status, 400);
+});
+
+test('a device sends its edits and hears all the rest in one call; sent again it changes nothing', async t => {
+  const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
+  await h.ready();
+  const call = (input, who = { cookie: h.cookie }) => h.req('POST', '/api/trpc/sync.exchange', { ...who, body: { unit: 'kg', since: 0, edits: [], ...input } });
+  assert.equal((await call({}, {})).status, 401);
+  for (const bad of [{ unit: 'stone' }, { since: -1 }, { limit: 0 }, { edits: 'no' }, { edits: Array.from({ length: 501 }, () => ({})) }]) assert.equal((await call(bad)).status, 400, JSON.stringify(bad).slice(0, 80));
+
+  const all = (await call({})).body;
+  assert.deepEqual([all.more, all.written, all.putBackTo, all.unit.unit, typeof all.now], [false, 0, null, 'kg', 'number']);
+  assert.deepEqual(all.records.filter(r => r.kind === 'workout').map(r => [r.id, r.data.entries[0].sets[0].w]), [['w1', 100]]);
+  const heard = { start: all.start, read: all.read };
+
+  // A new one, an older edit of what is there, and three that are not weighed at all; the others go in without them.
+  const at = Date.now();
+  const w0 = { kind: 'workout', id: 'w0', at, data: { id: 'w0', d: '2026-11-30', entries: [] }, ord: -1, movedAt: at };
+  const edits = [w0, { kind: 'routine', id: 'r1', at: -1, data: { id: 'r1' } }, { id: 'x' }, null, { ...w0, id: 'far', data: { ...w0.data, id: 'far' }, at: at + 3_600_000 }];
+  const sent = (await call({ since: all.cursor, ...heard, edits })).body;
+  assert.equal(sent.written, 1, JSON.stringify(sent));
+  assert.deepEqual(sent.refused.map(r => r.id), ['r1', 'x', '', 'far']);
+  assert.deepEqual(sent.records, []);
+  const again = (await call({ since: all.cursor, ...heard, edits: [w0] })).body;
+  assert.deepEqual([again.written, again.refused, again.cursor], [0, [], sent.cursor]);
+
+  // The server's own readers see it, and an old app's pull and push go on beside it.
+  assert.equal((await h.req('GET', '/api/nudge-check?date=2026-11-30', { cookie: h.cookie })).body.done, true);
+  const pulled = (await h.req('GET', queryPath('sync.pull', { since: all.cursor }), { cookie: h.cookie })).body;
+  assert.deepEqual(pulled.records.map(r => [r.id, r.version]), [['w0', 1]]);
+  const changes = [{ opId: 'old-1', kind: 'workout', id: 'w0', baseVersion: 1, at: at + 1, ord: -1, data: { ...w0.data, note: 'old app' } }];
+  assert.equal((await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes } })).body.results[0].status, 'ok');
+  const lost = (await call({ since: sent.cursor, ...heard, edits: [w0] })).body;
+  assert.deepEqual([lost.written, lost.records.map(r => [r.id, r.at, r.data.note])], [0, [['w0', at + 1, 'old app']]]);
+
+  // A server that knows nothing of what the device heard answers from the first record on.
+  const back = (await call({ since: 999999, start: 'another', read: 999999 })).body;
+  assert.notEqual(back.putBackTo, null);
+  assert.ok(back.records.some(r => r.id === 'w1'));
 });

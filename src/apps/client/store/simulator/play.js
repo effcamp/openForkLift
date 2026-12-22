@@ -6,6 +6,7 @@
    that fails can be cut down to the few steps that matter. */
 import { EDITS, PROFILE, converted, copyOf, edit, inStep, leave, openApp, routineOrder, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
 import { createHistory, near } from './history.js'
+import { newerDevice } from './newer.js'
 import { START, createWorld, fill, randomFrom, used } from './world.js'
 
 const HOUR = 3_600_000
@@ -60,6 +61,22 @@ export function writeRun(seed) {
   }
 }
 
+/** The run of a seed, with a device of the next version beside it: it edits, syncs with the one call (sync.exchange,
+    newer.js) and has the server switch the unit (sync.switchUnit), one to three times. A run of its own: those of
+    `writeRun` stay what they were. */
+export function writeRunBeside(seed) {
+  const run = writeRun(seed)
+  const random = randomFrom(seed + 1_000_000)
+  const rnd = n => Math.floor(random() * n)
+  const steps = [...run.steps]
+  for (let i = rnd(3); i >= 0; i--) steps.splice(rnd(steps.length + 1), 0, { wait: [200, 2000, 20_000][rnd(3)], by: 'server', do: 'switch unit', convert: rnd(3) > 0 })
+  const kinds = Object.keys(EDITS).filter(what => !RUNNING.includes(what))
+  const link = () => ({ do: 'link', to: ['up', 'up', 'down', 'deaf', 'slow'][rnd(5)] })
+  const own = () => (rnd(3) ? { do: 'edit', what: kinds[rnd(kinds.length)], x: rnd(100), y: rnd(100), kg: 40 + 2.5 * rnd(60) } : link())
+  for (let i = 6 + rnd(12); i > 0; i--) steps.splice(rnd(steps.length + 1), 0, { wait: [200, 2000, 20_000][rnd(3)], by: 'newer', ...own() })
+  return { ...run, newer: true, steps: steps.map((s, i) => ({ ...s, n: i + 1 })) }
+}
+
 // ---------------------------------------------------------------- playing it
 
 /** Plays a run, and answers { problems, log, judged }: what is wrong at the end, what happened, and how much could
@@ -70,8 +87,9 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   Object.assign(w.fault, fault)
   w.server.writeProfile(PROFILE, w.clock - HOUR)
   const devices = [w.device('phone', { phone: true, skew: run.skew[0] }), w.device('other', { phone: run.other === 'phone', skew: run.skew[1] })]
-  const game = { w, devices, log: [], problems: [], switches: 0, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true } }
+  const game = { w, devices, log: [], problems: [], switches: 0, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true, past: new Set() } }
   w.switchUnit = (d, to, convert) => switched(game, d, to, convert)
+  if (run.newer) game.newer = newerDevice(w)
   if (trace) w.trace = text => game.log.push(`       [${(w.clock - START) / 1000} s] ${text}`)
   for (const d of devices) {
     d.unsaved = []
@@ -80,6 +98,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
     await w.idle()
     await w.pass(3000)
   }
+  game.newer?.sync()
   game.backup = w.server.snapshot()
   if (!devices.every(d => usable(d.process))) return { problems: [{ kind: 'start', text: 'a device could not sign in' }], log: [] }
   try {
@@ -110,8 +129,9 @@ async function take(game, s) {
   const d = w.devices[s.by]
   const refused = d && { ...d.refused }
   const say = text => game.log.push(`${String(s.n).padStart(3)}. after ${said(s.wait)}, ${s.by}: ${text}`)
-  const edited = await (d ? STEPS[s.do](game, d, s, say) : (SERVER[s.do] ?? assistant)(game, s, say))
+  const edited = await (d ? STEPS[s.do](game, d, s, say) : (s.by === 'newer' ? newer : (SERVER[s.do] ?? assistant))(game, s, say))
   await w.idle()
+  game.newer?.sync()
   if (!d) return
   // The whole copy is saved with each edit: one that was not refused has all that came before it as well.
   if (edited && !d.process.dead && d.refused.storage === refused.storage) d.unsaved = []
@@ -169,8 +189,10 @@ function noteEdit(game, by, [was, is], how) {
   const { order } = game
   const upToDate = String(ids) === String(order.ids)
   if (String(ids) !== String(next) || made.some(e => e.t !== undefined && next.some(id => after.get('routine ' + id) && e.t === after.get('routine ' + id).t))) {
-    if (upToDate) order.ids = next
-    else order.sure = false
+    // The same order as before may be the one from before, with other places: only the newer device weighs those.
+    if (!upToDate || (game.newer && order.past.has(String(ids)) && by !== order.by)) order.sure = false
+    if (upToDate) Object.assign(order, { ids: next, by })
+    if (String(ids) !== String(next)) order.past.add(String(ids))
   }
   return made
 }
@@ -301,6 +323,11 @@ const SERVER = {
     say('is started again')
     w.server.noteStart()
   },
+  'switch unit'(game, { convert }, say) {
+    const to = game.w.server.profile().unit === 'lb' ? 'kg' : 'lb'
+    say(`is asked for ${to}, ${convert ? 'converting the numbers' : 'keeping the numbers'}`)
+    switched(game, { name: 'newer device' }, to, convert)
+  },
   'back up'(game, _s, say) {
     say('is backed up')
     game.backup = { ...game.w.server.snapshot(), at: game.w.clock }
@@ -311,7 +338,7 @@ const SERVER = {
     const { server } = game.w
     const was = shown(server.profile())
     server.putBack(old ? { ...game.backup, starts: [] } : game.backup)
-    game.history.notePutBack(was, shown(server.profile()), game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process))))
+    game.history.notePutBack(was, shown(server.profile()), game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process))).concat(game.newer ? [shown(game.newer.doc())] : []), { byTime: !!game.newer })
     game.order.sure = false
   },
 }
@@ -336,12 +363,30 @@ function switched(game, d, to, convert) {
 // Where its code runs: with the chance ids and the clock of the run, as an app's does.
 const ASSISTANT = { device: { name: 'assistant', skew: 0 }, dead: false }
 
+// What only the device it runs on knows of.
+const RUNNING = ['start workout', 'log a set', 'finish workout']
+
+// The device that syncs with the one call (newer.js).
+function newer(game, s, say) {
+  const d = game.newer
+  if (s.do === 'link') {
+    d.link = s.to
+    say({ up: 'has a connection', down: 'has no connection', deaf: 'sends, but gets no answer', slow: 'has a slow connection' }[s.to])
+    return
+  }
+  const was = d.doc()
+  if (!game.w.inside(ASSISTANT, () => d.edit(S => EDITS[s.what](S, args(s, game.w.clock))))) return
+  const is = d.doc()
+  noteEdit(game, 'newer', [was, is], { timed: true })
+  say(`${s.what}: ${describe(shown(is), shown(was)) || routineOrder(is).join(' ')}`)
+}
+
 // The assistant reads the profile and writes what it changed in it, as an API token's write does.
 function assistant(game, s, say) {
   const { server, clock } = game.w
   const was = server.profile()
   const is = clone(was)
-  if (['start workout', 'log a set', 'finish workout'].includes(s.what)) return
+  if (RUNNING.includes(s.what)) return
   if (game.w.inside(ASSISTANT, () => EDITS[s.what](is, args(s, clock))) === false) return
   server.writeDiff(was, is, clock)
   noteEdit(game, 'assistant', [was, is], {})
@@ -363,6 +408,7 @@ async function calm(game) {
       await w.tell(d, 'visibilitychange')
       await w.pass(5000)
     }
+    game.newer?.sync()
     still = w.server.cursor() === was && devices.every((d, n) => d.answers > heard[n] && usable(d.process) && w.inside(d.process, () => inStep(d.process))) ? still + 1 : 0
   }
   return still === 2
@@ -377,6 +423,7 @@ async function settle(game) {
     d.afterSwitch = null
     d.process.stopIn = null
   }
+  if (game.newer) game.newer.link = 'up'
   for (const d of devices) while (d.wire.length) await w.carry(d, 0, false)
   const first = (await calm(game)) ? judge(game) : [{ kind: 'never in step', text: 'the devices do not get in step' }]
   // Once more after another start of the apps: from what they had saved. What that puts right is late, and not lost.
@@ -387,7 +434,7 @@ async function settle(game) {
 }
 
 // What is wrong now: the three things that have to hold.
-function judge({ w, devices, history, order }) {
+function judge({ w, devices, history, order, newer: third }) {
   const problems = []
   const doc = w.server.profile()
   const [a, b] = devices.map(d => copyOf(d.process))
@@ -395,6 +442,10 @@ function judge({ w, devices, history, order }) {
   for (const [x, y, who] of [[a, doc, 'the phone and the server'], [b, doc, 'the other device and the server'], [a, b, 'the phone and the other device']]) {
     const parts = unlike(x, y, DEF)
     if (parts.length) problems.push({ kind: 'not the same', text: `${who} do not have the same ${parts.join(', ')}` })
+  }
+  if (third) {
+    const parts = unlike(third.doc(), doc, DEF)
+    if (parts.length || !third.inStep()) problems.push({ kind: 'not the same', text: `the newer device and the server do not have the same ${parts.join(', ')}` })
   }
   const running = 'running workout'
   problems.push(...history.wrong(shown(doc), { skip: key => key.startsWith(running) }))

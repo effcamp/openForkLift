@@ -4,6 +4,7 @@
      pnpm sim:sync                          the runs 1 to 3000
      pnpm sim:sync --runs 500 --from 3001   others
      pnpm sim:sync --jobs 2                 on a busy machine
+     pnpm sim:sync --beside                 the same runs beside a device of the next version (simulator/newer.js)
      pnpm sim:sync --known                  tells of the known failures as well, the shortest of each
      pnpm sim:sync --run '{"seed":…}'       one run again, with all that was sent and answered
 
@@ -21,6 +22,7 @@ const { values } = parseArgs({
     runs: { type: 'string', default: String(OFTEN_OF) },
     from: { type: 'string', default: '1' },
     jobs: { type: 'string', default: String(Math.max(1, Math.min(6, availableParallelism() >> 2))) },
+    beside: { type: 'boolean', default: false },
     known: { type: 'boolean', default: false },
     run: { type: 'string' },
   },
@@ -59,7 +61,7 @@ async function playMany() {
   let broken = 0
   const worker = async () => {
     for (let part = parts.shift(); part; part = parts.shift()) {
-      const { code, said, text } = await vitest(String(part.from), { VITE_SIM_FROM: part.from, VITE_SIM_RUNS: part.runs, ...(values.known && { VITE_SIM_KNOWN: 1 }) })
+      const { code, said, text } = await vitest(String(part.from), { VITE_SIM_FROM: part.from, VITE_SIM_RUNS: part.runs, ...(values.known && { VITE_SIM_KNOWN: 1 }), ...(values.beside && { VITE_SIM_BESIDE: 1 }) })
       const got = text.split('\n').filter(Boolean).map(line => JSON.parse(line))
       results.push(...got)
       const news = got.filter(r => !r.well && r.cause === null)
@@ -84,7 +86,7 @@ async function playMany() {
   KNOWN.forEach((known, i) => {
     const these = results.filter(r => r.cause === i)
     const n = these.length
-    const before = (known.often * runs) / OFTEN_OF
+    const before = ((values.beside ? known.beside : known.often) * runs) / OFTEN_OF
     const tooMany = n > 2 * before + 5
     if (tooMany) more++
     console.log(`${String(n).padStart(5)}  ${known.cause} (${known.issue}; before: ${Math.round(before)}${n ? '; as: ' + [...new Set(these.flatMap(r => r.kinds))].join(', ') : ''})${tooMany ? '  MORE OFTEN THAN BEFORE' : ''}`)

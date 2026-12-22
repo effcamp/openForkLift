@@ -70,7 +70,8 @@ same answer from the same function.
 The server keeps the profile as records in Postgres, one per workout, routine, setting and so on. A
 device sends the records it changed (`sync.push`), each made on the version it last saw, and pulls every
 record written since its cursor (`sync.pull`). A change made on an older version wins only when it was
-made after the record's last edit. `lib/record-sync.ts` is the app's side (what to send),
+made after the record's last edit. `sync.exchange`, which does both in one call and will take their place (#502), is on the server
+and in no app yet. `lib/record-sync.ts` is the app's side (what to send),
 `lib/sync-transport.ts` its calls, `src/packages/db` the server's. The API's reminders, the API
 tokens and the MCP server read and write the same records.
 
