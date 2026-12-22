@@ -25,11 +25,14 @@ export async function listPantry(db: Db, userId: string) {
       .orderBy(desc(pantryItems.usedUpAt), desc(pantryItems.createdAt), pantryItems.id) // null, at home, comes first
   let rows = await read()
   let found = false
-  for (const { item, food } of rows) if (!food && item.barcode && (await settle(db, userId, item, item.barcode))) found = true
+  for (const { item, food } of rows) {
+    if (food || !item.barcode) continue
+    if (await settle(db, userId, item, item.barcode)) found = true
+  }
   if (found) rows = await read()
   const last = await lastPortions(db, userId, rows.flatMap((r) => (r.food ? [r.food.id] : [])))
   return rows
-    .filter((r) => r.food || r.item.barcode)
+    .filter((r) => r.food !== null || r.item.barcode !== null)
     .map(({ item, food }) => ({
       id: item.id,
       barcode: item.barcode,

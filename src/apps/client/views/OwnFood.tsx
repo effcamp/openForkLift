@@ -31,6 +31,7 @@ import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
 import { foodListPath, forPantry, pantryPath } from '../lib/food-tabs.ts'
 import { keptFood } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
+import { BarcodeField } from '../components/BarcodeField.tsx'
 import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { askDeleteFood } from '../components/FoodLibraryMenu.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
@@ -172,6 +173,21 @@ const backOf = (scanned: string, scanCtx: ScanCtx, toLog: boolean, dayPath: stri
   if (scanCtx.to) return pantryPath(params)
   return toLog ? dayPath : foodListPath(params, 'mine')
 }
+const fromOf = (scanCtx: ScanCtx) => (scanCtx.for ? t('Recipe') : scanCtx.to ? t('Pantry') : t('Your foods'))
+/** Puts the saved food where the form was opened for, says so, and answers where to go. */
+function savedTo(
+  saved: Food,
+  o: { isNew: boolean; scanned: string; scanCtx: ScanCtx; params: URLSearchParams; back: string }
+): string {
+  if (o.scanCtx.to) {
+    putInPantry(saved)
+    return pantryPath(o.params)
+  }
+  const found = o.scanned && saved.barcode
+  const added = !found && o.scanCtx.for && addToDraft(o.scanCtx.for, saved)
+  toast(added ? t('Added to your foods and the recipe') : o.isNew ? t('Added to your foods') : t('Saved'))
+  return found ? barcodePath(found, o.scanCtx) : o.back
+}
 const problemOf = (form: OwnFoodForm | null, badCode: boolean) =>
   form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
 
@@ -198,15 +214,7 @@ function DetailFields({ form, set }: { form: OwnFoodForm; set: (p: Partial<OwnFo
         />
       </FormRow>
       <FormRow label={t('Barcode')} htmlFor="of-bc">
-        <TextField
-          id="of-bc"
-          className="food-form-in"
-          value={form.barcode ?? ''}
-          inputMode="numeric"
-          maxLength={20}
-          placeholder={t('Optional')}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: digitsOnly(e.target.value) || null })}
-        />
+        <BarcodeField id="of-bc" value={form.barcode ?? ''} onChange={v => set({ barcode: v || null })} />
       </FormRow>
       <FormRow label={t('Category')} htmlFor="of-cat">
         <TextField
@@ -458,15 +466,7 @@ export default function OwnFood() {
     try {
       const body = { ...bodyFromForm(form, t('serving')), barcode: code || null }
       const saved = isNew ? await createFood(body) : await updateFood(id!, body)
-      if (scanCtx.to) {
-        putInPantry(saved)
-        nav(pantryPath(params), { replace: true })
-        return
-      }
-      const recipe = !(scanned && saved.barcode) && scanCtx.for
-      const added = recipe && addToDraft(recipe, saved)
-      toast(added ? t('Added to your foods and the recipe') : isNew ? t('Added to your foods') : t('Saved'))
-      nav(scanned && saved.barcode ? barcodePath(saved.barcode, scanCtx) : back, { replace: true })
+      void nav(savedTo(saved, { isNew, scanned, scanCtx, params, back }), { replace: true })
       if (toLog) {
         const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
         logProduct(saved, {
@@ -482,7 +482,7 @@ export default function OwnFood() {
       if (known)
         toast(t('A product with this barcode is already there.'), {
           action: t('Show it'),
-          onAction: () => nav(barcodePath(known, scanCtx), { replace: true })
+          onAction: () => void nav(barcodePath(known, scanCtx), { replace: true })
         })
       else toast(err.message)
     } finally {
@@ -492,11 +492,7 @@ export default function OwnFood() {
   const unit = form?.basisUnit ?? 'g'
   return (
     <div className="narrow food">
-      <PageHeader
-        back={back}
-        from={scanCtx.for ? t('Recipe') : scanCtx.to ? t('Pantry') : t('Your foods')}
-        title={isNew ? t('New food') : t('Edit food')}
-      />
+      <PageHeader back={back} from={fromOf(scanCtx)} title={isNew ? t('New food') : t('Edit food')} />
       {error && <div className="card food-error">{error.message}</div>}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (

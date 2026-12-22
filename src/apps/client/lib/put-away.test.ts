@@ -31,12 +31,16 @@ beforeEach(async () => {
     aFood(2, 'Skyr', { barcode: SKYR })
   ])
   s = fakeServer(p.procedures)
-  await queryClient.fetchQuery(trpc.food.pantry.list.queryOptions())
+  await queryClient.query(trpc.food.pantry.list.queryOptions())
   cards = []
   closed = 0
   session = putAwaySession(
-    c => void cards.push(c),
-    () => void closed++
+    c => {
+      cards.push(c)
+    },
+    () => {
+      closed++
+    }
   )
 })
 afterEach(() => vi.unstubAllGlobals())

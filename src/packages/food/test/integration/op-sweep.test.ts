@@ -97,7 +97,8 @@ describe('one account never reaches another', () => {
         const r = await run(bob, op, { ...GOOD, id, foodId: id, supplementId: id, duplicateOf: id })
         const said = JSON.stringify(r.json)
         // taking out what one's own pantry does not have is done already
-        if (op !== 'pantry.take' || said !== '{"ok":true}') expect(r.status, `${op} id=${id} -> ${said.slice(0, 160)}`).toBeGreaterThanOrEqual(400)
+        const nothing = op === 'pantry.take' && said === '{"ok":true}'
+        expect(nothing ? 400 : r.status, `${op} id=${id} -> ${said.slice(0, 160)}`).toBeGreaterThanOrEqual(400)
         expect(said, op).not.toMatch(SECRET)
       }
     }

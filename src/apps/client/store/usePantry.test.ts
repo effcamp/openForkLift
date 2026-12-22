@@ -14,7 +14,7 @@ const oats = aFood(1, 'Rolled oats', { barcode: OATS })
 const pie = aFood(3, 'Leftover pie')
 let p: ReturnType<typeof pantryServer>
 let s: ReturnType<typeof fakeServer>
-const list = () => queryClient.fetchQuery({ ...trpc.food.pantry.list.queryOptions(), staleTime: 0 })
+const list = () => queryClient.query({ ...trpc.food.pantry.list.queryOptions(), staleTime: 0 })
 
 beforeEach(async () => {
   queryClient.clear()

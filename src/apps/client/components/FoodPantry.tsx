@@ -14,7 +14,7 @@ import { useUI } from '../store/useUI.ts'
 import { foodPickerSheet } from '../sheets/FoodPickerSheet.tsx'
 import EmptyState from './EmptyState.tsx'
 import type { LogInto } from './FoodLog.ts'
-import { FoodRow, LogRow, Rows } from './FoodRows.tsx'
+import { FoodRow, Rows } from './FoodRows.tsx'
 import { startPutAway } from './FoodScan.ts'
 import Icon from './Icon.tsx'
 import { putInPantry, removeFromPantry } from './PantryActions.tsx'
@@ -31,6 +31,8 @@ const says = (e: unknown) => useUI.getState().toast((e as Error).message)
 /** A barcode without a food: a tap looks it up again and offers to fill it in. */
 function UnknownRow({ row, onOpen }: { row: PantryRow; onOpen: () => void }) {
   const code = row.barcode ?? ''
+  const name = row.waiting ? t('Waiting to send') : t('Not known yet')
+  const sub = row.waiting ? code : t('{0} · Tap to fill it in', code)
   const remove = () => {
     void pantry.forget({ barcode: code }).catch(says)
     useUI.getState().toast(t('Removed from the pantry'), {
@@ -40,10 +42,10 @@ function UnknownRow({ row, onOpen }: { row: PantryRow; onOpen: () => void }) {
   }
   return (
     <div className="food-row-quick">
-      <button type="button" className="lrow tap food-entry" onClick={onOpen}>
+      <button type="button" className="lrow tap food-entry" aria-label={name + ' ' + sub} onClick={onOpen}>
         <span className="lrow-m">
-          <span className="lrow-t">{row.waiting ? t('Waiting to send') : t('Not known yet')}</span>
-          <span className="lrow-s">{row.waiting ? code : t('{0} · Tap to fill it in', code)}</span>
+          <span className="lrow-t">{name}</span>
+          <span className="lrow-s">{sub}</span>
         </span>
       </button>
       <button

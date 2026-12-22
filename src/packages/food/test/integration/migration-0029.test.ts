@@ -72,7 +72,8 @@ afterAll(async () => {
 
 it('drops the nine tables and nothing else', async () => {
   expect(tablesBefore).toEqual(expect.arrayContaining(RETIRED))
-  expect(await tables()).toEqual(tablesBefore.filter((t) => !RETIRED.includes(t)))
+  // the pantry came later
+  expect((await tables()).filter((t) => t !== 'pantry_items')).toEqual(tablesBefore.filter((t) => !RETIRED.includes(t)))
 })
 
 it('keeps every diary entry and weight, without the two columns', async () => {

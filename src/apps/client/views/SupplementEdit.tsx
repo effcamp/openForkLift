@@ -38,6 +38,7 @@ import { trpc } from '../lib/query.ts'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useSave } from '../lib/use-save.ts'
 import { confirmSheet } from '../sheets.tsx'
+import { BarcodeField } from '../components/BarcodeField.tsx'
 import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { keptSupplement } from '../lib/label-scan.ts'
 import Icon from '../components/Icon.tsx'
@@ -256,15 +257,7 @@ function ServingFields({ form, set }: { form: SupplementFormValues; set: (p: Par
         />
       </FormRow>
       <FormRow label={t('Barcode')} htmlFor="sp-bc">
-        <TextField
-          id="sp-bc"
-          className="food-form-in"
-          inputMode="numeric"
-          value={form.barcode}
-          maxLength={20}
-          placeholder={t('Optional')}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: e.target.value.replace(/\D/g, '') })}
-        />
+        <BarcodeField id="sp-bc" value={form.barcode} onChange={v => set({ barcode: v })} />
       </FormRow>
     </Section>
   )

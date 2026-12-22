@@ -8,7 +8,7 @@ import { openApp } from '../open-app.ts'
 /** A made-up barcode of its own for each test: 13 digits with the right last one. */
 function barcode(): string {
   const body = '29' + String(Date.now()).slice(-9) + Math.floor(Math.random() * 10)
-  const sum = [...body].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0)
+  const sum = Array.from(body, Number).reduce((s, n, i) => s + n * (i % 2 ? 3 : 1), 0)
   return body + ((10 - (sum % 10)) % 10)
 }
 async function addFood(page: Page, name: string, code: string) {

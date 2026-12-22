@@ -483,6 +483,22 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
   )
 }
 
+/** What a search finds in the pantry: first, and not again further down. */
+function AtHome({ foods, into, density }: { foods: Food[]; into: LogInto; density: boolean }) {
+  const names = listNames(foods)
+  if (!foods.length) return null
+  return (
+    <>
+      <h2 className="sect-t">{t('In your pantry')}</h2>
+      <div className="sect-b food-own-found">
+        {foods.map((f, i) => (
+          <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} density={density} />
+        ))}
+      </div>
+    </>
+  )
+}
+
 function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
   const [byProtein, setByProtein] = useState(false)
   const words = q.trim()
@@ -495,9 +511,7 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
     { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
     { enabled: !!asked }
   )
-  // what is at home comes first, and once
   const atHome = inPantryLike(usePantry().home, words)
-  const homeNames = listNames(atHome)
   const others = items?.filter(f => !atHome.some(x => x.id === f.id))
   const names = listNames(others ?? [])
   const busy = isFetching || asked !== words
@@ -514,16 +528,7 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
           {t('Most protein per kcal')}
         </button>
       </div>
-      {atHome.length > 0 && (
-        <>
-          <h2 className="sect-t">{t('In your pantry')}</h2>
-          <div className="sect-b food-own-found">
-            {atHome.map((f, i) => (
-              <FoodRow key={f.id} f={f} shown={homeNames[i]} kind="search" into={into} density={byProtein} />
-            ))}
-          </div>
-        </>
-      )}
+      <AtHome foods={atHome} into={into} density={byProtein} />
       {recipes.length + meals.length > 0 && (
         <div className="sect-b food-own-found">
           {recipes.map((r, i) => (
