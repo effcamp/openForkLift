@@ -125,6 +125,8 @@ export interface SavedMeal {
 export type ExternalProvider = 'off' | 'usda'
 /** The food data an entry was logged with: it keeps it, whatever happens to the food later. */
 export interface EntrySnapshot {
+  /** the food it was made from, also once that is deleted; not from an older server */
+  foodId?: string | null
   source: string
   license?: string | null
   attribution?: string | null

@@ -190,21 +190,26 @@ export function ingredientOfEntry(
   return { key, foodId: e.foodId, name: e.name, brand: e.brand, basis, ...(at ?? start) }
 }
 
-/** The ingredients of a saved recipe, back in the editor (one whose food was deleted keeps its snapshot but cannot be saved again). */
+/**
+ * The ingredients of a saved recipe, back in the editor. One whose food was deleted goes by the copy the
+ * recipe has of it: sent with that food's old id, the server keeps it (modules/recipes/ingredients.ts).
+ */
 export function ingredientsOf(r: {
   ingredients: (Omit<Recipe['ingredients'][number], 'id'> & { id?: string })[]
 }): Ingredient[] {
-  return r.ingredients
-    .filter(i => i.foodId)
-    .map((i, at) => ({
+  return r.ingredients.flatMap((i, at) => {
+    const foodId = i.foodId ?? i.snapshot.foodId
+    if (!foodId) return []
+    return {
       key: i.id ?? `${at}`,
-      foodId: i.foodId!,
+      foodId,
       name: i.name,
       brand: i.brand,
       basis: basisOf(i.snapshot),
       amount: i.amount,
       unit: i.unit
-    }))
+    }
+  })
 }
 
 /**

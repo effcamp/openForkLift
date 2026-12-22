@@ -8,22 +8,20 @@ import { computeRecipe, nutrientsFor, type RecipeResult } from '@/lib/nutrients/
 import { HttpError, notFound } from '@/server/http'
 import { fetchPublicText } from '@/server/publicFetch'
 import { recipeFromHtml } from '@/lib/import/recipe'
-import { getFood } from '../foods/service'
 import { matchLine } from '../foods/match'
-import { basisFromSnapshot, snapshotFromFood } from '../diary/snapshot'
+import { basisFromSnapshot } from '../diary/snapshot'
+import { currentIngredients, ingredientFood, type RecipeIngredient } from './ingredients'
 import type { recipeSchema } from '@forklift/contract/food/schemas'
 
 export type Recipe = typeof recipes.$inferSelect
-export type RecipeIngredient = typeof recipeIngredients.$inferSelect
 
-async function buildIngredients(db: Db, userId: string, recipeId: string, list: z.infer<typeof recipeSchema>['ingredients']) {
+async function buildIngredients(db: Db, userId: string, recipeId: string, list: z.infer<typeof recipeSchema>['ingredients'], held: readonly FoodSnapshot[] = []) {
   const rows = []
   for (const [i, ing] of list.entries()) {
-    const food = await getFood(db, userId, ing.foodId)
-    const snapshot = snapshotFromFood(food)
+    const { foodId, snapshot } = await ingredientFood(db, userId, ing, held)
     // validates the unit against this food (throws ConversionError -> 422)
     nutrientsFor(basisFromSnapshot(snapshot), { amount: ing.amount, unit: ing.unit })
-    rows.push({ recipeId, position: i, foodId: food.id, amount: ing.amount, unit: ing.unit, snapshot })
+    rows.push({ recipeId, position: i, foodId, amount: ing.amount, unit: ing.unit, snapshot })
   }
   return rows
 }
@@ -52,7 +50,8 @@ export async function insertRecipe(tx: Db, userId: string, input: z.infer<typeof
 export async function updateRecipe(db: Db, userId: string, id: string, input: z.infer<typeof recipeSchema>) {
   const before = await getOwnRecipe(db, userId, id)
   // the rows are written anew, but only a food that was not in it yet was used now
-  const since = new Map(before.ingredients.map((i) => [i.foodId, i.createdAt]))
+  const held = before.ingredients.map((i) => i.snapshot)
+  const since = new Map(before.ingredients.map((i) => [i.snapshot.foodId, i.createdAt]))
   return db.transaction(async (tx) => {
     const [r] = await tx
       .update(recipes)
@@ -60,8 +59,8 @@ export async function updateRecipe(db: Db, userId: string, id: string, input: z.
       .where(and(eq(recipes.id, id), eq(recipes.userId, userId)))
       .returning()
     await tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id))
-    const rows = await buildIngredients(tx as unknown as Db, userId, id, input.ingredients)
-    await tx.insert(recipeIngredients).values(rows.map((i) => ({ ...i, createdAt: since.get(i.foodId) })))
+    const rows = await buildIngredients(tx as unknown as Db, userId, id, input.ingredients, held)
+    await tx.insert(recipeIngredients).values(rows.map((i) => ({ ...i, createdAt: since.get(i.snapshot.foodId) })))
     return r
   })
 }
@@ -71,13 +70,14 @@ export async function getOwnRecipe(db: Db, userId: string, id: string): Promise<
   const [recipe] = await db.select().from(recipes).where(and(eq(recipes.id, id), eq(recipes.userId, userId))).limit(1)
   if (!recipe) throw notFound('recipe')
   const ingredients = await db.select().from(recipeIngredients).where(eq(recipeIngredients.recipeId, id)).orderBy(asc(recipeIngredients.position))
-  return { recipe, ingredients }
+  return { recipe, ingredients: await currentIngredients(db, userId, ingredients) }
 }
 
 export async function listRecipes(db: Db, userId: string) {
   const rs = await db.select().from(recipes).where(eq(recipes.userId, userId)).orderBy(desc(recipes.updatedAt))
   if (!rs.length) return []
-  const ings = await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, rs.map((r) => r.id)))
+  const rows = await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, rs.map((r) => r.id)))
+  const ings = await currentIngredients(db, userId, rows)
   return rs.map((r) => {
     const own = ings.filter((i) => i.recipeId === r.id).sort((a, b) => a.position - b.position)
     return recipeDto(r, own)
@@ -122,11 +122,12 @@ export function snapshotFromRecipe(r: Recipe, ings: RecipeIngredient[]): FoodSna
 }
 
 /** The same for a recipe made differently this time: `made` keeps what went in, to change it again. */
-export async function snapshotFromMade(db: Db, userId: string, of: Pick<FoodSnapshot, 'name' | 'recipeId'>, input: Pick<z.infer<typeof recipeSchema>, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<FoodSnapshot> {
+export async function snapshotFromMade(db: Db, userId: string, of: Pick<FoodSnapshot, 'name' | 'recipeId' | 'made'>, input: Pick<z.infer<typeof recipeSchema>, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<FoodSnapshot> {
   const id = of.recipeId ?? ''
   const cookedWeightG = input.cookedWeightG ?? null
   const now = new Date()
-  const ings = (await buildIngredients(db, userId, id, input.ingredients)).map((i) => ({ ...i, id: '', createdAt: now }))
+  const held = of.made?.ingredients.map((i) => i.snapshot)
+  const ings = (await buildIngredients(db, userId, id, input.ingredients, held)).map((i) => ({ ...i, id: '', createdAt: now }))
   const recipe = { id, userId, name: of.name, servings: input.servings, cookedWeightG, notes: null, createdAt: now, updatedAt: now }
   return {
     ...snapshotFromRecipe(recipe, ings),

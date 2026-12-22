@@ -3,7 +3,7 @@
 import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { diaryEntries, favouriteFoods, foodBarcodes, foods, recentSearches, recipeIngredients, userServings, type FoodSource } from '@/db/schema'
+import { diaryEntries, favouriteFoods, foodBarcodes, foods, recentSearches, userServings, type FoodSource } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@forklift/contract/food/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
@@ -12,6 +12,7 @@ import type { User } from '@/server/user'
 import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
+import { leaveRecipes } from '../recipes/ingredients'
 import { englishFor } from './terms'
 import { dedupeKey, sameFoodKey, searchKey } from './text'
 import type { contributionSchema, searchFoodsInput } from '@forklift/contract/food/schemas'
@@ -566,16 +567,16 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
   return row
 }
 
-/** Delete a product you added. Diary entries keep their own copy of the values, so no day changes. */
+/** Delete a product you added. Diary entries and recipes keep their own copy of the values, so no day or recipe changes. */
 export async function deleteContribution(db: Db, user: User, id: string) {
-  await ownFood(db, user, id)
+  const food = await ownFood(db, user, id)
   // Links to a food are plain uuids (db/schema.ts, foodCatalogue): what the foreign keys did, done here.
   await db.transaction(async (txRaw) => {
     const tx = txRaw as unknown as Db
     await tx.delete(favouriteFoods).where(eq(favouriteFoods.foodId, id))
     await tx.delete(userServings).where(eq(userServings.foodId, id))
     await tx.update(diaryEntries).set({ foodId: null }).where(eq(diaryEntries.foodId, id))
-    await tx.update(recipeIngredients).set({ foodId: null }).where(eq(recipeIngredients.foodId, id))
+    await leaveRecipes(tx, food)
     await tx.delete(foods).where(and(eq(foods.id, id), eq(foods.source, 'user')))
   })
 }

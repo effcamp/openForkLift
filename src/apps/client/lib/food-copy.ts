@@ -4,16 +4,56 @@
 // screen is views/Food.tsx.
 import type { DiaryDay, DiaryEntry, DiaryMeal, NewEntry } from '@forklift/contract/food/types'
 import { addDays } from '@forklift/core/time'
+import { MACROS } from './food-day.ts'
+import { isPending } from './food-outbox.ts'
 
 const hasFood = (d: DiaryDay) => d.meals.some(m => m.entries.length > 0)
 
 /**
- * How many entries "Repeat yesterday" would copy: those of the day before, but only while this
- * day has no food yet (a copy on top of a logged day doubles it). 0 when there is nothing to offer.
+ * How many entries "Repeat yesterday" would copy: those of the day before, its drinks too, but only while
+ * this day has no food yet (a copy on top of a logged day doubles it). 0 when there is nothing to offer.
+ * The server copies what it has, into the meals of the settings (`slots`).
  */
-export function repeatCount(day: DiaryDay | null, before: DiaryDay | null): number {
+export function repeatCount(day: DiaryDay | null, before: DiaryDay | null, slots?: readonly { id: string }[]): number {
   if (!day || !before || hasFood(day)) return 0
-  return before.meals.reduce((n, m) => n + m.entries.length, 0)
+  const sent = (list: readonly { id: string }[]) => list.filter(e => !isPending(e.id)).length
+  const foods = before.meals
+    .filter(m => !slots || slots.some(s => s.id === m.id))
+    .reduce((n, m) => n + sent(m.entries), 0)
+  return foods && foods + sent(before.drinks.entries)
+}
+
+/** Whether two entries hold the same energy and macros. */
+export const sameNumbers = (a: DiaryEntry, b: DiaryEntry): boolean =>
+  MACROS.every(k => Math.abs((a.nutrients[k] ?? 0) - (b.nutrients[k] ?? 0)) < 0.5)
+
+/** A meal to copy to another day, or the whole day when no meal is given. */
+export interface Copy {
+  fromDate: string
+  toDate: string
+  fromMeal?: string
+  toMeal?: string
+}
+
+const underWay = new Set<Copy>()
+/** How long after a copy a tap still counts as one more on the same button. */
+const JUST_DONE_MS = 600
+
+/**
+ * Makes a copy, unless one into the same meal or day is under way or was just made: that is the second
+ * tap of a double one, and would put every food there twice. Null when it did nothing.
+ */
+export async function copyOnce<T>(c: Copy, make: () => Promise<T>): Promise<T | null> {
+  for (const o of underWay) if (o.toDate === c.toDate && (!o.toMeal || !c.toMeal || o.toMeal === c.toMeal)) return null
+  underWay.add(c)
+  try {
+    const made = await make()
+    setTimeout(() => underWay.delete(c), JUST_DONE_MS)
+    return made
+  } catch (e) {
+    underWay.delete(c)
+    throw e
+  }
 }
 
 /** The same meal the day before, when this one is still empty and that one is not. */
@@ -37,14 +77,26 @@ export function nextDays(date: string, n = 7): string[] {
   return Array.from({ length: n }, (_, i) => addDays(date, i + 1))
 }
 
+const againAt = (e: DiaryEntry): NewEntry => ({
+  date: e.date,
+  mealSlot: e.mealSlot,
+  amount: e.amount,
+  unit: e.unit,
+  sourceKind: 'copy'
+})
+
 /** The body that logs an entry again as it was (undo after a delete): same food, amount, meal and day. */
 export function againOf(e: DiaryEntry): NewEntry {
+  if (e.recipeId) return { ...againAt(e), recipeId: e.recipeId }
+  if (e.foodId) return { ...againAt(e), foodId: e.foodId }
+  return frozenOf(e)
+}
+
+/** The same by the entry's own numbers, whatever became of its food or recipe. */
+export function frozenOf(e: DiaryEntry): NewEntry {
   const s = e.snapshot
-  const base: NewEntry = { date: e.date, mealSlot: e.mealSlot, amount: e.amount, unit: e.unit, sourceKind: 'copy' }
-  if (e.recipeId) return { ...base, recipeId: e.recipeId }
-  if (e.foodId) return { ...base, foodId: e.foodId }
   return {
-    ...base,
+    ...againAt(e),
     snapshot: {
       name: e.name,
       brand: e.brand,
