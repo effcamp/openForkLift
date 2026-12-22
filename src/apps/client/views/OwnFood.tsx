@@ -41,6 +41,7 @@ import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { mealClock } from '../lib/meal-clock.ts'
 import { logProduct } from '../components/FoodProductCard.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
 
@@ -437,6 +438,7 @@ export default function OwnFood() {
       return now && { ...now, values: { ...now.values, [key]: v } }
     })
   }
+  useUnsaved(!!edited && !sameForm(edited, opened))
   const code = digitsOnly(form?.barcode ?? '')
   const badCode = !!code && !canonicalBarcode(code)
   const problem = problemOf(form, badCode)

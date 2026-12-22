@@ -1,7 +1,7 @@
 import { t } from '@forklift/core/i18n'
 import { Button } from '../components/ui.tsx'
 import type { ReactNode } from 'react'
-import { ui } from './shared.ts'
+import { useUI } from '../store/useUI.ts'
 
 export interface ConfirmOpts {
   title?: ReactNode
@@ -66,7 +66,7 @@ function ConfirmDialog({
 
 // Themed replacement for window.confirm — callback-based (no blocking).
 export function confirmSheet(opts: ConfirmOpts) {
-  ui().openSheet(close => <ConfirmDialog {...opts} close={close} />, {
+  return useUI.getState().openSheet(close => <ConfirmDialog {...opts} close={close} />, {
     kind: 'center',
     ...(opts.locked ? { locked: true } : {})
   })

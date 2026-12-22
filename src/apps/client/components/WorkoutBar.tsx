@@ -2,6 +2,7 @@
 // its name and running time. The workout screen itself has no tabs and no such bar (App.tsx). A past
 // workout being edited or logged after the fact has no clock to run.
 import { useEffect } from 'react'
+import { leave } from '../lib/unsaved.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
@@ -25,7 +26,7 @@ export default function WorkoutBar() {
       type="button"
       id="workout-bar"
       aria-label={running ? t('Resume {0}', name) : t('Edit {0}', name)}
-      onClick={() => void nav('/workout')}
+      onClick={() => leave(() => void nav('/workout'))}
     >
       <Icon name={running ? 'play' : 'pencil'} />
       <span className="workout-bar-n">{name}</span>

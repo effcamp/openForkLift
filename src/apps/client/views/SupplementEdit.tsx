@@ -35,6 +35,7 @@ import {
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
 import { ONCE } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
+import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useSave } from '../lib/use-save.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
@@ -340,6 +341,7 @@ export default function SupplementEdit() {
       const now = f ?? opened
       return now && { ...now, ingredients: now.ingredients.map(r => (r.key === key ? { ...r, ...p } : r)) }
     })
+  useUnsaved(!!edited && !sameForm(edited, opened))
   const { lines, problem } = linesOf(form)
 
   const { save, busy } = useSave({
