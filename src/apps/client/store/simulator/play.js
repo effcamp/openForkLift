@@ -47,7 +47,9 @@ export function writeRun(seed) {
     const [, make] = kinds.find(([weight]) => (x -= weight) < 0)
     const s = make()
     const by = s.do === 'edit' && !rnd(5) ? 'assistant' : s.do in SERVER ? 'server' : pick(['phone', 'other'])
-    return { n, wait: pick([200, 1000, 2000, 5000, 20_000, 20_000, 60_000]), by, ...s }
+    const one = { n, wait: pick([200, 1000, 2000, 5000, 20_000, 20_000, 60_000]), by, ...s }
+    // Told by the numbers there are, so that the runs without a switch are the same as before there was this.
+    return s.do === 'unit' ? { ...one, after: [null, null, null, 'lost', 'stopped'][(seed + n) % 5] } : one
   }
   return {
     seed,
@@ -58,27 +60,18 @@ export function writeRun(seed) {
   }
 }
 
-/** The run of a seed, with a newer app beside it that has the server switch the unit (sync.switchUnit), one to three
-    times. A run of its own: those of `writeRun` stay what they were. */
-export function writeRunBeside(seed) {
-  const run = writeRun(seed)
-  const random = randomFrom(seed + 1_000_000)
-  const rnd = n => Math.floor(random() * n)
-  const steps = [...run.steps]
-  for (let i = rnd(3); i >= 0; i--) steps.splice(rnd(steps.length + 1), 0, { wait: [200, 2000, 20_000][rnd(3)], by: 'server', do: 'switch unit', convert: rnd(3) > 0 })
-  return { ...run, steps: steps.map((s, i) => ({ ...s, n: i + 1 })) }
-}
-
 // ---------------------------------------------------------------- playing it
 
 /** Plays a run, and answers { problems, log, judged }: what is wrong at the end, what happened, and how much could
-    be told: records looked at, those with more than one right end (`open`), and whether the order was sure. */
+    be told: records looked at, those with more than one right end (`open`), whether the order was sure, and how
+    often the unit was switched. */
 export async function play(run, { fault = {}, trace = false } = {}) {
   const w = createWorld({ page: run.page })
   Object.assign(w.fault, fault)
   w.server.writeProfile(PROFILE, w.clock - HOUR)
   const devices = [w.device('phone', { phone: true, skew: run.skew[0] }), w.device('other', { phone: run.other === 'phone', skew: run.skew[1] })]
-  const game = { w, devices, log: [], problems: [], history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true } }
+  const game = { w, devices, log: [], problems: [], switches: 0, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true } }
+  w.switchUnit = (d, to, convert) => switched(game, d, to, convert)
   if (trace) w.trace = text => game.log.push(`       [${(w.clock - START) / 1000} s] ${text}`)
   for (const d of devices) {
     d.unsaved = []
@@ -96,7 +89,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
     game.problems.push({ kind: 'crash', text: 'an error: ' + e.message })
   }
   for (const d of devices) w.kill(d)
-  return { problems: game.problems, log: game.log, judged: { ...game.history.judged, order: game.order.sure } }
+  return { problems: game.problems, log: game.log, judged: { ...game.history.judged, order: game.order.sure, switches: game.switches } }
 
   function inside(d, run) { return w.inside(d.process, () => run(d.process)) }
 }
@@ -107,7 +100,13 @@ const said = ms => (ms < 60_000 ? ms / 1000 + ' s' : ms / 60_000 + ' min')
 async function take(game, s) {
   const { w } = game
   await w.pass(s.wait)
-  for (const d of game.devices) await reopen(game, d, 'was stopped while it waited, and is opened again')
+  for (const d of game.devices) {
+    await reopen(game, d, 'was stopped while it waited, and is opened again')
+    if (!d.backIn || --d.backIn || d.link !== 'down') continue
+    game.log.push(`     ${d.name}: has a connection again`)
+    d.link = 'up'
+    await w.tell(d, 'online')
+  }
   const d = w.devices[s.by]
   const refused = d && { ...d.refused }
   const say = text => game.log.push(`${String(s.n).padStart(3)}. after ${said(s.wait)}, ${s.by}: ${text}`)
@@ -178,6 +177,19 @@ function noteEdit(game, by, [was, is], how) {
 
 const args = (s, now) => ({ name: s.by + ' ' + s.n, n: s.n, kg: s.kg, x: s.x, y: s.y, now })
 
+// What the screen shows after a unit switch was asked for, and what the app says of it. `was`: the copy before; `link`: the
+// connection it had; `ready`: a good one, with nothing on its way; `there`: how often the server had switched by then.
+function judgeSwitch(game, d, s, { was, to, link, ready, there }) {
+  const { w, problems } = game
+  const p = d.process
+  const { switched } = p.app
+  const wrong = text => problems.push({ kind: 'unit', text: `step ${s.n} (unit switch) ${text}` })
+  if (['down', 'deaf'].includes(link)) compare(game, { ...s, what: 'unit switch without a connection' }, shown(was, d.name), shown(copyOf(p), d.name))
+  if (ready && !s.after && switched !== 'done') wrong(`was not done, with a connection: ${switched}`)
+  if (switched === 'done' && (copyOf(p).unit !== to || w.server.profile().unit !== to)) wrong(`is said to be done, and left ${copyOf(p).unit}, and ${w.server.profile().unit} on the server`)
+  if (['offline', 'refused'].includes(switched) && game.switches !== there) wrong(`is said not to be done (${switched}), and the server did it`)
+}
+
 const STEPS = {
   edit(game, d, s, say) {
     const p = d.process
@@ -206,22 +218,24 @@ const STEPS = {
     say(`${s.what}: ${describe(shown(should, d.name), shown(was, d.name)) || routineOrder(should).join(' ')}`)
     return true
   },
-  unit(game, d, s, say) {
+  // The server switches, and this device follows. Without a connection nothing happens.
+  async unit(game, d, s, say) {
     const p = d.process
-    if (!usable(p)) return false
+    if (!usable(p)) return
+    const { w } = game
     const was = copyOf(p)
     const to = was.unit === 'lb' ? 'kg' : 'lb'
-    game.w.inside(p, () => switchUnit(p, to, s.convert))
-    const is = shown(copyOf(p), d.name)
-    // When the switch was made is the app's to say; what it does to the numbers is not.
-    const should = new Map([...shown(was, d.name)].map(([key, r]) => [key, r.n !== undefined && s.convert ? { ...r, n: converted(r.n, was.unit, to) } : r]))
-    should.set('unit', { ...is.get('unit'), t: to })
-    if (!p.dead) compare(game, s, should, is)
-    const made = game.history.note(shown(was, d.name), should, { at: game.w.clock, by: d.name, timed: d.clockKnown, convert: s.convert })
-    for (const e of made) e.filesRefused = d.refused.files
-    d.unsaved.push(...made)
-    say(`switches to ${to}, ${s.convert ? 'converting the numbers' : 'keeping the numbers'}`)
-    return true
+    const there = game.switches
+    const { link } = d
+    const ready = link === 'up' && !d.wire.length
+    say(`asks for ${to}, ${s.convert ? 'converting the numbers' : 'keeping the numbers'}${s.after ? `; ${s.after === 'lost' ? 'the connection goes' : 'the app is stopped'} once the server has done it` : ''}`)
+    d.afterSwitch = s.after ?? null
+    w.inside(p, () => switchUnit(p, to, s.convert))
+    compare(game, { ...s, what: 'unit switch, before the server did it' }, shown(was, d.name), shown(copyOf(p), d.name))
+    await w.idle()
+    // One the server is still to get may go wrong as well, but not a later one.
+    if (d.link !== 'slow') d.afterSwitch = null
+    if (!p.dead) judgeSwitch(game, d, s, { was, to, link, ready, there })
   },
   async open({ w }, d, _s, say) {
     say('is looked at again')
@@ -238,6 +252,7 @@ const STEPS = {
   async link({ w }, d, { to }, say) {
     if (d.link === to) return
     d.link = to
+    d.backIn = 0
     say({ up: 'has a connection', down: 'has no connection', deaf: 'sends, but gets no answer', slow: 'has a slow connection' }[to])
     if (to === 'up') await w.tell(d, 'online')
   },
@@ -286,19 +301,6 @@ const SERVER = {
     say('is started again')
     w.server.noteStart()
   },
-  // Asked for by a newer app than the two devices have.
-  'switch unit'(game, { convert }, say) {
-    const { server, clock } = game.w
-    const was = server.profile()
-    const to = was.unit === 'lb' ? 'kg' : 'lb'
-    server.switchUnit(to, convert)
-    const is = shown(server.profile())
-    const should = new Map([...shown(was)].map(([key, r]) => [key, r.n !== undefined && convert ? { ...r, n: converted(r.n, was.unit, to) } : r]))
-    should.set('unit', { ...is.get('unit'), t: to })
-    compare(game, { n: 0 }, should, is)
-    game.history.note(shown(was), should, { at: clock, by: 'server', timed: true, convert })
-    say(`switches to ${to} for a newer app, ${convert ? 'converting the numbers' : 'keeping the numbers'}`)
-  },
   'back up'(game, _s, say) {
     say('is backed up')
     game.backup = { ...game.w.server.snapshot(), at: game.w.clock }
@@ -312,6 +314,23 @@ const SERVER = {
     game.history.notePutBack(was, shown(server.profile()), game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process))))
     game.order.sure = false
   },
+}
+
+// The server switches the unit for an app that asked, now: what that has to do to its numbers is worked out here.
+function switched(game, d, to, convert) {
+  const { server, clock } = game.w
+  const was = server.profile()
+  const from = was.unit ?? 'kg'
+  const answer = server.switchUnit(to, convert)
+  if (from === to) return answer
+  game.switches++
+  const is = shown(server.profile())
+  const should = new Map([...shown(was)].map(([key, r]) => [key, r.n !== undefined && convert ? { ...r, n: converted(r.n, from, to) } : r]))
+  should.set('unit', { ...is.get('unit'), t: to })
+  compare(game, { n: 0, what: 'unit switch' }, should, is)
+  game.history.note(shown(was), should, { at: clock, by: 'server', timed: true, convert })
+  game.log.push(`     server: switches to ${to} for the ${d.name}`)
+  return answer
 }
 
 // Where its code runs: with the chance ids and the clock of the run, as an app's does.
@@ -355,6 +374,7 @@ async function settle(game) {
   for (const d of devices) {
     fill(d, null)
     d.link = 'up'
+    d.afterSwitch = null
     d.process.stopIn = null
   }
   for (const d of devices) while (d.wire.length) await w.carry(d, 0, false)

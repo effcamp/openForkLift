@@ -57,7 +57,7 @@ afterAll(() => world.restore())
 const play = (run, how) => { world.fresh(); return game.play(run, how) }
 const cause = (run, problems) => causeOf(run, problems, play)
 
-const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT, VITE_SIM_KNOWN, VITE_SIM_BESIDE } = import.meta.env
+const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT, VITE_SIM_KNOWN } = import.meta.env
 const QUICK = 40
 
 const from = Number(VITE_SIM_FROM)
@@ -80,7 +80,7 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
     let failed = 0
     // Three that fail say enough: when the sync is broken for good, all of them do.
     for (let seed = from; seed < from + count && failed < 3; seed++) {
-      const run = VITE_SIM_BESIDE ? game.writeRunBeside(seed) : game.writeRun(seed)
+      const run = game.writeRun(seed)
       const first = await play(run)
       const wrong = first.problems.length > 0
       const known = wrong ? await cause(run, first.problems) : null
@@ -93,17 +93,6 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
     }
     // The long run tells of them itself.
     expect(VITE_SIM_OUT ? 0 : failed, 'runs that fail, told of above').toBe(0)
-  })
-})
-
-// sync.switchUnit, which these two devices do not call yet: it must bring them no failure they do not have already.
-describe.skipIf(VITE_SIM_OUT || VITE_SIM_RUN)('two devices beside a newer app that has the server switch the unit', () => {
-  it('end up the same as beside each other', { timeout: 120_000 }, async () => {
-    for (let seed = 1; seed <= 15; seed++) {
-      const run = game.writeRunBeside(seed)
-      const { problems, log } = await play(run)
-      expect(problems.length === 0 || (await cause(run, problems)), log.join('\n') + problems.map(p => p.text).join('; ')).toBeTruthy()
-    }
   })
 })
 

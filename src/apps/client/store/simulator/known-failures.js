@@ -87,22 +87,6 @@ export const KNOWN = [
     run: runOf([{ by: 'phone', do: 'stop', at: 17, wait: 1000 }, { by: 'phone', do: 'leave', wait: 1000 }, edit('assistant', 'edit workout', 2)]),
   },
   {
-    cause: 'the time of a unit switch is the device\'s clock as it is: with a wrong clock the earlier switch can win',
-    issue: '#470',
-    often: 1,
-    kinds: ['unit', 'weight'],
-    needs: [run => ({ ...drop('clock')(run), skew: [0, 0] })],
-    run: runOf([link('other', 'down'), unit('other', false), unit('other', true), unit('phone', true)], { skew: [-HOUR, HOUR] }),
-  },
-  {
-    cause: 'unit switches of two devices cross, one of them "keep the numbers": a number is converted twice, or not at all',
-    issue: '#470',
-    often: 3,
-    kinds: ['weight', 'unit'],
-    needs: [run => change(run, s => (s.do === 'unit' || s.do === 'switch unit' ? { ...s, convert: true } : s))],
-    run: runOf([link('other', 'down'), edit('phone', 'add workout', 0, { wait: 2000 }), unit('phone', true, { wait: 1000 }), unit('other', true, { wait: 5000 }), unit('phone', false)]),
-  },
-  {
     cause: 'a list was put in another order: the device sends the moved records whole, as edited then, and what another device changed in them or deleted since it last asked is lost',
     issue: '#502',
     often: 49,

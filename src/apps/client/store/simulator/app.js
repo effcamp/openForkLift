@@ -1,6 +1,6 @@
 /* All the simulator knows of the app: how it is started and used, what its screens show, and what a record looks
    like. A later version of the sync that keeps its data in another way needs nothing changed here; one that gives
-   a button another way in (a unit switch that asks the server first, say) changes it in this file. */
+   a button another way in changes it in this file. */
 import { vi } from 'vitest'
 import { addWeighIn, editWeighIn, readingsOf, removeWeighIn } from '@forklift/core/weigh-ins'
 import { isRecordField } from '../../lib/profile-records.ts'
@@ -28,7 +28,12 @@ export function mustSignIn(p) {
 }
 
 export const edit = (p, change) => p.app.state().update(change)
-export const switchUnit = (p, to, convert) => { void Promise.resolve(p.app.state().setUnit(to, { convert })).catch(() => {}) }
+/** Settings, Units. `p.app.switched`: what the app says became of it, once it does. */
+export function switchUnit(p, to, convert) {
+  p.app.switched = null
+  const say = answer => { p.app.switched = answer }
+  p.app.state().setUnit(to, { convert }).then(say, e => say(e.message))
+}
 
 // Until it is done, also when it fails, its screens are not to be used.
 async function back(p, doing) {
