@@ -54,7 +54,8 @@ test('a snack is put away, logged from the pantry, used up and put back', async 
   await type(page, code)
   await page.getByRole('button', { name: 'Add to pantry', exact: true }).click()
   await expect(say(page)).toContainText(`Put away ${name}`)
-  expect(await onServer(page, code)).toHaveLength(1)
+  // it says so at once, and sends it a moment later
+  await expect.poll(() => onServer(page, code)).toHaveLength(1)
 
   // one tap, at the serving on its label; it is still at home
   await page.getByRole('button', { name: `Log ${name}, 1 × 3 cookies` }).click()
