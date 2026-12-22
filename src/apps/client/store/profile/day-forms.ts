@@ -8,14 +8,14 @@ import { saveUnsaved } from '../../lib/set-aside.ts'
 import { stateJson } from '../../lib/state-json.ts'
 import { readStored } from '../../lib/stored.ts'
 import { type Ctx } from './context.ts'
-import { KEY, RECORDS_KEY, WID_KEY, WID_LINE_KEY, readWid, readWidLine, recsShape } from './storage.ts'
+import { KEY, RECORDS_KEY, WID_KEY, newWid, readWid, recsShape } from './storage.ts'
 import { type Recs } from './types.ts'
 import { type State } from '@forklift/core/model'
 
 /** The saved copy as it was read (`S`) with its days in today's form, saved so together with what the sync knows of it.
     `held`: that, where storage has an older one. `refused`: storage did not take it, and that is what it should
     have been given. */
-export function saveNewDays(S: State, held: Recs | null = null): { S: State; refused?: Recs | null } {
+function saveNewDays(S: State, held: Recs | null = null): { S: State; refused?: Recs | null } {
   const next = inNewDays(S)
   if (next === S) return { S }
   let recs: Recs | null = null
@@ -24,13 +24,11 @@ export function saveNewDays(S: State, held: Recs | null = null): { S: State; ref
     recs = was && recsInNewDays(S, was)
     // Mended just now, with no room to keep what was broken: the copy as it is saved is the only one of that.
     if (!saveUnsaved()) return { S: next, refused: recs }
-    const line = readWidLine().slice(-19)
-    const wid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
-    // A save like any other, so a tab that is open takes it. One made beside an earlier copy goes on saying so (noteUntimed).
+    const wid = newWid()
+    // A save like any other. One made beside an earlier copy goes on saying so (noteUntimed).
     if (recs && recs.wid === readWid()) recs = { ...recs, wid }
     if (recs) localStorage.setItem(RECORDS_KEY, JSON.stringify(recs))
     localStorage.setItem(KEY, stateJson(next))
-    localStorage.setItem(WID_LINE_KEY, [...line, wid].join(' '))
     localStorage.setItem(WID_KEY, wid)
     return { S: next }
   } catch {
@@ -46,7 +44,7 @@ export function startInNewDays(ctx: Ctx, saved: State): State {
   const { S, refused } = saveNewDays(saved, ctx.recsUnsaved ? ctx.recs : null)
   if (S === saved) return S
   if (refused === undefined) {
-    Object.assign(ctx, { recs: null, recsUnsaved: false, storeLag: false, seenWid: readWid() })
+    Object.assign(ctx, { recs: null, recsUnsaved: false, storeLag: false, wid: readWid() })
     // Edits without a time go by the copy they were saved with (noteUntimed), which has a new number now.
     if (untimed) ctx.behind = { wid: readWid() }
   } else Object.assign(ctx, { recs: refused, recsUnsaved: !!refused, storeLag: true })

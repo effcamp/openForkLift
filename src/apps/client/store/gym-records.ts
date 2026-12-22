@@ -5,7 +5,7 @@
    its own:
 
    - A query's data is the store's own list, the same object, put into the cache the moment the
-     store changes, whoever changed it (an edit here, a pull, another tab, a restored backup).
+     store changes, whoever changed it (an edit here, a pull, a restored backup).
      There is nothing to fetch, so a query is never loading, stale or in error.
    - An edit (editGymRecords) goes through the store's update(), and is done when it returns. It is
      not a Query mutation: those run later and can wait for a connection, while an undo, a toast

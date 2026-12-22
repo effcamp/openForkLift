@@ -3,7 +3,6 @@ import { adoptOwed } from './adoption.ts'
 import { type Ctx } from './context.ts'
 import { nativePersist } from './phone-file.ts'
 import { stopTimer } from './saving.ts'
-import { syncFromSaved } from './tabs.ts'
 import { localTZ } from '@forklift/core/format'
 
 export const CHECK_MIN_MS = 3000 // rev checks closer together than this are the same event (focus + visibility)
@@ -35,8 +34,6 @@ export function restampTz(ctx: Ctx) {
 export async function checkRev(ctx: Ctx, force = false) {
   if (ctx.sandbox) return
   if (!ctx.get().user || !ctx.get().ready || document.visibilityState === 'hidden') return
-  // A page the browser had put to sleep was not told what another tab saved.
-  syncFromSaved(ctx)
   // Back in the app: a trip may have moved the phone's zone. (The first stamp is the load's.)
   if (!ctx.adoptHold && ctx.get().S.tz) restampTz(ctx)
   if (!force && Date.now() - ctx.lastCheck < CHECK_MIN_MS) return

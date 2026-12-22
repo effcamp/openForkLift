@@ -69,7 +69,8 @@ that terminates TLS for a name you control, and point it at the `web` container'
 - **Only on your LAN, with a valid certificate**: [SELF_HOSTING_HTTPS.md](SELF_HOSTING_HTTPS.md).
 
 Over plain `http://` on a LAN the password and the session cross the network unencrypted, and the browser
-offers no notifications, camera or screen lock. `ORIGIN` still has to be the exact address.
+offers no notifications, camera or screen lock. Nor does it keep two tabs apart there: use ForkLift in one tab only,
+or one can undo what the other saved. `ORIGIN` still has to be the exact address.
 
 **Limits a proxy needs.** At least 5 MiB for a request body on `/api/`, and `MEDIA_VIDEO_MAX_MB` (100) on
 `/api/media/` with a read timeout of some minutes: nginx allows 1 MiB unless told otherwise

@@ -8,7 +8,6 @@ import { asState } from './defaults.ts'
 import { nativePersist } from './phone-file.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { readAdopt, writeAdopt } from './storage.ts'
-import { claimSaved } from './tabs.ts'
 import type { AdoptResult, AskDeviceData } from './types.ts'
 
 // The adoption owed by the account signed in now, if there is one.
@@ -98,10 +97,6 @@ export function adoptProfile(
   // stays held, and the next check or "Sync now" runs it again; a bare call has nothing to
   // hold for and lets go.
   ctx.adopting = runAdopt(ctx, ask, opts, tok)
-    .then(r => {
-      if (isCurrent(ctx, tok)) claimSaved(ctx)
-      return r
-    })
     .catch(e => {
       if (isCurrent(ctx, tok) && !adoptOwed(ctx)) releaseAdopt(ctx)
       throw e

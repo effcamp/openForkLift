@@ -37,8 +37,7 @@ import { carryActive } from './merging.ts'
 import { persist } from './saving.ts'
 import { isCurrent, serverBase } from './session.ts'
 import { readableRecords } from './set-aside.ts'
-import { syncFromSaved } from './tabs.ts'
-import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, recsShape } from './storage.ts'
+import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, parseStored, readWid, recsShape } from './storage.ts'
 import { type Recs, type ServerDoc, type Session } from './types.ts'
 import { type State } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
@@ -189,20 +188,14 @@ export function loadRecs(ctx: Ctx, unpaired = false): Recs {
   const server = base || ''
   const here = (r: Recs) => (unpaired && base === null ? !!r.server : r.server === server)
   const mine = (r: Recs | null): r is Recs => !!r && r.owner === owner && here(r) && !!r.known
-  if (ctx.recsUnsaved && mine(ctx.recs)) return ctx.recs
+  if (mine(ctx.recs)) return ctx.recs
   let saved: Recs | null = null
   try {
-    const text = localStorage.getItem(RECORDS_KEY)
-    // Every change reads it: what is in memory stands while no other tab has written since.
-    if (text && text === ctx.recsText && mine(ctx.recs)) return ctx.recs
-    ctx.recsText = text
-    saved = JSON.parse(text ?? 'null') as Recs | null
+    saved = parseStored<Recs>(RECORDS_KEY)
   } catch {
     /* none */
   }
-  const next: Recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null, edits: {} }
-  if (ctx.recs && ctx.recs.owner === next.owner && ctx.recs.server === next.server) putRecs(ctx.recs, next)
-  else ctx.recs = next
+  ctx.recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null, edits: {} }
   return ctx.recs
 }
 
@@ -226,21 +219,26 @@ export function putRecs(into: Recs, from: Recs) {
 // Never ahead of the saved copy: a restart would load that one as agreeing with records it never took in, and push
 // their deletion. So while the copy's last save was refused (storage full), or it does not have yet what was read off
 // the server for it (`ahead`), this waits in memory, and what is saved stays in step with the copy that is, the
-// edits not sent yet included (#453).
+// edits not sent yet included (#453). Nor beside a copy that is not from here (otherCopy).
 export function saveRecs(ctx: Ctx) {
-  if (ctx.storeLag || ctx.recs?.ahead) {
+  if (ctx.storeLag || ctx.recs?.ahead || otherCopy(ctx)) {
     ctx.recsUnsaved = true
     return
   }
   try {
-    if (ctx.recs) ctx.recs.wid = ctx.seenWid
-    const text = JSON.stringify(ctx.recs)
-    localStorage.setItem(RECORDS_KEY, text)
-    ctx.recsText = text
+    if (ctx.recs) ctx.recs.wid = ctx.wid
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(ctx.recs))
     ctx.recsUnsaved = false
   } catch {
     ctx.recsUnsaved = true /* kept in memory; the next save tries again */
   }
+}
+
+/** The saved copy is from another tab, on plain http, where nothing keeps two apart (lib/one-tab.ts). What this one knows
+    says nothing of it: a record that copy lacks would go out as deleted at the next start. */
+export function otherCopy(ctx: Ctx): boolean {
+  const wid = readWid()
+  return wid !== null && wid !== ctx.wid
 }
 
 /** What the server holds (`known`, up to `cursor`), as what this device agrees with it about, before the copy made of
@@ -404,7 +402,6 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   noteUntimed(ctx, r)
   const settled = new Map<string, number>()
   const askedAt = serverNow(ctx)
-  const known = r.known // as it was when this pull was asked for: never changed in place
   const asked = r.heard
   let pages: Pages | null
   ctx.settled.add(settled)
@@ -416,19 +413,16 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   if (!pages) return false
   const { read } = pages
   let { since } = pages
-  // As storage has it by now: another tab may have edited something.
-  syncFromSaved(ctx)
-  loadRecs(ctx)
   // The first pull on this device for this account: the server's records win, and what only
   // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
   const adopt = neverSynced(r)
-  // Unless another request, or another tab, has heard more of the server meanwhile: then that one saw to it.
+  // Unless another request has heard more of the server meanwhile: then that one saw to it.
   const first = r.heard?.start === asked?.start
   // This answer is from before that, of a server that may have been put back since: it says nothing any more.
   if (!first && pages.start !== r.heard?.start) return pullRecords(ctx, tok)
   if (pages.anew) r.cursor = 0
   const putBack = first && !adopt && sendBack(ctx, r, pages)
-  const { got, held } = putBack ? { got: read, held: Infinity } : notHadYet(pages, r, { adopt, known, settled })
+  const got = putBack ? read : notHadYet(pages, r, settled)
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
@@ -449,22 +443,17 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     takeRecords(ctx, base === S ? out : { ...out, changed: true })
     if (out.held !== null) since = Math.min(since, out.held - 1)
   }
-  r.cursor = Math.max(r.cursor, Math.min(since, held - 1))
+  r.cursor = Math.max(r.cursor, since)
   if (first) noteAllRead(r, pages)
   saveRecs(ctx)
   return true
 }
 
 // What is left of `read` for this copy to take in.
-function notHadYet(
-  { read, anew }: Pages,
-  r: Recs,
-  { adopt, known, settled }: { adopt: boolean; known: Known; settled: ReadonlyMap<string, number> }
-) {
+function notHadYet({ read, anew }: Pages, r: Recs, settled: ReadonlyMap<string, number>) {
   // An older version than this device knows is of a server that was put back before it said so: left as it is here.
   const least = (key: string) => Math.max(settled.get(key) ?? 0, anew ? (r.known[key]?.v ?? 0) : 0)
-  const fresh = read.filter(x => x.seq > r.cursor && x.version >= least(keyOf(x.kind, x.id)))
-  return adopt ? { got: fresh, held: Infinity } : notSettledSince(fresh, known, r.known, settled)
+  return read.filter(x => x.seq > r.cursor && x.version >= least(keyOf(x.kind, x.id)))
 }
 
 function noteAllRead(r: Recs, { start, since, now, putBackTo }: Pages) {
@@ -557,23 +546,6 @@ function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[], { adopt, putBack }: {
   // A unit chosen elsewhere comes in with them, and this copy is in that one then.
   const is = unit && (adopt || !unitPending(r, base)) ? unit : undefined
   return { base, known, records: inOurUnit(base, readableRecords(ctx, got), is) }
-}
-
-// Another tab may have settled a record while this one's pull was on its way, which only shows in what is
-// `known` by now, against what was when the pull was asked for (`before`). What it read is left out when the
-// other tab has a later version. One the other tab deleted is known at no version: the pull says nothing of it,
-// and the next one brings what became of it (`held`: the cursor stays before that).
-function notSettledSince(read: SyncedRecord[], before: Known, now: Known, settled: ReadonlyMap<string, number>) {
-  let held = Infinity
-  const got = read.filter(x => {
-    const key = keyOf(x.kind, x.id)
-    const is = now[key]?.v
-    if (is === before[key]?.v || (is === undefined && settled.has(key))) return true
-    if (is !== undefined) return x.version >= is
-    held = Math.min(held, x.seq)
-    return false
-  })
-  return { got, held }
 }
 
 // Every record the server holds or held (a deleted one stays there as deleted), and the cursor after them.

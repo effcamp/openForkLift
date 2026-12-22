@@ -1,7 +1,7 @@
 // What the parts of the profile store share: the store itself, and what is running or waiting on this device
 // (a push in its wait, a request on its way, a sign-in's open question). None of it is saved as it is; what a
 // restart has to know is written to storage by the part that decides it (storage.ts has the keys).
-import { CLOCK_KEY, HEARD_KEY, readOwner, readWid } from './storage.ts'
+import { CLOCK_KEY, HEARD_KEY, readWid } from './storage.ts'
 import type { Doc } from '@forklift/core/sync-merge'
 import type { State } from '@forklift/core/model'
 import type { Known } from '../../lib/record-sync.ts'
@@ -65,14 +65,8 @@ export interface Ctx {
   mirrorQ: Promise<boolean>
   /** Phone: the copy in that file; null for one nobody owns, or none; undefined until it is looked up (saveMirror). */
   inFile: FileCopy | null | undefined
-  /** The write of the saved copy this tab last read or made, and whose copy it was (joinSaved). */
-  seenWid: string | null
-  seenOwner: string | null
-  /** Another tab signed in or out under this one (tabs.ts ownerChanged): what this tab holds is no copy of the
-   *  new owner's, so it writes nothing until it has taken that owner's saved copy as it is (takeSaved). */
-  handedOver: boolean
-  /** The name this tab keeps a stale copy under. */
-  staleUid: string
+  /** Which save the saved copy is (WID_KEY). */
+  wid: string | null
   /** The tour's practice workout (components/Tour.jsx): while it runs the store shows a copy with a sample
    *  session in it, and nothing of that copy is written anywhere: not to storage, not to the phone's file, not
    *  to the server. `real` is the copy it stands in for, untouched, and comes back as it was. Syncing waits
@@ -86,8 +80,6 @@ export interface Ctx {
   storeLag: boolean
   /** What this device last agreed with the server about each record (records.ts). */
   recs: Recs | null
-  /** `recs` as storage last had it from this tab, to tell whether another has written it. */
-  recsText: string | null
   /** `recs` is not saved, for want of room or because the copy it goes with is not (saveRecs): only then is the one
    *  in memory the one that counts. */
   recsUnsaved: boolean
@@ -136,15 +128,11 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   keeping: null,
   mirrorQ: Promise.resolve(true),
   inFile: undefined,
-  seenWid: readWid(),
-  seenOwner: readOwner(),
-  handedOver: false,
-  staleUid: 'device-tab-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+  wid: readWid(),
   sandbox: null,
   meta: new WeakMap(),
   storeLag: false,
   recs: null,
-  recsText: null,
   recsUnsaved: false,
   behind: null,
   clockSkew: readClock(CLOCK_KEY),

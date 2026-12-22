@@ -14,11 +14,11 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { convertStateUnit } from '@forklift/core/units'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const active = { id: 'run1', d: '2026-10-06', start: 1, name: 'Push', entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }, { w: 100, r: 5, done: false }] }] }
-beforeEach(() => { localStorage.clear(); api.mockReset() })
+beforeEach(() => { emptied(useStore); api.mockReset() })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
 
 describe('a kept running workout and a unit switch elsewhere', () => {

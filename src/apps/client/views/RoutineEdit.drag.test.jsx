@@ -155,7 +155,7 @@ describe('routine long-press reorder', () => {
     expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
     expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines[0].ex.map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
     expect(localStorage.getItem('gym_state_v1')).not.toBe(before)
-    // one save of the copy (beside it the write id other tabs read, useStore persist)
+    // one save of the copy (beside it which save it is, store/profile/saving.ts)
     expect(writes.mock.calls.filter(([k]) => k === 'gym_state_v1')).toHaveLength(1)
   })
 

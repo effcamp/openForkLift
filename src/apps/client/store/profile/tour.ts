@@ -3,7 +3,6 @@ import { checkRev } from './checks.ts'
 import { type Ctx } from './context.ts'
 import { clone } from './defaults.ts'
 import { pushSoon, stopTimer } from './saving.ts'
-import { syncFromSaved } from './tabs.ts'
 import { registerCustom } from '@forklift/core/exercises'
 
 export function finishPermSteps(ctx: Ctx) {
@@ -27,8 +26,7 @@ export function leaveTourSandbox(ctx: Ctx) {
   ctx.sandbox = null
   ctx.set({ S: real, tourSandbox: false })
   registerCustom(real.customEx)
-  // What waited meanwhile: another tab's save, the server's news, a push owed from before.
-  syncFromSaved(ctx)
+  // What waited meanwhile: the server's news, a push owed from before.
   if (owesPush && ctx.get().user && ctx.get().ready) pushSoon(ctx)
   void checkRev(ctx, true)
 }

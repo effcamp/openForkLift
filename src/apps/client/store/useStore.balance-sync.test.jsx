@@ -16,7 +16,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { withOverride } from '../lib/structuralBalance.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const DIPS = 'poliquin:dips'
 const PULLUPS = 'atg:pullups'
@@ -31,7 +31,7 @@ const inStep = S => { signedIn(clone(S)); const srv = recordServer(api, S); srv.
 const choose = (key, id) => useStore.getState().update(s => { s.balanceOverrides = withOverride(s.balanceOverrides, key, id) })
 
 beforeEach(() => {
-  localStorage.clear()
+  emptied(useStore)
   localStorage.setItem('gym_owner', USER.id)
   api.mockReset(); toast.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh } })
