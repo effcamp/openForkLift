@@ -18,7 +18,7 @@ import { DEF, asState, clone, freshState } from './defaults.ts'
 import { oldFromPhone, oldFromStorage, type Raw } from './move.ts'
 import { neverSynced, timedEdits } from './records.ts'
 import { NO_DEVICE } from './save.ts'
-import { adoptShape, recsShape, stashShape, userShape } from './shapes.ts'
+import { adoptShape, recsShape, stashShape, takenShape, userShape } from './shapes.ts'
 import { type AdoptMark, type Recs, type Save, type Stashes } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
@@ -102,7 +102,8 @@ export function opened(raw: Raw): Start {
     old: !!raw.old,
     lastSynced: Number(raw.lastSynced) || 0,
     skew: Number(raw.skew) || 0,
-    heard: Number(raw.heard) || 0
+    heard: Number(raw.heard) || 0,
+    taken: fits(takenShape, raw.taken) ?? []
   }
   return { save, aside: aside + kept.aside + (raw.aside ?? 0), moved: false }
 }

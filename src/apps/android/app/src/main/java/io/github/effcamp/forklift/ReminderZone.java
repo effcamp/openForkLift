@@ -86,7 +86,7 @@ final class ReminderZone {
     }
 
     /** As the plugin reads it: "2026-12-18T12:00:00.000Z", the milliseconds always there. */
-    private static String written(long ms) {
+    static String written(long ms) {
         String s = Instant.ofEpochMilli(ms).truncatedTo(ChronoUnit.SECONDS).toString();
         return s.substring(0, s.length() - 1) + ".000Z";
     }

@@ -1,7 +1,7 @@
 import { inNewForm } from '../../lib/profile-records.ts'
 import { type SyncedRecord } from '../../lib/record-sync.ts'
 import { checkProfile, checkRecords } from '../../lib/saved-data.ts'
-import { dropSetAside, listSetAside, saveUnsaved, setAside, type Source } from '../../lib/set-aside.ts'
+import { asideSince, dropSetAside, listSetAside, saveUnsaved, setAside, type Source } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { say } from './say.ts'
 import { t } from '@forklift/core/i18n'
@@ -32,6 +32,28 @@ export function readableRecords(ctx: Ctx, got: SyncedRecord[]): SyncedRecord[] {
     const data = inNewForm(r.kind, r.data)
     return data === r.data ? r : { ...r, data }
   })
+}
+
+// The WebView writes its storage to disk up to a second or so after it was told.
+const ON_DISK_MS = 60000
+
+/** A tap on the notification or the widget with no place in the copy. True once what is kept of it is on disk for sure:
+    until a look a minute later the phone's queue has it too, and a kill in between loses nothing. */
+export function asideTap(ctx: Ctx, tap: { id: string; changed?: object[] }): boolean {
+  const { owner } = ctx.device
+  const key = 'tap:' + tap.id
+  const since = asideSince(owner, key)
+  if (since) return since < 0 || Math.abs(Date.now() - since) > ON_DISK_MS
+  const fresh = setAside([{ key, why: 'its workout has ended', data: tap, lost: true, gone: true }], 'device', owner)
+  if (saveUnsaved() && fresh) {
+    ctx.set({ asideRev: ctx.get().asideRev + 1 })
+    say(() =>
+      t(
+        'A set logged outside the app has no place in its workout, which has ended. It is kept in Settings, Data & backup.'
+      )
+    )
+  }
+  return false
 }
 
 export function setAsideList(ctx: Ctx) {

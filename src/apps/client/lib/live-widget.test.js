@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => true }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
+const { takenTaps } = await import('../test/utils/taps.ts')
 const LA = await import('./live-activity.ts')
 const T = await import('./live-tiles.ts')
 const J = await import('./live-adjust.ts')
@@ -144,7 +145,7 @@ describe('the Live Activity with the glance', () => {
 
 describe('the buttons, from any surface', () => {
   const mk = () => {
-    let state = { S: S({ id: 'w', start: 1, cur: 0, entries: [entry('0025', [set({ w: 80, r: 8 }), set()]), entry('0043', [set()])] }) }
+    let state = { ...takenTaps(), S: S({ id: 'w', start: 1, cur: 0, entries: [entry('0025', [set({ w: 80, r: 8 }), set()]), entry('0043', [set()])] }) }
     const st = () => ({ ...state, update: fn => { const d = structuredClone(state.S); fn(d); state = { ...state, S: d } } })
     return { st, get S () { return state.S } }
   }

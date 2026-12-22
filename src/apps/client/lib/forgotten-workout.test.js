@@ -194,7 +194,7 @@ describe('forgotten workouts: Reopen', () => {
     const s = state()
     const rec = reopenRecord(s, s.active, { id: 'w1' }, { now: T0 })
     s.active = null
-    s.workouts.push({ id: 'w1', d: '2026-11-07' })
+    s.workouts.push({ id: 'w1', d: '2026-11-07', entries: [] })
     s.exWeights.bench = { w: 70, d: '2026-11-08' }
     applyReopen(s, rec)
     expect(s.exWeights.bench).toEqual({ w: 70, d: '2026-11-08' })

@@ -83,6 +83,8 @@ export interface Ctx {
   clockSkew: number
   /** The server's clock in its last answer. Kept too. */
   heard: number
+  /** The taps that are in the copy (Save.taken). */
+  taken: string[]
 }
 
 export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
@@ -119,5 +121,6 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   sandbox: null,
   recs: null,
   clockSkew: 0,
-  heard: 0
+  heard: 0,
+  taken: []
 })

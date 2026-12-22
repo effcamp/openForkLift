@@ -13,3 +13,5 @@ export const recsShape = z.looseObject({
 })
 
 export const stashShape = z.looseObject({ uid: z.string(), state: z.looseObject({}) })
+
+export const takenShape = z.array(z.string())

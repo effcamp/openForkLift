@@ -27,7 +27,8 @@ import { startWidgetSync } from './lib/widgets.ts'
 import { startWidgetActions } from './lib/widget-logger.ts'
 import { startWidgetLinks } from './lib/widget-links.ts'
 import { todayRoutineIds } from './lib/voice.ts'
-import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.ts'
+import { bindAwayActions, startLiveActivitySync, requestLiveFinish } from './lib/live-activity.ts'
+import { takeWaitingTaps } from './lib/waiting-taps.ts'
 import { syncPrefs } from './lib/device-prefs-sync.ts'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.ts'
@@ -62,6 +63,7 @@ import Home from './views/Home.tsx'
 import Plan from './views/Plan.tsx'
 import { rememberPlanView } from './lib/plan-view.ts'
 import Workout from './views/Workout.tsx'
+import { awayActions } from './views/workout/screen/use-live-actions.ts'
 
 // Screens most sessions never open (photos, measurements, the
 // balance check) are their own chunks rather than part of the code every start parses: ~200 KB
@@ -608,6 +610,8 @@ export default function App() {
   }, [])
   // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.ts)
   useEffect(() => installEdgeSwipeBack(), [])
+  // Phone app: a tap on the workout's notification is carried out on any screen (lib/live-activity.ts).
+  useEffect(() => bindAwayActions(awayActions), [])
   // Settings → Workout → Forgotten workouts (lib/forgotten-phone.ts): "Still training?" after a
   // quiet spell, and the finish nobody answered.
   useEffect(() => {
@@ -616,7 +620,8 @@ export default function App() {
       useStore,
       useUI,
       finish: opts => finishWorkoutNow(opts),
-      openPrompt: openForgottenPrompt(useUI)
+      openPrompt: openForgottenPrompt(useUI),
+      takeTaps: () => takeWaitingTaps(useStore.getState)
     })
   }, [ready])
   // Phone app: the Home Screen widgets (lib/widgets.ts) and the running workout's notification

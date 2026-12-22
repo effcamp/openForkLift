@@ -585,7 +585,7 @@
    "promise(always-return)": 1,
    "typescript(no-base-to-string)": 1,
    "typescript(no-non-null-assertion)": 18,
-   "typescript(no-unnecessary-type-conversion)": 6,
+   "typescript(no-unnecessary-type-conversion)": 4,
    "typescript(prefer-nullish-coalescing)": 13,
    "typescript(prefer-optional-chain)": 11,
    "unicorn(no-useless-fallback-in-spread)": 2,
@@ -950,7 +950,7 @@
   "src/apps/client/lib/widget-logger.ts": {
    "typescript(no-base-to-string)": 1,
    "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 7,
+   "typescript(no-unnecessary-type-conversion)": 5,
    "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
   },

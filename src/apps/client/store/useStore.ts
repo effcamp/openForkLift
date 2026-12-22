@@ -18,9 +18,9 @@ import { setUnit } from './profile/unit.ts'
 import { dropKept, keptChanges, keptState, savedMediaHashes } from './profile/kept.ts'
 import { disconnectServer, signOut, signOutAll } from './profile/leaving.ts'
 import { unsyncedChanges } from './profile/owed.ts'
-import { saveNow } from './profile/save.ts'
+import { saveNow, takeTap } from './profile/save.ts'
 import { pullState, pushState, syncNow } from './profile/push-pull.ts'
-import { dropAside, setAsideList } from './profile/set-aside.ts'
+import { asideTap, dropAside, setAsideList } from './profile/set-aside.ts'
 import { afterConnect, connectToServer, loadConfig, refreshConfig, setGuest, setUser } from './profile/signing-in.ts'
 import { firstCopy, listen } from './profile/start.ts'
 import { enterTourSandbox, finishPermSteps, leaveTourSandbox } from './profile/tour.ts'
@@ -78,6 +78,9 @@ export const useStore = create<StoreState>()((set, get) => {
     copyOwner: () => ctx.device.owner,
     setAsideList: () => setAsideList(ctx),
     dropAside: () => dropAside(ctx),
+    tapTaken: id => ctx.taken.includes(id),
+    takeTap: id => takeTap(ctx, id),
+    asideTap: tap => asideTap(ctx, tap),
     keptChanges: async () => keptChanges(ctx),
     keptState: async (server, uid) => keptState(ctx, server, uid),
     dropKept: (server, uid) => dropKept(ctx, server, uid),

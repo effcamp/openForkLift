@@ -74,6 +74,7 @@ describe('a hold across a reload', () => {
     expect(restoreWork()).toBe(true)
     expect(useUI.getState().work).toBeNull()
     expect(plankSet()).toMatchObject({ sec: 45, done: true })
+    expect(Date.now() - plankSet().at).toBeGreaterThanOrEqual(5_000) // when it ended, not when the app was opened
     expect(saved()).toBeNull()
   })
 
