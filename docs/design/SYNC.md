@@ -100,6 +100,49 @@ Two writes that overlapped could be committed the other way round, and a pull in
 from past the one it had not got (#426). So anything that writes a record must take that lock first. A
 transaction left idle for 30 seconds is ended by Postgres (`openDb`), so a frozen process cannot keep it.
 
+### Switching kg and lb
+
+`sync.switchUnit { unit, convert }` puts the whole profile in `unit` (`switchUnit`, #502). **No app calls it yet**: each
+still converts its own copy and pushes the records, which stays allowed. One transaction, under the profile's lock:
+
+1. `unit` and then `unitSet` (`{ at, convert }`) are written. `at` is the server's clock, and always later than that of
+   the switch before.
+2. With `convert`, each record whose numbers change is written with the ones core's `convertStateUnit` gives, the same
+   function the app uses, so both get the same numbers (`units.ts`). Only the records still in the other unit: what an app that stopped
+   halfway had converted already is not converted again. Without `convert`, no record is written and all get the new label.
+3. Converting is no edit: `edited_at` stays, so an edit still waiting on a phone wins or loses as before.
+
+A failure leaves everything as it was. In the unit it names already, the call changes nothing and answers the switch that was, so a
+device that got no answer asks again. A record that cannot be read stays as it is, in the unit it says.
+
+**What a device is told.** The answer has `unit`, `convert` and `seq`, and `start`, `putBackTo` and `now` as a push has. The
+numbers come with the next pull, for the device that asked as for every other.
+
+- `seq` is the place of the `unit` record: **the point since when**. A device whose cursor is before it has a copy in
+  the unit from before, and brings over what only it has (edits not sent, the running workout): converted when
+  `unitSet.convert` is true, otherwise as they are. A device whose cursor is at `seq` or past it has done so.
+- `unit` and `unitSet` come before every record the switch wrote. They can be on the page before those (`more`).
+- `convert` is that of the switch that counts. When another device was first, that may not be what this one asked for: go
+  by the answer, or the pulled `unitSet`, and never by the button.
+- Only the last switch is known. A device that slept through two of them, one with and one without `convert`, goes by the last.
+- `putBackTo` not null: nothing was switched. Read the server first, and ask again.
+
+**For the app's side of it** (the next step of #502): send what is waiting, call `switchUnit`, pull, and convert only on
+what the pull brings. An edit in the old unit that crosses the switch is refused with `OTHER_UNIT`, as ever. An answer that never came needs
+nothing of its own: the pull tells, or the call is made again. A switch without a connection is no longer possible that way, so the
+button has to say so; a device that has no server still switches by itself. Then the app has no need of its own rules for two devices that convert at once, and a time of a
+switch from a device's clock is gone too (#470, cases 4 and 7).
+
+**An app from before, beside one that calls it**, sees another device's switch, made all at once: it converts its own copy,
+sends nothing back but what it had not sent, and what it sends in the old unit is refused until it has. When it switched by itself without
+a connection, to the same unit, its numbers are the server's. `store/useStore.unit-on-server.test.jsx` and `pnpm sim:sync --beside` hold this.
+
+**An API token or assistant** reads the profile in one unit (`loadProfile`), also while an old app is halfway through its
+switch: a record still in the other one is converted as it is read. It writes over the revision it read, and a switch moves
+that, so a write from before it gets a 409. What the revision cannot see is an assistant that read 100 kg, and says 100 after the switch. So in a profile
+that was ever switched (it has a `unitSet`), the MCP tools that take weights refuse them without a `unit`, and convert those
+that say one. A call that is tried again after a 409 keeps the unit it was first read in.
+
 ### Put back to an earlier backup
 
 After a restore, a device believes the server still has all it once confirmed, and a sign-out would delete the
