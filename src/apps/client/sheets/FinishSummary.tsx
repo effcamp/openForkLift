@@ -5,7 +5,7 @@ import { editGymRecords } from '../store/gym-records.ts'
 import { exUnitOf, viewRow, shownWeight } from '@forklift/core/ex-unit'
 import { EXIDX } from '@forklift/core/exercises'
 import { fmtNum, exerciseNameText, fmtVol, fmtDur, setsWorkCount } from '@forklift/core/format'
-import { fmtSec, sessionVolume, setsDone, setLabel, workSetsDone } from '@forklift/core/history'
+import { fmtMetres, fmtSec, sessionVolume, setsDone, setLabel, workSetsDone } from '@forklift/core/history'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { closeThenNav } from '../lib/nav.ts'
 import WorkoutMediaSection from '../components/WorkoutMedia.tsx'
@@ -17,7 +17,14 @@ import { loadOfWorkouts, rankOf } from '@forklift/core/muscles'
 import { speedUnitOf } from '@forklift/core/speed'
 import type { E1rmPr } from '@forklift/core/finish-workout'
 import { type routineAdditions, addToRoutine } from '../lib/session-routines.ts'
-import { finishCompare, finishCardio, type HoldSet, type Trend, type WorkSet } from '../lib/finish-compare.ts'
+import {
+  finishCompare,
+  finishCardio,
+  type CarrySet,
+  type HoldSet,
+  type Trend,
+  type WorkSet
+} from '../lib/finish-compare.ts'
 import { hrLabel } from '../lib/heart-rate.ts'
 import type { Workout, State } from '@forklift/core/model'
 import { AutoEndedNote } from './AutoEndedNote.tsx'
@@ -53,6 +60,13 @@ export function holdsLine(sets: readonly HoldSet[], unit: string) {
   ).filter(g => g[1].length)
   return groups.map(([k, list]) => (k ? t(k) + ' ' : '') + one(list)).join('  ·  ')
 }
+// Carries and sleds the same way: "32 kg × 40 m, 40 m", or "32×40 m · 36×20 m" when the load changed.
+export function carriesLine(sets: readonly CarrySet[], unit: string) {
+  const far = (s: CarrySet) => fmtMetres(s.m) + (s.f ? ' ' + t('F') : '')
+  const w0 = sets[0]?.w ?? 0
+  if (sets.every(s => s.w === w0)) return (w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(far).join(', ')
+  return sets.map(s => (s.w > 0 ? fmtNum(s.w) + '×' : '') + far(s)).join(' · ')
+}
 const TREND: Record<Trend, readonly [icon: string, color: string]> = {
   1: ['arrowUp', 'var(--green)'],
   0: ['minus', 'var(--text-2)'],
@@ -72,7 +86,8 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
   const line = (
     id: string,
     sets: readonly WorkSet[] | null | undefined,
-    holds: readonly HoldSet[] | null | undefined
+    holds: readonly HoldSet[] | null | undefined,
+    carries: readonly CarrySet[] | null | undefined
   ) =>
     [
       sets?.length
@@ -84,6 +99,12 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
       holds?.length
         ? holdsLine(
             holds.map(x => viewRow(st, id, x)),
+            exUnitOf(st, id)
+          )
+        : '',
+      carries?.length
+        ? carriesLine(
+            carries.map(x => viewRow(st, id, x)),
             exUnitOf(st, id)
           )
         : ''
@@ -121,11 +142,11 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
                 )}
               </div>
               <div className="small">
-                {t('Today')}: {line(row.id, row.today, row.holds)}
+                {t('Today')}: {line(row.id, row.today, row.holds, row.carries)}
               </div>
-              {(row.last || row.lastHolds) && (
+              {(row.last || row.lastHolds || row.lastCarries) && (
                 <div className="small dim">
-                  {t('Last time')}: {line(row.id, row.last, row.lastHolds)}
+                  {t('Last time')}: {line(row.id, row.last, row.lastHolds, row.lastCarries)}
                 </div>
               )}
               {row.next && (

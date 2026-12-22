@@ -3,6 +3,7 @@
 // under it said "12 × Green" (QA 1.4.5). Today and Last time now name the bands, as History does.
 import { describe, expect, it } from 'vitest'
 import { setsLine } from '../sheets.tsx'
+import { carriesLine } from '../sheets/FinishSummary.tsx'
 import { finishCompare } from '../lib/finish-compare.ts'
 import { setKnownBands } from '@forklift/core/bands'
 
@@ -23,5 +24,13 @@ describe('band sets on the finish summary', () => {
       entries: [{ id: '0976', rid: 'r1', target: { ...routine.ex[0] }, sets: [{ w: 0, r: 12, done: true, bands: ['b-red'] }, { w: 0, r: 12, done: true }] }] }
     const [row] = finishCompare({ unit: 'kg', routines: [routine], workouts: [now], bands: BANDS, exWeights: {} }, now)
     expect(row.today).toEqual([{ w: 0, r: 12, bands: ['b-red'] }, { w: 0, r: 12 }])
+  })
+})
+
+describe('a carry on the finish summary', () => {
+  it('read as the load and the metres', () => {
+    expect(carriesLine([{ m: 40, w: 32 }, { m: 40, w: 32 }], 'kg')).toBe('32 kg × 40 m, 40 m')
+    expect(carriesLine([{ m: 40, w: 32 }, { m: 20, w: 36, f: true }], 'kg')).toBe('32×40 m · 36×20 m F')
+    expect(carriesLine([{ m: 50, w: 0 }], 'kg')).toBe('50 m')
   })
 })
