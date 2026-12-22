@@ -68,7 +68,7 @@ export interface WidgetEvent {
   id: string
   type?: string
   wid?: string
-  exId?: unknown
+  exId?: string
   entryIdx: number
   setIdx: number
   w?: unknown

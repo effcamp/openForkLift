@@ -215,18 +215,17 @@ function askedAtOf(st: { askedAt: number; notifyAt: number }, now: number): numb
   return st.notifyAt && st.notifyAt <= now ? st.notifyAt : 0
 }
 
-let taking: Promise<void> | null = null
+let taking: Promise<boolean> | null = null
 /** Another look once the sets that wait on the phone are in. No look counts until then: each set taken in is a change, and
     a rest that starts with it, though it was over long ago, would plan the question anew. */
 function lookWithTaps(): void {
-  taking ??= tapsIn()
-    .then(all => {
-      taking = null
-      checkForgotten(Date.now(), all ? 'in' : 'waiting')
-    })
-    .catch(() => {
-      taking = null
-    })
+  taking ??= tapsIn().finally(() => {
+    taking = null
+  })
+  void taking.then(
+    all => checkForgotten(Date.now(), all ? 'in' : 'waiting'),
+    () => null
+  )
 }
 
 /** Takes in the sets that wait. False when some may still wait. */
@@ -287,22 +286,25 @@ export function checkForgotten(
     lookWithTaps()
     return null
   }
+  if (d.state === 'end' && taps === 'waiting') return null // the next look tries again
+  follow(A.id, d, now)
+  return d
+}
+
+// What a look decided, done.
+function follow(wid: string, d: ForgottenDecision, now: number): void {
   if (d.state === 'end') {
-    if (taps === 'waiting') return null // the next look tries again
     hide()
     void planNotification(null, 0)
     writeForgottenState(null, {})
-    deps.finish({ end: d.endAt, auto: d.reason })
-    return d
+    deps?.finish({ end: d.endAt, auto: d.reason })
+  } else if (d.state === 'ask') {
+    if (d.askNow) writeForgottenState(wid, { askedAt: now })
+    show(wid, d)
+  } else {
+    hide()
+    void planNotification(wid, d.state === 'active' && d.askAt ? d.askAt : 0)
   }
-  if (d.state === 'ask') {
-    if (d.askNow) writeForgottenState(A.id, { askedAt: now })
-    show(A.id, d)
-    return d
-  }
-  hide()
-  void planNotification(A.id, d.state === 'active' && d.askAt ? d.askAt : 0)
-  return d
 }
 
 function show(wid: string, d: ForgottenDecision): void {

@@ -17,7 +17,7 @@ const { h, queue } = vi.hoisted(() => {
       return { events: structuredClone(h[name]) }
     },
     ack: async ({ ids }) => {
-      if (h.noAck) return new Promise(() => {}) // killed before it let go
+      if (h.noAck) await new Promise(() => {}) // killed before it let go
       h[name] = h[name].filter(e => !ids.includes(e.id))
     },
     addListener: async () => ({ remove() {} }),

@@ -15,7 +15,7 @@ beforeEach(() => { taps = takenTaps() })
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })
-const S = (active, over = {}) => ({ unit: 'kg', restSec: 90, accent: 'lime', active, ...over })
+const S = (active, over = {}) => ({ unit: 'kg', workouts: [], restSec: 90, accent: 'lime', active, ...over })
 
 describe('upcomingSets', () => {
   it('goes through the current exercise first, then the ones after it, then the ones before', () => {
@@ -165,7 +165,7 @@ describe('the Done taps', () => {
     const order = []
     let ready = false
     const saveNow = async () => { order.push('saved') }
-    L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { order.push('ack:' + ids) } }, () => ({ S: ready ? state : { active: null }, ready, saveNow, ...taps }))
+    L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { order.push('ack:' + ids) } }, () => ({ ...taps, S: ready ? state : { active: null }, ready, saveNow }))
     unbind = L.bindLiveActions({ setDone: (idx, i) => { order.push('applied'); state.active.entries[idx].sets[i].done = true } })
     expect(await L.drainLiveEvents()).toEqual([])
     expect(order).toEqual([])
@@ -286,7 +286,7 @@ describe('startLiveActivitySync', () => {
   it('at launch, an empty copy not restored yet does not end the running workout\'s activity', async () => {
     let ready = false
     const blank = { ...state, active: null }
-    const store = { getState: () => ({ S: ready ? state : blank, ready, ...taps }), subscribe: useStore.subscribe }
+    const store = { getState: () => ({ ...taps, S: ready ? state : blank, ready }), subscribe: useStore.subscribe }
     L._setLivePluginForTest(plugin())
     const stop = await L.startLiveActivitySync({ useStore: store, useUI })
     await vi.runAllTimersAsync()
