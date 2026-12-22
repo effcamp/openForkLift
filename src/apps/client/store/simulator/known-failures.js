@@ -15,7 +15,6 @@ const HOUR = 3_600_000
 const runOf = (steps, more = {}) => ({ seed: 0, other: 'phone', page: 1000, skew: [0, 0], ...more, steps: steps.map((s, i) => ({ n: i + 1, wait: 20_000, ...s })) })
 const edit = (by, what, x = 0, more = {}) => ({ by, do: 'edit', what, x, y: 0, kg: 100, ...more })
 const link = (by, to) => ({ by, do: 'link', to })
-const unit = (by, convert, more = {}) => ({ by, do: 'unit', convert, ...more })
 
 /** The runs `often` is counted over: 1 to this. */
 export const OFTEN_OF = 3000
@@ -113,18 +112,15 @@ export const KNOWN = [
     often: 1,
     kinds: ['edit lost', 'came back', 'unit', 'order', 'weight'],
     needs: [run => change(run, s => (s.do === 'link' && s.to === 'deaf' ? { ...s, to: 'down' } : s.lost ? { ...s, lost: false } : s))],
-    run: runOf([
-      { by: 'phone', do: 'link', to: 'slow', wait: 2000 }, { by: 'other', do: 'link', to: 'deaf', wait: 200 }, unit('phone', true, { wait: 1000 }), edit('other', 'move routine', 1, { y: 0, wait: 1000 }),
-      { by: 'phone', do: 'restart', wait: 5000 }, edit('assistant', 'move routine', 2, { wait: 200, y: 0 }),
-    ]),
+    run: runOf([link('phone', 'deaf'), edit('phone', 'move routine', 1), { by: 'phone', do: 'open', wait: 1000 }, edit('assistant', 'move routine', 0, { wait: 1000 })]),
   },
   {
     cause: 'the app is stopped between saving its copy and saving what of it is an edit: after the restart all of it counts as edited then, and goes over what others changed or deleted',
     issue: '#496',
     often: 3,
-    kinds: ['edit lost', 'came back', 'unit', 'weight'],
+    kinds: ['edit lost', 'came back', 'unit', 'weight', 'order'],
     needs: [drop('stop')],
-    run: runOf([link('phone', 'slow'), { by: 'phone', do: 'stop', at: 5, wait: 1000 }, edit('other', 'delete weigh-in'), unit('phone', true)]),
+    run: runOf([{ by: 'phone', do: 'stop', at: 3, wait: 1000 }, edit('other', 'delete routine', 1, { wait: 1000 }), edit('assistant', 'move routine'), edit('phone', 'write note')]),
   },
   {
     cause: 'a note was made and deleted again before it was sent: that is sent as no edit at all, and what another device wrote there stays',
