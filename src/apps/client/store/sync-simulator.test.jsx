@@ -47,6 +47,9 @@ import { Filesystem, SecureStorage, installWorld, request } from './simulator/wo
 
 Object.assign(sim, { request, Filesystem, SecureStorage })
 
+// Many runs in a test, and a busy machine now and then.
+vi.setConfig({ testTimeout: 60_000 })
+
 let world
 beforeAll(() => { world = installWorld() })
 afterAll(() => world.restore())
@@ -94,21 +97,38 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
 })
 
 // What must never go wrong, and comes up in the random orders too seldom to count on.
-describe.skipIf(VITE_SIM_OUT)('a device without a connection', () => {
+describe.skipIf(VITE_SIM_OUT)('whatever happens', () => {
   const run = (other, steps) => ({ seed: 0, other, page: 1000, skew: [0, 0], steps: steps.map((s, i) => ({ n: i + 1, wait: 20_000, by: 'other', x: 0, y: 0, kg: 100, ...s })) })
   const edits = Object.keys(EDITS).map(what => ({ do: 'edit', what }))
 
-  it.each(['phone', 'browser'])('keeps every edit when the app is closed before it is sent (%s)', async other => {
+  it.each(['phone', 'browser'])('a device without a connection keeps every edit when the app is closed before it is sent (%s)', async other => {
     const { problems, log } = await play(run(other, [{ do: 'link', to: 'down' }, ...edits, { by: 'assistant', do: 'edit', what: 'write note', x: 1 }, { do: 'restart' }]))
     expect(problems, log.join('\n')).toEqual([])
     expect(log.length).toBeGreaterThan(edits.length)
   })
 
-  it.each(['phone', 'browser'])('keeps each edit by itself as well (%s)', async other => {
+  it.each(['phone', 'browser'])('and keeps each edit by itself as well (%s)', async other => {
     for (const edit of edits) {
       const { problems, log } = await play(run(other, [{ do: 'link', to: 'down' }, edit, { do: 'restart' }]))
       expect(problems, log.join('\n')).toEqual([])
     }
+  })
+
+  // The file keeps the emptied copy of the sign-out then, and the pairing is not saved: that once deleted everything.
+  it('a phone that signs in with a full disk deletes nothing', async () => {
+    for (const room of [5000, 100_000]) {
+      const { problems, log } = await play(run('phone', [{ do: 'leave' }, { do: 'full', room, disk: 0 }, { do: 'sign in' }]))
+      expect(problems, log.join('\n')).toEqual([])
+    }
+  })
+
+  // Without a full disk as well: the emptied copy is taken for this phone's when the sign-out did not get to its end.
+  it('nor one that is stopped in the middle of a sign-out, and of the sign-in after it', async () => {
+    for (let at = 24; at < 40; at++)
+      for (const next of [15, 19, 23]) {
+        const { problems, log } = await play(run('phone', [{ do: 'stop', at, wait: 2000 }, { do: 'leave', wait: 2000 }, { do: 'restart' }, { do: 'stop', at: next, wait: 200 }, { do: 'sign in', wait: 2000 }, { do: 'restart' }]))
+        expect(problems, log.join('\n')).toEqual([])
+      }
   })
 })
 
@@ -121,13 +141,13 @@ describe.skipIf(VITE_SIM_OUT)('the simulator itself', () => {
     }
   })
 
-  it.each(Object.entries(FAULTS))('finds it when %s', { timeout: 60_000 }, async (_name, fault) => {
+  it.each(Object.entries(FAULTS))('finds it when %s', async (_name, fault) => {
     let found = null
     for (let seed = 1; seed <= 20 && !found; seed++) found = (await play(fault.run ?? game.writeRun(seed), { fault })).problems.find(p => p.kind === fault.kind)
     expect(found?.kind).toBe(fault.kind)
   })
 
-  it.each(KNOWN.map(k => [k.cause, k]))('still finds the known failure: %s', { timeout: 60_000 }, async (_cause, known) => {
+  it.each(KNOWN.map(k => [k.cause, k]))('still finds the known failure: %s', async (_cause, known) => {
     const got = await playKnown(known, play)
     expect(got, 'This run ends well now. If your change put that right, take the entry out of store/simulator/known-failures.js, so that it counts as a new failure from here on (docs/design/SYNC_SIMULATOR.md).').not.toBeNull()
     expect((await causeOf(got.run, got.problems, play))?.cause).toBe(known.cause)

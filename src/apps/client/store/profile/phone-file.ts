@@ -7,14 +7,14 @@ import { DEFAULT_AT, isDefault, keyOf, localRecords, type Known } from '../../li
 import { type Broken } from '../../lib/saved-data.ts'
 import { setAsideText } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
-import { DEF, asState, clone } from './defaults.ts'
+import { DEF, asState, clone, hasData } from './defaults.ts'
 import { recsAfterMending } from './loading.ts'
 import { inUnitWith } from './own-edits.ts'
 import { markOwed } from './owed.ts'
 import { changedAt, loadRecs, neverSynced, noteChange, otherUnit, putRecs, saveRecs } from './records.ts'
 import { live, persist, stopTimer, tellUnsaved } from './saving.ts'
 import { checked, tellSetAside } from './set-aside.ts'
-import { ownerNow, readOwner, recsShape } from './storage.ts'
+import { ownerNow, readAdopt, readOwner, recsShape } from './storage.ts'
 import { type Recs, type User } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
@@ -38,8 +38,11 @@ export function saveMirror(ctx: Ctx): Promise<boolean> {
       const before = ctx.inFile === undefined ? await copyInFile() : ctx.inFile
       const S = live(ctx)
       const sync = recsBeside(ctx)
-      // Without an owner the file is nobody's.
-      const now: FileCopy = { owner: readOwner(), ts: S._ts || 0, ...(sync && { sync }) }
+      // Without an owner the file is nobody's. Nor is it the account's while a sign-in still asks what becomes of the
+      // copy that was here: taken back as its own, that would delete all the server has and it lacks (#502).
+      const asked = readAdopt()
+      const owner = asked && !asked.rejoined ? null : readOwner()
+      const now: FileCopy = { owner, ts: S._ts || 0, ...(sync && { sync }) }
       ctx.inFile = undefined // until both are written
       let saved = (await saveJsonFile(MIRROR_OWNER_FILE, { ...now, before })) && (await nativeSave(S))
       // A pull leaves the stamp as it is: with one stamp for both, it is said now that this is the one.
@@ -117,15 +120,19 @@ export function unreadFile(ctx: Ctx, owner: string) {
 // without the revision storage
 // quotes, so the pull merges it with the server's copy (its first-sync path): the file can
 // still hold a copy the server has since moved past, and a merge brings back at most what was
-// deleted meanwhile, where a push with a matching baseRev dropped the other side's work.
-export async function restoreFromMirror(ctx: Ctx, remote: Pairing | null | undefined) {
+// deleted meanwhile, where a push with a matching baseRev dropped the other side's work. True when it was taken.
+export async function restoreFromMirror(ctx: Ctx, remote: Pairing | null | undefined): Promise<boolean> {
   // The paired account, also when the owner's name went along with the WebView's storage.
   const who = (remote?.user as User | null | undefined)?.id || null
   const saved = (await nativeLoad(unreadFile(ctx, who || ownerNow()))) as Partial<State> | null
-  if (!saved || (saved._ts || 0) <= (ctx.get().S._ts || 0)) return
+  const { S } = ctx.get()
+  if (!saved || (saved._ts || 0) <= (S._ts || 0)) return false
+  // An emptied one (a sign-out leaves it) carries the time it was emptied at, later than any copy that was only pulled
+  // since. Taken, it would delete all that the server has (#502). A new account's first workout is still taken.
+  if (!hasData(saved) && (hasData(S) || !saved.active)) return false
   const copy = namedCopy((await readJsonFile(MIRROR_OWNER_FILE)) as OwnerFile | null, saved)
   const owner = readOwner() // null when it was evicted along with the copy
-  if (!who || (owner && owner !== who) || copy?.owner !== who) return
+  if (!who || (owner && owner !== who) || copy?.owner !== who) return false
   try {
     if (!owner) localStorage.setItem('gym_owner', who)
   } catch {
@@ -133,6 +140,7 @@ export async function restoreFromMirror(ctx: Ctx, remote: Pairing | null | undef
   }
   takeMirror(ctx, saved, copy.sync)
   markOwed(ctx, true)
+  return true
 }
 
 /** The file's copy in place of the one here, with the stamp it came with: what differs was edited here, no
