@@ -108,7 +108,8 @@ mcp container on. A failure prints each container's log and stops the release.
 
 The API calls are in `scripts/release-profile.mjs`. The API's tests make the same calls on every pull
 request, so a change that breaks them is red there. A profile is filled by the last release's own copy of
-that file, so there is no need to keep an old call for it.
+that file, so there is no need to keep an old call for it. What pull requests don't try is this version's
+code on the last release's data: that happens first in the release.
 
 It runs on a dev machine with Docker too, for any version on GHCR or tagged locally:
 

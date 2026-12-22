@@ -70,8 +70,11 @@ async function gateway(base) {
   const js = await fetch(new URL(script, base))
   assert.equal(js.status, 200, `${script} answered ${js.status}`)
   assert.match(js.headers.get('content-type'), /javascript/)
-  const mcp = await fetch(`${base}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-  assert.equal(mcp.status, 401, `/mcp without a token answered ${mcp.status}, not 401`)
+  // A token nobody made: the MCP server asks the api about it, and answers 502 when it can't.
+  const mcp = await fetch(`${base}/mcp`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ogt_${'x'.repeat(43)}` }, body: '{}',
+  })
+  assert.equal(mcp.status, 401, `/mcp answered ${mcp.status} to an unknown token, not 401`)
 }
 
 const where = over ? `on the database of ${over}` : 'on an empty database'
@@ -79,10 +82,11 @@ let failed = false
 try {
   let left
   if (over) {
-    // The last release's own copy, so the calls fit its API. Releases from before this check have none.
+    const last = await start(over)
+    // The last release's own copy, so the calls fit its API. A release from before this check has none:
+    // its database then only has what the server puts there itself, and the new version gets the profile.
     const theirs = join(checkout, 'scripts/release-profile.mjs')
-    const last = existsSync(theirs) ? await import(pathToFileURL(theirs).href) : now
-    left = await last.fillProfile(await start(over))
+    if (existsSync(theirs)) left = await (await import(pathToFileURL(theirs).href)).fillProfile(last)
   }
   const base = await start(version)
   await gateway(base)

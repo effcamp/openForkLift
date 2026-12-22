@@ -219,7 +219,6 @@ jobs:
   start:
     needs: [plan, images]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     strategy:
       matrix:
         include:
@@ -237,10 +236,12 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Postgres, not from Docker Hub
+        timeout-minutes: 5 # on the steps: a job that runs out of time counts as cancelled, and `report` would say nothing
         run: docker pull --quiet "$POSTGRES_COPY" && docker tag "$POSTGRES_COPY" postgres:19-alpine
 
       - name: Start on an empty database
         if: "!matrix.over"
+        timeout-minutes: 8
         run: node scripts/release-start.mjs "$VERSION"
 
       # A server updates its images and keeps its compose file and .env, so those are the last release's too.
@@ -251,6 +252,7 @@ jobs:
           path: last
       - name: Start on the database of ${{ env.PREVIOUS || 'the last release (there is none)' }}
         if: matrix.over && env.PREVIOUS != ''
+        timeout-minutes: 8
         run: node scripts/release-start.mjs "$VERSION" --over "${PREVIOUS#v}" --checkout last
 
   apk:
