@@ -10,12 +10,12 @@ import type { Ctx } from './context.ts'
 import { DEF, asState, clone, hasData } from './defaults.ts'
 import { applyStash, keepDeviceCopy } from './kept.ts'
 import { adopt, carryActive, mergeInto } from './merging.ts'
-import { markOwed } from './owed.ts'
 import { recordPull } from './push-pull.ts'
-import { loadRecs, saveTaken, serverDoc } from './records.ts'
+import { loadRecs, serverDoc } from './records.ts'
+import { save } from './save.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
-import type { AdoptMark, AdoptResult, AskDeviceData, Session } from './types.ts'
+import type { AdoptMark, AdoptResult, AskDeviceData, ServerDoc, Session } from './types.ts'
 
 // An adoption another sign-in (or a sign-out, a new pairing) overtook: it answers nothing and
 // leaves the hold, the mark and the copy to the session that follows (GHSA-656w-p99j-x8hf).
@@ -27,14 +27,15 @@ interface Adoption {
   tok: Session
   ask: AskDeviceData | null | undefined
   alwaysAsk: boolean
-  /** The sign-in's mark (ADOPT_KEY), when there is one. */
+  /** The sign-in's mark (Device.adopt), when there is one. */
   mark: AdoptMark | null
   /** This copy already belongs to the account signing in. */
   sameAccount: boolean
   /** The question was put to the person. */
   asked: boolean
-  /** The server's copy as last read; null when it has none. */
-  state: Doc | null
+  /** The server's profile as last read, its `state` null when it has none. This device goes by it once the copy made
+      of it is in place (takeKnown). */
+  doc: ServerDoc | null
 }
 
 const gone = (a: Adoption) => !isCurrent(a.ctx, a.tok)
@@ -58,14 +59,15 @@ export async function runAdopt(
     mark,
     sameAccount: mark ? !!mark.rejoined : ctx.rejoined,
     asked: false,
-    state: null
+    doc: null
   }
   const known = loadRecs(ctx)
   if (a.sameAccount && (known.cursor || Object.keys(known.known).length)) return rejoin(a)
   if (!(await readServer(a))) return STALE
-  if (!a.state) return intoEmptyProfile(a)
-  if (a.sameAccount) return mergeOwnCopy(a, a.state)
-  return askAndTake(a, a.state)
+  const state = a.doc?.state
+  if (!state) return intoEmptyProfile(a)
+  if (a.sameAccount) return mergeOwnCopy(a, state)
+  return askAndTake(a, state)
 }
 
 // This copy already belongs to the account and has synced with this server before: a browser
@@ -90,8 +92,7 @@ async function rejoin(a: Adoption): Promise<AdoptResult> {
   return { adopted: true, added: false, merged: had }
 }
 
-// The server's copy, which is what this device agrees with it about from here. False when another
-// sign-in overtook this one.
+// The server's copy. False when another sign-in overtook this one.
 async function readServer(a: Adoption): Promise<boolean> {
   const { ctx, tok } = a
   let res
@@ -106,8 +107,7 @@ async function readServer(a: Adoption): Promise<boolean> {
     throw e // the caller's toast: sign-in needed the server anyway
   }
   if (gone(a) || !res) return false
-  a.state = res.state
-  res.take()
+  a.doc = res
   reached(ctx)
   return true
 }
@@ -126,35 +126,34 @@ async function reread(a: Adoption) {
   if (!a.asked) return
   try {
     const r = await serverDoc(a.ctx, a.tok)
-    if (r?.state) {
-      a.state = r.state
-      r.take()
-    }
+    if (r?.state) a.doc = r
   } catch {
     /* the first read */
   }
 }
 
-// The copy made of the server's is in place, and what the sync knows is saved with it. A setting the server holds
-// and this app could not read has its default here, which is not to go over it.
-function besideUnread(ctx: Ctx) {
+// Puts a copy made of the server's in place, which is what this device agrees with it about from here. A setting the
+// server holds and this app could not read has its default here, which is not to go over it.
+function putInPlace({ ctx, doc }: Adoption, put: () => void) {
+  doc?.take()
+  put()
   const r = loadRecs(ctx)
   r.known = knownBesideUnread(ctx.get().S, r.known)
-  saveTaken(ctx)
+  save(ctx)
 }
 
-function takeServer({ ctx, state }: Adoption) {
-  const copy = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+function takeServer(a: Adoption) {
+  const { ctx, doc } = a
+  const copy = asState(sanitizeAccent(Object.assign(clone(DEF), doc?.state)))
   copy.active = carryActive(ctx.get().S, copy)
-  adopt(ctx, copy)
-  besideUnread(ctx)
+  putInPlace(a, () => adopt(ctx, copy))
   confirmed(ctx)
 }
 
 // A copy made of both sides, saved and sent as how it differs from the server's records.
-async function pushMerged({ ctx }: Adoption, merged: ReturnType<typeof asState>) {
-  persist(ctx, merged, false)
-  besideUnread(ctx)
+async function pushMerged(a: Adoption, merged: ReturnType<typeof asState>) {
+  const { ctx } = a
+  putInPlace(a, () => persist(ctx, merged, false))
   await ctx.get().pushState()
 }
 
@@ -165,15 +164,13 @@ async function intoEmptyProfile(a: Adoption): Promise<AdoptResult> {
   const push = hasData(S0) && (!a.alwaysAsk || a.sameAccount || (await askAbout(a, localExtras(S0, null))))
   if (gone(a)) return STALE
   releaseAdopt(ctx)
-  saveTaken(ctx) // nothing is there yet that this copy could lack
   if (hasData(ctx.get().S) && !push) {
-    if (a.asked) await keepDeviceCopy(ctx)
-    if (gone(a)) return STALE
+    if (a.asked) keepDeviceCopy(ctx)
     takeServer(a)
     await applyStash(ctx)
     return { adopted: true, added: false }
   }
-  markOwed(ctx, false)
+  a.doc?.take() // nothing is there yet that this copy could lack
   if (push) {
     ctx.forceNext = true
     await ctx.get().pushState()
@@ -199,8 +196,7 @@ async function mergeOwnCopy(a: Adoption, state: Doc): Promise<AdoptResult> {
     await applyStash(ctx)
     return { adopted: true, added: false, merged: false }
   }
-  mergeInto(ctx, S, state)
-  besideUnread(ctx)
+  putInPlace(a, () => mergeInto(ctx, S, state))
   await ctx.get().pushState()
   if (gone(a)) return STALE
   await applyStash(ctx)
@@ -227,7 +223,7 @@ async function askAndTake(a: Adoption, state: Doc): Promise<AdoptResult> {
 async function addDeviceData(a: Adoption): Promise<AdoptResult> {
   const { ctx } = a
   const S = ctx.get().S
-  const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(a.state!, S, { prefer: 'a' })))
+  const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(a.doc!.state!, S, { prefer: 'a' })))
   merged.active = carryActive(S, merged)
   // The account's plan wins; a day it has nothing planned for takes the device's.
   for (const f of ['week', 'dayPlan']) {
@@ -244,8 +240,7 @@ async function addDeviceData(a: Adoption): Promise<AdoptResult> {
 async function profileAsIs(a: Adoption, pre: AdoptMark['pre']): Promise<AdoptResult> {
   const { ctx } = a
   const later = pre ? splitByPre(ctx.get().S, pre).later : null
-  if (a.asked) await keepDeviceCopy(ctx)
-  if (gone(a)) return STALE
+  if (a.asked) keepDeviceCopy(ctx)
   takeServer(a)
   if (later) {
     const S = ctx.get().S

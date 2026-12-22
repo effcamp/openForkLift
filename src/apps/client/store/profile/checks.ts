@@ -1,8 +1,7 @@
-import { MOBILE } from '../../lib/mobile.ts'
 import { adoptOwed } from './adoption.ts'
 import { type Ctx } from './context.ts'
-import { nativePersist } from './phone-file.ts'
-import { stopTimer } from './saving.ts'
+import { applyStash } from './kept.ts'
+import { saveNow, stopTimer, tellPhone } from './save.ts'
 import { localTZ } from '@forklift/core/format'
 
 export const CHECK_MIN_MS = 3000 // rev checks closer together than this are the same event (focus + visibility)
@@ -46,7 +45,10 @@ export async function checkRev(ctx: Ctx, force = false) {
     return
   }
   if (ctx.pulling) return ctx.pulling
-  return ctx.get().pullState() // records: the pull itself is the small check
+  if (ctx.get().unsaved) void saveNow(ctx) // there may be room again
+  await ctx.get().pullState() // records: the pull itself is the small check
+  // What was kept here at a sign-out, when the start had no connection to add it back.
+  if (!ctx.get().sync.lastError) await applyStash(ctx)
 }
 
 export function schedulePoll(ctx: Ctx) {
@@ -58,11 +60,11 @@ export function schedulePoll(ctx: Ctx) {
 }
 
 // A setting changed right before switching away/closing the tab must not get lost mid-debounce
-// (e.g. setting the reminder time then immediately backgrounding to test it). On mobile the
-// same applies to the file mirror — backgrounding is often the last thing before the OS
-// kills the app. A save that failed is tried once more there too.
+// (e.g. setting the reminder time then immediately backgrounding to test it): backgrounding is
+// often the last thing before the OS kills the app. A save that failed is tried once more too.
 export function flush(ctx: Ctx) {
-  if (MOBILE && (ctx.saveTm || ctx.get().unsaved)) void nativePersist(ctx, true)
+  if (ctx.phoneTm) tellPhone(ctx, true)
+  if (ctx.saveDue || ctx.saveIdle || ctx.get().unsaved) void saveNow(ctx)
   if (ctx.pushTm) {
     stopTimer(ctx.pushTm)
     ctx.pushTm = null

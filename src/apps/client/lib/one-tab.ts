@@ -3,6 +3,7 @@
 // is, and frees it when that tab is closed or crashes. An installed web app counts as a tab. main.ts asks here before it
 // loads anything of the app, so the rest of the code knows nothing of other tabs, and the Android app never asks.
 import { t } from '@forklift/core/i18n'
+import { bootMessage } from './boot.ts'
 
 const LOCK = 'forklift-tab'
 // The page before this one, in the same tab, may still be on its way out: a reload is no second tab.
@@ -56,32 +57,10 @@ function stop(): void {
   location.reload()
 }
 
-// The boot screen (index.html), with this in place of the logo. While it counts as leaving, neither its watchdog nor
-// lib/boot.ts touches it. After "Use it here" it stays until the app draws; pressed again, the page starts over.
 function cover(useHere?: () => void): void {
-  let boot = document.getElementById('boot')
-  if (!boot) {
-    boot = document.createElement('div')
-    boot.id = 'boot'
-    document.body.append(boot)
-  }
-  const screen = boot
-  const box = document.createElement('div')
-  const line = (text: string) => Object.assign(document.createElement('p'), { textContent: text })
-  const title = line(t('ForkLift is open in another tab'))
-  title.className = 'h'
-  box.append(title, line(t('It runs in one tab at a time.')))
-  if (useHere) {
-    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: t('Use it here') })
-    button.addEventListener('click', () => {
-      delete screen.dataset.leaving
-      useHere()
-    })
-    box.append(button)
-  }
-  screen.dataset.leaving = '1'
-  screen.className = 'fail'
-  screen.removeAttribute('aria-hidden')
-  screen.setAttribute('role', 'alert')
-  screen.replaceChildren(box)
+  bootMessage(
+    t('ForkLift is open in another tab'),
+    t('It runs in one tab at a time.'),
+    useHere && { label: t('Use it here'), press: useHere }
+  )
 }

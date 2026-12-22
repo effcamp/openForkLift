@@ -1,22 +1,20 @@
-// The store's start: the saved copy read in, and what wakes the sync up from then on.
+// The store's start: the save read in, and what wakes the sync up from then on.
 import { initHealthSync } from '../../lib/health-sync.ts'
 import { initHealthUpload } from '../../lib/health-upload.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import { loadPending } from '../../lib/media-owed.ts'
 import { initReminderSync, onAppActive } from '../../lib/mobile.ts'
-import { readStored } from '../../lib/stored.ts'
-import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
-import { healCustomEx, registerCustom } from '@forklift/core/exercises'
 import { keptHashes } from '@forklift/core/media-refs'
 import { checkRev, flush, schedulePoll } from './checks.ts'
 import { statusOf } from './connection.ts'
 import type { Ctx } from './context.ts'
-import { startInNewDays } from './day-forms.ts'
-import { loadState, takeRecsAtStart } from './loading.ts'
-import { saveNow } from './phone-file.ts'
+import { takeStart } from './loading.ts'
+import { letGoOfOld } from './move.ts'
+import { save, saveNow } from './save.ts'
+import { register } from './saving.ts'
 import { serverBase } from './session.ts'
-import { OLD_SYNC_KEY, OLD_TAB_KEYS, SYNCED_AT_KEY, readAdopt, storedOwed, userShape } from './storage.ts'
-import type { Sync, SyncStatus } from './types.ts'
+import { tellSetAside } from './set-aside.ts'
+import type { Sync } from './types.ts'
 
 // Whether the app is being looked at, the network, the phone's "back in the app".
 export function listen(ctx: Ctx) {
@@ -54,50 +52,33 @@ export function listen(ctx: Ctx) {
   document.addEventListener('pause', () => flush(ctx))
 }
 
-/** The copy this device starts with, whose it is, and the connection as far as storage knows. */
+/** What this device starts with: the copy, whose it is, and the connection as far as the save knows. */
 export function firstCopy(ctx: Ctx) {
-  const mended = loadState()
-  const { behind, unsaved } = takeRecsAtStart()
-  ctx.behind = behind
-  if (unsaved) Object.assign(ctx, { recs: unsaved, recsUnsaved: true, storeLag: true })
-  const S0 = startInNewDays(ctx, mended)
-  S0.customEx = healCustomEx(S0.customEx)
-  registerCustom(S0.customEx)
-  registerExerciseAliases(S0.exAliases, S0.exShownName)
+  const { save: saved, aside, moved } = takeStart()
+  const { S, user, sync: recs, lastSynced, skew, heard, v: _, ...device } = saved
+  register(S)
   // Which photos and videos are still waiting for the server, known before the first sign-out
   // check has to ask (lib/media-owed.ts). A copy without any leaves the media store unopened.
-  if (keptHashes(S0).size) loadPending()
-  ctx.meta.set(S0, { owed: storedOwed() })
-  try {
-    for (const k of [OLD_SYNC_KEY, ...OLD_TAB_KEYS]) localStorage.removeItem(k)
-  } catch {
-    /* storage blocked: nothing reads it anyway */
-  }
-  const user0 = (() => {
-    try {
-      return readStored(userShape, 'gym_user')
-    } catch {
-      return null
-    }
-  })()
-  ctx.adoptHold = !!user0 && readAdopt()?.uid === user0.id
-  ctx.syncSession = { uid: user0?.id ?? null, server: serverBase(ctx) }
-  const sync0: Omit<Sync, 'status'> & { status?: SyncStatus } = {
+  if (keptHashes(S).size) loadPending()
+  Object.assign(ctx, { device, recs, clockSkew: skew, heard })
+  ctx.adoptHold = !!user && device.adopt?.uid === user.id
+  const server = serverBase(ctx)
+  ctx.syncSession = { uid: user?.id ?? null, server }
+  const sync: Omit<Sync, 'status'> = {
     offline: false,
-    pending: storedOwed(),
+    pending: !!user && !!recs && (!!recs.inflight || Object.keys(recs.edits ?? {}).length > 0),
     auth: false,
     lastError: null,
-    lastSynced: (() => {
-      try {
-        return Number(localStorage.getItem(SYNCED_AT_KEY)) || 0
-      } catch {
-        return 0
-      }
-    })(),
-    server: serverBase(ctx),
+    lastSynced,
+    server,
     held: ctx.adoptHold
   }
-  sync0.status = statusOf(sync0, user0)
-
-  return { S: S0, user: user0, sync: sync0 as Sync }
+  // Once the store is there.
+  void Promise.resolve().then(() => {
+    tellSetAside(ctx, aside)
+    if (moved) save(ctx)
+    // Nobody is signed in, so no sync will say that the old save can go. That this one was read does.
+    else if (!user) void letGoOfOld(ctx)
+  })
+  return { S, user, sync: { ...sync, status: statusOf(sync, user) } }
 }

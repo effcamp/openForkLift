@@ -5,14 +5,13 @@ import { runAdopt } from './adopting.ts'
 import { setSync } from './connection.ts'
 import type { Ctx } from './context.ts'
 import { asState } from './defaults.ts'
-import { nativePersist } from './phone-file.ts'
+import { save, saveNow } from './save.ts'
 import { currentSession, isCurrent } from './session.ts'
-import { readAdopt, writeAdopt } from './storage.ts'
-import type { AdoptResult, AskDeviceData } from './types.ts'
+import type { AdoptMark, AdoptResult, AskDeviceData } from './types.ts'
 
 // The adoption owed by the account signed in now, if there is one.
 export function adoptOwed(ctx: Ctx) {
-  const m = readAdopt()
+  const m = ctx.device.adopt
   const u = ctx.get()?.user
   return m && u && m.uid === u.id ? m : null
 }
@@ -23,10 +22,17 @@ export function setHold(ctx: Ctx, on: boolean) {
   if (ctx.get()?.sync) setSync(ctx, { held: on })
 }
 
+/** The question a sign-in asks (Device.adopt), or that it is answered. */
+export function noteAdopt(ctx: Ctx, adopt: AdoptMark | null) {
+  if (!adopt && !ctx.device.adopt) return
+  ctx.device = { ...ctx.device, adopt }
+  save(ctx)
+}
+
 // The question is answered: sync as usual from here.
 export function releaseAdopt(ctx: Ctx) {
   setHold(ctx, false)
-  writeAdopt(null)
+  noteAdopt(ctx, null)
 }
 
 // A copy's workouts, weigh-ins and custom exercises split by the names a sign-in recorded when it
@@ -80,7 +86,7 @@ export function preOf(S: State) {
 // into one with no state yet, where it would otherwise go without a word. Declined, this
 // device takes that empty profile as it is, the way it takes a profile that has state.
 //
-// Nothing syncs from the sign-in until the answer is in (setUser's `adopt`, ADOPT_KEY): a poll or
+// Nothing syncs from the sign-in until the answer is in (setUser's `adopt`, Device.adopt): a poll or
 // a resume pull in the meantime took the device's copy for a newer one of the account's and
 // pushed it over the profile. And the answer is applied to the server's copy as it is once the
 // question closes, not as it was when it opened — another device may have written meanwhile.
@@ -122,7 +128,7 @@ export async function resumeAdoption(ctx: Ctx, ask?: AskDeviceData | null): Prom
     if (r?.stale) return null
     // A phone whose pairing ended here: what connectToServer does after its own adoption.
     if (MOBILE) {
-      await nativePersist(ctx, true)
+      await saveNow(ctx)
       if (ctx.get().needsMobileOnboarding)
         ctx.set(st => ({
           needsMobileOnboarding: false,

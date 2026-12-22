@@ -5,8 +5,8 @@ import { MOBILE, writeAutoBackup } from '../../lib/mobile.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
-import { markOwed, owes } from './owed.ts'
-import { loadRecs, noteReplaced, saveTaken, serverDoc, switchedBy, takeKnown } from './records.ts'
+import { owes } from './owed.ts'
+import { loadRecs, noteReplaced, serverDoc, switchedBy } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
@@ -190,10 +190,11 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
   stampRestore(merged, [cur, server, next], now)
   merged._ts = now
   merged.active = carryActive({ unit: next.unit, active: running }, merged)
-  if (mergeWith.known) takeKnown(ctx, mergeWith.known, Math.max(loadRecs(ctx).cursor, mergeWith.rev || 0))
+  // What the server had is in the copy: that is what it is compared with from here.
+  const r = loadRecs(ctx)
+  if (mergeWith.known) Object.assign(r, { known: mergeWith.known, cursor: Math.max(r.cursor, mergeWith.rev || 0) })
   switchedBy(ctx, cur, merged)
   persist(ctx, merged, true)
-  saveTaken(ctx)
   noteReplaced(ctx)
 }
 
@@ -216,7 +217,7 @@ export function replaceState(ctx: Ctx, S: State, push = false, { known }: { know
 
 // Fires after the moments where losing local data would actually hurt — a workout just
 // logged, a routine just edited — not on every keystroke. No-op off mobile or with the
-// setting off; the private file mirror (nativePersist, above) already covers every change.
+// setting off; the app's own save (save.ts) already has every change.
 export function autoBackupNow(ctx: Ctx) {
   const S = ctx.get().S
   if (MOBILE && S.autoBackup) void writeAutoBackup(S)
@@ -226,7 +227,6 @@ export function autoBackupNow(ctx: Ctx) {
 // Dynamic import so the generator never ships in a self-hosted bundle.
 export async function resetDemo(ctx: Ctx) {
   const { buildDemoState } = await import('@forklift/core/demoSeed')
-  markOwed(ctx, false)
   persist(ctx, asState(Object.assign(clone(DEF), buildDemoState())), false)
   // The demo's photos and videos were only ever in this browser, and the reset takes them too.
   await mediaStore.clearAll().catch(() => {})

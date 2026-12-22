@@ -1,22 +1,22 @@
 import { pendingRefCount } from '../../lib/media-owed.ts'
-import { MOBILE, dropJsonFile, readJsonFile, saveJsonFile } from '../../lib/mobile.ts'
 import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
-import { strays } from '../../lib/record-sync.ts'
-import { listSetAside, setAside, setAsideText } from '../../lib/set-aside.ts'
+import { readSave } from '../../lib/save-file.ts'
+import { listSetAside } from '../../lib/set-aside.ts'
 import { failed } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, hasData } from './defaults.ts'
-import { recsAfterMending } from './loading.ts'
+import { mended } from './loading.ts'
 import { carryActive } from './merging.ts'
+import { oldMedia } from './move.ts'
 import { inUnitWith, withOwnEdits } from './own-edits.ts'
-import { localChanged, markOwed, owesOwn } from './owed.ts'
-import { nativePersist } from './phone-file.ts'
-import { loadRecs, putRecs, recsOf, saveRecs, serverLost, timedEdits } from './records.ts'
+import { owesOwn } from './owed.ts'
+import { loadRecs, putRecs, recsOf, serverLost, timedEdits } from './records.ts'
+import { save, saveNow } from './save.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
-import { checked, tellSetAside } from './set-aside.ts'
-import { KEY, RECORDS_KEY, STASH_KEY, ownerNow, readAdopt, recsShape, stashShape } from './storage.ts'
-import { type LeaveResult, type Recs, type Session, type Stash, type Stashes, type Unsynced } from './types.ts'
+import { checked } from './set-aside.ts'
+import { recsShape } from './shapes.ts'
+import { type LeaveResult, type Recs, type Save, type Session, type Stash, type Stashes, type Unsynced } from './types.ts'
 import { t } from '@forklift/core/i18n'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { keptHashes } from '@forklift/core/media-refs'
@@ -24,77 +24,21 @@ import { type State } from '@forklift/core/model'
 import { mergeStates } from '@forklift/core/sync-merge'
 import * as z from 'zod/mini'
 
-export const STASH_FILE = 'opengym-stash.json'
-
 /* The changes a forced sign-out or disconnect keeps, so that no change is ever lost silently.
    Keyed by server and account — '' for the server of a phone whose pairing was lost with its
-   address — in localStorage and, on a phone, in a file beside the state mirror, since the
-   sign-out wipes the rest. */
+   address — in the save (Device.stashes), beside the copy the sign-out empties. */
 export function stashKey(server: string | null | undefined, uid: string) {
   return (server || '') + '|' + uid
 }
 
-export function storedStashes(ctx: Ctx): Stashes {
-  let raw: string | null = null
-  try {
-    raw = localStorage.getItem(STASH_KEY)
-    const all = JSON.parse(raw ?? 'null') as unknown
-    return all && typeof all === 'object' ? wholeStashes(ctx, all as Stashes) : {}
-  } catch {
-    // Not JSON: the next write would take its place, so it is kept as text first.
-    if (raw && setAsideText(raw, ownerNow(), STASH_KEY)) tellSetAside(ctx, 1)
-    return {}
-  }
-}
-
-// A kept copy without an account or a profile in it cannot be given back to anyone.
-export function wholeStashes(ctx: Ctx, all: Stashes): Stashes {
-  const bad = Object.entries(all).filter(([, e]) => !z.safeParse(stashShape, e).success)
-  if (!bad.length) return all
-  const lost = bad.map(([key, data]) => ({ key: 'kept:' + key, data, why: 'value: object', lost: true, gone: true }))
-  tellSetAside(ctx, setAside(lost, 'kept', ownerNow()))
-  const keys = new Set(bad.map(([key]) => key))
-  return Object.fromEntries(Object.entries(all).filter(([key]) => !keys.has(key)))
-}
-
-export async function readStashes(ctx: Ctx): Promise<Stashes> {
-  let all = storedStashes(ctx)
-  if (MOBILE) {
-    const f = await readJsonFile(STASH_FILE)
-    // The later of the two, where only one of the last writes had room.
-    const inFile = f ? Object.entries(wholeStashes(ctx, f as Stashes)) : []
-    all = { ...all, ...Object.fromEntries(inFile.filter(([key, e]) => !(Number(all[key]?.at) > Number(e?.at)))) }
-  }
-  return all
-}
-
-// True when at least one durable copy of the stashes was written.
-export async function writeStashes(ctx: Ctx, all: Stashes) {
-  const empty = !Object.keys(all).length
-  let ok = false
-  try {
-    if (empty) localStorage.removeItem(STASH_KEY)
-    else storeStashes(all)
-    ok = true
-  } catch {
-    /* full */
-  }
-  if (MOBILE) {
-    if (empty) await dropJsonFile(STASH_FILE)
-    else ok = (await saveJsonFile(STASH_FILE, all)) || ok
-  }
+function putStashes(ctx: Ctx, stashes: Stashes) {
+  ctx.device = { ...ctx.device, stashes }
   ctx.set({ keptRev: ctx.get().keptRev + 1 })
-  return ok || empty
+  save(ctx)
 }
 
-// Without room for where the copies stood with the server too, the copies alone: then they are merged in whole.
-function storeStashes(all: Stashes) {
-  try {
-    localStorage.setItem(STASH_KEY, JSON.stringify(all))
-  } catch {
-    const bare = Object.entries(all).map(([key, e]) => [key, e && { ...e, sync: undefined }])
-    localStorage.setItem(STASH_KEY, JSON.stringify(Object.fromEntries(bare)))
-  }
+function dropStashes(ctx: Ctx, keys: string[]) {
+  putStashes(ctx, Object.fromEntries(Object.entries(ctx.device.stashes).filter(([key]) => !keys.includes(key))))
 }
 
 // A different account signing in on a copy whose session ended without a sign-out (it expired,
@@ -104,10 +48,9 @@ function storeStashes(all: Stashes) {
 // sign-out keeps what it owed, for when that account comes back. Not only what it owed: a copy
 // in step with a server that has since lost the account (rebuilt, the account deleted, the data
 // directory gone) is the last one there is, and a workout running here never reached any server.
-// A proper sign-out clears the owner first, so a shared device keeps nothing after one. Written
-// to localStorage right here, since setUser wipes the copy straight after; on a phone the file
-// follows, and pairing waits for it (`keeping`) before it goes on. Kept changes can be saved as a
-// backup file from Settings (keptState), to import into another profile.
+// A proper sign-out clears the owner first, so a shared device keeps nothing after one. Saved in
+// one go with the empty copy setUser puts in its place. Kept changes can be saved as a backup file
+// from Settings (keptState), to import into another profile.
 //
 // `own`: isOwnCopy, as it was before this sign-in.
 export function keepForPrevious(ctx: Ctx, uid: string, { wasHeld, own }: { wasHeld: boolean; own: boolean }) {
@@ -120,20 +63,10 @@ export function keepForPrevious(ctx: Ctx, uid: string, { wasHeld, own }: { wasHe
   if (!worthKeeping(ctx, live && !held)) return
   const server = serverBase(ctx)
   const key = stashKey(server, uid)
-  const all = storedStashes(ctx)
-  const before = all[key]
+  const before = ctx.device.stashes[key]
   const copy = withKept(ctx, { state: S, sync: own ? syncOf(ctx, uid) : null }, before)
   const entry = stashEntry(server, uid, nameOf(ctx, uid), copy, held || before?.adopt)
-  all[key] = entry
-  storeInPlaceOfCopy(all)
-  ctx.set({ keptRev: ctx.get().keptRev + 1 })
-  if (MOBILE)
-    ctx.keeping = readStashes(ctx)
-      .then(f => writeStashes(ctx, { ...f, [key]: entry }))
-      .then(
-        () => {},
-        () => {}
-      )
+  putStashes(ctx, { ...ctx.device.stashes, [key]: entry })
 }
 
 // Whether the copy here holds anything to keep for its account. With `onServer` (it is still signed
@@ -149,28 +82,7 @@ function worthKeeping(ctx: Ctx, onServer: boolean) {
 function nameOf(ctx: Ctx, uid: string) {
   const user = ctx.get().user
   const name = user?.id === uid ? user.name : ''
-  if (name) return name
-  try {
-    return localStorage.getItem('gym_owner_name') || ''
-  } catch {
-    return '' // the id then
-  }
-}
-
-// A second full copy beside the first may not fit (a profile near the size limit): the copy
-// in storage is wiped next anyway, with what the sync knows of it, so they make the room.
-function storeInPlaceOfCopy(all: Stashes) {
-  try {
-    localStorage.setItem(STASH_KEY, JSON.stringify(all))
-  } catch {
-    try {
-      localStorage.removeItem(KEY)
-      localStorage.removeItem(RECORDS_KEY)
-      storeStashes(all)
-    } catch {
-      /* still full — the file may still take it */
-    }
-  }
+  return name || ctx.device.ownerName // '': the id then
 }
 
 /** A copy, and where it stood with the server; `sync` null when that is not known. */
@@ -182,7 +94,7 @@ interface Copy {
 /** Whether the copy here is this account's own. While a sign-in's question is open it is not, and what the sync has
     read of the account by then says nothing of it: everything the account has would count as deleted. */
 export function isOwnCopy(ctx: Ctx, uid: string): boolean {
-  const m = readAdopt()
+  const m = ctx.device.adopt
   return m?.uid === uid ? m.rejoined : !ctx.adoptHold
 }
 
@@ -202,10 +114,8 @@ function mendKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
   const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
   if (!e.sync || !z.safeParse(recsShape, e.sync).success) return { state: S, sync: null }
-  const stray = strays(S, e.sync, broken)
-  if (!broken.length && !stray.length) return { state: S, sync: e.sync }
-  const mended = recsAfterMending(S, e.sync, broken, stray)
-  return { state: mended.S, sync: mended.recs }
+  const read = mended(S, e.sync, broken)
+  return { state: read.S, sync: read.sync }
 }
 
 /** The server is still the one a kept copy stood with (`then`), going by what it says by now: not made anew, nor put
@@ -267,28 +177,28 @@ export function owedResult(left: Unsynced, extra: Partial<LeaveResult> = {}): Le
   }
 }
 
-export async function stashOwed(ctx: Ctx) {
+/** What is kept here once all of this copy is as well. */
+export function withCopy(ctx: Ctx): Stashes {
   const user = ctx.get().user
-  if (!user) return true
-  const all = await readStashes(ctx)
+  const all = ctx.device.stashes
+  if (!user) return all
   const server = serverBase(ctx)
   const key = stashKey(server, user.id)
   const before = all[key]
   const sync = isOwnCopy(ctx, user.id) ? syncOf(ctx, user.id) : null
   const copy = withKept(ctx, { state: ctx.get().S, sync }, before)
-  all[key] = stashEntry(server, user.id, user.name || '', copy, ctx.adoptHold || before?.adopt)
-  return writeStashes(ctx, all)
+  return { ...all, [key]: stashEntry(server, user.id, user.name || '', copy, ctx.adoptHold || before?.adopt) }
 }
 
 // A workout running here is never on the server (a push leaves `active` out), so a sign-out
 // with nothing owed used to wipe it. It is kept aside the way owed changes are, on its own:
 // the rest of the copy is the server's already, and a shared device keeps no more of the
 // account than it has to. It comes back on the next sign-in here as this account (applyStash).
-export async function stashActive(ctx: Ctx) {
+export function withActive(ctx: Ctx): Stashes {
   const user = ctx.get().user
   const a = ctx.get().S.active
-  if (!user || !a) return true
-  const all = await readStashes(ctx)
+  const all = ctx.device.stashes
+  if (!user || !a) return all
   const server = serverBase(ctx)
   const key = stashKey(server, user.id)
   const prev = all[key]
@@ -296,25 +206,25 @@ export async function stashActive(ctx: Ctx) {
     ? clone(prev.state)
     : asState(Object.assign(clone(DEF), { _ts: 0, unit: ctx.get().S.unit || 'kg' }))
   state.active = clone(carryActive(ctx.get().S, state))
-  all[key] = stashEntry(server, user.id, user.name || '', { state, sync: prev?.sync ?? null }, prev?.adopt)
-  return writeStashes(ctx, all)
+  return { ...all, [key]: stashEntry(server, user.id, user.name || '', { state, sync: prev?.sync ?? null }, prev?.adopt) }
 }
 
 // Back on the server and account a forced sign-out or disconnect left: the kept copy goes on from where it stood,
-// as one that was only offline (goOn), so what was not sent goes out and nothing else of it. Then the stash goes.
-// If the push does not land, the copy itself owes it from here and nothing wipes it.
+// as one that was only offline (goOn), so what was not sent goes out and nothing else of it. The stash goes in the
+// same save that has it in this copy.
 export async function applyStash(ctx: Ctx) {
   const user = ctx.get().user
-  if (!user) return
+  if (!user || ctx.sandbox || ctx.adoptHold) return
   const tok = currentSession(ctx)
-  const all = await readStashes(ctx)
-  if (!isCurrent(ctx, tok)) return
+  const all = ctx.device.stashes
   const exact = stashKey(serverBase(ctx), user.id)
   const keys = Object.keys(all).filter(k => k === exact || (all[k]?.uid === user.id && !all[k]?.server))
   if (!keys.length) return
   const now = { ...loadRecs(ctx) }
-  const whole: (Copy & { adopt?: boolean })[] = []
-  for (const e of keys.map(k => all[k]).filter(e => e !== undefined)) {
+  const whole: Kept[] = []
+  for (const key of keys) {
+    const e = all[key]
+    if (!e) continue
     const { state, sync } = readKept(ctx, e)
     let same: boolean
     try {
@@ -324,51 +234,46 @@ export async function applyStash(ctx: Ctx) {
       if (isCurrent(ctx, tok)) failed(ctx, err)
       return // the stash stays for the next start
     }
+    // Another account since, or it was thrown away in Settings, or added back already.
     if (!isCurrent(ctx, tok)) return
-    if (!same || !sync) whole.push({ state, sync, adopt: e.adopt })
-    else if (!(await goOn(ctx, tok, state, sync))) return
+    if (ctx.device.stashes[key] !== e) continue
+    if (!same || !sync) whole.push({ key, state, sync, adopt: e.adopt })
+    else if (!(await goOn(ctx, tok, { key, kept: e, state, sync }))) return
   }
   if (whole.length) await mergeWhole(ctx, whole)
-  // Another account since: the stash stays as it is (that switch kept this copy aside again).
-  // Read once more, so a stash written meanwhile is not written over with the older read.
-  if (!isCurrent(ctx, tok)) return
-  if ((ctx.storeLag || ctx.get().unsaved) && localChanged(ctx)) return // not saved here for want of room: the stash is the only one that is
-  const left = await readStashes(ctx)
-  if (!isCurrent(ctx, tok)) return
-  for (const k of keys) delete left[k]
-  await writeStashes(ctx, left)
+}
+
+interface Kept extends Copy {
+  key: string
+  adopt?: boolean
 }
 
 // The kept copy in place of the one here, with where it stood with the server (#451), as if this device had only been
 // offline: the pull brings what was changed elsewhere since, and the edits go out with their own times, for the
 // server to weigh. What this copy holds that was not sent either goes along. False when it was not done, because
 // this account was left meanwhile (or the tour shows a copy of its own).
-async function goOn(ctx: Ctx, tok: Session, state: State, sync: Recs): Promise<boolean> {
+async function goOn(ctx: Ctx, tok: Session, { key, kept, state, sync }: Kept & { kept: Stash; sync: Recs }): Promise<boolean> {
   // One on its way would land in another copy than it was asked for, and move the cursor past what this one lacks.
   while (ctx.pulling || ctx.pushing) await (ctx.pulling ?? ctx.pushing)
   if (!isCurrent(ctx, tok) || ctx.sandbox) return false
+  if (ctx.device.stashes[key] !== kept) return true // added back meanwhile
   const here = ctx.get().S
   const own = loadRecs(ctx)
   const { S, known, edits } = withOwnEdits(here, { ...own, edits: timedEdits(ctx, own, here) }, state, sync)
   S.active = carryActive(inUnitWith(here, S), S) ?? carryActive(inUnitWith(state, S), S)
   S._ts = Math.max(Number(here._ts) || 0, Number(state._ts) || 0)
-  // Stopped between these, the next start is a first pull and the stash is still there. Beside what the sync knows
-  // of the copy it replaces, what the kept one lacks would go out as deleted.
-  localStorage.removeItem(RECORDS_KEY)
   persist(ctx, S, false, false)
   // Read whole once, whatever this device had read before.
-  putRecs(loadRecs(ctx), { ...sync, known, edits, cursor: 0 })
-  saveRecs(ctx)
-  markOwed(ctx, true)
-  if (MOBILE) await nativePersist(ctx, true) // the durable copy holds it before the stash goes
+  putRecs(own, { ...sync, known, edits, cursor: 0 })
+  dropStashes(ctx, [key])
   await ctx.get().pullState()
   return isCurrent(ctx, tok)
 }
 
 // Kept copies that do not say what was not sent (kept by an older version of the app, or before the account's own
 // copy was there), or whose server has lost what it had since: merged in whole like a conflict
-// (core/sync-merge.ts), marked owed and pushed.
-async function mergeWhole(ctx: Ctx, kept: (Copy & { adopt?: boolean })[]) {
+// (core/sync-merge.ts) and pushed.
+async function mergeWhole(ctx: Ctx, kept: Kept[]) {
   const S = ctx.get().S
   let merged = S
   for (const k of kept) merged = k.adopt ? mergeStates(merged, k.state, { prefer: 'a' }) : mergeStates(merged, k.state)
@@ -377,57 +282,65 @@ async function mergeWhole(ctx: Ctx, kept: (Copy & { adopt?: boolean })[]) {
   // switched to lb (converting every weight) since it was kept in kg.
   merged.active = S.active || kept.map(k => carryActive(k.state, merged)).find(Boolean) || null
   persist(ctx, merged, false)
-  markOwed(ctx, true)
-  if (MOBILE) await nativePersist(ctx, true) // the durable copy holds it before the stash goes
+  dropStashes(
+    ctx,
+    kept.map(k => k.key)
+  )
   await ctx.get().pushState()
 }
 
 // "Keep profile as is": what this device held before the sign-in leaves the screen, but not the
 // device. It is kept aside like a kept change (its own key, never added back on its own) and can
 // be saved as a backup file from Settings, in case the answer was the wrong one.
-export async function keepDeviceCopy(ctx: Ctx) {
+export function keepDeviceCopy(ctx: Ctx) {
   const { S } = ctx.get()
   if (!hasData(S)) return
   const state = clone(S)
-  const all = await readStashes(ctx)
   const server = serverBase(ctx)
   const uid = 'device-' + Date.now().toString(36)
   const name = t('This device, before signing in')
-  all[stashKey(server, uid)] = stashEntry(server, uid, name, { state, sync: null })
-  await writeStashes(ctx, all)
-  ctx.set({ keptRev: ctx.get().keptRev + 1 })
+  putStashes(ctx, {
+    ...ctx.device.stashes,
+    [stashKey(server, uid)]: stashEntry(server, uid, name, { state, sync: null })
+  })
 }
 
-export async function keptChanges(ctx: Ctx) {
-  const all = await readStashes(ctx)
-  return Object.values(all)
+export function keptChanges(ctx: Ctx) {
+  return Object.values(ctx.device.stashes)
     .filter(e => e !== undefined)
     .map(({ server, uid, name, at }) => ({ server: server || null, uid, name, at }))
 }
 
 // The copy kept for one account (keptChanges' server and uid), to save as a backup file.
-export async function keptState(ctx: Ctx, server: string | null | undefined, uid: string) {
-  const all = await readStashes(ctx)
-  return all[stashKey(server, uid)]?.state || null
+export function keptState(ctx: Ctx, server: string | null | undefined, uid: string) {
+  return ctx.device.stashes[stashKey(server, uid)]?.state || null
 }
 
 // The copy kept for one account thrown away, from Settings (#1269): for a server that is not
 // coming back, where "added back when it connects" never happens. Its photos and videos go
-// with the next clean-up (stashedMediaHashes no longer lists them). False if it is still there.
+// with the next clean-up (savedMediaHashes no longer lists them). False if it is still there.
 export async function dropKept(ctx: Ctx, server: string | null | undefined, uid: string) {
-  const all = await readStashes(ctx)
   const key = stashKey(server, uid)
-  if (!all[key]) return false
-  delete all[key]
-  await writeStashes(ctx, all)
-  return !(await readStashes(ctx))[key] // the file still has it when it could not be written
+  if (!ctx.device.stashes[key]) return false
+  dropStashes(ctx, [key])
+  return saveNow(ctx)
 }
 
-// Every photo and video file the stashes refer to: they are kept on this device for as long
-// as the stash is (lib/media-sync.ts localMediaGc, Reset everything).
-export async function stashedMediaHashes(ctx: Ctx) {
-  const all = await readStashes(ctx)
+const mediaOf = (S: unknown, stashes: Stashes) =>
+  [S, ...Object.values(stashes).map(e => e?.state)].flatMap(one => [...keptHashes(one)])
+
+/** Every photo and video file a restart may still ask for: of the copies kept aside, and of the save as it is on this
+    device, which may be behind what is in memory. They stay for as long (lib/media-sync.ts localMediaGc, Reset
+    everything). Rejects when the save cannot be read: nothing is to go then. */
+export async function savedMediaHashes(ctx: Ctx) {
+  if (ctx.saveDue || ctx.saving) await saveNow(ctx)
   // And those of a workout or an exercise that was set aside, which may yet be put back.
-  const aside = listSetAside(ownerNow()).pieces.map(p => ({ workouts: [p.data], customEx: [p.data] }))
-  return new Set([...Object.values(all).map(e => e?.state), ...aside].flatMap(S => [...keptHashes(S)]))
+  const aside = listSetAside(ctx.device.owner).pieces.map(p => ({ workouts: [p.data], customEx: [p.data] }))
+  const saved = JSON.parse((await readSave()) ?? '{}') as Partial<Save>
+  return new Set([
+    ...mediaOf(null, ctx.device.stashes),
+    ...aside.flatMap(S => [...keptHashes(S)]),
+    ...mediaOf(saved.S, saved.stashes ?? {}),
+    ...(ctx.device.old ? await oldMedia() : [])
+  ])
 }

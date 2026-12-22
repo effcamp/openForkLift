@@ -46,3 +46,34 @@ export function handOverFromLaunchScreen(): void {
     /* no plugin in this build: the launch screen goes on its own */
   }
 }
+
+/** The boot screen, with a few words in place of the logo, for when the app cannot start yet. While it counts as leaving,
+    neither its watchdog nor hideBoot touches it. Once the button is pressed it stays until the app draws; pressed
+    again after that, the page starts over. */
+export function bootMessage(title: string, text: string, button?: { label: string; press: () => void }): void {
+  let boot = document.getElementById('boot')
+  if (!boot) {
+    boot = document.createElement('div')
+    boot.id = 'boot'
+    document.body.append(boot)
+  }
+  const screen = boot
+  const box = document.createElement('div')
+  const line = (words: string) => Object.assign(document.createElement('p'), { textContent: words })
+  const head = line(title)
+  head.className = 'h'
+  box.append(head, line(text))
+  if (button) {
+    const el = Object.assign(document.createElement('button'), { type: 'button', textContent: button.label })
+    el.addEventListener('click', () => {
+      delete screen.dataset.leaving
+      button.press()
+    })
+    box.append(el)
+  }
+  screen.dataset.leaving = '1'
+  screen.className = 'fail'
+  screen.removeAttribute('aria-hidden')
+  screen.setAttribute('role', 'alert')
+  screen.replaceChildren(box)
+}

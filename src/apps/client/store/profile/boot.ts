@@ -1,45 +1,35 @@
+import { save } from './save.ts'
 import { pushSoon } from './saving.ts'
-import { tellSetAside } from './set-aside.ts'
-import { takeAsideAtStart } from './loading.ts'
 import type { StoreState } from './types.ts'
 import { setRemoteAuth, type ApiError } from '../../lib/api.ts'
 import { loadCfAccess } from '../../lib/cf-access.ts'
 import { DEMO, DEMO_SEEDED } from '../../lib/demo.ts'
-import { MOBILE, nativeLoad, syncReminder } from '../../lib/mobile.ts'
-import { loadRemote, type Pairing } from '../../lib/remote.ts'
+import { MOBILE, syncReminder } from '../../lib/mobile.ts'
+import { readToken } from '../../lib/remote.ts'
 import { adoptOwed } from './adoption.ts'
 import { restampTz } from './checks.ts'
 import { failed, setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
-import { hasData } from './defaults.ts'
 import { applyStash } from './kept.ts'
 import { askLogout } from './leaving.ts'
-import { markOwed, owes } from './owed.ts'
-import { nativePersist, restoreFromMirror, takeMirror, unreadFile } from './phone-file.ts'
-import { setPairedBase } from './session.ts'
+import { owes } from './owed.ts'
 import { askMe } from './signing-in.ts'
-import { logoutOwed, ownerNow } from './storage.ts'
 import { type User } from './types.ts'
-import { type State } from '@forklift/core/model'
 
 // Boot: ask the server who we are, then pull.
 export async function boot(ctx: Ctx) {
   if (DEMO && !MOBILE) return bootDemo(ctx)
   if (!MOBILE) return bootBrowser(ctx)
-  // Mobile build: paired to a server (lib/remote.ts), it behaves like the signed-in web flow,
-  // restoring from the file mirror first (the durable copy; localStorage may have been
-  // evicted since the last run). Not paired, it restores the mirror and shows the connect screen.
-  const remote = await loadRemote()
+  // Mobile build: paired to a server (Device.pairing), it behaves like the signed-in web flow. Not
+  // paired, it shows the connect screen.
+  const base = ctx.device.pairing?.base
   // Before the first request: a server behind Cloudflare Access answers nothing without it.
-  await loadCfAccess({ pairedBase: remote?.mode === 'remote' ? remote.base : '' })
-  return remote?.mode === 'remote' ? bootPaired(ctx, remote) : bootUnpaired(ctx)
+  await loadCfAccess({ pairedBase: base ?? '' })
+  return base ? bootPaired(ctx, base) : bootUnpaired(ctx)
 }
 
-async function bootPaired(ctx: Ctx, remote: Pairing) {
-  setRemoteAuth(remote.base, remote.token)
-  setPairedBase(ctx, remote.base || null)
-  setSync(ctx, { server: ctx.pairedBase })
-  await restoreFromMirror(ctx, remote)
+async function bootPaired(ctx: Ctx, base: string) {
+  setRemoteAuth(base, await readToken())
   try {
     ctx.get().setUser(whoIs(await askMe())) // also catches a token revoked elsewhere (sign out everywhere)
     // The paired server's system.config, the same one the web boot reads.
@@ -66,23 +56,15 @@ async function bootPaired(ctx: Ctx, remote: Pairing) {
     // the account: every change after that "synced" into the app's own files (see
     // lib/api.ts) and was gone on the next Disconnect. Now the screens say the server
     // refuses this phone, and pairing it again merges what it kept.
-    ctx.get().setUser((remote.user as User | null | undefined) || ctx.get().user)
     failed(ctx, e, { pending: owes(ctx) })
   }
   void syncReminder(ctx.get().S)
   finishBoot(ctx)
 }
 
-async function bootUnpaired(ctx: Ctx) {
+function bootUnpaired(ctx: Ctx) {
   setRemoteAuth('', null)
   const { user } = ctx.get()
-  // With an account here, the file is only taken as a paired phone takes it: this account's own copy, and a later
-  // one. The emptied copy of the last sign-out is neither. It is still there when the disk was full at the sign-in,
-  // which then could not save the pairing either, and taken for this phone's edits it deleted everything on the
-  // server (#502).
-  const taken = user ? await restoreFromMirror(ctx, { user }) : await takeLocalMirror(ctx)
-  // First run after an update from a file-less version, or a file that is not this copy's: seed the mirror.
-  if (!taken && hasData(ctx.get().S)) void nativePersist(ctx, true)
   if (user) {
     // A phone that lost its pairing to a refused token under an earlier version: that boot
     // dropped the pairing file — address and token with it — but not the account, and every
@@ -90,7 +72,6 @@ async function bootUnpaired(ctx: Ctx) {
     // account in local mode (Disconnect and "keep it on this phone" both leave none), so
     // this is that phone. What it holds stays owed, and the screens say it has to be paired
     // again; the address is gone, so pairing asks for it.
-    markOwed(ctx, true)
     failed(ctx, { status: 0, code: 'not-paired' }, { pending: true })
   } else ctx.get().setGuest(true)
   void syncReminder(ctx.get().S)
@@ -98,15 +79,6 @@ async function bootUnpaired(ctx: Ctx) {
   // in the old local mode, or one disconnected with changes kept aside) stays, and
   // connecting asks about it (adoptProfile).
   finishBoot(ctx, { needsMobileOnboarding: !ctx.get().user })
-}
-
-// The file of a phone without an account. False when the copy here is the later one, or the only one with something in it.
-async function takeLocalMirror(ctx: Ctx): Promise<boolean> {
-  const saved = (await nativeLoad(unreadFile(ctx, ownerNow()))) as Partial<State> | null
-  const { S } = ctx.get()
-  if (!saved || (hasData(S) && (!hasData(saved) || (saved._ts || 0) < (S._ts || 0)))) return false
-  takeMirror(ctx, saved)
-  return true
 }
 
 // Demo build (GitHub Pages): no backend at all — seed once, stay in guest mode.
@@ -128,12 +100,12 @@ async function bootBrowser(ctx: Ctx) {
   const config = ctx.get().loadConfig()
   // Who is signed in is asked in the same request, when this browser has an account to ask about
   // and no sign-out to finish first.
-  const asked = ctx.get().user && !logoutOwed() ? askMe() : null
+  const asked = ctx.get().user && !ctx.device.logoutOwed ? askMe() : null
   asked?.catch(() => {}) // read below, or not at all
   const cfg = await config
   // A sign-out that could not reach the server: finish it first. Still unanswered, the
   // browser stays signed out rather than adopt the session it left behind.
-  if (logoutOwed() && !(await finishSignOut())) {
+  if (ctx.device.logoutOwed && !(await finishSignOut(ctx))) {
     finishBoot(ctx)
     return
   }
@@ -172,14 +144,15 @@ function whoIs(me: { user?: User | null }): User {
 }
 
 /** The sign-out this browser still owes the server. False while it is still unanswered. */
-async function finishSignOut(): Promise<boolean> {
+async function finishSignOut(ctx: Ctx): Promise<boolean> {
   try {
     await askLogout()
-    logoutOwed(false)
   } catch {
-    /* owed until it is answered */
+    return false // owed until it is answered
   }
-  return !logoutOwed()
+  ctx.device = { ...ctx.device, logoutOwed: false }
+  save(ctx)
+  return true
 }
 
 function notSignedIn(ctx: Ctx, e: Partial<ApiError>) {
@@ -195,7 +168,7 @@ function notSignedIn(ctx: Ctx, e: Partial<ApiError>) {
   // same account merges it (adoptProfile). A later reload still says so while that copy
   // owes its account changes — the user is gone by then, the owner and the copy are not —
   // unless whoever is here chose to go on as a guest.
-  const kept = !!ctx.get().user || (!ctx.get().isGuest() && !!localStorage.getItem('gym_owner') && owes(ctx))
+  const kept = !!ctx.get().user || (!ctx.device.guest && !!ctx.device.owner && owes(ctx))
   ctx.get().setUser(null)
   if (kept) failed(ctx, e, { pending: owes(ctx) })
 }
@@ -203,7 +176,6 @@ function notSignedIn(ctx: Ctx, e: Partial<ApiError>) {
 // Boot's last step: from here on changes push, and one made during boot goes now.
 export function finishBoot(ctx: Ctx, extra: Partial<StoreState> = {}) {
   ctx.set({ ready: true, ...extra })
-  tellSetAside(ctx, takeAsideAtStart())
   if (ctx.pushPending && ctx.get().user) pushSoon(ctx)
   ctx.pushPending = false
 }

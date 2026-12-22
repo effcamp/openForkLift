@@ -1,12 +1,11 @@
 // What the parts of the profile store share: the store itself, and what is running or waiting on this device
-// (a push in its wait, a request on its way, a sign-in's open question). None of it is saved as it is; what a
-// restart has to know is written to storage by the part that decides it (storage.ts has the keys).
-import { CLOCK_KEY, HEARD_KEY, readWid } from './storage.ts'
+// (a push in its wait, a request on its way, a sign-in's open question). What a restart has to know of it is in
+// the save (save.ts): `device`, `recs` and the server's clock.
+import { NO_DEVICE } from './save.ts'
 import type { Doc } from '@forklift/core/sync-merge'
 import type { State } from '@forklift/core/model'
 import type { Known } from '../../lib/record-sync.ts'
-import type { FileCopy } from './phone-file.ts'
-import type { AdoptResult, Config, Meta, Recs, Session, StoreState, Timer, UnitAnswer } from './types.ts'
+import type { AdoptResult, Config, Device, Recs, Save, Session, StoreState, Timer, UnitAnswer } from './types.ts'
 
 export interface Ctx {
   get: () => StoreState
@@ -15,8 +14,8 @@ export interface Ctx {
   // --- what waits or is on its way
   /** The push in its wait after a change. */
   pushTm: Timer | null
-  /** Phone: the file write in its wait after a change. */
-  saveTm: Timer | null
+  /** Phone: the reminders and Health Connect, in their wait after a change (tellPhone). */
+  phoneTm: Timer | null
   pollTm: Timer | null
   /** Phone: the auto-backup after workout media changed, on its debounce. */
   backupTm: Timer | null
@@ -51,43 +50,34 @@ export interface Ctx {
   // --- the account and the server
   /** The account and server the requests in flight were made for (session.ts). */
   syncSession: Session
-  /** Phone: the address of the paired server, while there is one. */
-  pairedBase: string | null
-  /** A sign-in's adoption has not decided yet: no pull, no push (ADOPT_KEY). */
+  /** A sign-in's adoption has not decided yet: no pull, no push (Device.adopt). */
   adoptHold: boolean
   /** The adoptProfile in flight. */
   adopting: Promise<AdoptResult> | null
   /** The account signing in is the one this copy already belongs to (setUser). */
   rejoined: boolean
-  /** Phone: the file write of what keepForPrevious set aside, until it lands. */
-  keeping: Promise<void> | null
 
-  // --- the saved copy
-  /** Phone: the file mirror's writes, one after the other (saveMirror). */
-  mirrorQ: Promise<boolean>
-  /** Phone: the copy in that file; null for one nobody owns, or none; undefined until it is looked up (saveMirror). */
-  inFile: FileCopy | null | undefined
-  /** Which save the saved copy is (WID_KEY). */
-  wid: string | null
+  // --- the save (save.ts)
+  device: Device
+  /** Something changed, and is saved once what runs now is through. */
+  saveDue: boolean
+  /** Something changed that can wait for the next save. */
+  saveIdle: boolean
+  /** Phone: the write under way, and whether something changed since it began. */
+  saving: Promise<boolean> | null
+  saveAgain: boolean
+  /** A sign-out under way: what it leaves here. Until it is through, every save is that (leaving.ts). */
+  leaving: Save | null
+  /** The save of an earlier version is being removed (move.ts). */
+  dropping: boolean
   /** The tour's practice workout (components/Tour.jsx): while it runs the store shows a copy with a sample
-   *  session in it, and nothing of that copy is written anywhere: not to storage, not to the phone's file, not
-   *  to the server. `real` is the copy it stands in for, untouched, and comes back as it was. Syncing waits
-   *  meanwhile (a pull landing in the copy would be lost with it). */
+   *  session in it, and nothing of that copy is saved or sent. `real` is the copy it stands in for, untouched, and
+   *  comes back as it was. Syncing waits meanwhile (a pull landing in the copy would be lost with it). */
   sandbox: { real: State; owesPush: boolean } | null
 
   // --- where the copy stands with the server
-  /** Per copy: the revision it descends from, and whether it owes the server a change (owed.ts). */
-  meta: WeakMap<State, Meta>
-  /** The saved copy is not the one in memory: its last write was refused, storage full (owed.ts). */
-  storeLag: boolean
   /** What this device last agreed with the server about each record (records.ts). */
   recs: Recs | null
-  /** `recs` is not saved, for want of room or because the copy it goes with is not (saveRecs): only then is the one
-   *  in memory the one that counts. */
-  recsUnsaved: boolean
-  /** At the start, `recs` was from an earlier save (`wid`) than the copy, which may hold edits it has no time
-   *  of (noteUntimed). Null once that was seen to. */
-  behind: Pick<Recs, 'wid'> | null
   /** The server's clock minus this device's, as the last sync measured it. Kept, so an edit made offline after
    *  a restart is corrected too (#92). */
   clockSkew: number
@@ -95,19 +85,11 @@ export interface Ctx {
   heard: number
 }
 
-const readClock = (key: string) => {
-  try {
-    return Number(localStorage.getItem(key)) || 0
-  } catch {
-    return 0
-  }
-}
-
 export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   get,
   set,
   pushTm: null,
-  saveTm: null,
+  phoneTm: null,
   pollTm: null,
   backupTm: null,
   pushing: null,
@@ -124,20 +106,18 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   offlineChanges: false,
   toldTooLarge: false,
   syncSession: { uid: null, server: null },
-  pairedBase: null,
   adoptHold: false,
   adopting: null,
   rejoined: false,
-  keeping: null,
-  mirrorQ: Promise.resolve(true),
-  inFile: undefined,
-  wid: readWid(),
+  device: NO_DEVICE,
+  saveDue: false,
+  saveIdle: false,
+  saving: null,
+  saveAgain: false,
+  leaving: null,
+  dropping: false,
   sandbox: null,
-  meta: new WeakMap(),
-  storeLag: false,
   recs: null,
-  recsUnsaved: false,
-  behind: null,
-  clockSkew: readClock(CLOCK_KEY),
-  heard: readClock(HEARD_KEY)
+  clockSkew: 0,
+  heard: 0
 })

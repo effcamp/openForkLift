@@ -221,6 +221,11 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
    its row, which #app and the pinned headers leave free. Above those headers (20, 40), below the
    tab bar (50), the timer and every sheet. The sentence is never cut: its last words are the ones
    that say the changes are kept, so a narrow phone gets a third line rather than an ellipsis. */
+/* A browser without room for the save: over everything, and the only thing to be used (components/NoRoom.tsx). */
+.no-room{position:fixed;inset:0;z-index:400;overflow:auto;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--label)}
+.no-room:focus{outline:none}
+.no-room>div{max-width:360px;display:grid;gap:12px;text-align:center}
+.no-room p{margin:0;color:var(--label-2)}
 .conn-bar{
   position:fixed;inset-inline-start:0;inset-inline-end:0;top:0;z-index:45;
   padding:var(--sat) var(--pad) 0;

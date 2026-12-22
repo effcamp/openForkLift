@@ -32,7 +32,6 @@ import {
   limitsFrom,
   fmtMB
 } from './media-limits.ts'
-import { MOBILE, nativeLoad } from './mobile.ts'
 import { registerMediaRunner, publishMediaStatus, pendingRefCount, loadPending } from './media-owed.ts'
 import { t } from '@forklift/core/i18n'
 import type { ApiError } from './api.ts'
@@ -62,8 +61,6 @@ interface Deps {
   now: () => number
   toast: (msg: string) => unknown
   locks?: { request?: (name: string, fn: () => Promise<unknown>) => Promise<unknown> } | null
-  storage?: Pick<Storage, 'getItem'> | null
-  nativeLoad?: (() => Promise<unknown>) | null
   store?: AppStore | null
 }
 /** The server's count of the media space used. */
@@ -91,7 +88,6 @@ const REJECTED = new Set([
   'proxy-too-large',
   'hash-mismatch'
 ])
-const PERSISTED_KEY = 'gym_state_v1'
 
 const hasSetMedia = (w: unknown): boolean => {
   const x = w as { entries?: { sets?: { media?: unknown }[] }[] } | null | undefined
@@ -115,17 +111,6 @@ const withDefaults = (deps: Partial<Deps>): Deps => ({
   now: () => Date.now(),
   toast: (msg: string) => import('../store/useUI.ts').then(({ useUI }) => useUI.getState().toast(msg)).catch(() => {}),
   locks: globalThis.navigator?.locks as Deps['locks'],
-  storage: (() => {
-    try {
-      return globalThis.localStorage
-    } catch {
-      return null
-    }
-  })(),
-  // The phone's file mirror of the state (lib/mobile.ts), read by the local clean-up: on a
-  // phone it is the durable copy and can be newer than localStorage (evicted WebView storage,
-  // a write refused for room), so what it refers to is kept even if memory does not know it yet.
-  nativeLoad: MOBILE ? () => nativeLoad() : null,
   ...deps
 })
 
@@ -480,31 +465,15 @@ async function download(c: Ctx, tk: Ticket, hash: string, expect: Expect | null,
 
 /* ---------------------------------------------------------------- the local clean-up */
 
-// Every hash something still needs: memory, the saved copy, the stashes, the phone's mirror.
-// Null when a stash or the mirror could not be read: then nothing is deleted.
-async function liveHashes(c: Ctx, st: StoreState): Promise<Set<string> | null> {
+// Every hash something still needs: memory, and what is saved on this device, which may be behind it (the store's
+// savedMediaHashes). Null when that could not be read: then nothing is deleted.
+async function liveHashes(st: StoreState): Promise<Set<string> | null> {
   const live = keptHashes(st.S)
   try {
-    const raw = c.d.storage?.getItem(PERSISTED_KEY)
-    if (raw) for (const h of keptHashes(JSON.parse(raw) as unknown)) live.add(h)
+    if (typeof st.savedMediaHashes === 'function') for (const h of await st.savedMediaHashes()) live.add(h)
   } catch {
-    /* an unreadable copy keeps nothing extra */
+    return null
   }
-  try {
-    if (typeof st.stashedMediaHashes === 'function') for (const h of await st.stashedMediaHashes()) live.add(h)
-  } catch {
-    return null
-  } // the stash could not be read: delete nothing rather than guess
-  // A second guard on a phone: the mirror is read even after boot, since a copy that failed
-  // to reach localStorage lives only there and in memory, and memory may already have moved on.
-  try {
-    if (c.d.nativeLoad) {
-      const saved = await c.d.nativeLoad()
-      if (saved) for (const h of keptHashes(saved)) live.add(h)
-    }
-  } catch {
-    return null
-  } // the mirror could not be read: delete nothing rather than guess
   return live
 }
 
@@ -543,7 +512,7 @@ async function gcLocked(c: Ctx, tk: Ticket) {
   if (!mine()) return
   if (!c.store) return
   const st = c.store.getState()
-  const live = await liveHashes(c, st)
+  const live = await liveHashes(st)
   if (!live) return
   // A file an open editor holds as its draft is live too, however long the editor has been open.
   const held = (r: { hash: string }) => typeof c.d.media.isHeld === 'function' && c.d.media.isHeld(r.hash)

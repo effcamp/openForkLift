@@ -105,6 +105,8 @@ export interface StoreState {
   asideRev: number
   /** The newest changes could not be saved on this device and are only in memory. */
   unsaved: boolean
+  /** Whose the copy is, '' for nobody's. */
+  copyOwner: () => string
   setAsideList: () => ReturnType<typeof listSetAside>
   dropAside: () => void
   finishPermSteps: () => void
@@ -133,7 +135,7 @@ export interface StoreState {
   keptChanges: () => Promise<KeptCopy[]>
   keptState: (server: string | null | undefined, uid: string) => Promise<State | null>
   dropKept: (server: string | null | undefined, uid: string) => Promise<boolean>
-  stashedMediaHashes: () => Promise<Set<string>>
+  savedMediaHashes: () => Promise<Set<string>>
   adoptProfile: (ask?: AskDeviceData | null, opts?: { alwaysAsk?: boolean }) => Promise<AdoptResult>
   resumeAdoption: (ask?: AskDeviceData | null) => Promise<AdoptResult | null>
   signOut: (opts?: { force?: boolean }) => Promise<LeaveResult>
@@ -150,31 +152,57 @@ export interface StoreState {
   boot: () => Promise<void>
 }
 
-/** Whether a copy owes the server a change. */
-export interface Meta {
-  owed: boolean
+/** What this device keeps beside its copy, the account and what the sync knows (save.ts). */
+export interface Device {
+  /** Whose the copy is: the account that signed in here last, also when its session has ended since. '' for nobody. */
+  owner: string
+  ownerName: string
+  /** Going on without a server was chosen. */
+  guest: boolean
+  /** A sign-in whose question about this device's own entries is not answered yet (adoptProfile). Until it is, nothing
+      syncs: the copy here may still be a guest's, and a pull or push would send it over the account's profile. An app
+      closed with the question open asks it again. */
+  adopt: AdoptMark | null
+  /** What a forced sign-out or disconnect kept, by server and account, until it reaches that server as that account. */
+  stashes: Stashes
+  /** Phone: the server it is paired with. Its token is in the secure storage (lib/remote.ts). */
+  pairing: { base: string } | null
+  /** A browser's sign-out the server did not answer. The session cookie is HttpOnly, so only that answer takes it out
+      of the browser: until then the start asks again, and signs nobody in with it. */
+  logoutOwed: boolean
+  /** What an earlier version of the app saved is still there as well (move.ts). */
+  old: boolean
 }
 
-/** Per-record sync, for this account on this server (RECORDS_KEY). */
+/** All a restart has to know (save.ts). */
+export interface Save extends Device {
+  v: 1
+  S: State
+  sync: Recs | null
+  user: User | null
+  /** When this device and the server last held the same copy. */
+  lastSynced: number
+  /** The server's clock minus this device's, and the server's clock in its last answer. */
+  skew: number
+  heard: number
+}
+
+/** Per-record sync, for this account on this server. */
 export interface Recs {
   owner: string | null
   server: string
   cursor: number
   known: Known
   inflight: Change[] | null
-  /** When what the server has not settled was edited here; missing in what an older version saved. */
+  /** When what the server has not settled was edited here; missing in a kept copy of an older version. */
   edits?: Edits
   /** What this device last heard of the server, to tell when it was put back to an earlier backup. */
   heard?: Heard
   /** It was put back: the records this device is sending back, until that is done and said. */
   back?: string[]
-  /** The write of the saved copy (gym_state_wid) this goes with. */
-  wid?: string | null
-  /** Only in memory: `known` is what was read off the server for a copy that is not in place yet (takeKnown). */
-  ahead?: boolean
 }
 
-/** A copy kept aside for an account (STASH_KEY). */
+/** A copy kept aside for an account. */
 export interface Stash extends KeptCopy {
   state: State
   adopt?: boolean
@@ -185,7 +213,7 @@ export interface Stash extends KeptCopy {
 
 export type Stashes = Record<string, Stash | undefined>
 
-/** A sign-in's open question (ADOPT_KEY); `pre` the names of what the copy held when it began. */
+/** A sign-in's open question; `pre` the names of what the copy held when it began. */
 export interface AdoptMark {
   uid: string
   rejoined: boolean
@@ -193,7 +221,8 @@ export interface AdoptMark {
   pre?: Record<string, string[]>
 }
 
-/** The server's whole profile (serverDoc). */
+/** The server's whole profile (serverDoc). `take` makes it what this device agrees with the server about: in one go
+    with the copy made of it, or a restart in between would count what that copy lacks as deleted. */
 export interface ServerDoc {
   state: Doc | null
   rev: number
