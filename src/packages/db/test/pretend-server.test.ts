@@ -1,12 +1,25 @@
 // The pretend server the app's tests sync with (pretend-server.ts) and the real one (sync.ts, on Postgres) get the
-// same random list of pushes, pulls and an assistant's writes, and have to answer the same. Needs Docker.
+// same random list of pushes, pulls, an assistant's writes, starts and backups put back, and have to answer the same.
+// Needs Docker.
 // More of it: SIM_RUNS=2000 SIM_FROM=1 node --test test/pretend-server.test.ts
 import { after, before, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
-import { TABLE_NAMES, applyChanges, changesSince, loadProfile, migrate, openDb, writeDiff, writeProfile } from '../index.ts'
-import type { Change, ChangeResult, Db, SyncedRecord } from '../index.ts'
+import {
+  TABLE_NAMES,
+  applyChanges,
+  changesSince,
+  loadProfile,
+  migrate,
+  noteStart,
+  openDb,
+  serverStart,
+  writeDiff,
+  writeProfile
+} from '../index.ts'
+import type { Change, ChangeResult, Db, Heard, SyncedRecord } from '../index.ts'
 import { pretendServer } from './pretend-server.ts'
+import type { Backup } from './pretend-server.ts'
 
 let pg: Awaited<ReturnType<typeof startPostgres>>
 let db: Db
@@ -105,23 +118,40 @@ const ranked = (r: SyncedRecord, ranks: ReadonlyMap<number, number>) => ({ ...r,
 const rankOf = (records: SyncedRecord[]) => new Map(records.map((r, i) => [r.seq, i]))
 const plain = (x: ChangeResult) => (x.status === 'kept' ? { ...x, record: { ...x.record, seq: 0 } } : { ...x, seq: 0 })
 
+// What the server holds, put aside in a second set of tables, and put back from there.
+const TABLES = [...Object.values(TABLE_NAMES), 'core.sync_ops', 'core.server_starts']
+const aside = (table: string) => 'backup.' + table.replace('.', '_')
+const backUp = () =>
+  db.$client.unsafe(
+    'drop schema if exists backup cascade; create schema backup; ' +
+      TABLES.map(t => `create table ${aside(t)} as table ${t}`).join('; ')
+  )
+const putBack = () =>
+  db.$client.unsafe(
+    `truncate ${TABLES.join(', ')}; ` + TABLES.map(t => `insert into ${t} select * from ${aside(t)}`).join('; ')
+  )
+
 async function play(seed: number) {
   const random = randomness(seed)
   const { rnd, pick } = random
   clock = START
-  await db.$client.unsafe(`truncate ${Object.values(TABLE_NAMES).join(', ')}, core.sync_ops`)
+  await db.$client.unsafe(`truncate ${TABLES.join(', ')}`)
+  await noteStart(db)
   const pretend = pretendServer({ now: () => clock })
   await writeProfile(db, first(), clock)
   pretend.writeProfile(first(), clock)
   const sent: string[] = []
   const did: string[] = []
   let since = [(await changesSince(db, 0)).cursor, pretend.cursor()] as const
+  // What a device could have heard so far, in the numbers of each server, and the last backup.
+  const heard: [Heard, Heard][] = []
+  let backup: Backup | null = null
   const agree = (real: unknown, mine: unknown) =>
     assert.deepEqual(mine, real, `seed ${seed}: the pretend server (actual) and the real one (expected) differ after\n${did.join('\n')}`)
 
   for (let n = 1; n <= 30; n++) {
-    clock += 1000 * rnd(20)
-    const act = rnd(10)
+    clock += 1000 * rnd(20) + 1 // each start has a time of its own
+    const act = rnd(13)
     if (act < 6) {
       const versions = new Map([...pretend.recs].map(([key, r]) => [key, r.version]))
       const batch = Array.from({ length: 1 + rnd(3) }, (_, i) => randomChange(random, versions, sent, n * 10 + i))
@@ -132,6 +162,21 @@ async function play(seed: number) {
       const next = structuredClone(S)
       did.push('assistant: ' + randomWrite(random, next, n) + ' ' + JSON.stringify(next))
       agree((await writeDiff(db, S, next, clock)).written, pretend.writeDiff(S, next, clock))
+    } else if (act === 10) {
+      did.push('the server starts')
+      await noteStart(db)
+      pretend.noteStart()
+    } else if (act === 11) {
+      did.push('a backup')
+      await backUp()
+      backup = pretend.snapshot()
+    } else if (act === 12) {
+      if (!backup) continue
+      did.push('put back to the backup')
+      await putBack()
+      await noteStart(db)
+      pretend.putBack(backup)
+      since = [0, 0]
     } else {
       const limit = pick([1, 2, 1000])
       did.push(`pull, ${limit} at a time`)
@@ -142,6 +187,17 @@ async function play(seed: number) {
     }
     const [all, mine] = [(await changesSince(db, 0)).records, pretend.changesSince(0).records]
     agree(all.map(r => ranked(r, rankOf(all))), mine.map(r => ranked(r, rankOf(mine))))
+    if (heard.length) {
+      const [a, b] = pick(heard)
+      const [is, says] = [await serverStart(db, a), pretend.serverStart(b)]
+      // Up to where it is as the device knew it: which records those are.
+      const upTo = (to: number | null, records: SyncedRecord[]) =>
+        to === null ? null : records.filter(r => r.seq <= to).map(r => r.kind + ':' + r.id)
+      agree(upTo(is.putBackTo, all), upTo(says.putBackTo, mine))
+    }
+    const last = (records: SyncedRecord[]) => records.at(-1)?.seq ?? 0
+    const [start, own] = [(await serverStart(db)).start, pretend.serverStart().start]
+    if (start && own) heard.push([{ start, read: last(all) }, { start: own, read: last(mine) }])
   }
   agree(await loadProfile(db), pretend.profile())
 }

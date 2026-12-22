@@ -139,22 +139,26 @@ const recordText = r => `${r.kind} ${r.id}${r.version ? ' version ' + r.version 
 function answer(d, path, opts) {
   const { server, clock } = world
   const url = new URL(path, 'http://x')
+  // What the device last heard of the server, in its question; what the answer says of it: sync.ts serverStart.
+  const heardIn = o => (o?.start != null && o.read != null ? { start: o.start, read: Number(o.read) } : undefined)
   if (url.pathname.startsWith('/api/login/')) d.session = true
   if (url.pathname === '/api/config') return { signed_in: d.session }
   if (url.pathname === '/api/login/device') return { token: 'token', user: USER }
   if (url.pathname === '/api/logout') return { ok: !(d.session = false) }
   if (!d.session) throw Object.assign(new Error('not signed in'), { status: 401 })
   if (url.pathname === '/api/gym/sync' && opts?.method === 'POST') {
-    const { changes } = JSON.parse(opts.body)
+    const { changes: all, ...asked } = JSON.parse(opts.body)
+    const { putBackTo } = server.serverStart(heardIn(asked))
+    const changes = putBackTo === null ? all : [] // as services/api: such a push writes nothing
     const push = world.fault.push ?? ((s, _d, c) => s.applyChanges(c))
     const results = push(server, d, changes)
-    world.trace?.(`${d.name} sends ${changes.map((c, i) => `${recordText(c)}, made on ${c.baseVersion}, ${secondsOf(c.at)}: ${results[i].status}`).join('; ')}`)
-    return { results, cursor: server.cursor(), now: clock }
+    world.trace?.(putBackTo !== null ? `${d.name} sends, and is told the server was put back` : `${d.name} sends ${changes.map((c, i) => `${recordText(c)}, made on ${c.baseVersion}, ${secondsOf(c.at)}: ${results[i].status}`).join('; ')}`)
+    return { results, cursor: server.cursor(), ...server.serverStart(), putBackTo, now: clock }
   }
   if (url.pathname === '/api/gym/sync') {
     const got = server.changesSince(Number(url.searchParams.get('since')) || 0, world.page)
     if (got.records.length) world.trace?.(`${d.name} gets ${got.records.map(recordText).join('; ')}`)
-    return { ...(world.fault.pull?.(server, d, got) ?? got), now: clock }
+    return { ...(world.fault.pull?.(server, d, got) ?? got), ...server.serverStart(heardIn(Object.fromEntries(url.searchParams))), now: clock }
   }
   if (url.pathname === '/api/me' || url.pathname === '/api/login/password') return { user: USER }
   throw Object.assign(new Error('not found'), { status: 404 })

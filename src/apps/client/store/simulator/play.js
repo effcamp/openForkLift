@@ -4,7 +4,7 @@
 
    A run is a list of steps written out before it starts, so that a seed gives the same run every time, and a list
    that fails can be cut down to the few steps that matter. */
-import { EDITS, PROFILE, copyOf, edit, inStep, leave, openApp, routineOrder, shown, signIn, mustSignIn, switchUnit, unlike, usable } from './app.js'
+import { EDITS, PROFILE, copyOf, edit, inStep, leave, openApp, routineOrder, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
 import { createHistory } from './history.js'
 import { START, createWorld, fill, randomFrom, used } from './world.js'
 
@@ -14,7 +14,7 @@ const clone = v => JSON.parse(JSON.stringify(v))
 // ---------------------------------------------------------------- a run, written out
 
 /** What can go wrong in a run; each run has some of it, so that some are simple and some are not. */
-export const TROUBLES = ['units', 'offline', 'slow', 'stops', 'full', 'clock', 'leaving']
+export const TROUBLES = ['units', 'offline', 'slow', 'stops', 'full', 'clock', 'leaving', 'server']
 
 /** The run of a seed: { seed, b: what the second device is, page, skew, steps }. */
 export function writeRun(seed) {
@@ -37,13 +37,16 @@ export function writeRun(seed) {
     has.clock && [3, () => ({ do: 'clock', skew: pick([0, HOUR, -HOUR, 24 * HOUR, -24 * HOUR, 90_000]) })],
     has.leaving && [4, () => ({ do: 'leave' })],
     has.leaving && [6, () => ({ do: 'sign in' })],
+    has.server && [3, () => ({ do: 'back up' })],
+    has.server && [2, () => ({ do: 'put back', old: !rnd(4) })],
+    has.server && [2, () => ({ do: 'server restart' })],
   ].filter(Boolean)
   const all = kinds.reduce((n, [weight]) => n + weight, 0)
   const step = n => {
     let x = rnd(all)
     const [, make] = kinds.find(([weight]) => (x -= weight) < 0)
     const s = make()
-    const by = s.do === 'edit' && !rnd(5) ? 'assistant' : pick(['phone', 'other'])
+    const by = s.do === 'edit' && !rnd(5) ? 'assistant' : s.do in SERVER ? 'server' : pick(['phone', 'other'])
     return { n, wait: pick([200, 1000, 2000, 5000, 20_000, 20_000, 60_000]), by, ...s }
   }
   return {
@@ -72,6 +75,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
     await w.idle()
     await w.pass(3000)
   }
+  game.backup = w.server.snapshot()
   if (!devices.every(d => usable(d.process))) return { problems: [{ kind: 'start', text: 'a device could not sign in' }], log: [] }
   try {
     for (const s of run.steps) await take(game, s)
@@ -95,7 +99,7 @@ async function take(game, s) {
   const d = w.devices[s.by]
   const refused = d && { ...d.refused }
   const say = text => game.log.push(`${String(s.n).padStart(3)}. after ${said(s.wait)}, ${s.by}: ${text}`)
-  const edited = await (d ? STEPS[s.do](game, d, s, say) : assistant(game, s, say))
+  const edited = await (d ? STEPS[s.do](game, d, s, say) : (SERVER[s.do] ?? assistant)(game, s, say))
   await w.idle()
   if (!d) return
   // The whole copy is saved with each edit: one that was not refused has all that came before it as well.
@@ -239,6 +243,26 @@ const STEPS = {
     say('signs in')
     w.inside(d.process, () => signIn(d.process))
     await w.idle()
+  },
+}
+
+// What happens to the server itself.
+const SERVER = {
+  'server restart'({ w }, _s, say) {
+    say('is started again')
+    w.server.noteStart()
+  },
+  'back up'(game, _s, say) {
+    say('is backed up')
+    game.backup = { ...game.w.server.snapshot(), at: game.w.clock }
+  },
+  // `old`: the backup is from a version that did not note its starts yet.
+  'put back'(game, { old }, say) {
+    say(`is put back to ${game.backup.at ? 'the last backup' : 'how it was at first'}${old ? ', made by an older version' : ''}`)
+    const { server } = game.w
+    server.putBack(old ? { ...game.backup, starts: [] } : game.backup)
+    game.history.notePutBack([shown(server.profile()), ...game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process)))])
+    game.order.sure = false
   },
 }
 

@@ -58,6 +58,15 @@ export function createHistory(first) {
         if (key.startsWith('routine ')) of(key).push({ ...how, i: of(key).length, t: was.t, n: was.n, before: was.t, saw: shownFrom(key, was), firm: false, unit: before.get('unit').t, knows: switchesIn(before.get('unit')) })
     },
 
+    /** The server is put back to an older copy, which shows `kept[0]`; the others are what the signed-in devices show.
+        An edit that nobody of these has, or had and changed since, may be gone for good. */
+    notePutBack(kept) {
+      for (const [key, edits] of records) {
+        const there = kept.map(shows => shownFrom(key, shows.get(key)))
+        for (const e of edits) if (e.i > 0 && !there.some(i => i === e.i || (i > e.i && after(key, edits[i], e)))) e.firm = false
+      }
+    },
+
     /** What is wrong with what a copy shows at the end. */
     wrong(is, { skip = () => false } = {}) {
       const out = []

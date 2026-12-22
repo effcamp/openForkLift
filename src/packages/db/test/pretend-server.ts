@@ -5,7 +5,7 @@
 import { LIST_KINDS, OTHER_UNIT, inNewForm, joinProfile, listIds, placeList } from '../records.ts'
 import type { Kind, ProfileRecord } from '../records.ts'
 import { KINDS, invalidChange, recordsOf } from '../sync.ts'
-import type { Change, ChangeResult, SyncedRecord } from '../sync.ts'
+import type { Change, ChangeResult, Heard, SyncedRecord } from '../sync.ts'
 
 type Doc = Record<string, unknown>
 
@@ -62,17 +62,20 @@ function notMoved(ids: string[], was: string[]): (id: string) => boolean {
   }
 }
 
-/** What `snapshot` keeps, for `restore`: the server put back to an older copy. */
+/** All a server holds: a backup, for `putBack`. `starts: []` in it makes it one from before the server noted those. */
 export interface Backup {
   recs: Stored[]
   answers: [string, ChangeResult][]
   seq: number
+  starts: { id: string; cursor: number }[]
 }
 
 export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
   let seq = 0
   const recs = new Map<string, Stored>()
   const answers = new Map<string, ChangeResult>()
+  let starts: Backup['starts'] = []
+  let started = 0 // not put back with the rest: the id of a start never comes again
 
   const profileUnit = (): string | null => {
     const r = recs.get('setting:unit')
@@ -130,6 +133,23 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       relabel(unit)
     return { opId, status: 'ok', ...written }
   }
+
+  /** `noteStart`: the server starts, with all it has. */
+  function noteStart(): void {
+    starts.push({ id: String(++started).padStart(6, '0'), cursor: Math.max(0, ...[...recs.values()].map(r => r.seq)) })
+  }
+
+  function restore(b: Backup): void {
+    const from = clone(b)
+    recs.clear()
+    answers.clear()
+    for (const r of from.recs) recs.set(keyOf(r.kind, r.id), r)
+    for (const [opId, a] of from.answers) answers.set(opId, a)
+    seq = from.seq
+    starts = from.starts
+  }
+
+  noteStart()
 
   return {
     recs,
@@ -215,15 +235,24 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     /** `loadProfile`: the document as the records make it now. */
     profile: (): Doc => joinProfile([...recs.values()].filter(r => !r.deleted).map(r => ({ ...r, data: clone(r.data) }))),
 
-    /** A backup of the database, and the server put back from one. */
-    snapshot: (): Backup => clone({ recs: [...recs.values()], answers: [...answers], seq }),
-    restore(b: Backup) {
-      const from = clone(b)
-      recs.clear()
-      answers.clear()
-      for (const r of from.recs) recs.set(keyOf(r.kind, r.id), r)
-      for (const [opId, a] of from.answers) answers.set(opId, a)
-      seq = from.seq
+    noteStart,
+    /** `serverStart`: its last start, and whether it was put back since what a device heard. */
+    serverStart(heard?: Heard): { start: string | null; putBackTo: number | null } {
+      const start = starts.at(-1)?.id ?? null
+      if (!heard) return { start, putBackTo: null }
+      const later = starts.filter(s => s.id > heard.start).map(s => s.cursor)
+      const began = later.length ? Math.min(...later) : null
+      const lost = !starts.some(s => s.id === heard.start) || (began !== null && began < heard.read)
+      return { start, putBackTo: lost ? (began ?? 0) : null }
+    },
+
+    /** All it holds now, and that put in place of what it holds, as if nothing had been written since. */
+    snapshot: (): Backup => clone({ recs: [...recs.values()], answers: [...answers], seq, starts }),
+    restore,
+    /** The database put back from a backup, and the server started on it. */
+    putBack(b: Backup): void {
+      restore(b)
+      noteStart()
     }
   }
 }
