@@ -1,6 +1,5 @@
 import {
-  convertEdits,
-  editsPastSwitch,
+  afterSwitch,
   correctTimes,
   editedAgain,
   firstEdits,
@@ -11,7 +10,7 @@ import {
   type EditTime
 } from '../../lib/edit-times.ts'
 import { afterPutBack, heardAll, type Heard } from '../../lib/put-back.ts'
-import { LIST_KINDS, joinProfile, splitProfile, type ProfileRecord } from '../../lib/profile-records.ts'
+import { LIST_KINDS, joinProfile, splitProfile } from '../../lib/profile-records.ts'
 import {
   DEFAULT_AT,
   applyPulled,
@@ -20,8 +19,7 @@ import {
   editOf,
   hashOf,
   keyOf,
-  knownAfterConversion,
-  type Change,
+  latestOf,
   type Edit,
   type Edits,
   type Known,
@@ -110,38 +108,18 @@ export function timedEdits(ctx: Ctx, r: Recs, S: State): Edits {
 // The records this change edited, and when (lib/edit-times.ts), saved after the copy that has them.
 // Nothing is noted before the first pull, which takes the server's records whatever was edited here.
 export function noteChange(ctx: Ctx, prev: State, S: State, how: Partial<EditTime> = {}) {
-  noteEditsOf(ctx, prev, r => editsAfter(ctx, r, prev, S, how))
-}
-
-/** A switch of the unit made here. Only the setting is an edit: what the switch converted keeps the time of its
-    last edit, so it neither wins over an edit made elsewhere that this copy has not got yet, nor makes one of
-    this copy look like a later one (#442). */
-export function noteSwitch(ctx: Ctx, prev: State, S: State) {
-  noteEditsOf(ctx, prev, r => {
-    const of = (edits: Edits | undefined) => ({ ...r, edits: edits ?? {}, defaults: DEF })
-    const edits = withUntimed(prev, of(r.edits), changedAt(ctx, prev))
-    const chosen = { ...prev, unit: S.unit, unitSet: S.unitSet }
-    const noted = editsAfter(ctx, { ...r, edits }, prev, chosen)
-    // Switched back to what the server has is chosen too: the other device may have switched meanwhile.
-    const unit = { ...editTime(ctx, r), h: hashOf(S.unit) }
-    return convertEdits(chosen, S, of({ [UNIT]: unit, ...noted }))
-  })
-}
-
-function noteEditsOf(ctx: Ctx, prev: State, edited: (r: Recs) => Edits) {
   if (!ctx.get().user || ctx.sandbox) return
   const r = loadRecs(ctx, true)
   if (neverSynced(r)) return
   noteUntimed(ctx, r, prev)
   const was = r.edits
-  r.edits = edited(r)
+  r.edits = editsAfter(ctx, r, prev, S, how)
   // Or not saved yet, from when there was no room for them.
   if (r.edits !== was || ctx.recsUnsaved) saveRecs(ctx)
 }
 
 function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, how: Partial<EditTime> = {}): Edits {
-  const turned = (x: ProfileRecord) => turnedOver(prev, x, prev.unit || 'kg')
-  return noteEdits(prev, S, { ...r, edits: r.edits ?? {}, defaults: DEF }, { ...editTime(ctx, r), turned, ...how })
+  return noteEdits(prev, S, { ...r, edits: r.edits ?? {}, defaults: DEF }, { ...editTime(ctx, r), ...how })
 }
 
 // Now, as the time of an edit. Before the server's last answer or an edit made earlier, this device's clock was
@@ -156,9 +134,9 @@ function editTime(ctx: Ctx, r: Recs): Pick<Edit, 'at' | 'early'> {
 /** Before a backup is put in place or everything is reset (`next`): its unit is chosen by that, now, whichever
     switch the backup remembers. What another device wrote in the other unit and has not sent yet is then
     converted there, unless the last switch here changed only the label. */
-export function switchedBy(prev: State, next: State) {
+export function switchedBy(ctx: Ctx, prev: State, next: State) {
   const other = (next.unit || 'kg') !== (prev.unit || 'kg')
-  const at = Math.max(Date.now(), highestStamp(prev), highestStamp(next)) + 1
+  const at = Math.max(serverNow(ctx), (prev.unitSet?.at || 0) + 1, (next.unitSet?.at || 0) + 1)
   next.unitSet = { at, convert: other || prev.unitSet?.convert !== false }
 }
 
@@ -171,7 +149,7 @@ export function noteReplaced(ctx: Ctx) {
   if (neverSynced(r) || !r.edits) return
   const { S } = ctx.get()
   const time = editTime(ctx, r)
-  // The unit is chosen also where the server had it already, as in noteSwitch.
+  // The unit is chosen also where the server had it already: another device may have switched meanwhile.
   const again = r.inflight?.some(c => keyOf(c.kind, c.id) === UNIT) ? { again: true as const } : {}
   const unit = { ...time, h: hashOf(S.unit || 'kg'), ...again }
   r.edits = { ...sentAnew(S, r.known), [UNIT]: unit, ...editedAgain(r.edits, r.inflight, time) }
@@ -294,27 +272,6 @@ export function takeRecords(ctx: Ctx, out: { S: Doc; known: Known; edits: Edits;
   if (refill) r.edits = editsAfter(ctx, r, before, next)
 }
 
-// A unit switch that converts, made on another device: this copy's numbers go over to the new
-// unit before the records are taken in, so what it logged in the old unit is not read under the
-// new label (55 kg shown as 55 lb). The records that converts differ from the server's and go up.
-export function inPulledUnit(S: State, got: SyncedRecord[]): State {
-  const unit = pulledUnit(got)
-  if (!unit?.convert || unit.to === (S.unit || 'kg') || unit.at <= (S.unitSet?.at || 0)) return S
-  return convertStateUnit(S, unit.to)
-}
-
-/** The unit these records bring, whether the switch to it converted, and when it was made. */
-function pulledUnit(got: SyncedRecord[]) {
-  const last = (id: string) => {
-    let x: SyncedRecord | null = null
-    for (const r of got) if (r.kind === 'setting' && r.id === id && !r.deleted) x = r
-    return x
-  }
-  const to = last('unit')?.data as 'kg' | 'lb' | undefined
-  const set = last('unitSet')?.data as { convert?: boolean; at?: number } | undefined
-  return to && { to, convert: !!set?.convert, at: set?.at || 0, version: last('unit')?.version ?? 0 }
-}
-
 const UNIT = keyOf('setting', 'unit')
 const UNIT_SET = keyOf('setting', 'unitSet')
 const UNIT_SETTINGS = new Set([UNIT, UNIT_SET])
@@ -333,6 +290,22 @@ interface UnitSwitch {
 }
 const switchOf = (S: State): UnitSwitch => ({ to: S.unit || 'kg', convert: !!S.unitSet?.convert })
 
+/** The switch among the records of a pull that this copy has to follow; null when it is in that unit already. The
+    server makes each switch at once and by its own clock, so what counts is the unit this copy is in, not which switches it
+    heard of. `chosen`: when the unit here was chosen by something the server is still to hear of, a backup or a reset, or
+    what goes back to a server that was put back. That stands when it is the later one. */
+function switchToFollow(S: State, got: SyncedRecord[], chosen?: number): UnitSwitch | null {
+  const latest = latestOf(got)
+  const [unit, set] = [latest.get(UNIT), latest.get(UNIT_SET)]
+  const to = unit?.data
+  if (unit?.deleted || (to !== 'kg' && to !== 'lb') || to === (S.unit || 'kg')) return null
+  // Without `unitSet`, this was read between the two writes of a backup in that unit put in place elsewhere.
+  const { at = 0, convert = true } = (set?.data ?? {}) as { at?: number; convert?: boolean }
+  return chosen !== undefined && at <= chosen ? null : { to, convert }
+}
+
+const unitChosenAt = (r: Recs, S: State) => editOf(r.edits ?? {}, UNIT, { h: hashOf(S.unit || 'kg') })?.at
+
 /** The server's records, those in another unit than this copy is in each with its data converted (`ours`): they
     were written before a switch, by a device that did not know of it. `is`: the last switch. When that one changed
     only the label, the numbers were in this unit all along. */
@@ -349,17 +322,6 @@ export function inOurUnit(S: State, records: SyncedRecord[], is = switchOf(S)): 
   })
 }
 
-// A pulled switch is one this device knows already, or sent and has not heard the answer of.
-function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): boolean {
-  if ((r.known['setting:unit']?.v ?? 0) >= version) return true
-  const made = (c: { data?: unknown }) => (c.data as { at?: number } | null)?.at === at
-  return r.inflight?.some(c => c.id === 'unitSet' && c.kind === 'setting' && made(c)) || false
-}
-
-// The unit the server had already, chosen once more by a backup or a reset: nothing was converted.
-const chosenAgain = (r: Recs, { to, version }: { to: string; version: number }) =>
-  r.known[UNIT]?.h === hashOf(to) && version <= r.known[UNIT].v + 1
-
 // The data of a record of `S` gone over from one unit to the other. The exercises with a unit of their own are
 // read in `S`.
 function inUnit(S: State, r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, from: 'kg' | 'lb'): unknown {
@@ -370,17 +332,6 @@ function inUnit(S: State, r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, from: '
   const turned = convertStateUnit(asState({ ...S, ...none, ...part, exUnit, unit: from }), otherUnit(from))
   const own = Object.fromEntries(Object.keys(part).map(field => [field, (turned as Doc)[field]]))
   return splitProfile(own).find(x => x.kind === r.kind && x.id === r.id)?.data
-}
-const turnedOver = (...a: Parameters<typeof inUnit>) => hashOf(inUnit(...a))
-
-/** An edit made since `c` was sent is one of the version that made there. */
-export function noteBase(ctx: Ctx, r: Recs, c: Change, version: number) {
-  const key = keyOf(c.kind, c.id)
-  const e = r.edits?.[key]
-  if (!e || c.deleted || r.known[key]?.v !== version) return
-  const S = ctx.get().S
-  const h = turnedOver(S, { kind: c.kind, id: c.id, data: c.data }, S.unit || 'kg')
-  r.edits = { ...r.edits, [key]: { ...e, turned: { v: version, h } } }
 }
 
 /** A record this device now has at `version`, for the pulls still under way (ctx.settled). */
@@ -428,8 +379,8 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   reached(ctx)
   if (got.length) {
     const S = ctx.get().S
-    const { base, known: converted, records } = overUnits(ctx, r, got, { adopt, putBack })
-    const out = applyPulled(base, converted, records, {
+    const { base, records } = overUnits(ctx, r, got)
+    const out = applyPulled(base, r.known, records, {
       adopt,
       defaults: DEF,
       inflight: r.inflight,
@@ -517,8 +468,8 @@ function sendBack(ctx: Ctx, r: Recs, { read, putBackTo }: Pages): boolean {
     heard,
     putBackTo,
     defaults: DEF,
-    // Switched there since, to a unit this copy goes over to (inPulledUnit): the choice made here is the older one.
-    theirs: inPulledUnit(S, read) === S ? new Set() : UNIT_SETTINGS
+    // Switched there since: this copy follows, and has no unit to send back.
+    theirs: switchToFollow(S, read, unitChosenAt(r, S) ?? heard.at) ? UNIT_SETTINGS : new Set()
   })
   // With what an earlier restore still has to go back.
   const names = [...new Set([...(r.back ?? []), ...back])]
@@ -527,25 +478,15 @@ function sendBack(ctx: Ctx, r: Recs, { read, putBackTo }: Pages): boolean {
   return true
 }
 
-// Before the records a pull brought (`got`) are taken in, a switch of the unit among them is carried out: on this copy
-// (`base`), on what is known and noted of its records, and on those records that are in another unit than it is then.
-function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[], { adopt, putBack }: { adopt: boolean; putBack: boolean }) {
+// Before the records a pull brought (`got`) are taken in, a switch of the unit among them is carried out on what only this
+// device has: its unsent edits and the running workout (`base`). The rest of the copy goes over with them, to what the
+// server made of it. When the switch changed only the label, the numbers stay, and the unit comes in as any setting.
+function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[]) {
   const S = ctx.get().S
-  const base = inPulledUnit(S, got)
-  if (base !== S) r.edits = withUntimed(S, { ...r, edits: r.edits ?? {}, defaults: DEF }, changedAt(ctx, S))
-  const unit = pulledUnit(got)
-  if (unit?.convert && !putBack && !ownSwitch(r, unit) && !chosenAgain(r, unit)) {
-    const from = otherUnit(unit.to)
-    Object.assign(
-      r,
-      editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, (x, back) => turnedOver(S, x, back ? unit.to : from))
-    )
-  }
-  const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
-  if (base !== S) r.edits = convertEdits(S, base, { ...r, known, edits: r.edits ?? {}, defaults: DEF })
-  // A unit chosen elsewhere comes in with them, and this copy is in that one then.
-  const is = unit && (adopt || !unitPending(r, base)) ? unit : undefined
-  return { base, known, records: inOurUnit(base, readableRecords(ctx, got), is) }
+  const unit = switchToFollow(S, got, unitChosenAt(r, S))
+  const base = unit?.convert ? convertStateUnit(S, unit.to) : S
+  if (base !== S) Object.assign(r, afterSwitch(S, base, { known: r.known, edits: r.edits ?? {} }))
+  return { base, records: inOurUnit(base, readableRecords(ctx, got), unit ?? undefined) }
 }
 
 // Every record the server holds or held (a deleted one stays there as deleted), and the cursor after them.

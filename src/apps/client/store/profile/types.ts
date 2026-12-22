@@ -86,6 +86,10 @@ export interface KeptCopy {
   at: number
 }
 
+/** What became of a unit switch (setUnit): 'offline', not asked for, since this device is not in step with the server;
+    'unheard', asked for and no answer, so it may still come with a pull; 'refused', the server did not do it. */
+export type UnitAnswer = 'done' | 'offline' | 'unheard' | 'refused'
+
 /** The profile store: the copy (`S`), the account, the connection, and what changes them. */
 export interface StoreState {
   S: State
@@ -111,7 +115,7 @@ export interface StoreState {
   saveHistoryEdit: () => Workout | undefined | null
   discardHistoryEdit: () => void
   deleteHistoryEdit: () => boolean
-  setUnit: (to: 'kg' | 'lb', opts?: { convert?: boolean }) => Promise<void> | null
+  setUnit: (to: 'kg' | 'lb', opts?: { convert?: boolean }) => Promise<UnitAnswer>
   resetEverything: () => Promise<void>
   importConflict: (backup: Partial<State> | null | undefined) => Promise<ImportConflict | null>
   importBackup: (backup: Partial<State>, opts?: { mergeWith?: ImportConflict | null }) => void

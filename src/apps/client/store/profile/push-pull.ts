@@ -22,7 +22,6 @@ import {
   inOurUnit,
   loadRecs,
   newOpId,
-  noteBase,
   noteSettled,
   noteUntimed,
   pullRecords,
@@ -148,7 +147,6 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   takeRecords(ctx, applyResults(S, r.known, sent, results, r.edits))
   batch.forEach((c, i) => {
     const x = kept[i]
-    if (x?.status === 'ok') noteBase(ctx, r, c, x.version)
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
   })
   r.inflight = null

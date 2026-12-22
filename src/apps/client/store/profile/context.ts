@@ -6,7 +6,7 @@ import type { Doc } from '@forklift/core/sync-merge'
 import type { State } from '@forklift/core/model'
 import type { Known } from '../../lib/record-sync.ts'
 import type { FileCopy } from './phone-file.ts'
-import type { AdoptResult, Config, Meta, Recs, Session, StoreState, Timer } from './types.ts'
+import type { AdoptResult, Config, Meta, Recs, Session, StoreState, Timer, UnitAnswer } from './types.ts'
 
 export interface Ctx {
   get: () => StoreState
@@ -26,6 +26,8 @@ export interface Ctx {
   pushAgain: boolean
   /** The pull in flight, so two resume signals make one request. */
   pulling: Promise<void> | null
+  /** The unit switch the server is asked for (unit.ts). */
+  switching: Promise<UnitAnswer> | null
   /** For each request for records under way, the version of every record a push or another pull settled
    *  meanwhile: its answer may have been read before that (pullRecords). */
   settled: Set<Map<string, number>>
@@ -111,6 +113,7 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   pushing: null,
   pushAgain: false,
   pulling: null,
+  switching: null,
   settled: new Set(),
   configFetch: null,
   pushPending: false,

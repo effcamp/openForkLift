@@ -65,6 +65,14 @@ async function convertedHere(id, kg) {
   await a.pull()
   for (const S of [a.S, server.doc()]) expect([S.unit, weightOf(S, id)]).toEqual(['lb', LB(kg)])
 }
+/** The server switches, and the connection is gone before the answer is there. */
+async function answerLost(convert = true) {
+  const { answer } = a
+  a.answer = async (path, opts) => { const got = await answer(path, opts); if (path === '/api/gym/unit') { a.link = 'down'; throw new Error('offline') } return got }
+  const said = await a.setUnit('lb', { convert })
+  a.answer = answer
+  return said
+}
 /** The server never held `id` with a number that says something else in the unit of the profile. */
 function neverMixed(id, kg) {
   const seen = history.map(S => [S.unit, weightOf(S, id)]).filter(([, w]) => w !== undefined)
@@ -105,8 +113,8 @@ describe.each(Object.entries(between))('a unit switch and a change the other dev
   it('logged before the switch, with the answer to the switch lost', async () => {
     await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
     await b.push()
-    a.link = 'deaf'
-    await a.setUnit('lb')
+    expect(await answerLost()).toBe('unheard')
+    expect([a.S.unit, weightOf(a.S, 'w1'), server.doc().unit]).toEqual(['kg', 100, 'lb'])
     later()
     await restarts()
     await convertedHere('w3', 100)
@@ -131,9 +139,9 @@ describe.each(Object.entries(between))('a unit switch and a change the other dev
     await b.update(edit('w1', 'theirs', 110))
     await b.push()
     later()
-    await a.setUnit('lb')
-    a.link = 'up'
     await restarts()
+    a.link = 'up'
+    expect(await a.setUnit('lb')).toBe('done')
     const doc = await settle()
     expect([noteOf(doc, 'w1'), weightOf(doc, 'w1')]).toEqual(['theirs', LB(110)])
   })
@@ -194,18 +202,6 @@ describe.each(Object.entries(between))('a unit switch and a change the other dev
   })
 })
 
-it('switched here and back without a connection, while the other device switched before that: the unit chosen last', async () => {
-  a.link = 'down'
-  await a.setUnit('lb')
-  later()
-  await b.setUnit('lb')
-  await b.update(edit('w1', 'theirs', LB(110)))
-  later()
-  await a.setUnit('kg')
-  const doc = await settle()
-  expect([doc.unit, noteOf(doc, 'w1'), weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['kg', 'theirs', 110, 60])
-})
-
 it('only the label switched here: what the other device wrote before it keeps its number too', async () => {
   await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
   await b.push()
@@ -217,9 +213,10 @@ it('only the label switched here: what the other device wrote before it keeps it
   expect([doc.unit, ...['w1', 'w3', 'w4'].map(id => weightOf(doc, id))]).toEqual(['lb', 100, 100, 90])
 })
 
-it('only the label switched while a pull is on its way: what that brings keeps its number', async () => {
+it('only the label switched there while a pull is on its way: what that brings keeps its number', async () => {
   await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
   await b.push()
+  await a.update(S => { S.active = workout('run', 70) })
   const { answer } = a
   let land
   a.answer = async (path, opts) => {
@@ -229,11 +226,11 @@ it('only the label switched while a pull is on its way: what that brings keeps i
   }
   let pull
   await a.on(s => { pull = s.pullState() })
-  await a.setUnit('lb', { convert: false })
-  await a.push()
+  await b.setUnit('lb', { convert: false })
   await a.on(async () => { land(); await pull })
   a.answer = answer
   expect(weightOf(await settle(), 'w3')).toBe(100)
+  expect(a.S.active.entries[0].sets[0].w).toBe(70)
 })
 
 describe('a backup in the other unit put in place, or a reset', () => {
@@ -436,10 +433,8 @@ describe('a backup exercise with a plan of its own', () => {
 it('a sign-in meets a record still in the old unit: converted, and an edit of it there is right too', async () => {
   await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
   await b.push()
-  const { answer } = a
-  // The switch lands, and what follows it does not.
-  a.answer = (path, opts) => { if (server.doc().unit === 'lb') throw new Error('offline'); return answer(path, opts) }
-  await a.setUnit('lb')
+  // As a backup in the other unit leaves it that is only half sent: the unit goes first.
+  server.write({ ...server.doc(), unit: 'lb', unitSet: { at: clock, convert: true } }, clock)
   const there = server.recs.get('workout:w3')
   expect([server.doc().unit, there.unit, there.data.entries[0].sets[0].w]).toEqual(['lb', 'kg', 100])
   await b.on(async () => { localStorage.removeItem('gym_records'); localStorage.removeItem('gym_state_v1') })
@@ -448,7 +443,6 @@ it('a sign-in meets a record still in the old unit: converted, and an edit of it
   expect(weightOf(b.S, 'w3')).toBe(LB(100))
   await b.update(S => { S.workouts.find(w => w.id === 'w3').note = 'edited' })
   await b.push()
-  a.answer = answer
   const doc = await settle()
   expect([noteOf(doc, 'w3'), weightOf(doc, 'w3')]).toEqual(['edited', LB(100)])
 })
@@ -462,15 +456,6 @@ it('a server put back from a backup, in the other unit: a change still goes out'
   expect(noteOf(server.doc(), 'w1')).toBe('mine')
 })
 
-it('a server from before a change said its unit takes it all the same', async () => {
-  server.anyUnit = true
-  await a.setUnit('lb')
-  later()
-  await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
-  await b.push()
-  expect(weightOf(await settle(), 'w3')).toBe(LB(100))
-})
-
 // In orders nobody thought of. Every edit has a time of its own, so what each record ends as is known: what the
 // last edit of it left, whichever device that was made on, in the unit switched to last. More of them with
 // VITE_SWEEP (some 200 at a time: each one loads the app several times, and memory runs out) and VITE_SWEEP_FROM.
@@ -479,6 +464,7 @@ describe('any order', () => {
     let x = seed
     const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
     const pages = seed % 2 ? 3 : Infinity
+    let unit = 'kg' // the last the server was asked for
     for (const d of [a, b]) {
       d.onWay = []
       d.straight = d.answer
@@ -486,6 +472,7 @@ describe('any order', () => {
         const lose = () => reject(new Error('offline'))
         d.onWay.push({ lose, go: async () => {
           const got = await devices.reach(path, opts)
+          if (path === '/api/gym/unit') unit = JSON.parse(opts.body).unit
           if (got.records) {
             const records = got.records.slice(0, pages)
             Object.assign(got, { records, more: got.records.length > pages, cursor: records.at(-1)?.seq ?? got.cursor })
@@ -495,7 +482,7 @@ describe('any order', () => {
       })
     }
     const last = new Map([['w1', { note: 'first', kg: 100 }], ['w2', { note: 'other', kg: 60 }]])
-    let unit = 'kg', made = 2, target = null
+    let made = 2, target = null
     const typed = (d, kg) => (d.S.unit === 'lb' ? LB(kg) : kg)
     const change = async (d, step) => {
       const note = d.name + step, kg = 40 + 5 * rnd(30)
@@ -523,7 +510,6 @@ describe('any order', () => {
         await d.on(() => (rnd(6) ? m.go() : m.lose()))
       } else if (act === 12) {
         const to = d.S.unit === 'lb' ? 'kg' : 'lb'
-        unit = to
         await d.on(s => { void s.setUnit(to) })
       } else if (act === 13 && !rnd(3)) {
         d.onWay.length = 0
