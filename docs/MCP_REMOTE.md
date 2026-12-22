@@ -126,9 +126,10 @@ An assistant that uses a pasted `ogt_…` token needs a new token with Health da
 
 The web container has a second door (`MCP_PUBLIC_PORT`, 8081), never published, that answers
 `POST /mcp`, the OAuth discovery documents and `POST /api/oauth/token` and `/revoke`, and a 404 to
-everything else ([nginx.conf.template](../deploy/gateway/nginx.conf.template), tested in
-`src/apps/client/lib/api-base.test.js`). The optional `tunnel` service, a Cloudflare Tunnel,
-connects out to Cloudflare and serves that door at a hostname of its own:
+everything else ([nginx.conf.template](../deploy/gateway/nginx.conf.template)). It passes on fixed
+addresses, without a query string; `scripts/gateway.test.mjs` starts it and checks them. The optional
+`tunnel` service, a Cloudflare Tunnel, connects out to Cloudflare and serves that door at a hostname
+of its own:
 
 | Who calls it | What | Where |
 |---|---|---|
