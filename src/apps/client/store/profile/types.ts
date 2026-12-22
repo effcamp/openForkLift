@@ -1,4 +1,5 @@
 import { type Change, type Edits, type Known } from '../../lib/record-sync.ts'
+import { type Heard } from '../../lib/put-back.ts'
 import type { listSetAside } from '../../lib/set-aside.ts'
 import { type State, type Workout } from '@forklift/core/model'
 import { type Doc, type LocalExtras } from '@forklift/core/sync-merge'
@@ -159,6 +160,10 @@ export interface Recs {
   inflight: Change[] | null
   /** When what the server has not settled was edited here; missing in what an older version saved. */
   edits?: Edits
+  /** What this device last heard of the server, to tell when it was put back to an earlier backup. */
+  heard?: Heard
+  /** It was put back: the records this device is sending back, until that is done and said. */
+  back?: string[]
   /** The write of the saved copy (gym_state_wid) this goes with. */
   wid?: string | null
   /** Only in memory: `known` is what was read off the server for a copy that is not in place yet (takeKnown). */

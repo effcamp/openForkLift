@@ -217,9 +217,14 @@ function goesOn(now: Recs, then: Recs): boolean {
   return !Object.entries(then.known).some(([key, k]) => (now.known[key]?.v ?? k.v) < k.v)
 }
 
-/** The same, for this account on the server it is signed in to: also what is missing there has to be known as deleted. */
+/** Whether a kept copy can go on from where it stood, for this account on the server it is signed in to. For one that
+    does not say which start of the server it had heard of (from an older version): also what is missing there has to
+    be known as deleted. */
 async function sameServer(ctx: Ctx, tok: Session, now: Recs, then: Recs): Promise<boolean> {
-  if (then.owner !== now.owner || then.server !== now.server || !goesOn(now, then)) return false
+  if (then.owner !== now.owner || then.server !== now.server) return false
+  // It says so itself when it was put back since what the copy heard: the pull that follows sees to it.
+  if (then.heard) return true
+  if (!goesOn(now, then)) return false
   return !(await serverLost(ctx, tok, now.known, then.known))
 }
 

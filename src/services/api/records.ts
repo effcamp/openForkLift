@@ -1,6 +1,7 @@
 /* The one Postgres (root docs/ARCHITECTURE.md, src/packages/db), which the server needs: DATABASE_URL.
  *
- * At start the database is brought up to date (roll-forward migrations); the server keeps its own
+ * At start the database is brought up to date (roll-forward migrations) and the start is noted, so that
+ * devices can tell when it was put back to an earlier backup (sync.ts serverStart); the server keeps its own
  * state there (core: the owner, the sessions, ..., see server.ts loadDb), and the gym's records.
  * While the records have no profile yet, the owner's state-<uid>.json from before records goes in
  * once (the one-time import). Devices read and write the records one at a time (sync.pull, sync.push),
@@ -50,6 +51,7 @@ export async function openDatabase({
     const db = mod.openDb(url, { max })
     try {
       await mod.migrate(db)
+      await mod.noteStart(db)
       const opened = { db, mod }
       state = opened
       return opened
