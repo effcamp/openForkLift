@@ -51,13 +51,10 @@ beforeEach(async () => {
   localStorage.setItem('gym_owner', 'me')
   let whole
   server = recordServer({ mockImplementation: f => { whole = f } },
-    { ...clone(DEF), unit: 'kg', workouts: [workout('w1', 'first'), workout('w2', 'other', '2026-12-02')] })
+    { ...clone(DEF), unit: 'kg', workouts: [workout('w1', 'first'), workout('w2', 'other', '2026-12-02')] }, { now: () => clock })
   wire.answer = async (path, opts) => {
     if (link === 'down') throw new Error('offline')
-    const post = opts?.method === 'POST'
-    // As the server does: an edit cannot have been made after it arrived.
-    const sent = post && { ...opts, body: JSON.stringify({ changes: JSON.parse(opts.body).changes.map(c => ({ ...c, at: Math.min(c.at, clock) })) }) }
-    const a = { ...await whole(path, sent || opts), now: clock }
+    const a = { ...await whole(path, opts), now: clock }
     if (link === 'deaf') throw new Error('offline')
     if (link === 'slow') return new Promise(resolve => { waiting.push(() => resolve(a)) })
     return a
