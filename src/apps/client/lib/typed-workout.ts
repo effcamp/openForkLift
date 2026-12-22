@@ -97,16 +97,7 @@ export interface TypedSet {
 }
 /** Why a line cannot be saved (typedWorkoutInput). */
 export type TypedProblem =
-  | 'name'
-  | 'match'
-  | 'unread'
-  | 'sets'
-  | 'reps'
-  | 'time'
-  | 'cardio'
-  | 'mixed'
-  | 'side'
-  | 'limit'
+  'name' | 'match' | 'unread' | 'sets' | 'reps' | 'time' | 'cardio' | 'mixed' | 'side' | 'limit'
 /** One typed line as the sheet shows it. */
 export interface TypedRow {
   name: string
