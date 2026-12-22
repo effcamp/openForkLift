@@ -104,13 +104,13 @@ describe('a label corrected after a dose was taken', () => {
 describe('stack, schedule and intake history', () => {
   let stackId: string
   it('schedules a supplement and tracks which doses are taken', async () => {
-    const a = await run(alice, 'stack.add', { supplementId: d3Id, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 }, favourite: true })
+    const a = await run(alice, 'stack.add', { supplementId: d3Id, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 }, favourite: true, addedOn: '2026-10-01' })
     expect(a.status).toBe(200)
     stackId = a.json.item.id
     await run(alice, 'intakes.take', { supplementId: d3Id, servings: 1, date: D, scheduledTime: '08:00' })
     const s = await run(alice, 'stack.list', { date: D })
     const item = s.json.items.find((i: { id: string }) => i.id === stackId)
-    expect(item.today.doses).toEqual([{ time: '08:00', servings: 1, taken: true }, { time: '20:00', servings: 1, taken: false }])
+    expect(item.today.doses).toEqual([{ time: '08:00', servings: 1, taken: true, intakeId: expect.any(String) }, { time: '20:00', servings: 1, taken: false }])
     const again = await run(alice, 'intakes.take', { supplementId: d3Id, servings: 1, date: D, scheduledTime: '08:00' })
     expect(again.status).toBe(409)
   })
@@ -142,10 +142,35 @@ describe('stack, schedule and intake history', () => {
     expect(await kept()).toEqual([])
     expect((await run(alice, 'stack.update', { id: stackId, snooze: [7] })).status).toBe(400)
   })
+  it('is due from the day it was added, and still shows a dose logged for a day before', async () => {
+    type Item = { id: string; addedOn: string; today: { doses: object[] } }
+    const made = (await run(alice, 'stack.add', { supplementId: wheyId, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 }, addedOn: '2026-10-10' })).json as { item: { id: string } }
+    const on = async (date: string) => ((await run(alice, 'stack.list', { date })).json as { items: Item[] }).items.find((i) => i.id === made.item.id)
+    expect((await on('2026-10-10'))?.today.doses).toHaveLength(2)
+    expect((await on('2026-10-09'))?.today.doses).toEqual([])
+    await run(alice, 'intakes.take', { supplementId: wheyId, servings: 1, date: '2026-10-09', scheduledTime: '20:00' })
+    expect((await on('2026-10-09'))?.today.doses).toMatchObject([{ time: '20:00', taken: true }])
+    // added again while it is there: due since the first time
+    const again = (await run(alice, 'stack.add', { supplementId: wheyId, schedule: { times: ['08:00'], days: [], servings: 1 }, addedOn: '2026-10-15' })).json as { item: Item }
+    expect(again.item.addedOn).toBe('2026-10-10')
+    await run(alice, 'stack.remove', { id: made.item.id })
+  })
+  it('keeps a dose as taken when its time is changed afterwards', async () => {
+    const day = '2026-10-12'
+    const added = (await run(alice, 'stack.add', { supplementId: wheyId, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 }, addedOn: day })).json as { item: { id: string } }
+    const { id } = added.item
+    const doses = async () => ((await run(alice, 'stack.list', { date: day })).json as { items: { id: string; today: { doses: { time: string; taken: boolean }[] } }[] }).items.find((i) => i.id === id)?.today.doses.map((d) => [d.time, d.taken])
+    await run(alice, 'intakes.take', { supplementId: wheyId, servings: 1, date: day, scheduledTime: '08:00' })
+    await run(alice, 'stack.update', { id, schedule: { times: ['09:00', '20:00'], days: [], servings: 1 } })
+    expect(await doses()).toEqual([['09:00', true], ['20:00', false]])
+    await run(alice, 'intakes.take', { supplementId: wheyId, servings: 1, date: day, scheduledTime: '20:00' })
+    expect(await doses()).toEqual([['09:00', true], ['20:00', true]])
+    await run(alice, 'stack.remove', { id })
+  })
   it('feeds the supplements ring: doses taken against doses due, from the day it joined the stack', async () => {
     const today = new Date().toISOString().slice(0, 10)
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
-    await run(bob, 'stack.add', { supplementId: d3Id, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 } })
+    await run(bob, 'stack.add', { supplementId: d3Id, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 }, addedOn: today })
     await run(bob, 'intakes.take', { supplementId: d3Id, servings: 1, date: today, scheduledTime: '08:00' })
     const [y, t] = await rings(h.db, await userOf(bob), yesterday, today)
     expect(y.targets.supplements).toBeUndefined()

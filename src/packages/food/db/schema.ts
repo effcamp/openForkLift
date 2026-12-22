@@ -508,6 +508,8 @@ export const userSupplements = nutrition.table(
     countsTowardTotals: boolean('counts_toward_totals').notNull().default(true),
     notes: text('notes'),
     active: boolean('active').notNull().default(true),
+    /** the day it was added, as the device had it: due from then on; null from an app before this (modules/supplements/due.ts) */
+    addedOn: date('added_on', { mode: 'string' }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('user_supplements_uq').on(t.userId, t.supplementId)],

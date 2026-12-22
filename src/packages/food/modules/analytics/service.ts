@@ -11,10 +11,11 @@ import { HttpError } from '@/server/http'
 import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
+import { dueOn } from '../supplements/due'
 import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
-import { addDays, dayOf, eachDay, isoWeek, weekdayOf } from '@forklift/core/time'
+import { addDays, eachDay, isoWeek } from '@forklift/core/time'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */
 const SERVING_LABELS = sql<string>`coalesce((select string_agg(s->>'label', ' ') from jsonb_array_elements(case when jsonb_typeof(${diaryEntries.snapshot}->'servings') = 'array' then ${diaryEntries.snapshot}->'servings' else '[]'::jsonb end) s), '')`
@@ -187,17 +188,15 @@ function ringValues(
 
 // Scheduled doses due on a day, and how many of them were taken.
 function supplementsDue(
-  stack: ReadonlyArray<{ supplementId: string; schedule: SupplementSchedule | null; active: boolean; createdAt: Date }>,
+  stack: ReadonlyArray<{ supplementId: string; schedule: SupplementSchedule | null; active: boolean; addedOn: string | null; createdAt: Date }>,
   supp: RingIntake[],
   date: string,
 ): { due: number; taken: number } {
-  const weekday = weekdayOf(date)
   let due = 0
   let taken = 0
   for (const s of stack) {
     const sch = s.schedule
-    if (!s.active || !sch?.times.length || dayOf(s.createdAt.getTime(), 'UTC') > date) continue
-    if (sch.days.length && !sch.days.includes(weekday)) continue
+    if (!sch || !dueOn(s, date)) continue
     due += sch.times.length
     taken += Math.min(sch.times.length, supp.filter((x) => x.supplementId === s.supplementId).length)
   }
@@ -219,7 +218,7 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
     .from(supplementIntakes)
     .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
   const stack = await db
-    .select({ supplementId: userSupplements.supplementId, schedule: userSupplements.schedule, active: userSupplements.active, createdAt: userSupplements.createdAt })
+    .select({ supplementId: userSupplements.supplementId, schedule: userSupplements.schedule, active: userSupplements.active, addedOn: userSupplements.addedOn, createdAt: userSupplements.createdAt })
     .from(userSupplements)
     .where(eq(userSupplements.userId, user.id))
   const targets = await targetHistory(db, user.id)

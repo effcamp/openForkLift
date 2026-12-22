@@ -8,6 +8,7 @@ import {
   elementalPreview,
   emptySupplementForm,
   extraIntakes,
+  intakeOf,
   formFromSupplement,
   formProblem,
   isMacroLine,
@@ -137,6 +138,15 @@ describe('what was taken outside the schedule', () => {
       took('moved', 'a', '07:00', '07:00')
     ]
     expect(extraIntakes(list, doses).map(i => i.id)).toEqual(['moved', 'late'])
+  })
+})
+
+describe('a dose moved to another time after it was taken', () => {
+  it('shows what was taken for it, and that is nothing extra', () => {
+    const dose = { item: { supplementId: 'a' }, time: '09:00', servings: 1, taken: true, intakeId: 'early' } as Dose
+    const early = { id: 'early', supplementId: 'a', scheduledTime: '08:00', takenAt: '2026-12-16T08:02:00Z' } as Intake
+    expect(intakeOf(dose, [early])).toBe(early)
+    expect(extraIntakes([early], [dose])).toEqual([])
   })
 })
 

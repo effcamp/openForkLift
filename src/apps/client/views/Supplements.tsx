@@ -291,7 +291,8 @@ function useProductSaves({
               schedule: i.schedule,
               snooze: snoozeLengths(i.snooze),
               countsTowardTotals: i.countsTowardTotals,
-              favourite: i.favourite
+              favourite: i.favourite,
+              ...(i.addedOn ? { addedOn: i.addedOn } : {})
             }).catch(fail)
           }
         })

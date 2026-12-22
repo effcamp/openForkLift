@@ -257,8 +257,11 @@ export interface StackItem {
   favourite: boolean
   countsTowardTotals: boolean
   active: boolean
+  /** the day it was added: nothing is due before it */
+  addedOn?: ISODate
   supplement: Supplement
-  today: { doses: { time: string; servings: number; taken: boolean }[]; intakeCount: number }
+  /** `intakeId`: what was taken for a dose; its scheduledTime is another one when the dose's time changed since */
+  today: { doses: { time: string; servings: number; taken: boolean; intakeId?: string }[]; intakeCount: number }
 }
 
 /** A supplement taken: it keeps the label it was taken with. */
