@@ -34,7 +34,7 @@ import { mediaStore, type MediaStore } from './media-store.ts'
 import { DEFAULT_LIMITS, MB, type MediaLimits } from './media-limits.ts'
 import { t } from '@forklift/core/i18n'
 import { sanitizeAvatar } from './avatar.ts'
-import { withoutFood } from './backup-food.ts'
+import { holdsFood, withoutFood } from './backup-food.ts'
 
 // The server's default cap for a sound of one's own (src/services/api/media.ts MEDIA_AUDIO_MAX_MB).
 const AUDIO_MB = 2
@@ -55,6 +55,7 @@ media/               the photos, GIFs and videos of your own exercises and of yo
 
 To bring it back: ForkLift -> Settings -> Data & backup -> Import backup, and pick this .zip as it is.
 Do not unpack and re-zip it: the app reads zips that are stored, not compressed.
+Food (diary, recipes, saved meals, supplements) that the file holds is not restored by importing it yet.
 `
 
 /** The media refs and links of an imported state — each custom exercise's picture and link, each
@@ -161,7 +162,7 @@ export function backupImportError(e: unknown): string {
 
 /**
  * Reads a picked backup, .json or .zip (told apart by its first bytes, not its name):
- * { state, files: [{ hash, entry }], zip }. `files` are the zip's media entries the state refers
+ * { state, files: [{ hash, entry }], zip, food }. `food`: the file has food in it, which is not restored. `files` are the zip's media entries the state refers
  * to, not yet checked or stored — storeBackupMedia does that, once the import is confirmed.
  * Throws on anything that is not a ForkLift (or openGym) backup.
  */
@@ -169,7 +170,9 @@ export interface BackupFile {
   hash: string
   entry: ZipEntry
 }
-export async function readBackupFile(file: Blob): Promise<{ state: Loose; files: BackupFile[]; zip: boolean }> {
+export async function readBackupFile(
+  file: Blob
+): Promise<{ state: Loose; files: BackupFile[]; zip: boolean; food: boolean }> {
   let state: unknown,
     files: BackupFile[] = []
   const zip = await looksLikeZip(file)
@@ -194,7 +197,12 @@ export async function readBackupFile(file: Blob): Promise<{ state: Loose; files:
   }
   // Rows no screen can read (a null among the workouts) stay out (lib/saved-data.ts); the file keeps them.
   // The food diary's export rides along in the file (lib/backup-food.ts) but is not part of the profile.
-  return { state: sanitizeCustomMedia(inNewDays(checkProfile(withoutFood(state)).state)), files, zip }
+  return {
+    state: sanitizeCustomMedia(inNewDays(checkProfile(withoutFood(state)).state)),
+    files,
+    zip,
+    food: holdsFood(state)
+  }
 }
 
 /**
