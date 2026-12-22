@@ -39,7 +39,7 @@ export const KNOWN = [
   {
     cause: 'the server was put back to an older copy, with two devices: a deletion comes back when the other device was the first to send the record back',
     issue: '#502',
-    often: 12,
+    often: 15,
     kinds: ['came back'],
     without: drop('put back'),
     run: runOf([link('phone', 'slow'), edit('phone', 'delete routine'), { by: 'server', do: 'put back', old: false }]),
@@ -47,7 +47,7 @@ export const KNOWN = [
   {
     cause: 'the server was put back to an older copy, with two devices: an edit not sent yet loses to the older copy the other device sends back',
     issue: '#502',
-    often: 15,
+    often: 13,
     without: drop('put back'),
     run: runOf([link('phone', 'down'), edit('phone', 'set rest time'), { by: 'server', do: 'put back', old: false }]),
   },
