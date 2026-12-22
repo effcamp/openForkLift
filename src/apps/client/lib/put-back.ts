@@ -6,8 +6,8 @@
    server (`Heard.at`, or `sent` for one it sent since), and an edit that was not sent yet when it was made. The server
    weighs them as it does any conflict: what it lost or has an older version of is written, and what was
    written there after the restore stays. */
-import { DEFAULT_AT, editOf, isDefault, keyOf, latestOf, localRecords } from './record-sync.ts'
-import type { Edit, Edits, Known, SyncedRecord } from './record-sync.ts'
+import { DEFAULT_AT, editOf, inOldUnit, isDefault, keyOf, latestOf, localRecords } from './record-sync.ts'
+import type { Change, ChangeResult, Edit, Edits, Known, SyncedRecord } from './record-sync.ts'
 
 type Doc = Record<string, unknown>
 
@@ -87,14 +87,10 @@ export function afterPutBack(
 
 const notedAt = ({ at, h, early }: Edit): Edit => (early === undefined ? { at, h } : { at, h, early })
 
-/** What of `back` the answer to a push leaves: not what the server had a later version of, or had no need of. */
-export function stillBack(
-  back: string[],
-  sent: { kind: string; id: string }[],
-  results: { status: string; version?: number }[]
-): string[] {
-  const not = new Set(
-    sent.filter((_, i) => results[i]?.status !== 'ok' || !results[i].version).map(c => keyOf(c.kind, c.id))
-  )
+/** What of `back` the answer to a push leaves: not what the server had a later version of, or had no need of. One
+    refused for its unit goes again. */
+export function stillBack(back: string[], sent: Change[], results: ChangeResult[]): string[] {
+  const written = (r: ChangeResult | undefined) => !!r && (r.status === 'ok' ? r.version > 0 : inOldUnit(r))
+  const not = new Set(sent.filter((_, i) => !written(results[i])).map(c => keyOf(c.kind, c.id)))
   return back.filter(key => !not.has(key))
 }

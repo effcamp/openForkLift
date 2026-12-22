@@ -32,11 +32,14 @@ export async function settle(ctx: Ctx) {
   if (ctx.pulling) await ctx.pulling
   await ctx.get().pushState() // never throws — an owed copy stays owed when it does not land
   while (ctx.pushing) await ctx.pushing
+  await askOnceMore(ctx)
+  await settleMedia(ctx.get().S)
+}
+
+async function askOnceMore(ctx: Ctx) {
   // With nothing owed the copy goes, and a server put back to an earlier backup may have lost what it once
   // confirmed: only asking it tells (#502). What is owed keeps the copy anyway.
   if (!ctx.get().unsyncedChanges().owed) await ctx.get().pullState()
-  while (ctx.pushing) await ctx.pushing
-  await settleMedia(ctx.get().S)
 }
 
 // Forget where this device stood with the server — a different account, a sign-out. The copy

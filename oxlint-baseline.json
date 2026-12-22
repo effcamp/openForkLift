@@ -1256,7 +1256,7 @@
   "src/apps/client/store/profile/records.ts": {
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-non-null-assertion)": 1,
-   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/store/profile/start.ts": {

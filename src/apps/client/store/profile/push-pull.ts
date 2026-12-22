@@ -158,12 +158,7 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   })
   r.inflight = null
   if (r.heard && r.heard.start === asked?.start) noteHeard(ctx, r, batch, res)
-  if (r.back)
-    r.back = stillBack(
-      r.back,
-      batch.filter((_, i) => !inOldUnit(kept[i]!)),
-      kept.filter(x => !inOldUnit(x))
-    )
+  if (r.back) r.back = stillBack(r.back, batch, kept)
   saveRecs(ctx)
   return refused ? 'old unit' : true
 }

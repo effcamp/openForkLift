@@ -332,6 +332,7 @@ describe('no false alarm', () => {
     await a.update(note('w1', 'and again'))
     await a.push()
     await quiet(a, b)
+    expect(find(server.doc(), 'w1').note).toBe('and again')
   })
 
   it('a pull answered before a restart, that arrives after the push that heard of it', async () => {
@@ -348,6 +349,7 @@ describe('no false alarm', () => {
     later()
     await a.on(() => { let_in() })
     await quiet(a)
+    expect(find(server.doc(), 'w1').note).toBe('edited')
   })
 
   it('the first pull after the update, with nothing heard so far', async () => {

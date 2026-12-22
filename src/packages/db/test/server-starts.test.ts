@@ -50,9 +50,14 @@ async function write(db: Db, id: string) {
   assert.ok(r?.status === 'ok')
   return r.seq
 }
+async function last(db: Db): Promise<string> {
+  const { start } = await serverStart(db)
+  assert.ok(start)
+  return start
+}
 async function pulled(db: Db): Promise<Heard> {
   const { cursor } = await changesSince(db, 0)
-  return { start: (await serverStart(db)).start!, read: cursor }
+  return { start: await last(db), read: cursor }
 }
 
 void test('an ordinary restart is none, whatever was written before and after it', async () => {
@@ -122,7 +127,7 @@ void test('two servers on one database: one that starts while the other writes i
     // As a device that pulls now, and one that only heard its push answered.
     const now = await serverStart(db, heard)
     assert.equal(now.putBackTo, null)
-    const pushed = { start: now.start!, read: Math.max(heard.read, seq) }
+    const pushed = { start: await last(db), read: Math.max(heard.read, seq) }
     assert.equal((await serverStart(other, pushed)).putBackTo, null)
     heard = await pulled(other)
     assert.equal((await serverStart(db, heard)).putBackTo, null)

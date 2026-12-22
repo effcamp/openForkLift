@@ -149,6 +149,9 @@ docker compose exec -T db pg_restore -U forklift -d forklift < forklift-2026-12-
 docker compose start api
 ```
 
+The next time the app is opened, it notices that the server was put back and sends back the training data that the
+server lost: workouts, routines, body weight, settings. Food, health data and photos are only as recent as the backup.
+
 Settings → Data & backup in the app exports your own data too, with or without photos and videos, but not the
 health data.
 

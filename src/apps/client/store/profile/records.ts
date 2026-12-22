@@ -425,11 +425,8 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   const adopt = neverSynced(r)
   // Unless another request, or another tab, has heard more of the server meanwhile: then that one saw to it.
   const first = r.heard?.start === asked?.start
-  const putBack = first && !adopt && pages.putBackTo !== null
-  if (putBack) sendBack(ctx, r, read, pages.putBackTo!)
-  const fresh = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
-  const { got, held } =
-    adopt || putBack ? { got: putBack ? read : fresh, held: Infinity } : notSettledSince(fresh, known, r.known, settled)
+  const putBack = first && !adopt && sendBack(ctx, r, pages)
+  const { got, held } = putBack ? { got: read, held: Infinity } : notHadYet(read, r, { adopt, known, settled })
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
@@ -451,10 +448,25 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     if (out.held !== null) since = Math.min(since, out.held - 1)
   }
   r.cursor = Math.max(r.cursor, Math.min(since, held - 1))
-  if (first && pages.start) r.heard = heardAll(r.heard, pages.start, pages.since, pages.now)
-  if (putBack) r.back = r.back?.filter(key => (r.edits?.[key]?.at ?? DEFAULT_AT) !== DEFAULT_AT)
+  if (first) noteAllRead(r, pages)
   saveRecs(ctx)
   return true
+}
+
+// What is left of `read` for this copy to take in.
+function notHadYet(
+  read: SyncedRecord[],
+  r: Recs,
+  { adopt, known, settled }: { adopt: boolean; known: Known; settled: ReadonlyMap<string, number> }
+) {
+  const fresh = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
+  return adopt ? { got: fresh, held: Infinity } : notSettledSince(fresh, known, r.known, settled)
+}
+
+function noteAllRead(r: Recs, { start, since, now, putBackTo }: Pages) {
+  if (start) r.heard = heardAll(r.heard, start, since, now)
+  // What the server turned out to have as well does not go back.
+  if (putBackTo !== null) r.back = r.back?.filter(key => (r.edits?.[key]?.at ?? DEFAULT_AT) !== DEFAULT_AT)
 }
 
 /** What a pull read, page by page. */
@@ -490,13 +502,15 @@ async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): 
   }
 }
 
-// The server was put back to an earlier backup, and `read` is all it holds by now: this copy is what is to go there,
+// When the server was put back to an earlier backup, `read` is all it holds by now: this copy is what is to go there,
 // where it is the later one (lib/put-back.ts). A batch without an answer is in it, and goes no further as it was.
-// Stopped before this is saved, the next pull finds the same again.
-function sendBack(ctx: Ctx, r: Recs, read: SyncedRecord[], putBackTo: number) {
+// Stopped before this is saved, the next pull finds the same again. False when it was not put back.
+function sendBack(ctx: Ctx, r: Recs, { read, putBackTo }: Pages): boolean {
+  const { heard } = r
+  if (putBackTo === null || !heard) return false
   const S = ctx.get().S
   const { known, edits, back } = afterPutBack(S, r, checkRecords(read).records, {
-    heard: r.heard!,
+    heard,
     putBackTo,
     defaults: DEF
   })
@@ -506,6 +520,7 @@ function sendBack(ctx: Ctx, r: Recs, read: SyncedRecord[], putBackTo: number) {
   const names = [...new Set([...(r.back ?? []), ...back])]
   Object.assign(r, { known, edits, back: names, inflight: null, cursor: 0 })
   delete r.heard // it was about what is gone
+  return true
 }
 
 // Before the records a pull brought (`got`) are taken in, a switch of the unit among them is carried out: on this copy
