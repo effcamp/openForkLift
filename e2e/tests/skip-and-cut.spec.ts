@@ -2,8 +2,8 @@
 // and comes back with a tap, and what is cut is no miss, so the next session asks for the same weight.
 // Runs against the whole dev stack.
 import { expect, test } from '@playwright/test'
-import { device, makeOwner, put } from '../device.ts'
-import { openApp } from '../open-app.ts'
+import { device, makeOwner, put, weightOf } from '../device.ts'
+import { openAppWithHistory } from '../open-app.ts'
 
 test('an exercise is skipped, and the sets there was no time for are no miss', async ({
   browser,
@@ -19,17 +19,19 @@ test('an exercise is skipped, and the sets there was no time for are no miss', a
     id: `e2e-${crypto.randomUUID()}`,
     name,
     emoji: 'barbell',
+    // Three no other spec trains: what they suggest next goes by the history.
     ex: [
-      { id: '0025', ...lift },
-      { id: '0027', ...lift, sg: 'a' },
-      { id: '0314', ...lift, sg: 'a' }
+      { id: '0047', ...lift },
+      { id: '0118', ...lift, sg: 'a' },
+      { id: '0405', ...lift, sg: 'a' }
     ]
   })
   const routine = page.getByText(name).first()
-  await openApp(page, '/#/workout', routine)
+  await openAppWithHistory(page, '/#/workout', routine)
   await routine.click()
   await expect(page.getByRole('checkbox', { name: 'Set 1 done' }).first()).toBeVisible()
   await page.context().setOffline(true)
+  const { weight, unit } = await weightOf(page, name)
 
   // Skip: one tap, the next exercise opens, and Undo takes it back.
   const units = page.locator('.wl-unit')
@@ -53,7 +55,7 @@ test('an exercise is skipped, and the sets there was no time for are no miss', a
   // Out of time: what is left is cut, and the workout is saved with what was done.
   await page.getByRole('button', { name: /Finish workout early/ }).click()
   await page.getByRole('dialog').getByText('Ran out of time').click()
-  await expect(page.getByRole('dialog')).toContainText('Next time: 60 kg × 8 · same again')
+  await expect(page.getByRole('dialog')).toContainText(`Next time: ${weight} ${unit} × 8 · same again`)
   await page.getByRole('button', { name: 'Nice!' }).click()
 
   // The history says how much was cut.

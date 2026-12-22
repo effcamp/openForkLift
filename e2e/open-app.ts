@@ -47,3 +47,11 @@ export async function openApp(page: Page, path: string, ready: Locator, onRetry?
     onRetry?.()
   }
 }
+
+/** The same, for a test that takes the connection away and then looks at the history: that screen is code of its own,
+ *  fetched when it is first opened or once the app is idle, and without a connection the dev server can't send it. */
+export async function openAppWithHistory(page: Page, path: string, ready: Locator): Promise<void> {
+  await openApp(page, '/#/history', page.getByRole('heading', { name: 'History', level: 1 }))
+  await page.goto(path)
+  await expect(ready).toBeVisible()
+}
