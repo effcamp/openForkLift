@@ -346,9 +346,11 @@ public class ScaleSessionTest {
         open();
         session.find();
         session.visible(false);
-        assertTrue(heard.contains("search over"));
+        assertEquals("away", session.where());
+        assertFalse("it did not find out that there is none", heard.contains("search over"));
         assertQuiet();
         session.visible(true);
+        assertEquals("off", session.where());
         assertQuiet();
     }
 

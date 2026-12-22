@@ -264,9 +264,13 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     protected void handleOnStart() {
         super.handleOnStart();
         visible = true;
-        if (session == null) return;
-        session.allowed(granted());
-        session.visible(true);
+        if (session != null) {
+            session.allowed(granted());
+            session.visible(true);
+        }
+        // Back from the phone's settings, the permission or Bluetooth may be another. The page hears it from
+        // here: its own visibilitychange does not always come.
+        if (hasListeners("state")) changed();
     }
 
     @Override

@@ -141,7 +141,13 @@ final class ScaleSession implements ScaleRadio.Listener {
         if (now) {
             inVain = 0;
             hardUntil = clock.now() + HARD_MS;
-        } else if (wanted == Wanted.FIND) searchOver();
+        } else if (wanted == Wanted.FIND) {
+            // Not searchOver: nothing says there is no scale. The page starts again when it is back.
+            quit();
+            wanted = Wanted.NOTHING;
+            at("away");
+            return;
+        }
         go();
     }
 
