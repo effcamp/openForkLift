@@ -19,16 +19,15 @@ export default function ScaleCard() {
   const training = useStore(s => !!s.S.active)
   const unit = useStore(s => s.S.unit) ?? 'kg'
   const weighIns = useStore(s => s.S.bodyweight)
+  const user = useStore(s => s.user?.id ?? null)
   const card = useScale(s => s.card)
   const { person, missing } = useScalePerson()
   useEffect(() => {
     void loadScale()
   }, [])
   useEffect(() => {
-    setScaleContext({ paused: !ready || training, unit, person, weighIns })
-  }, [ready, training, unit, person, weighIns])
-  // Gone from the app altogether (never, but for the tests): the scale is let go as well.
-  useEffect(() => () => setScaleContext({ paused: true, unit: 'kg', person: null, weighIns: undefined }), [])
+    setScaleContext({ paused: !ready || training, unit, person, weighIns, user })
+  }, [ready, training, unit, person, weighIns, user])
   return (
     <>
       {/* Only the result is read out: the counting would be a number every half second. */}

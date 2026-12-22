@@ -50,6 +50,7 @@ vi.mock('@capacitor/core', () => {
       return step('listen', 'listening')()
     },
     stop: step('stop', 'off'),
+    clear: step('clear'),
     details: async () => ({ text: '', phone: 'Phone' }),
     addListener: async (e: keyof ScaleEvents, f: never) => {
       m.on[e] = f
@@ -62,11 +63,13 @@ const MINE = { address: '00:11:22:33:44:55', name: 'QN-Scale', kind: 'qn' }
 const WHO = { male: true, age: 40, heightCm: 180 }
 let s: typeof Store
 const context = (over: object = {}) =>
-  s.setScaleContext({ paused: false, unit: 'kg', person: WHO, weighIns: undefined, ...over })
+  s.setScaleContext({ paused: false, unit: 'kg', person: WHO, weighIns: undefined, user: 'a', ...over })
 const flush = () => vi.advanceTimersByTimeAsync(0)
 const start = async (file: unknown, over: object = {}) => {
   m.file = file
   await s.loadScale()
+  // A page that starts anew lets go of what the one before may have left running.
+  expect(m.asked.splice(0)).toEqual(s.useScale.getState().on ? ['stop'] : [])
   context(over)
   await flush()
 }
@@ -166,8 +169,14 @@ describe('turning it on', () => {
     await s.chooseScale(MINE)
     await s.endSearch()
     expect(m.asked.at(-1)).toBe('listen')
+    const page = s.useScale.subscribe(now => {
+      if (now.scale) return
+      page()
+      void s.searchScale() // as the page does, at once
+    })
     await s.forgetScale()
-    expect(m.asked.at(-1)).toBe('stop')
+    await flush()
+    expect(m.asked.slice(-2)).toEqual(['stop', 'find'])
     expect(m.saved.at(-1)).toEqual({ on: true, scale: null })
   })
 })
@@ -242,6 +251,14 @@ describe('the card', () => {
     m.on.reading?.({ kg: 80, ohm: 500, body })
     expect(card()).toEqual({ is: 'reading', reading: { kg: 80, ohm: 0, mine: false, at: Date.now() } })
     expect(s.useScale.getState().last).not.toHaveProperty('body')
+  })
+
+  it('is not there for the next account', async () => {
+    m.on.reading?.({ kg: 80, ohm: 500, body })
+    context({ user: 'b' })
+    await flush()
+    expect(s.useScale.getState()).toMatchObject({ card: null, last: null })
+    expect(m.asked.at(-1)).toBe('clear')
   })
 
   it('says so when the scale goes away in the middle', async () => {

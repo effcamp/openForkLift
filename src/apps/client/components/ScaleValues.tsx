@@ -52,6 +52,8 @@ const listed = (missing: ScaleMissing[]): string =>
 export function scaleNote(r: ShownReading, missing: ScaleMissing[]): string | null {
   if (!r.mine) return t('Far from your last weigh-in, so this is only the weight.')
   if (missing.length) return t('To see body fat and the rest, fill in {0}.', listed(missing))
+  // The person was not known yet when the scale was done (the food setup still on its way).
+  if (!r.body) return t('Step on again to see body fat and the rest.')
   if (!r.ohm) return t('The scale measured no resistance, so there is no body fat. Bare, dry feet help.')
   return null
 }

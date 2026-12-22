@@ -62,12 +62,15 @@ export interface ScaleEvents {
   gone: () => void
 }
 export interface ScalePlugin {
-  state(): Promise<ScaleState>
+  /** `on`: the switch. With it the plugin also says when Bluetooth goes on or off. */
+  state(o: { on: boolean }): Promise<ScaleState>
   allow(): Promise<ScaleState>
   enableBluetooth(): Promise<ScaleState>
   find(): Promise<ScaleState>
   listen(o: { address: string; kind: string; unit: WeightUnit; person?: ScalePerson }): Promise<ScaleState>
-  stop(): Promise<void>
+  stop(o: { on: boolean }): Promise<ScaleState>
+  /** Forgets what details() has. */
+  clear(): Promise<void>
   details(): Promise<{ text: string; phone: string }>
   addListener<E extends keyof ScaleEvents>(event: E, on: ScaleEvents[E]): Promise<unknown>
 }

@@ -33,6 +33,8 @@ export interface ScaleContext {
   unit: WeightUnit
   person: ScalePerson | null
   weighIns: Weighin[] | undefined
+  /** The signed-in account. */
+  user: string | null
 }
 
 interface ScaleStore extends Omit<ScaleState, 'supported'> {
@@ -67,7 +69,7 @@ export const COUNTING_MS = 20_000
 export const LOST_MS = 6_000
 export const READING_MS = 30_000
 
-let context: ScaleContext = { paused: true, unit: 'kg', person: null, weighIns: undefined }
+let context: ScaleContext = { paused: true, unit: 'kg', person: null, weighIns: undefined, user: null }
 let hooked = false
 /** The card was put away: this weigh-in stays away, the next one may show. */
 let putAway = false
@@ -145,7 +147,7 @@ function hook(p: ScalePlugin): void {
 }
 
 /** Whether this phone can do it, and what is in the way. Asks the person nothing. */
-export const refreshScale = (): Promise<void> => call(p => p.state())
+export const refreshScale = (): Promise<void> => call(p => p.state({ on: get().on }))
 
 /** Listens, or stops: whatever the switch, the scale and the moment say. */
 function follow(): Promise<void> {
@@ -159,12 +161,10 @@ function follow(): Promise<void> {
         ...(context.person ? { person: context.person } : {})
       })
     )
-  if (!hooked) return Promise.resolve()
+  // On, it is told to stop even at the start: the page may be a new one over a plugin that still listens.
+  if (!hooked && !on) return Promise.resolve()
   show(null)
-  return call(async p => {
-    await p.stop()
-    return p.state()
-  })
+  return call(p => p.stop({ on }))
 }
 
 /* ---- what the app calls ---- */
@@ -182,13 +182,22 @@ export const loadScale = (): Promise<void> => (loaded ??= load())
 export function setScaleContext(next: ScaleContext): void {
   const was = context
   context = next
+  // Another account: what is still here of the one before is not theirs to see.
+  if (was.user && was.user !== next.user) {
+    show(null)
+    set({ last: null })
+    if (hooked)
+      void scalePlugin()
+        .then(h => h?.p.clear())
+        .catch(() => {})
+  }
   const same =
     was.paused === next.paused &&
     was.unit === next.unit &&
     was.person?.male === next.person?.male &&
     was.person?.age === next.person?.age &&
     was.person?.heightCm === next.person?.heightCm
-  if (!same && get().on) void follow()
+  if (!same && !(was.paused && next.paused) && get().on) void follow()
 }
 
 const keep = (): Promise<boolean> => saveScaleFile({ on: get().on, scale: get().scale })
@@ -219,7 +228,7 @@ export async function searchScale(): Promise<void> {
 }
 /** The page with the search was left. */
 export async function endSearch(): Promise<void> {
-  if (get().where === 'searching' && !get().scale) await follow()
+  if (get().on && !get().scale) await follow()
 }
 
 export async function chooseScale(scale: Scale): Promise<void> {
@@ -228,9 +237,11 @@ export async function chooseScale(scale: Scale): Promise<void> {
   await follow()
 }
 export async function forgetScale(): Promise<void> {
+  // Let go first: without a scale the page searches at once, and a stop after that would end the search.
+  show(null)
+  await call(p => p.stop({ on: true }))
   set({ scale: null, last: null, found: [], searched: false })
   await keep()
-  await follow()
 }
 
 /** What happened on the last connection, for "Copy details". Null when there was none. */
@@ -244,7 +255,7 @@ export async function scaleDetails(): Promise<string | null> {
 /** For the tests. */
 export function _resetScale(): void {
   clearTimeout(hide)
-  context = { paused: true, unit: 'kg', person: null, weighIns: undefined }
+  context = { paused: true, unit: 'kg', person: null, weighIns: undefined, user: null }
   hooked = putAway = finished = false
   loaded = null
   set({ ...useScale.getInitialState() }, true)

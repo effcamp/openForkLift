@@ -184,7 +184,7 @@ describe('the card', () => {
   })
 
   it('counts quietly and reads out only the result', async () => {
-    useScale.setState({ on: true, card: { is: 'counting', kg: 80 } })
+    useScale.setState({ on: true, scale: MINE, card: { is: 'counting', kg: 80 } })
     await card()
     expect(text()).toContain('80.0 kg')
     expect(host.querySelector('[role=status]')?.textContent).toBe('')
@@ -209,7 +209,7 @@ describe('the card', () => {
 
   it('speaks pounds', async () => {
     m.S.unit = 'lb'
-    useScale.setState({ on: true, card: { is: 'reading', reading: READING } })
+    useScale.setState({ on: true, scale: MINE, card: { is: 'reading', reading: READING } })
     await card()
     expect(text()).toContain('188.2 lb')
     expect(values()['Bone mass']).toBe('9.4 lb')
@@ -217,7 +217,7 @@ describe('the card', () => {
 
   it('says why there is only a weight', async () => {
     const show = (reading: ShownReading) => {
-      useScale.setState({ on: true, card: { is: 'reading', reading } })
+      useScale.setState({ on: true, scale: MINE, card: { is: 'reading', reading } })
       return card()
     }
     await show({ kg: 60, ohm: 0, mine: false, at: 0 })
@@ -225,6 +225,8 @@ describe('the card', () => {
     expect(values()).toEqual({})
     await show({ kg: 85, ohm: 0, body: { bmi: 24 }, mine: true, at: 0 })
     expect(text()).toContain('no resistance')
+    await show({ kg: 85, ohm: 500, mine: true, at: 0 })
+    expect(text()).toContain('Step on again')
     m.S = { unit: 'kg', birthYear: 1990 }
     await show({ kg: 85, ohm: 500, mine: true, at: 0 })
     expect(text()).toContain('fill in your height and your sex.')
@@ -232,7 +234,7 @@ describe('the card', () => {
 
   it('never lies over a running workout', async () => {
     m.S.active = {}
-    useScale.setState({ on: true, card: { is: 'reading', reading: READING } })
+    useScale.setState({ on: true, scale: MINE, card: { is: 'reading', reading: READING } })
     await card()
     expect(host.querySelector('#scale-card')).toBeNull()
   })
