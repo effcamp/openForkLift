@@ -12,7 +12,7 @@ import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
 import { keepDay } from '../lib/food-days.ts'
 import { basisOf } from '../lib/food-amount.ts'
-import { againOf } from '../lib/food-copy.ts'
+import { againOf, frozenOf, sameNumbers } from '../lib/food-copy.ts'
 import {
   setTargets,
   dayQuery,
@@ -307,6 +307,21 @@ async function log(e: NewEntry, name?: string, basis?: NutritionBasis): Promise<
   }
 }
 
+/** A recipe made differently that day, logged from the recipe as `entry`: made that way again. Null when it was not, or can't be. */
+async function madeAgain(was: DiaryEntry, entry: DiaryEntry): Promise<DiaryEntry | null> {
+  const { made } = was.snapshot
+  if (!made) return null
+  const ingredients = made.ingredients.flatMap(({ foodId, snapshot, amount, unit }) => {
+    const id = foodId ?? snapshot.foodId
+    return id ? [{ foodId: id, amount, unit }] : []
+  })
+  try {
+    return await diary.remake(entry, { ...made, ingredients })
+  } catch {
+    return null // its numbers are not the ones it had, so restore goes on with those
+  }
+}
+
 /** The diary's writes. Each resolves once the days on screen show it. */
 export const diary = {
   /**
@@ -348,11 +363,15 @@ export const diary = {
     }
   },
   /** What went into a logged recipe this time. Needs a connection: the server works its numbers out. */
-  async remake(e: DiaryEntry, r: Pick<RecipeBody, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<void> {
+  async remake(e: DiaryEntry, r: Pick<RecipeBody, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<DiaryEntry> {
     const { servings, cookedWeightG, ingredients } = r
     if (changeWaits(e.id)) await flushOutbox() // it was made before this one
-    await trpcClient.food.diary.update.mutate({ id: e.id, recipe: { servings, cookedWeightG, ingredients } })
+    const { entry } = await trpcClient.food.diary.update.mutate({
+      id: e.id,
+      recipe: { servings, cookedWeightG, ingredients }
+    })
     await diaryChanged(e.date)
+    return entry
   },
   async remove(shown: DiaryEntry): Promise<void> {
     const e = asSent(shown)
@@ -377,13 +396,12 @@ export const diary = {
   /** Logs a deleted entry again, as it was. */
   async restore(e: DiaryEntry): Promise<DiaryEntry> {
     const entry = await diary.add(againOf(e), e.name, basisOf(e.snapshot))
-    // a recipe made differently that day is logged from the recipe, then made that way again
-    const { made } = e.snapshot
-    const ingredients = (made?.ingredients ?? []).flatMap(({ foodId, amount, unit }) =>
-      foodId ? [{ foodId, amount, unit }] : []
-    )
-    if (made && ingredients.length && !isPending(entry.id)) await diary.remake(entry, { ...made, ingredients })
-    return entry
+    if (!e.recipeId || isPending(entry.id)) return entry
+    const same = (await madeAgain(e, entry)) ?? entry
+    if (sameNumbers(same, e)) return same
+    // the recipe or a food in it was changed or deleted since: this portion keeps what it was logged with
+    await diary.remove(entry)
+    return diary.add(frozenOf(e), e.name, basisOf(e.snapshot))
   },
   /** The same entry again, next to it. */
   async duplicate(e: DiaryEntry): Promise<DiaryEntry> {

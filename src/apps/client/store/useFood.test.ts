@@ -354,8 +354,8 @@ describe('the units', () => {
 
 it('a deleted recipe that was made differently comes back made that way', async () => {
   const s = fakeServer({
-    'food.diary.add': () => ({ entry: { id: 'e2', date: D } }),
-    'food.diary.update': () => ({ entry: { id: 'e2', date: D } })
+    'food.diary.add': () => ({ entry: { id: 'e2', date: D, nutrients: {} } }),
+    'food.diary.update': () => ({ entry: { id: 'e2', date: D, nutrients: {} } })
   })
   await diary.restore({
     id: 'e1',

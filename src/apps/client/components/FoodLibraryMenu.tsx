@@ -1,12 +1,14 @@
 // What can be done to a recipe, a saved meal or a food of your own: Edit, Duplicate and Delete behind
 // ⋯ in the sheet its row opens (issue #325), so that nothing sits beside the row's + to be hit by
 // mistake. The forms' own Delete asks the same question.
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
-import { t, tn } from '@forklift/core/i18n'
+import { t } from '@forklift/core/i18n'
 import { createFood, createRecipe, deleteFood, deleteRecipe } from '../lib/food-queries.ts'
 import { bodyFromForm, formFromFood } from '../lib/own-food.ts'
+import { trpc } from '../lib/query.ts'
 import { ingredientsOf, recipeBody } from '../lib/recipe.ts'
 import { confirmSheet, menuPopover } from '../sheets.tsx'
 import Icon from './Icon.tsx'
@@ -56,7 +58,7 @@ const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) =
 const says = (e: unknown) => toast((e as Error).message)
 
 /** Asks, deletes, and then says so. */
-const askDelete = (title: string, message: string, run: () => Promise<unknown>, done?: () => void) =>
+const askDelete = (title: string, message: ReactNode, run: () => Promise<unknown>, done?: () => void) =>
   confirmSheet({
     title,
     message,
@@ -75,10 +77,32 @@ const askDelete = (title: string, message: string, run: () => Promise<unknown>, 
 
 export const askDeleteRecipe = (id: string, done?: () => void) =>
   askDelete(t('Delete this recipe?'), t('Days you logged it on keep their numbers.'), () => deleteRecipe(id), done)
+
+/** The recipes a food is in, by name; the first few of many. */
+function InRecipes({ foodId }: { foodId: string }) {
+  const { data = [] } = useQuery(
+    trpc.food.recipes.list.queryOptions(undefined, {
+      select: r => r.items.filter(x => x.ingredients.some(i => i.foodId === foodId)).map(x => x.name)
+    })
+  )
+  if (!data.length) return null
+  const names = data.slice(0, 3).join(', ')
+  return (
+    <p>
+      {data.length > 3
+        ? t('It is in {0} and {1} more of your recipes. They keep it with its numbers.', names, data.length - 3)
+        : t('It is in {0}. Recipes keep it with its numbers.', names)}
+    </p>
+  )
+}
+
 export const askDeleteFood = (id: string, done?: () => void) =>
   askDelete(
     t('Delete this food?'),
-    t('It leaves your foods and search. Days you logged it on keep their numbers.'),
+    <>
+      {t('It leaves your foods and search. Days you logged it on keep their numbers.')}
+      <InRecipes foodId={id} />
+    </>,
     () => deleteFood(id),
     done
   )
@@ -97,10 +121,10 @@ export const copyName = (name: string, max: number): string => {
 }
 
 /** Makes the copy and offers to open it: it was made to be changed. */
-async function duplicated(make: () => Promise<string>, edit: (id: string) => void, note?: string) {
+async function duplicated(make: () => Promise<string>, edit: (id: string) => void) {
   try {
     const id = await make()
-    toast(note ?? t('Duplicated'), { action: t('Edit'), onAction: () => edit(id) })
+    toast(t('Duplicated'), { action: t('Edit'), onAction: () => edit(id) })
   } catch (e) {
     says(e)
   }
@@ -109,24 +133,15 @@ async function duplicated(make: () => Promise<string>, edit: (id: string) => voi
 type Edit = (id: string) => void
 
 export function recipeActions(r: Recipe, edit: Edit): ItemActions {
-  const ings = ingredientsOf(r)
-  const lost = r.ingredients.length - ings.length
   const copy = async () =>
-    (await createRecipe(recipeBody(copyName(r.name, 120), r.servings, r.cookedWeightG ?? null, ings, r.notes))).id
+    (
+      await createRecipe(
+        recipeBody(copyName(r.name, 120), r.servings, r.cookedWeightG ?? null, ingredientsOf(r), r.notes)
+      )
+    ).id
   return {
     onEdit: () => edit(r.id),
-    onDuplicate: () =>
-      void duplicated(
-        copy,
-        edit,
-        lost
-          ? tn(
-              'Duplicated without {0} ingredient whose food was deleted',
-              'Duplicated without {0} ingredients whose food was deleted',
-              lost
-            )
-          : undefined
-      ),
+    onDuplicate: () => void duplicated(copy, edit),
     onDelete: () => askDeleteRecipe(r.id)
   }
 }
