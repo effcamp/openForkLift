@@ -10,6 +10,7 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { energyNum } from '../lib/food-labels.ts'
+import { listNames } from '../lib/food-name.ts'
 import { useFavourites, useFoodPages } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { useSettled } from '../lib/use-settled.ts'
@@ -39,16 +40,17 @@ const VIEW_NAME: Record<View, () => string> = {
 }
 
 function FoodRows({ items, pick }: { items: Food[]; pick: (f: Food) => void }) {
+  const names = listNames(items)
   return (
     <div className="sect-b food-picker-list">
-      {items.map(f => {
+      {items.map((f, i) => {
         const b = basisOf(f)
         const s = defaultAmount(b)
         const kcal = nutrientsFor(b, s.amount, s.unit)?.energy
         return (
           <button key={f.id} type="button" className="lrow tap food-entry" onClick={() => pick(f)}>
             <span className="lrow-m">
-              <span className="lrow-t">{f.name}</span>
+              <span className={'lrow-t' + (names[i]?.fold ? ' food-fold' : '')}>{names[i]?.text ?? f.name}</span>
               <span className="lrow-s">
                 {[f.brand, amountLabel(b, s.amount, s.unit, fmtNum)].filter(Boolean).join(' · ')}
               </span>

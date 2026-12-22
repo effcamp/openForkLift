@@ -7,6 +7,8 @@ import { fmtNum } from '@forklift/core/format'
 import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { withOwnServings } from '../lib/food-shortcuts.ts'
+import { shortName } from '../lib/food-name.ts'
+import { rememberPortion } from '../lib/food-queries.ts'
 import { recipeBasis } from '../lib/recipe.ts'
 import type { ItemActions } from './FoodLibraryMenu.tsx'
 import { foodAmountSheet, type AmountChoice } from './FoodAmountSheet.tsx'
@@ -14,6 +16,8 @@ import type { DiaryEntry, Food, MyServing, NewEntry, NutritionBasis, Recipe } fr
 
 export interface Loggable {
   name: string
+  /** the name as the list shows it, for what is said once it is logged */
+  short: string
   brand?: string | null
   basis: NutritionBasis
   /** where its amount starts: the portion logged last time, else the food's own */
@@ -32,13 +36,17 @@ export interface LogInto {
   meals: { id: string; name: string }[]
 }
 
-/** A food to log, with the portions this person named for it. */
-export function foodToLog(f: Food, kind: NewEntry['sourceKind'], mine: readonly MyServing[] = []): Loggable {
+/** A food to log, with the portions this person named for it (`mine`, once they are known). */
+export function foodToLog(f: Food, kind: NewEntry['sourceKind'], mine?: readonly MyServing[]): Loggable {
+  const basis = withOwnServings(basisOf(f), f.id, mine ?? [])
+  // a portion of one's own that was forgotten since cannot be logged again
+  const gone = mine && f.last && !nutrientsFor(basis, f.last.amount, f.last.unit)
   return {
     name: f.name,
+    short: shortName(f),
     brand: f.brand,
-    basis: withOwnServings(basisOf(f), f.id, mine),
-    start: f.last ?? defaultAmount(basisOf(f)),
+    basis,
+    start: (!gone && f.last) || defaultAmount(basisOf(f)),
     ref: { foodId: f.id },
     // one eaten before is eaten again, however it was found
     sourceKind: kind === 'search' && f.last ? 'recent' : kind,
@@ -49,6 +57,7 @@ export function foodToLog(f: Food, kind: NewEntry['sourceKind'], mine: readonly 
 /** One portion of a recipe. */
 export const recipeToLog = (r: Recipe): Loggable => ({
   name: r.name,
+  short: r.name,
   basis: recipeBasis(r, t('portion')),
   start: { amount: 1, unit: 'serving:portion' },
   ref: { recipeId: r.id },
@@ -67,17 +76,40 @@ const mealName = (into: LogInto, id: string): string | null => {
   const m = into.meals.find(x => x.id === id)
   return m ? mealLabel(m) : null
 }
-const add = (item: Loggable, date: string, c: AmountChoice) =>
-  diary.add(
+/** Logs it, and says how the lists' portion goes back when it is undone. */
+const add = async (
+  item: Loggable,
+  date: string,
+  c: AmountChoice
+): Promise<{ entry: DiaryEntry; undone: () => void }> => {
+  const entry = await diary.add(
     { date, mealSlot: c.meal, amount: c.amount, unit: c.unit, sourceKind: item.sourceKind, ...item.ref },
     item.name,
     c.basis
   )
+  const id = item.food?.id
+  if (!id) return { entry, undone: () => {} }
+  const before = rememberPortion(id, { amount: c.amount, unit: c.unit, mealSlot: c.meal })
+  return { entry, undone: () => void rememberPortion(id, before ?? null) }
+}
 
-/** The amount sheet; `done` once it is logged. `actions` are for one's own: edit, duplicate, delete. */
-export function logSheet(item: Loggable, into: LogInto, o: { done: () => void; actions?: ItemActions }): void {
+/** Says what went where, with Undo. */
+function sayLogged(name: string, meal: string | null, made: DiaryEntry[], undone?: () => void): void {
+  toast(t('Logged {0}', name) + (meal ? ` · ${meal}` : ''), {
+    action: t('Undo'),
+    onAction: () => {
+      // one that still waits for a connection is taken back here, not on the server
+      const [one, ...more] = made
+      const undo: Promise<unknown> = one && !more.length ? diary.remove(one) : diary.removeMany(made)
+      undo.then(undone).catch(e => toast((e as Error).message))
+    }
+  })
+}
+
+/** The amount sheet; once it is logged you are back where it was opened. `actions` are for one's own: edit, duplicate, delete. */
+export function logSheet(item: Loggable, into: LogInto, actions?: ItemActions): void {
   foodAmountSheet({
-    ...o.actions,
+    ...actions,
     name: item.name,
     brand: item.brand,
     // the sheet adds the person's own portions itself, so one forgotten there is gone
@@ -90,28 +122,21 @@ export function logSheet(item: Loggable, into: LogInto, o: { done: () => void; a
     foodId: item.food?.id,
     favourite: item.food,
     onSave: async c => {
-      await add(item, into.date, c)
-      const name = mealName(into, c.meal)
-      toast(name ? t('Added to {0}', name) : t('Added'))
-      o.done()
+      const { entry, undone } = await add(item, into.date, c)
+      sayLogged(item.short, mealName(into, c.meal), [entry], undone)
     }
   })
 }
 
 /** Runs a log in one tap: says what went where, with Undo, or why it did not. */
-export async function logNow(name: string, into: LogInto, run: () => Promise<DiaryEntry[]>): Promise<void> {
+export async function logNow(
+  name: string,
+  into: LogInto,
+  run: () => Promise<{ made: DiaryEntry[]; undone?: () => void }>
+): Promise<void> {
   try {
-    const made = await run()
-    const meal = mealName(into, into.meal)
-    toast(t('Logged {0}', name) + (meal ? ` · ${meal}` : ''), {
-      action: t('Undo'),
-      onAction: () => {
-        // one that still waits for a connection is taken back here, not on the server
-        const [one, ...more] = made
-        const undo = one && !more.length ? diary.remove(one) : diary.removeMany(made)
-        undo.catch(e => toast((e as Error).message))
-      }
-    })
+    const { made, undone } = await run()
+    sayLogged(name, mealName(into, into.meal), made, undone)
   } catch (e) {
     toast((e as Error).message)
   }
@@ -119,6 +144,7 @@ export async function logNow(name: string, into: LogInto, run: () => Promise<Dia
 
 /** A row's +: the portion the row shows, into the meal, staying on the list for the next one. */
 export const logAgain = (item: Loggable, into: LogInto): Promise<void> =>
-  logNow(item.name, into, async () => [
-    await add(item, into.date, { ...item.start, meal: into.meal, basis: item.basis })
-  ])
+  logNow(item.short, into, async () => {
+    const { entry, undone } = await add(item, into.date, { ...item.start, meal: into.meal, basis: item.basis })
+    return { made: [entry], undone }
+  })

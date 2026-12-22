@@ -394,6 +394,17 @@ export async function recentFoods(db: Db, userId: string, limit = 20) {
   })
 }
 
+/** The portion each of these foods was logged at last, as `recentFoods` says it: for those a search found. */
+export async function lastPortions(db: Db, userId: string, ids: string[]): Promise<Map<string, { amount: number; unit: string; mealSlot: string }>> {
+  if (!ids.length) return new Map()
+  const rows = await db
+    .selectDistinctOn([diaryEntries.foodId], { foodId: diaryEntries.foodId, amount: diaryEntries.amount, unit: diaryEntries.unit, mealSlot: diaryEntries.mealSlot })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.foodId, ids)))
+    .orderBy(diaryEntries.foodId, desc(diaryEntries.createdAt))
+  return new Map(rows.flatMap(({ foodId, ...last }) => (foodId ? [[foodId, last] as const] : [])))
+}
+
 /**
  * The foods logged most often in the last 90 days up to `today` (days planned ahead do not count
  * yet), at least twice, with how many times and the amount used last. With a meal, that meal only

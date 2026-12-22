@@ -13,6 +13,7 @@ import { fmtNum, todayISO } from '@forklift/core/format'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
+import { givenNames, listNames, type Shown } from '../lib/food-name.ts'
 import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
 import { mostOften, namedLike, proteinPer100kcal, tidySearches, usualFirst } from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
@@ -74,14 +75,10 @@ const VIEW_NAME: Record<View, () => string> = {
 type Kind = NewEntry['sourceKind']
 /** Opens the form of one's own food, recipe or saved meal, with the way back to a part of the list. */
 type Edit = (kind: 'foods' | 'recipes' | 'meals', back: View) => (id: string) => void
-/** The meal it all goes into, and what to do once something was logged from its sheet. */
-interface Into extends LogInto {
-  done: () => void
-}
-
 /** One thing to log. + logs `portion`, a tap on the rest opens it. */
 function LogRow({
   name,
+  fold,
   sub,
   kcal,
   atLeast,
@@ -90,6 +87,8 @@ function LogRow({
   onLog
 }: {
   name: string
+  /** cut off at two lines: a name that was given (lib/food-name.ts) */
+  fold?: boolean
   sub: string
   kcal: number | null | undefined
   atLeast?: boolean
@@ -107,7 +106,7 @@ function LogRow({
     <div className="food-row-quick">
       <button type="button" className="lrow tap food-entry" onClick={onOpen}>
         <span className="lrow-m">
-          <span className="lrow-t">{name}</span>
+          <span className={'lrow-t' + (fold ? ' food-fold' : '')}>{name}</span>
           <span className="lrow-s">{sub}</span>
         </span>
         <span className="lrow-v">{typeof kcal === 'number' ? (atLeast ? '≥ ' : '') + energyNum(kcal) : '–'}</span>
@@ -127,25 +126,30 @@ function LogRow({
 
 function FoodRow({
   f,
+  shown,
   kind,
   into,
   density,
   edit
 }: {
   f: Food
+  /** its name in this list */
+  shown: Shown | undefined
   kind: Kind
-  into: Into
+  into: LogInto
   density?: boolean
   /** opens the form of a food of one's own */
   edit?: (id: string) => void
 }) {
   // the portion logged last time may be one of this person's own ("1 × small banana")
-  const item = foodToLog(f, kind, useServings().data)
+  const whole = foodToLog(f, kind, useServings().data)
+  const item = { ...whole, short: shown?.text ?? whole.short }
   const per = density ? proteinPer100kcal(f.nutrients) : null
   const portion = portionText(item)
   return (
     <LogRow
-      name={f.name}
+      name={item.short}
+      fold={shown?.fold}
       sub={[
         f.times ? t('{0} times', fmtNum(f.times)) : null,
         f.brand,
@@ -156,23 +160,34 @@ function FoodRow({
         .join(' · ')}
       kcal={portionKcal(item)}
       portion={portion}
-      onOpen={() => logSheet(item, into, { done: into.done, actions: edit && ownFoodActions(f, edit) })}
+      onOpen={() => logSheet(item, into, edit && ownFoodActions(f, edit))}
       onLog={() => logAgain(item, into)}
     />
   )
 }
 
-function RecipeRow({ r, into, edit }: { r: Recipe; into: Into; edit: (id: string) => void }) {
+function RecipeRow({
+  r,
+  fold,
+  into,
+  edit
+}: {
+  r: Recipe
+  fold: boolean | undefined
+  into: LogInto
+  edit: (id: string) => void
+}) {
   const item = recipeToLog(r)
   const { weightG, perServing, flags } = r.nutrition
   return (
     <LogRow
       name={r.name}
+      fold={fold}
       sub={t('1 portion') + (weightG ? ` · ${measureText(weightG / r.servings, 'g')}` : '')}
       kcal={perServing.energy}
       atLeast={flags.energy === 'partial'}
       portion={t('1 portion')}
-      onOpen={() => logSheet(item, into, { done: into.done, actions: recipeActions(r, edit) })}
+      onOpen={() => logSheet(item, into, recipeActions(r, edit))}
       onLog={() => logAgain(item, into)}
     />
   )
@@ -186,7 +201,7 @@ function SavedMealSheet({
   close
 }: {
   m: SavedMeal
-  into: Into
+  into: LogInto
   edit: (id: string) => void
   close: () => void
 }) {
@@ -236,13 +251,25 @@ function SavedMealSheet({
   )
 }
 
-const logMeal = (m: SavedMeal, into: Into) => logNow(m.name, into, () => diary.logMeal(m.id, into.date, into.meal))
+const logMeal = (m: SavedMeal, into: LogInto) =>
+  logNow(m.name, into, async () => ({ made: await diary.logMeal(m.id, into.date, into.meal) }))
 
 /** Meals saved from the day (⋯ on a meal): + puts all their foods into the meal at once. */
-function MealRow({ m, into, edit }: { m: SavedMeal; into: Into; edit: (id: string) => void }) {
+function MealRow({
+  m,
+  fold,
+  into,
+  edit
+}: {
+  m: SavedMeal
+  fold: boolean | undefined
+  into: LogInto
+  edit: (id: string) => void
+}) {
   return (
     <LogRow
       name={m.name}
+      fold={fold}
       sub={shortNames(m.items, 3)}
       kcal={m.totals.totals.energy}
       atLeast={m.totals.flags.energy === 'partial'}
@@ -267,7 +294,7 @@ function Rows<T>({
   list: T[] | undefined
   error: { message: string } | null
   empty: ReactNode
-  children: (x: T) => ReactNode
+  children: (x: T, i: number) => ReactNode
 }) {
   if (list?.length) return <div className="sect-b">{list.map(children)}</div>
   if (list) return <>{empty}</>
@@ -283,7 +310,7 @@ function Pages({
 }: {
   list: ReturnType<typeof useFoodPages>
   empty: ReactNode
-  children: (f: Food) => ReactNode
+  children: (f: Food, i: number) => ReactNode
 }) {
   return (
     <>
@@ -324,7 +351,7 @@ function useMostOften({ enabled, meal, tab }: { enabled: boolean; meal: string; 
 }
 
 /** What was used lately, or most often: the usual foods of the meal it goes into first (#456). */
-function Recent({ into, tab, onSearch }: { into: Into; tab: boolean; onSearch: (q: string) => void }) {
+function Recent({ into, tab, onSearch }: { into: LogInto; tab: boolean; onSearch: (q: string) => void }) {
   const [often, setOften] = useState(readOften)
   const { data: searches = [] } = useQuery(
     trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })
@@ -336,6 +363,7 @@ function Recent({ into, tab, onSearch }: { into: Into; tab: boolean; onSearch: (
     key: `${often} ${into.meal}`,
     asking: often ? most.asking : asking(latest)
   })
+  const names = listNames(data ?? [])
   // an error of last time says nothing about rows that are only waiting
   const error = (often ? most.data : latest.data) ? null : (often ? most : latest).error
   return (
@@ -370,14 +398,15 @@ function Recent({ into, tab, onSearch }: { into: Into; tab: boolean; onSearch: (
           </div>
         }
       >
-        {f => <FoodRow key={f.id} f={f} kind="recent" into={into} />}
+        {(f, i) => <FoodRow key={f.id} f={f} shown={names[i]} kind="recent" into={into} />}
       </Rows>
     </>
   )
 }
 
-function Favourites({ into }: { into: Into }) {
+function Favourites({ into }: { into: LogInto }) {
   const { data, error } = useFavourites()
+  const names = listNames(data ?? [])
   return (
     <Rows
       list={data}
@@ -386,13 +415,14 @@ function Favourites({ into }: { into: Into }) {
         <div className="muted small food-note">{t('No favourites yet. Tap the star on a food to keep it here.')}</div>
       }
     >
-      {f => <FoodRow key={f.id} f={f} kind="favourite" into={into} />}
+      {(f, i) => <FoodRow key={f.id} f={f} shown={names[i]} kind="favourite" into={into} />}
     </Rows>
   )
 }
 
-function Recipes({ into, edit }: { into: Into; edit: (id: string) => void }) {
+function Recipes({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
   const { data, error } = useQuery(recipesQuery())
+  const names = givenNames(data ?? [])
   return (
     <>
       <Button icon="plus" className="food-new" onClick={() => edit('new')}>
@@ -411,14 +441,15 @@ function Recipes({ into, edit }: { into: Into; edit: (id: string) => void }) {
           />
         }
       >
-        {r => <RecipeRow key={r.id} r={r} into={into} edit={edit} />}
+        {(r, i) => <RecipeRow key={r.id} r={r} fold={names[i]?.fold} into={into} edit={edit} />}
       </Rows>
     </>
   )
 }
 
-function Meals({ into, edit }: { into: Into; edit: (id: string) => void }) {
+function Meals({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
   const { data, error } = useSavedMeals()
+  const names = givenNames(data ?? [])
   return (
     <Rows
       list={data}
@@ -427,13 +458,14 @@ function Meals({ into, edit }: { into: Into; edit: (id: string) => void }) {
         <div className="muted small food-note">{t('No saved meals yet. Save one with ⋯ on a meal of the day.')}</div>
       }
     >
-      {m => <MealRow key={m.id} m={m} into={into} edit={edit} />}
+      {(m, i) => <MealRow key={m.id} m={m} fold={names[i]?.fold} into={into} edit={edit} />}
     </Rows>
   )
 }
 
-function Mine({ into, edit }: { into: Into; edit: (id: string) => void }) {
+function Mine({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
   const list = useFoodPages({ q: '', mine: true, pageSize: 50 })
+  const names = listNames(list.items ?? [])
   return (
     <>
       <Button icon="plus" className="food-new" onClick={() => edit('new')}>
@@ -449,7 +481,7 @@ function Mine({ into, edit }: { into: Into; edit: (id: string) => void }) {
           />
         }
       >
-        {f => <FoodRow key={f.id} f={f} kind="search" into={into} edit={edit} />}
+        {(f, i) => <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} edit={edit} />}
       </Pages>
     </>
   )
@@ -482,11 +514,12 @@ function Categories({ onOpen }: { onOpen: (c: string) => void }) {
   )
 }
 
-function InCategory({ name, into }: { name: string; into: Into }) {
+function InCategory({ name, into }: { name: string; into: LogInto }) {
   const list = useFoodPages({ q: '', category: name })
+  const names = listNames(list.items ?? [])
   return (
     <Pages list={list} empty={<EmptyState icon="magnifier" title={t('No foods found')} />}>
-      {f => <FoodRow key={f.id} f={f} kind="search" into={into} />}
+      {(f, i) => <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} />}
     </Pages>
   )
 }
@@ -495,7 +528,7 @@ const recipesQuery = () => trpc.food.recipes.list.queryOptions(undefined, { sele
 
 /** Search results, a page at a time, with the online sources after them. */
 /** The buttons that ask the online sources, and what they found for these words. */
-function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; into: Into }) {
+function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; into: LogInto }) {
   // the online sources this server has turned on
   const { data: providers = [] } = useQuery(
     trpc.food.foods.sources.queryOptions(undefined, {
@@ -521,6 +554,7 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
   )
   // what another search found online is not an answer to this one
   const onlineItems = online.variables?.q === words ? online.data?.items : undefined
+  const names = listNames(onlineItems ?? [])
 
   return (
     <>
@@ -552,8 +586,8 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
             <div className="muted small food-note">{t('No foods found')}</div>
           ) : (
             <div className="sect-b">
-              {onlineItems.map(f => (
-                <FoodRow key={f.id} f={f} kind="search" into={into} />
+              {onlineItems.map((f, i) => (
+                <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} />
               ))}
             </div>
           )}
@@ -563,17 +597,19 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
   )
 }
 
-function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
+function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
   const [byProtein, setByProtein] = useState(false)
   const words = q.trim()
   // recipes and saved meals are not in the catalogue's search: they are few, and found here by name
   const recipes = namedLike(useQuery(recipesQuery()).data ?? [], words)
   const meals = namedLike(useSavedMeals().data ?? [], words)
+  const ownNames = givenNames([...recipes, ...meals])
   const asked = useSettled(words, SEARCH_DELAY_MS)
   const { items, error, hasNextPage, isFetching, fetchNextPage } = useFoodPages(
     { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
     { enabled: !!asked }
   )
+  const names = listNames(items ?? [])
   const busy = isFetching || asked !== words
   const own = recipes.length + meals.length > 0
   return (
@@ -590,19 +626,25 @@ function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
       </div>
       {own && (
         <div className="sect-b food-own-found">
-          {recipes.map(r => (
-            <RecipeRow key={r.id} r={r} into={into} edit={edit('recipes', 'recipes')} />
+          {recipes.map((r, i) => (
+            <RecipeRow key={r.id} r={r} fold={ownNames[i]?.fold} into={into} edit={edit('recipes', 'recipes')} />
           ))}
-          {meals.map(m => (
-            <MealRow key={m.id} m={m} into={into} edit={edit('meals', 'meals')} />
+          {meals.map((m, i) => (
+            <MealRow
+              key={m.id}
+              m={m}
+              fold={ownNames[recipes.length + i]?.fold}
+              into={into}
+              edit={edit('meals', 'meals')}
+            />
           ))}
         </div>
       )}
       {error && <div className="muted small food-note">{error.message}</div>}
       {items && items.length > 0 && (
         <div className="sect-b">
-          {items.map(f => (
-            <FoodRow key={f.id} f={f} kind="search" into={into} density={byProtein} />
+          {items.map((f, i) => (
+            <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} density={byProtein} />
           ))}
           {hasNextPage && (
             <button type="button" className="lrow tap food-more" disabled={busy} onClick={() => void fetchNextPage()}>
@@ -649,7 +691,7 @@ export default function FoodList({
   into,
   tab = false
 }: {
-  into: Into
+  into: LogInto
   /** on the Foods tab, not opened to add to a meal */
   tab?: boolean
 }) {

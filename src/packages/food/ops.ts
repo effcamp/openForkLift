@@ -15,7 +15,7 @@ import { checkInState, decideCheckIn } from '@/modules/checkin/service'
 import { companions } from '@/modules/diary/companions'
 import {
   addEntry, copyEntries, createSavedMeal, deleteEntry, deleteSavedMeal, duplicateEntry, duplicateSavedMeal, entryDto, frequentFoods, getDay,
-  listFavourites, listSavedMeals, loggedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry, updateSavedMeal,
+  lastPortions, listFavourites, listSavedMeals, loggedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry, updateSavedMeal,
 } from '@/modules/diary/service'
 import { answerGap, mealGapsIn } from '@/modules/diary/days'
 import { shoppingList } from '@/modules/diary/shopping'
@@ -122,8 +122,11 @@ export const ops = {
 
   'foods.search': async ({ db, user }: OpCtx, { remember, ...input }: In<'foods.search'>) => {
     const r = await searchFoods(db, user.id, input)
-    if (input.q && input.page === 1 && remember) await rememberSearch(db, user.id, input.q)
-    return { items: r.items.map(foodDto), hasMore: r.hasMore, page: input.page }
+    const [last] = await Promise.all([
+      lastPortions(db, user.id, r.items.map((f) => f.id)),
+      input.q && input.page === 1 && remember ? rememberSearch(db, user.id, input.q) : null,
+    ])
+    return { items: r.items.map((f) => ({ ...foodDto(f), last: last.get(f.id) ?? null })), hasMore: r.hasMore, page: input.page }
   },
   'foods.recent': async ({ db, user }: OpCtx) => ({ items: await recentFoods(db, user.id) }),
   'foods.frequent': async ({ db, user }: OpCtx, { today, meal }: In<'foods.frequent'>) => ({ items: await frequentFoods(db, user.id, { today, meal }) }),
