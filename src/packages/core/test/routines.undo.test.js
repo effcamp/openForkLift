@@ -141,6 +141,30 @@ describe('deleting the last routine still to do in a round of the loop', () => {
     expect(queueOf(S)).toMatchObject({ ids: ['legs'], startsOn: '2026-12-04' })
   })
 
+  it.each([
+    ['today', '2026-12-04', '2026-12-05', '2026-12-05'],
+    ['after a rest day still to come', '2026-12-04', '2026-12-03', '2026-12-04'],
+  ])('goes on to the next part when the routine was alone between rest days: %s', (_, startsOn, today, from) => {
+    const S = loop(['push', 'rest', 'pull', 'rest', 'legs', 'rest'], ['pull'], ['push'], 2)
+    S.queue.startsOn = startsOn
+    const before = structuredClone(S)
+    const snap = routineSnapshot(S, 'pull')
+    deleteRoutine(S, 'pull', today)
+    expect(queueOf(S)).toMatchObject({ ids: ['legs'], startsOn: from })
+    expect(effectiveRoutineIds(S, from, from)).toEqual(['legs'])
+    restoreRoutine(S, snap)
+    expect(S).toEqual(before)
+  })
+
+  it('goes round to the start when nothing comes after it, and stops with no routine left', () => {
+    const S = loop(['push', 'rest', 'pull', 'rest'], ['pull'], ['push'], 2)
+    S.queue.startsOn = '2026-12-04'
+    deleteRoutine(S, 'pull', '2026-12-04')
+    expect(queueOf(S)).toMatchObject({ ids: ['push'], startsOn: '2026-12-04' })
+    deleteRoutine(S, 'push', '2026-12-04')
+    expect(queueOf(S)).toBe(null)
+  })
+
   it('leaves a round with something else to do, and a planner’s week, as they are', () => {
     const S = loop(['push', 'pull', 'legs'], ['push', 'pull', 'legs'], ['push'])
     const { queue } = structuredClone(S)

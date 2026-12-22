@@ -16,6 +16,17 @@ const replacement = () => entry('incline', {
 })
 
 describe('safe active exercise swap', () => {
+  it('a set ticked on one side only is logged too: it stays, and the rest is cut', () => {
+    const side = done => ({ w: 20, r: 5, done })
+    const row = L => ({ w: 20, r: 10, done: false, sides: { L: side(L), R: side(false) } })
+    const active = { cur: 0, entries: [entry('split', { sets: [row(true), row(false)] })] }
+    expect(swapActiveExercise(active, 0, replacement())).toMatchObject({ needsConfirmation: true })
+    swapActiveExercise(active, 0, replacement(), { loggedConfirmed: true })
+    expect(active.entries.map(e => e.id)).toEqual(['split', 'incline'])
+    const saved = buildCompletedWorkout({ id: 'w', d: '2026-12-22', start: 1, entries: active.entries }, { end: 2 })
+    expect(saved.entries[0]).toMatchObject({ id: 'split', sets: [{ sides: { L: { r: 5, done: true } } }] })
+  })
+
   it('replaces only the selected duplicate occurrence and preserves its group and replacement metadata', () => {
     const first = entry('bench', { sg: 'pair' })
     const selected = entry('bench', { sg: 'pair' })

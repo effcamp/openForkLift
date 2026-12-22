@@ -303,6 +303,14 @@ describe('each side', () => {
     expect(one(profile({ workouts: [{ id: 'w', d: '2026-11-01', entries: [{ id: '0025', sets: [row] }] }] }), 'Bench press 3x10 20kg each side').problem).toBe(null)
   })
 
+  it('both legs or arms is the two together, not each', () => {
+    for (const line of ['Leg extension 3x10 40kg both legs', 'Leg extension both legs 3x10 40kg'])
+      expect(readTypedLine(line)).toMatchObject({ sets: rep(3, { reps: 10, w: 40 }) })
+    expect(readTypedLine('Leg extension 3x10 40kg both legs').perSide).toBeUndefined()
+    expect(readTypedLine('Leg extension both legs 3x10 40kg').perSide).toBeUndefined()
+    expect(readTypedLine('Split squat 3x10 20kg ea side').perSide).toBe('side')
+  })
+
   it('a name with a side in it is only a name, and a weight each stays a weight', () => {
     expect(readTypedLine('Side plank 3x30s')).toEqual({ line: 'Side plank 3x30s', name: 'Side plank', sets: rep(3, { sec: 30 }), words: [], unread: [] })
     expect(readTypedLine('a side plank 3x30s').name).toBe('a side plank')

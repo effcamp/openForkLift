@@ -446,6 +446,19 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
+  it('leaves the rest of a round running when one of its sets is ticked late', async () => {
+    await mount([
+      exercise('superset-a', [false, false], { sg: 'group', asked: true }),
+      exercise('superset-b', [true, false], { sg: 'group', asked: true }),
+    ])
+    mocks.timer = { left: 40, total: 180, endsAt: Date.now() + 40_000, forIdx: 1, forSet: 0 }
+
+    await toggleSet(0)
+
+    expect(mocks.stopRest).not.toHaveBeenCalled()
+    expect(mocks.timer).not.toBeNull()
+  })
+
   it('moves on from the completed ordinary exercise and still rests before the next exercise\'s warm-up (#853)', async () => {
     await mount([
       exercise('current-loaded', [false]),

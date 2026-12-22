@@ -3,8 +3,8 @@ import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './hi
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { queueDone, queueRemaining } from './queue.ts'
-import { refillIfComplete } from './rotation.ts'
+import { queueDone, queueOf, queueRemaining } from './queue.ts'
+import { passAfterRemoval, refillIfComplete } from './rotation.ts'
 import { ownExerciseRest } from './supersetFlow.ts'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows, hasFixedRows } from './warmup-ramp.ts'
 import { isRungRow } from './warmup-snap.ts'
@@ -66,7 +66,7 @@ export function copyRoutine<R extends Pick<Routine, 'id' | 'name'>>(routine: R, 
  * them back.
  */
 export function deleteRoutine(s: State, id: string, today: string = todayISO()): Record<string, string> {
-  const roundOpen = queueRemaining(s, today).length > 0
+  const round = queueRemaining(s, today).length > 0 ? queueOf(s) : null
   s.routines = s.routines.filter(r => r.id !== id)
   const week = s.week || {}
   Object.keys(week).forEach(d => {
@@ -84,7 +84,10 @@ export function deleteRoutine(s: State, id: string, today: string = todayISO()):
       delete plan[iso]
     }
   })
-  if (roundOpen) refillIfComplete(s, today)
+  if (round) {
+    passAfterRemoval(s, round, today)
+    refillIfComplete(s, today)
+  }
   return dropped
 }
 

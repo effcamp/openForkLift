@@ -4,7 +4,7 @@ import { pickedExerciseConfig } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import { backupSlotConfig } from '../lib/routine-backups.ts'
 import { Button } from '../components/ui.tsx'
-import { swapActiveExercise } from '../lib/active-exercise-swap.ts'
+import { hasLoggedSet, swapActiveExercise } from '../lib/active-exercise-swap.ts'
 import { buildSessionEntry, plannedConfigOf } from '@forklift/core/session-start'
 import type { ExCfg, Exercise } from '@forklift/core/model'
 import { confirmSheet } from './ConfirmSheet.tsx'
@@ -111,8 +111,7 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
     // What comes after the rest is the replacement now, also in its alert.
     ui().rebookRest()
   }
-  const logged = (current.sets || []).some(set => set.done === true)
-  if (!logged) {
+  if (!hasLoggedSet(current)) {
     apply()
     return
   }

@@ -67,10 +67,13 @@ export const openExerciseRest = (idx: number) => {
 const logged = (x: SetRow) => x.done || x.sides?.L?.done || x.sides?.R?.done
 
 // The weight typed for this workout, on the sheet now or the last time it was saved; undefined when the
-// progression's stands. A pyramid has a weight per set, and body weight switched on is no weight typed.
-function typedWeight(cfg: ExCfg & { id: string }, opened: { weight?: number }, e: LiveEntry): number | undefined {
+// progression's stands. A pyramid has a weight per set (one for all on body weight), and body weight
+// switched on is no weight typed.
+function typedWeight(cfg: ExCfg & { id: string }, opened: ExCfg, e: LiveEntry): number | undefined {
   const weight = cfg.weight || 0
-  if (modeOf(cfg) === 'cardio' || cfg.pyramid?.length || (isBw(cfg) && !weight)) return undefined
+  const bw = isBw(cfg)
+  if (modeOf(cfg) === 'cardio' || (cfg.pyramid?.length && !bw)) return undefined
+  if (bw && !weight && !isBw({ ...opened, id: e.id })) return undefined
   return weight !== (opened.weight || 0) || e.plan?.typed ? weight : undefined
 }
 
@@ -143,8 +146,7 @@ export function openProgressionSettings(idx: number) {
     update((s: Live) => {
       const e = s.active?.id === activeId ? s.active.entries?.[idx] : null
       if (!e || e.id !== entryId) return
-      const { weight } = opened as { weight?: number }
-      rebuild(s, e, planFrom(cfg, { weight }, e), typedWeight({ ...cfg, id: e.id }, { weight }, e))
+      rebuild(s, e, planFrom(cfg, opened as { weight?: number }, e), typedWeight({ ...cfg, id: e.id }, opened, e))
       inEntryUnit(s, idx, (en: LiveEntry) => followSet(s, en))
     })
   }

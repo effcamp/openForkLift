@@ -1,9 +1,11 @@
 import { hasOpenSets } from '@forklift/core/cut-sets'
 import { supersetUnits, unitOf } from '@forklift/core/history'
-import type { Entry, SetRow } from '@forklift/core/model'
+import type { Entry } from '@forklift/core/model'
+import { hasCompletedWork } from '@forklift/core/workout-model'
 
-function hasLoggedSet(entry: Entry | null | undefined): boolean {
-  return Array.isArray(entry?.sets) && entry.sets.some((set: SetRow | null) => set?.done === true)
+/** A ticked set, or one ticked on one side only. */
+export function hasLoggedSet(entry: Pick<Entry, 'sets'> | null | undefined): boolean {
+  return Array.isArray(entry?.sets) && entry.sets.some(hasCompletedWork)
 }
 
 /** The running session, as far as a swap touches it. */

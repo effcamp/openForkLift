@@ -113,4 +113,27 @@ describe('a weight typed in Exercise settings during a workout', () => {
     const next = nextPrescription({ ...S(), active: null, workouts: [...S().workouts, saved] }, cfg, routine)
     expect(next).toMatchObject({ kind: 'up', weight: 77.5 })
   })
+
+  // 0652 is the pull-up: its weight is what is hung on.
+  it('none is added to a bodyweight exercise any more, also for the next workout', () => {
+    const { cfg, routine } = start({ id: '0652', bodyweight: true })
+    expect(weights()).toEqual([70, 70, 70])
+    settings({ weight: 0 })
+    expect(weights()).toEqual([0, 0, 0])
+    useStore.getState().update(s => { s.active.entries[0].sets.forEach(x => { x.done = true }) })
+    const saved = buildCompletedWorkout(S().active, { end: Date.now() })
+    expect(nextPrescription({ ...S(), active: null, workouts: [...S().workouts, saved] }, cfg, routine).weight || 0).toBeLessThan(5)
+  })
+
+  it('body weight switched on is no weight typed', () => {
+    start({ id: '0025' })
+    settings({ bodyweight: true, weight: 0 })
+    expect(entry().plan?.typed).toBeUndefined()
+  })
+
+  it('goes on every set of a bodyweight pyramid, which has one weight', () => {
+    start({ id: '0652', bodyweight: true, pyramid: [10, 8, 6] })
+    settings({ weight: 80 })
+    expect(weights()).toEqual([80, 80, 80])
+  })
 })

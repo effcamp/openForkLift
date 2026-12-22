@@ -222,9 +222,10 @@ const BODYWEIGHT = new Set(['bw', 'bodyweight'])
 const EFFORT_WORDS = new Set(['rpe', 'rir'])
 
 // "each side", "per leg", "10 a side", "10/side": what is on the line was done on both sides. Before the
-// numbers only the words that can't belong to a name ("a side plank" is a plank).
-const SIDE_NAME = /[\s,(]+(?:on\s+)?(?:each|per|both)\s+(side|leg|arm)s?[\s)]*$/i
-const SIDE_REST = /(?:\b(?:on\s+)?(?:each|per|both|a)\s+|\/\s*)(side|leg|arm)s?\b/gi
+// numbers only the words that can't belong to a name ("a side plank" is a plank). "Both legs" is not
+// among them: that is the two together, so it stays a note.
+const SIDE_NAME = /[\s,(]+(?:on\s+)?(?:(?:each|ea|per)\s+(side|leg|arm)|both\s+side)s?[\s)]*$/i
+const SIDE_REST = /(?:\b(?:on\s+)?(?:each|ea|per|a)\s+|\/\s*)(side|leg|arm)s?\b|\b(?:on\s+)?both\s+sides?\b/gi
 
 const LIST_MARK = /^\s*(?:[-*•·–]+|\d{1,2}[.)])\s+/
 
@@ -482,8 +483,8 @@ function spreadAt(sets: ReadSet[], at: ReadSet | null): void {
 export function readTypedLine(line: string): TypedLine {
   const split = splitTypedLine(line)
   const said: string[] = []
-  const take = (_: string, limb: string) => {
-    said.push(limb.toLowerCase())
+  const take = (_: string, limb: string | undefined) => {
+    said.push(limb?.toLowerCase() ?? 'side')
     return ' '
   }
   const name = split.name.replace(SIDE_NAME, take).trim()
