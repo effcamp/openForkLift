@@ -340,7 +340,8 @@ function noticed(game, d) {
   q.asAsked = copyOf(p)
   if (q.read !== 'yes') return
   const [backup, here, there] = [q.backup, copyOf(p), q.server].map(S => shownIn(S, 'kg'))
-  wrongIn(game, `the question of an import on the ${d.name}`, untrue(game.w.fault.says?.() ?? p.app.question.says, { backup, here, asked: there }))
+  const ids = q.server.workouts.map(x => x.id)
+  wrongIn(game, `the question of an import on the ${d.name}`, untrue(game.w.fault.says?.() ?? p.app.question.says, { backup, here, asked: there, twice: ids.length - new Set(ids).size }))
 }
 
 // The question at a sign-in.

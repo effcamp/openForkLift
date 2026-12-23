@@ -115,10 +115,11 @@ function replaced({ key, k, c, r, d, n, elsewhere, came }, { read, own }) {
   return { left, edit: (k || (there && (read === 'maybe' || own(key, undefined)))) && { is: k, firm: false } }
 }
 
-/** Whether what the question says is true: how many workouts "Replace" deletes that are not in the backup, or none. */
-export function untrue(says, { backup, here, asked }) {
+/** Whether what the question says is true: how many workouts "Replace" deletes that are not in the backup, or none. `twice`: how
+    many are in the history a second time, under the same id, which counts as another one and is shown as one here. */
+export function untrue(says, { backup, here, asked, twice = 0 }) {
   const count = list => list.filter(key => key.startsWith('workout ') && !backup.has(key)).length
-  const [least, most] = [count([...asked.keys()]), count([...keysOf(asked, here)])]
+  const [least, most] = [count([...asked.keys()]), count([...keysOf(asked, here)]) + twice]
   const told = Number(/^The server has (\d+) /.exec(says)?.[1] ?? 0)
   return told >= least && told <= most ? [] : [{ kind: 'untrue', text: `says that ${told} workouts will be deleted, and it is ${least === most ? least : `${least} to ${most}`}` }]
 }
