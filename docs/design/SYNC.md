@@ -250,7 +250,8 @@ numbers already in the new unit would be converted once more. Save all of it tog
 
 Two things may look wrong and are not. The running workout and the clocks the merge of two copies uses (`_ts`, `edited`) are no records, and are not sent.
 And when two devices log a workout at once, both get the same place in the list: every device then orders the two by their ids, and nothing is
-sent for it. The next edit of that list gives them places of their own.
+sent for it, nor with the next edit of that list (`placeList`): a device that has read only half of another order can see two on one place as well, and would
+move one of them again.
 
 #### What it cannot do
 

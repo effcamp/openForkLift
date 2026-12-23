@@ -274,6 +274,15 @@ it('a record whose keys come back in another order is the same record', () => {
   expect(hashOf({ a: 1 })).not.toBe(hashOf({ a: 2 }))
 })
 
+// Found by the rules' own runs (store/sync-exchange.test.js, 303372).
+it('an edit in a list with two on one place, as one half read can have, moves neither of them', () => {
+  const S = { routines: ['r1', 'r2', 'r3'].map(id => ({ id, name: '' })) }
+  const m = inStep(S)
+  m.confirmed['routine:r3']!.ord = 1
+  noteEdits(S, { routines: S.routines.map(r => (r.id === 'r1' ? { ...r, name: 'Push' } : r)) }, m, 20)
+  expect(Object.keys(m.pending)).toEqual(['routine:r1'])
+})
+
 describe('a time that is only the latest it can be', () => {
   const guessed = (S: object) => {
     const m = inStep(S)
