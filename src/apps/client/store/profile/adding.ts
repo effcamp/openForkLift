@@ -1,7 +1,8 @@
 // What another copy has, added to the one that stands with the server: a guest's after "Add them", one that was kept while
 // a sign-in's question was open, or an old one of the account that does not say what of it was sent. Record by record and by
-// the rule of every edit (lib/edit-list.ts): what only that copy has is an edit of now, or waits as edited by nobody where the server could not be asked, and what both have stays as
-// the account has it. Nothing of it is lost: what does not go in is set aside.
+// the rule of every edit (lib/edit-list.ts): what only that copy has is an edit of now, or waits as edited by nobody where
+// the server could not be asked, and what both have stays as the account has it. Nothing of it is lost: what does not go in
+// is set aside.
 import {
   halvesOf,
   keyOf,
