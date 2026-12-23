@@ -149,7 +149,10 @@ export const mapEntryWeights = <T extends Partial<Entry> | null | undefined>(
       ? {
           optional: {
             ...e.optional,
-            sets: e.optional.sets.map((s, i) => mapSetWeights(s, c, p.optional?.sets?.[i]))
+            sets: e.optional.sets.map((s, i) => mapSetWeights(s, c, p.optional?.sets?.[i])),
+            ...(Array.isArray(e.optional.lighter)
+              ? { lighter: e.optional.lighter.map(x => ({ w: Number(c(x.w)), from: Number(c(x.from)) })) }
+              : {})
           }
         }
       : {})
