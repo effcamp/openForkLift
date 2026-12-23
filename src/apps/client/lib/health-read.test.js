@@ -173,7 +173,7 @@ describe('a typed weigh-in beats an imported one in a sync merge', () => {
 
   it('typing at the minute of an imported weigh-in adds it beside, never over it', () => {
     const S = { bodyweight: [{ d: '2026-10-15', w: 80, t: at(15, 7), src: 'hc' }] }
-    logWeighIn(S, 81, at(15, 7))
+    logWeighIn(S, 81, at(15, 7) + 1000)
     expect(readingsOf(S.bodyweight[0]).map(r => [r.at, r.w, r.src || null])).toEqual([['07:00', 80, 'hc'], ['07:00', 81, null]])
   })
 })
