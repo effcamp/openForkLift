@@ -404,11 +404,11 @@ test('a write of records still answers 200 when the media bookkeeping fails', as
   fs.rmSync(gcPath, { force: true });
   fs.mkdirSync(gcPath);                          // a write to it now throws
   await h.foodReady();
-  await h.pushState(refState());                 // throws unless every change came back ok
+  await h.pushState({ ...refState(), restSec: 75 }); // throws unless every change came back ok
   for (let i = 0; i < 100 && !/media noteState/.test(h.log); i++) await new Promise(res => setTimeout(res, 20));
   assert.match(h.log, /media noteState/);
   const synced = await readRecords(h.api, cookie(U1));
-  assert.ok(synced.records.some(r => r.kind === 'setting' && r.id === 'unit'), 'the profile itself was saved');
+  assert.ok(synced.records.some(r => r.kind === 'setting' && r.id === 'restSec' && r.data === 75), 'the profile itself was saved');
 });
 
 test('folders are 0700 and files 0600', async t => {
