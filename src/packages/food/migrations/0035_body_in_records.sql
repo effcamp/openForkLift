@@ -1,5 +1,5 @@
 -- Weigh-ins, measurements and day notes are the gym's records (gym.weigh_ins, gym.measurements,
--- core.day_notes). Every start of the API up to v1.2 moved what was here into them and emptied these
+-- core.day_notes). Every start of the API up to v1.3.0 moved what was here into them and emptied these
 -- tables. Edited by hand: a table goes only when it is empty. One that still has rows (somebody else's
 -- than the first user's, or of a server that comes from before that move) may be the only place they
 -- are, so it stays, read by nothing. Forward only.

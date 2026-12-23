@@ -3,15 +3,32 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
-## The release after 1.2: no way back to an older version
+## The release after 1.3.0: no way back to an older version
 
-It takes tables and columns out of the database that only older versions used, so 1.2 and older don't run on that database any more. To
+It takes tables and columns out of the database that only older versions used, so 1.3.0 and older don't run on that database any more. To
 go back, put back a backup of the database from before the update.
 
-**A server from before 0.1.0** has to start 1.2 once before it: newer versions no longer take in what a server kept before the profile
-was in the database. That is openGym's and ForkLift's own profile file (`data/state-<id>.json`), and the weigh-ins, measurements and
-day notes that the food part had for itself. Set `FORKLIFT_VERSION` in `.env` to the last 1.2 release, run `docker compose up -d`, and update
-after that. Servers that ran any version since 0.1.0 have nothing to do.
+**A server from before 0.1.0** has to start 1.3.0 once before it. Newer versions no longer take in what a server kept before the profile
+was in the database: openGym's and ForkLift's own profile file (`data/state-<id>.json`), and the weigh-ins, measurements and
+day notes that the food part had for itself. Servers that ran any version since 0.1.0 have nothing to do.
+
+The image of 1.3.0 is probably gone by now, since only the last two releases keep theirs. Its tag stays, so build it. Only the api is
+needed. Back up the database and `data/`, bring the compose file up to date (the notes on 0.5.0 and 0.1.0 below), and run this beside it:
+
+```sh
+docker build -f deploy/docker/api.Dockerfile -t ghcr.io/effcamp/forklift-gym-api:1.3.0 'https://github.com/effcamp/openForkLift.git#v1.3.0'
+FORKLIFT_VERSION=1.3.0 docker compose up -d api
+docker compose logs -f api
+```
+
+Wait until the log says `records: imported the owner's profile` and `gym-api: nutrition is ready`, and, if the food part had any of the
+above, `moved … of nutrition's weigh-ins, measurements and day notes into the records`. Stop the log with Ctrl+C. Then go on to the newest version, without a
+`FORKLIFT_VERSION` in `.env`:
+
+```sh
+docker compose pull
+docker compose up -d
+```
 
 Where that was skipped, nothing is deleted. The profile file stays where it is and the api's log says so: import it in the app as a backup, under
 Settings, Data & backup. The food part's tables stay while anything is in them, but only an older version reads them, on a backup of the database
