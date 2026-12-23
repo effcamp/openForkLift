@@ -122,12 +122,7 @@ export async function foldNutritionBody(db: Db): Promise<number> {
       const at = new Date(w.at).getTime()
       const value = round1(unit === 'lb' ? w.kg * LB_PER_KG : w.kg)
       const id = `${w.date}.n${at.toString(36)}`
-      add(
-        'weigh_in',
-        id,
-        at,
-        { id, d: w.date, at: null, w: value, t: at, src: 'nutrition' }
-      )
+      add('weigh_in', id, at, { id, d: w.date, at: null, w: value, t: at, src: 'nutrition' })
     }
 
     const measures = await t.$client<{ date: string; kind: string; value: number; at: Date }[]>`

@@ -54,7 +54,7 @@ export interface LocalOf {
 export type Declared = ListOf | MapOf | SettingOf | LocalOf
 
 export const PROFILE = {
-  unit: { setting: 'kg' as WeightUnit },
+  unit: { setting: 'kg' } as { setting: WeightUnit },
   // Accessories. Main lifts follow rest-defaults.ts compoundRest until `compoundRestSec` is set.
   restSec: { setting: 90 },
   restPauseSec: { setting: 15 },
@@ -348,4 +348,4 @@ type Values = { [K in keyof typeof PROFILE]: (typeof PROFILE)[K] extends { setti
 /** The defaults, by field. */
 export type Defaults = { [K in keyof Values as Values[K] extends undefined ? never : K]: Values[K] }
 // A default has to be something its type in model.ts can hold, or this does not compile.
-export const _fits: Partial<State> = {} as Defaults
+export const _fits: Defaults extends Partial<State> ? true : never = true

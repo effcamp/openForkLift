@@ -2,13 +2,24 @@
 // the phone it is a file, in the files a test gives its mocks (phone-files.ts).
 import { vi } from 'vitest'
 import type { Save } from '../../store/profile/types.ts'
+import { declaredNow } from '@forklift/core/synced'
 import { dayBefore, withoutId } from '../../store/profile/fixed-ids.ts'
 import { NO_DEVICE } from '../../store/profile/save.ts'
 
 export const SAVE = 'forklift.save'
 export const SAVE_FILE = 'DATA/forklift-save.json'
 
-const none = { v: 2, S: null, sync: null, user: null, lastSynced: 0, skew: 0, taken: [], ...NO_DEVICE }
+const none = {
+  v: 2,
+  knows: declaredNow(),
+  S: null,
+  sync: null,
+  user: null,
+  lastSynced: 0,
+  skew: 0,
+  taken: [],
+  ...NO_DEVICE
+}
 type Part = { [K in keyof Save]?: unknown }
 
 /** What a browser has saved; null when nothing is. An edit is saved once what runs is through: after an `await`. */

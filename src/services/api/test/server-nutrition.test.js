@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../password.ts';
-import { boundPort } from './helpers.mjs';
+import { boundPort, rpcPath, queryPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
@@ -44,8 +44,8 @@ async function startServer(t, env = {}) {
   h.cookie = (await h.req('POST', '/api/login/password', { body: { password: GOOD } })).cookie;
   assert.ok(h.cookie, 'signed in');
   const trpc = r => ({ ...r, body: r.status === 200 ? r.body.result.data : r.body.error?.data });
-  h.food = async (proc, input) => trpc(await h.req('GET', `/api/trpc/food.${proc}${input ? '?input=' + encodeURIComponent(JSON.stringify(input)) : ''}`, { cookie: h.cookie }));
-  h.write = async (proc, input) => trpc(await h.req('POST', `/api/trpc/food.${proc}`, { cookie: h.cookie, body: input }));
+  h.food = async (proc, input) => trpc(await h.req('GET', queryPath('food.' + proc, input), { cookie: h.cookie }));
+  h.write = async (proc, input) => trpc(await h.req('POST', rpcPath('food.' + proc), { cookie: h.cookie, body: input }));
   // The nutrition API migrates in the background: 503 until it is ready.
   h.ready = async () => {
     for (let i = 0; i < 200; i++) {
@@ -102,11 +102,11 @@ test('nutrition reads the weigh-ins and the day note the app syncs as gym record
   const h = await startServer(t);
   await h.ready();
   const at = Date.now();
-  const sync = await h.req('POST', '/api/trpc/sync.push', {
+  const sync = await h.req('POST', rpcPath('sync.push'), {
     cookie: h.cookie,
     body: { changes: [
       { opId: 'u1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
-      { opId: 'w1', kind: 'weigh_in', id: '2026-12-10|1', baseVersion: 0, at, ord: 0, data: { d: '2026-12-10', w: 81.4, t: 1 } },
+      { opId: 'w1', kind: 'weigh_in', id: 'a', baseVersion: 0, at, data: { id: 'a', d: '2026-12-10', at: '07:00', w: 81.4, t: 1 } },
       { opId: 'n1', kind: 'day_note', id: '2026-12-10', baseVersion: 0, at, data: { tag: 'sick', text: 'Flu', _ts: at } },
     ] },
   });
@@ -129,7 +129,7 @@ test('training-day targets, the check-in\'s lifts and the goal weight read the g
   const bench = kg => [{ id: '0025', sets: [{ w: kg, r: 5, done: true }] }];
   const workouts = [[-25, 100], [-18, 101], [-9, 95], [-2, 96], [0, 96]].map(([n, kg], i) =>
     ({ opId: 'wk' + i, kind: 'workout', id: 'wk' + i, baseVersion: 0, at, ord: i, data: { id: 'wk' + i, d: iso(n), start: at - 3_600_000, end: at, name: 'Push', entries: bench(kg) } }));
-  const sync = await h.req('POST', '/api/trpc/sync.push', {
+  const sync = await h.req('POST', rpcPath('sync.push'), {
     cookie: h.cookie,
     body: { changes: [
       { opId: 's1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },

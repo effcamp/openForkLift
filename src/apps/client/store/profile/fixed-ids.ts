@@ -3,7 +3,17 @@
 // server made the same of its own (packages/db/weigh-in-ids.ts) and tells all of it anew, so each device comes to it
 // without asking. Whether a copy is one of before it says itself: a reading has its day, and a record's name has none.
 // With step 9 of #502 the part about the lists goes. Backups of every version can be opened, so the rest stays.
-import { drop, keyOf, timesIn, type Confirmed, type GoneDay, type Times } from '../../lib/edit-list.ts'
+import {
+  drop,
+  keyOf,
+  onTop,
+  recordsIn,
+  type Confirmed,
+  type GoneDay,
+  type Marks,
+  type TimedRecord,
+  type Times
+} from '../../lib/edit-list.ts'
 import { hashOf } from '../../lib/set-aside.ts'
 import { asState } from './defaults.ts'
 import { type AdoptMark, type Recs } from './types.ts'
@@ -54,12 +64,21 @@ const isOldKey = (key: string) => key.startsWith(DAY) && isOldName(key.slice(DAY
 /** A reading, or a measurement, has no place of its own any more: it goes by its day. */
 const unplaced = <T extends Times>({ ord: _, movedAt: __, ...t }: T) => t
 
+function unplaceMeasurements(map: Record<string, Confirmed>): void {
+  for (const [key, t] of Object.entries(map)) if (key.startsWith('measurement:')) map[key] = unplaced(t)
+}
+/** A day that waits to be deleted, or was written anew: what was in it only the server can tell. */
+function goneDay(key: string, c: Confirmed | undefined, p: Times | undefined): GoneDay | null {
+  if (!p?.deleted || c?.deleted) return null
+  const [d = '', t] = key.slice(DAY.length).split(/[|#]/)
+  return { d, was: c?.at ?? null, t: Number(t) || 0, at: p.at, ...(c?.guess ? { guess: true } : {}) }
+}
+
 /** The lists of the sync by the same ids. `S`: the copy they go with, as it was saved. What was edited in a day is every
     reading of it, at the time of that edit: nothing says which. */
 export function listsInFixedIds(r: Recs, S: Doc): Recs {
   const [confirmed, pending] = [{ ...r.confirmed }, { ...r.pending }]
-  for (const map of [confirmed, pending])
-    for (const key of Object.keys(map)) if (key.startsWith('measurement:')) map[key] = unplaced(map[key] as Confirmed)
+  for (const map of [confirmed, pending]) unplaceMeasurements(map)
   const old = new Set([...Object.keys(confirmed), ...Object.keys(pending)].filter(isOldKey))
   if (!old.size) return { ...r, confirmed, pending }
   const days: Record<string, GoneDay> = { ...r.days }
@@ -73,10 +92,8 @@ export function listsInFixedIds(r: Recs, S: Doc): Recs {
     if (p) pending[key] = { ...unplaced(p), ...dead }
   }
   for (const key of old) {
-    const [c, p] = [r.confirmed[key], r.pending[key]]
-    // What was in a day that was deleted, or written anew, only the server can tell.
-    if (p?.deleted && c && !c.deleted)
-      days[key] = { d: key.slice(DAY.length, DAY.length + 10), was: c.at, at: p.at, ...(c.guess ? { guess: true } : {}) }
+    const day = goneDay(key, r.confirmed[key], r.pending[key])
+    if (day) days[key] = day
     drop(confirmed, key)
     drop(pending, key)
   }
@@ -106,7 +123,7 @@ export const withoutId = (x: unknown) =>
 /** A day as it was, where mending something in the copy (lib/saved-data.ts) has given its readings their ids already. */
 export function dayBefore(day: unknown): unknown {
   if (!isMap(day) || !isFixed(day)) return day
-  const start = `${String(day.d)}.`
+  const start = `${day.d}.`
   const own = (day.ins as Doc[]).map(({ d: _, ...r }) => ({
     ...r,
     id: String(r.id).startsWith(start) ? String(r.id).slice(start.length) : r.id
@@ -133,13 +150,33 @@ export function oldRows(S: Doc): { rows: { key: string; data: unknown }[]; keyBe
   }
 }
 
-/** Only the times of a day's reading that the server still has and this copy deleted with its day. */
-export function deletedWithDay(
-  days: Recs['days'],
-  rec: { kind: string; at: number; data: unknown }
-): Times | null {
-  if (rec.kind !== 'weigh_in' || !days) return null
-  const d = isMap(rec.data) ? rec.data.d : null
-  const gone = Object.values(days).filter(g => g.d === d && (g.guess ? rec.at <= g.was : rec.at === g.was))
-  return gone.length ? { ...timesIn(undefined), at: Math.max(...gone.map(g => g.at)), deleted: true } : null
+/** Which of these records of the server were in a day that was deleted here (`days`), and when that was. */
+function deletedWithDays(days: Record<string, GoneDay>, records: TimedRecord[]): Map<TimedRecord, number> {
+  const onDay = Map.groupBy(
+    records.filter(r => r.kind === 'weigh_in' && !r.deleted && isMap(r.data)),
+    r => String((r.data as Doc).d)
+  )
+  const out = new Map<TimedRecord, number>()
+  for (const g of Object.values(days)) {
+    const there = onDay.get(g.d) ?? []
+    // The server has the version that was not answered where it has a reading of that very time.
+    g.was ??= there.find(r => !!g.t && (r.data as Doc).t === g.t)?.at ?? null
+    const { was } = g
+    if (was === null) continue
+    for (const r of there) if (g.guess ? r.at <= was : r.at === was) out.set(r, Math.max(g.at, out.get(r) ?? 0))
+  }
+  return out
+}
+
+/** What was in a day of weigh-ins that was deleted here while a day was one record: it goes now that `records` say which
+    readings those were. */
+export function goWithDays(S: State, r: Marks, records: TimedRecord[]): void {
+  if (!r.days) return
+  const here = recordsIn(S, r)
+  const next = { ...r.pending }
+  for (const [rec, at] of deletedWithDays(r.days, records)) {
+    const key = keyOf(rec.kind, rec.id)
+    if (!here.has(key) && !next[key]) next[key] = { at: onTop(at, rec.at), deleted: true }
+  }
+  r.pending = next
 }

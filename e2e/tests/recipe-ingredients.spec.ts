@@ -7,6 +7,7 @@
 // reused dev database.
 import { expect, test, type Page } from '@playwright/test'
 import { openApp } from '../open-app.ts'
+import { rpcPath } from '../rpc.ts'
 
 const PASSWORD = 'correct horse battery staple'
 const VEG = '2000000001012'
@@ -33,12 +34,12 @@ async function signIn(page: Page, baseURL: string): Promise<Api> {
     expect((await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()).toBe(true)
   return {
     post: async (proc: string, data: object) => {
-      const r = await page.request.post(`/api/trpc/food.${proc}`, { headers, data })
+      const r = await page.request.post(rpcPath('food.' + proc), { headers, data })
       const body = r.ok() ? ((await r.json()) as { result: { data: unknown } }).result.data : null
       return { status: r.status(), body }
     },
     ask: async (proc: string, input: object) => {
-      const r = await page.request.get(`/api/trpc/food.${proc}`, { params: { input: JSON.stringify(input) } })
+      const r = await page.request.get(rpcPath('food.' + proc), { params: { input: JSON.stringify(input) } })
       return ((await r.json()) as { result: { data: unknown } }).result.data
     }
   }

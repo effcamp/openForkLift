@@ -663,7 +663,11 @@ export default function Measurements() {
         <MeasureChart c={c} field={field} />
       </div>
 
-      <HealthBodyCard unit={S.unit} bodyComp={S.bodyComp as Record<string, BodyCompRecord> | undefined} bodyweight={S.bodyweight} />
+      <HealthBodyCard
+        unit={S.unit}
+        bodyComp={S.bodyComp as Record<string, BodyCompRecord> | undefined}
+        bodyweight={S.bodyweight}
+      />
 
       {/* Check-in reminders (components/CheckinReminder.tsx): how often, bundled into one notification. */}
       {S.checkinShortcut !== false && (

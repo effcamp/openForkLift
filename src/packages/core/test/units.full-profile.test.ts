@@ -283,7 +283,8 @@ describe('the unit switch over a full profile', () => {
 
   // A list or map that is declared without a line here would be switched without anyone having looked.
   it('has everything that is declared, or says here that there is no weight in it', () => {
-    const none = `dayNotes dayForm gymCards balanceOverrides loadKind exMerged exGym exMedia recoverySessions activities gymNotes
+    const none =
+      `dayNotes dayForm gymCards balanceOverrides loadKind exMerged exGym exMedia recoverySessions activities gymNotes
       journalFolders dayPhotos`.split(/\s+/)
     const many = Object.keys(SYNCED).filter(field => isMany(SYNCED[field]))
     expect(many.filter(field => !(field in profile) && !none.includes(field))).toEqual([])

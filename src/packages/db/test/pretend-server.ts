@@ -337,14 +337,26 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     const live = measurements.filter(r => !r.deleted_at)
     const mode = recs.get('setting:bwDaily')
     const next = [
-      ...fixedWeighIns(weighIns, String(mode?.data ?? 'first')).map(r => ({ ...r, kind: 'weigh_in' as const })),
+      ...fixedWeighIns(weighIns, typeof mode?.data === 'string' ? mode.data : 'first').map(r => ({
+        ...r,
+        kind: 'weigh_in' as const
+      })),
       ...fixedMeasurements(live).map(r => ({ ...r, kind: 'measurement' as const }))
     ]
     for (const r of weighIns) recs.delete(keyOf('weigh_in', r.id))
     for (const r of live) recs.delete(keyOf('measurement', r.id))
     for (const { kind, id, data, unit, editedAt: at, deletedAt } of next)
       recs.set(keyOf(kind, id), {
-        kind, id, data, unit, at, version: 1, seq: ++seq, ord: null, movedAt: null, deleted: deletedAt !== null
+        kind,
+        id,
+        data,
+        unit,
+        at,
+        version: 1,
+        seq: ++seq,
+        ord: null,
+        movedAt: null,
+        deleted: deletedAt !== null
       })
   }
 
@@ -419,7 +431,8 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
           const r = recs.get(keyOf(kind, id))
           return r && !r.deleted ? r.ord : undefined
         }
-        for (const [id, ord] of placeList(ids, id => (stay(id) ? placeOf(id) : undefined))) places.set(keyOf(kind, id), ord)
+        for (const [id, ord] of placeList(ids, id => (stay(id) ? placeOf(id) : undefined)))
+          places.set(keyOf(kind, id), ord)
       }
       const unit = unitOf(after)
       let n = 0

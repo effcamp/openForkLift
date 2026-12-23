@@ -58,7 +58,9 @@ const isKeptByApp = (l: Local) => keptAs(l) === 'app'
 const isPlan = (l: Local) => settingOf(l)?.join === 'plan'
 /** Which day has what: this goes together. */
 const schedule = () =>
-  Object.entries(SYNCED).flatMap(([id, d]) => (d && 'join' in d && (d.join === 'plan' || d.join === 'schedule') ? id : []))
+  Object.entries(SYNCED).flatMap(([id, d]) =>
+    d && 'join' in d && (d.join === 'plan' || d.join === 'schedule') ? id : []
+  )
 const hasSchedule = (S: State) => schedule().some(id => !isEmpty({ kind: 'setting', id, data: S[id], ord: null }))
 /** The settings of a backup that is merged in: what a person made, where there is none here. How this app is set stays. */
 const isAdded = (S: State, l: Local) => {

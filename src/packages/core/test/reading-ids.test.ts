@@ -34,28 +34,50 @@ describe('a day as it was', () => {
   })
 
   it('keeps what else a day said, with its first reading', () => {
-    expect(fixedIds([day([a, b], { mood: 'fine' })]).map(r => (r.data as { mood?: string }).mood)).toEqual(['fine', undefined])
+    expect(fixedIds([day([a, b], { mood: 'fine' })]).map(r => (r.data as { mood?: string }).mood)).toEqual([
+      'fine',
+      undefined
+    ])
   })
 
   it('takes the later of two copies of one reading, and both where nothing says they are one', () => {
     const two = [day([a]), day([{ ...a, w: 79, t: 6 }, b])]
     expect(fixedIds(two).map(r => (r.data as { w: number }).w)).toEqual([79, 82])
-    expect(ids([{ d: D, w: 80, t: 1 }, { d: D, w: 81, t: 2 }])).toEqual([`${D}.0-1`, `${D}.0-2`])
-    expect(ids([{ d: D, w: 80, t: 1 }, { d: D, w: 81, t: 1 }])).toEqual([`${D}.0-1`, `${D}.0-1#2`])
+    expect(
+      ids([
+        { d: D, w: 80, t: 1 },
+        { d: D, w: 81, t: 2 }
+      ])
+    ).toEqual([`${D}.0-1`, `${D}.0-2`])
+    expect(
+      ids([
+        { d: D, w: 80, t: 1 },
+        { d: D, w: 81, t: 1 }
+      ])
+    ).toEqual([`${D}.0-1`, `${D}.0-1#2`])
     expect(ids([{ d: D, w: 80, t: 1 }, day([{ id: '0', at: '07:00', w: 80, t: 1 }, b])])).toEqual([`${D}.0`, `${D}.b`])
   })
 
   it('leaves out what was deleted from it, unless that was edited later, and says what that was', () => {
     const { readings, gone } = fixReadings([{ name: 'x', day: day([a, b], { gone: { a: 4, b: 9, z: 7 } }) }])
     expect(readings.map(r => r.id)).toEqual([`${D}.a`])
-    expect(gone).toEqual([{ id: `${D}.b`, from: 'x' }, { id: `${D}.z`, from: 'x' }])
+    expect(gone).toEqual([
+      { id: `${D}.b`, from: 'x' },
+      { id: `${D}.z`, from: 'x' }
+    ])
   })
 
   it('takes a weight that its readings do not explain for a correction of the one it showed', () => {
     const edited = day([a, b], { w: 78.04, t: 50 })
     const read = (mode: string) => fixedIds([edited], mode).map(r => r.data as { w: number; t: number })
-    expect(read('first')).toMatchObject([{ w: 78, t: 50 }, { w: 82, t: 9 }])
-    expect(read('last')).toMatchObject([{ w: 80, t: 5 }, { w: 78, t: 50 }])
+    expect(read('first')).toMatchObject([
+      { w: 78, t: 50 },
+      { w: 82, t: 9 }
+    ])
+    expect(read('last')).toMatchObject([
+      { w: 80, t: 5 },
+      { w: 78, t: 50 }
+    ])
     // Saved again with the same number, or never edited since: nothing.
     expect(fixedIds([day([a, b], { t: 50 })]).map(r => r.data)).toMatchObject([a, b].map(({ id: _, ...r }) => r))
     expect(fixedIds([day([a, b], { w: 70 })]).map(r => r.data)).toMatchObject([{ w: 80 }, { w: 82 }])
@@ -75,7 +97,10 @@ it('names a record as it was named: its day and time, and which of two', () => {
 })
 
 it('a measurement keeps the name it had, and then never changes it', () => {
-  const list = [{ d: D, t: 5, waist: 80 }, { d: D, t: 5, waist: 81 }]
+  const list = [
+    { d: D, t: 5, waist: 80 },
+    { d: D, t: 5, waist: 81 }
+  ]
   const named = measurementsWithIds(list)
   expect(named.map(x => (x as { id?: string }).id)).toEqual([`${D}|5`, `${D}|5#2`])
   expect(measurementsWithIds(named)).toBe(named)

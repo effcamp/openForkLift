@@ -89,7 +89,9 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     expect(cursor).toBeGreaterThan(before.cursor)
     expect(r.revision).toBe(cursor)
     expect(after.workouts.map(w => w.id)).toEqual(['w-old', r.workout_id])
-    for (const k of ['unit', 'restSec', 'effort', 'targetW', 'routines', 'week', 'bodyweight']) expect(after[k]).toEqual(DOC[k])
+    for (const k of ['unit', 'restSec', 'effort', 'targetW', 'routines', 'week']) expect(after[k]).toEqual(DOC[k])
+    expect(after.bodyweight).toEqual(before.S.bodyweight)
+    expect(after.bodyweight).toMatchObject(DOC.bodyweight)
     // Only the workout (and the confirmed weight it moved) was written.
     const { body: changed } = await rpcQuery(base, 'sync.pull', { since: before.cursor }, owner())
     expect(changed.records.map(x => x.kind + ':' + x.id).sort()).toEqual([`map_entry:exWeights:0294`, `workout:${r.workout_id}`].sort())

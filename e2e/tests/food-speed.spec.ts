@@ -9,6 +9,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openApp } from '../open-app.ts'
 import { openMeal, openMeals } from '../open-meal.ts'
+import { rpcPath } from '../rpc.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -33,7 +34,7 @@ const start = async () => {
 }
 /** A food query, as the app asks it. */
 const ask = (proc: string, input: object) =>
-  page.request.get(`/api/trpc/food.${proc}`, { params: { input: JSON.stringify(input) } })
+  page.request.get(rpcPath('food.' + proc), { params: { input: JSON.stringify(input) } })
 const sheet = () => page.getByRole('dialog').last()
 
 test.beforeAll(async ({ browser, baseURL }) => {
@@ -62,11 +63,11 @@ test.beforeAll(async ({ browser, baseURL }) => {
     result: { data: { meals: { entries: { id: string }[] }[] } }
   }
   for (const { id } of day.result.data.meals.flatMap(m => m.entries))
-    expect((await page.request.post('/api/trpc/food.diary.remove', { headers, data: { id } })).ok()).toBe(true)
+    expect((await page.request.post(rpcPath('food.diary.remove'), { headers, data: { id } })).ok()).toBe(true)
   const before = new Date()
   before.setDate(before.getDate() - 1)
   const yesterday = iso(before)
-  const logged = await page.request.post('/api/trpc/food.diary.add', {
+  const logged = await page.request.post(rpcPath('food.diary.add'), {
     headers,
     data: {
       date: yesterday,
@@ -194,7 +195,7 @@ test("the diary's + opens its ways upwards, closes again, and any meal can be pi
 test('a favourite, a recipe or a saved meal: ≤ 4 taps', async ({ baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const post = async (proc: string, data: object) => {
-    const r = await page.request.post(`/api/trpc/food.${proc}`, { headers, data })
+    const r = await page.request.post(rpcPath('food.' + proc), { headers, data })
     expect(r.ok()).toBe(true)
     return ((await r.json()) as { result: { data: unknown } }).result.data
   }
@@ -268,7 +269,7 @@ test('from the Foods tab, a favourite: ≤ 3 taps', async () => {
 test('a logged recipe can be made differently for one meal', async ({ baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const post = async (proc: string, data: object) => {
-    const r = await page.request.post(`/api/trpc/food.${proc}`, { headers, data })
+    const r = await page.request.post(rpcPath('food.' + proc), { headers, data })
     expect(r.ok()).toBe(true)
     return ((await r.json()) as { result: { data: unknown } }).result.data
   }
@@ -312,7 +313,7 @@ test('a logged recipe can be made differently for one meal', async ({ baseURL })
 test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
   const code = '4006381333931'
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
-  const made = await page.request.post('/api/trpc/food.foods.create', {
+  const made = await page.request.post(rpcPath('food.foods.create'), {
     headers,
     data: { name: 'Barcode skyr', barcode: code, basisUnit: 'g', nutrients: { energy: 63, protein: 11 } }
   })
@@ -340,7 +341,7 @@ test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
 test('a meal can be left out of the protein meals goal', async ({ baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const post = async (proc: string, data: object) =>
-    expect((await page.request.post(`/api/trpc/food.${proc}`, { headers, data })).ok()).toBe(true)
+    expect((await page.request.post(rpcPath('food.' + proc), { headers, data })).ok()).toBe(true)
   const date = iso(new Date())
   // the meals as a new account has them, and something to count against
   await post('targets.set', {

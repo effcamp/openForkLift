@@ -189,10 +189,11 @@ export interface ReadingRecord {
 
 /** S.bodyweight as records, one for each reading. */
 export function readingRecords(days: readonly unknown[], mode?: string): ReadingRecord[] {
-  const out: ReadingRecord[] = []
-  const all = days.every(isFixed) ? days.flatMap(e => (e as unknown as WeighInDay).ins as unknown[]) : null
-  if (all) for (const data of all) out.push({ id: String((data as StoredReading).id), data })
-  return all ? out : fixedIds(days, mode)
+  if (!days.every(isFixed)) return fixedIds(days, mode)
+  const all = days.flatMap(day => day.ins)
+  const ids = new Set(all.map(r => r.id))
+  // Two that say one id: the second gets another.
+  return ids.size === all.length ? all.map(data => ({ id: data.id, data })) : fixedIds(days, mode)
 }
 
 /** The day that these readings make. The readings themselves go in as they are. */
@@ -302,7 +303,8 @@ export function addWeighIn(
 /** What was measured, as far as it is known, for telling whether another copy is of the same weigh-in: a typed one has only
     its minute, and one without a time nothing. */
 export function measured(r: Reading, unit: unknown): Seen | null {
-  if (isMap(r.seen) && isInstant(r.seen.t) && Number(r.seen.kg) > 0) return { t: r.seen.t, kg: Number(r.seen.kg) }
+  const { seen } = r
+  if (seen && isInstant(seen.t) && seen.kg > 0) return { t: seen.t, kg: seen.kg }
   const at = cleanTime(r.at)
   const minute = at && r.d && isDay(r.d) ? instantAt(r.d, at) : null
   const t = r.src && isInstant(r.t) && isMoment(r.t, minute) ? r.t : minute

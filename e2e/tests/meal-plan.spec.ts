@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test'
 import { PASSWORD } from '../device.ts'
 import { openApp } from '../open-app.ts'
 import { openMeal } from '../open-meal.ts'
+import { rpcPath } from '../rpc.ts'
 
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true })
 
@@ -19,7 +20,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   expect(signIn.ok()).toBe(true)
   // meals start as one line, also after a run that was cut short with the switch off
   const folded = { opId: crypto.randomUUID(), kind: 'setting', id: 'foldMeals', baseVersion: 0, at: Date.now() }
-  const reset = await page.request.post('/api/trpc/sync.push', {
+  const reset = await page.request.post(rpcPath('sync.push'), {
     headers,
     data: { changes: [{ ...folded, ord: null, data: true }] }
   })
@@ -88,14 +89,13 @@ test('skip a planned meal on one day, and none wait on days gone by', async ({ p
 test("a meal's menu copies, saves and plans it", async ({ page, baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const post = async (path: string, data: unknown) => {
-    const r = await page.request.post('/api/trpc/food.' + path, { headers, data })
+    const r = await page.request.post(rpcPath('food.' + path), { headers, data })
     expect(r.ok(), path).toBe(true)
   }
   const ask = async (path: string, input?: unknown) => {
     const params = new URLSearchParams(input === undefined ? {} : { input: JSON.stringify(input) })
-    return (
-      (await (await page.request.get('/api/trpc/food.' + path, { params })).json()) as { result: { data: never } }
-    ).result.data
+    return ((await (await page.request.get(rpcPath('food.' + path), { params })).json()) as { result: { data: never } })
+      .result.data
   }
   // days of their own, far from what the other specs look at
   type Day = { meals: { id: string; entries: { id: string; name: string }[] }[] }
@@ -170,9 +170,9 @@ test("a meal's menu copies, saves and plans it", async ({ page, baseURL }) => {
 test('meals start collapsed, open on a tap, and start open with the setting off', async ({ page, baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const post = async (path: string, data: unknown) =>
-    expect((await page.request.post('/api/trpc/food.' + path, { headers, data })).ok(), path).toBe(true)
+    expect((await page.request.post(rpcPath('food.' + path), { headers, data })).ok(), path).toBe(true)
   const clear = async () => {
-    const r = await page.request.get('/api/trpc/food.diary.day', {
+    const r = await page.request.get(rpcPath('food.diary.day'), {
       params: { input: JSON.stringify({ date: FOLD_DAY }) }
     })
     const day = (await r.json()) as { result: { data: { meals: { entries: { id: string }[] }[] } } }

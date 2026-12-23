@@ -17,7 +17,7 @@
    against 7. They describe calls, not the profile, whose records the server stores as they come.
    The types at the end tie these schemas to types/model.ts instead. */
 import * as z from 'zod/mini'
-import { itemsOf, listFields, listOf, namesIn, placeOf } from './profile-records.ts'
+import { itemsOf, listOf, namesIn, placeOf } from './profile-records.ts'
 import { declared, isList, isMany, isMapped } from '@forklift/core/synced'
 import type { TimedRecord } from './edit-list.ts'
 import type {
@@ -428,8 +428,7 @@ export function checkProfile<S extends object>(doc: S): { state: S; broken: Brok
     else if (isList(d) && d.list === true && isObj(value)) {
       out[field] = Object.values(value)
       checkList(field, out[field] as unknown[], out, broken)
-    }
-    else if (inList ? !Array.isArray(value) : !isObj(value)) {
+    } else if (inList ? !Array.isArray(value) : !isObj(value)) {
       out[field] = inList ? [] : {}
       const why = inList ? 'value: array' : 'value: object'
       broken.push({ key: prefix, whole: true, data: value, why, lost: value !== null, gone: true })

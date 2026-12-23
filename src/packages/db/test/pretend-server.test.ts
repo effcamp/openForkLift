@@ -106,7 +106,8 @@ function randomChange({ rnd, pick }: Random, versions: ReadonlyMap<string, numbe
   if (rnd(2)) change.ord = pick([rnd(6), rnd(6) + 0.5, null])
   if (rnd(3)) change.unit = pick(['kg', 'lb'])
   if (!rnd(5)) change.deleted = true
-  else change.data = kind === 'workout' || kind === 'routine' || (kind === 'weigh_in' && rnd(9)) ? { id, ...data } : data
+  else
+    change.data = kind === 'workout' || kind === 'routine' || (kind === 'weigh_in' && rnd(9)) ? { id, ...data } : data
   const without = rnd(40) ? null : pick(['opId', 'at', 'data', 'baseVersion'])
   if (without !== 'opId') sent.push(String(change.opId))
   return Object.fromEntries(Object.entries(change).filter(([key]) => key !== without)) as Partial<Change>

@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady, rpcPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -77,7 +77,7 @@ test('the paired app still gets through from its own origin', async t => {
   for (const Origin of ['http://localhost', 'https://localhost']) {
     const phone = { ...evil, Origin, Authorization: `Bearer ${mintSession('u_phone')}` };
     assert.equal((await activity(api, phone)).status, 200, Origin);
-    const put = await fetch(`${api}/api/trpc/sync.push`, { method: 'POST', headers: phone, body: JSON.stringify({ changes: [] }) });
+    const put = await fetch(`${api}${rpcPath('sync.push')}`, { method: 'POST', headers: phone, body: JSON.stringify({ changes: [] }) });
     assert.equal(put.status, 200, Origin);
   }
   // and the web app on its own origin needs no Bearer at all
@@ -90,7 +90,7 @@ test('a paired phone whose token is dead is told it is signed out, not that its 
     const payload = `u_phone:${Date.now() - 1000}:0`;
     return tokenFor(payload);
   })();
-  const r = await fetch(`${api}/api/trpc/sync.push`, {
+  const r = await fetch(`${api}${rpcPath('sync.push')}`, {
     method: 'POST', headers: { ...evil, Origin: 'https://localhost', Authorization: `Bearer ${expired}` },
     body: JSON.stringify({ changes: [] })
   });

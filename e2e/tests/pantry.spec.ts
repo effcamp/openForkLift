@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { device, makeOwner } from '../device.ts'
 import { openApp } from '../open-app.ts'
+import { rpcPath } from '../rpc.ts'
 
 /** A made-up barcode of its own for each test: 13 digits with the right last one. */
 function barcode(): string {
@@ -12,7 +13,7 @@ function barcode(): string {
   return body + ((10 - (sum % 10)) % 10)
 }
 async function addFood(page: Page, name: string, code: string) {
-  const r = await page.request.post('/api/trpc/food.foods.create', {
+  const r = await page.request.post(rpcPath('food.foods.create'), {
     headers: { Origin: new URL(page.url()).origin, 'Sec-Fetch-Site': 'same-origin' },
     data: {
       name,
@@ -30,7 +31,7 @@ interface Item {
   food: { name: string } | null
 }
 async function onServer(page: Page, code: string): Promise<Item[]> {
-  const r = await page.request.get('/api/trpc/food.pantry.list')
+  const r = await page.request.get(rpcPath('food.pantry.list'))
   expect(r.ok()).toBe(true)
   return ((await r.json()) as { result: { data: { items: Item[] } } }).result.data.items.filter(i => i.barcode === code)
 }

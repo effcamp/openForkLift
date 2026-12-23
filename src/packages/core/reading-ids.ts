@@ -34,7 +34,7 @@ export function dailyValue(
 }
 
 /** Whether every reading of this day has its fixed id. */
-export const isFixed = (day: unknown): boolean =>
+export const isFixed = (day: unknown): day is { d: ISODate; ins: { id: string; [key: string]: unknown }[] } =>
   isMap(day) &&
   Array.isArray(day.ins) &&
   !isMap(day.gone) &&
@@ -200,5 +200,5 @@ export const fixedIds = (days: readonly unknown[], mode?: string): FixedReading[
 export function measurementsWithIds<T>(list: readonly T[]): readonly T[] {
   if (list.every(x => !isMap(x) || (typeof x.id === 'string' && x.id))) return list
   const names = oldNames(list)
-  return list.map((x, i) => (isMap(x) && !(typeof x.id === 'string' && x.id) ? ({ ...x, id: names[i] } as T) : x))
+  return list.map((x, i) => (isMap(x) && !(typeof x.id === 'string' && x.id) ? { ...x, id: names[i] } : x))
 }

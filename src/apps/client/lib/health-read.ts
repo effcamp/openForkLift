@@ -247,6 +247,13 @@ export function addBodyComp(
   return added
 }
 
+/** What the weigh-ins of a day say besides the weight. */
+const bodyOn = ({ d, ins }: { d: string; ins?: unknown }) =>
+  ((Array.isArray(ins) ? ins : []) as (StoredReading | null)[]).flatMap(r => {
+    const t = Number(r?.seen?.t ?? r?.t)
+    return t > 0 ? Object.entries(r?.body ?? {}).map(([kind, v]) => ({ kind, t, v, d })) : []
+  })
+
 /** S.bodyComp as bodyCompSummary takes it: { fat: [{ t, v }], ... }, oldest first per kind. With what the weigh-ins of these
     days have (`body`), which a scale measured in one step with the weight. */
 export function bodyCompLists(
@@ -262,12 +269,7 @@ export function bodyCompLists(
     if (e && into && Number(e.t) > 0 && Number.isFinite(Number(e.v)))
       into.push({ t: Number(e.t), v: Number(e.v), ...(e.d ? { d: e.d } : {}) })
   }
-  for (const { d, ins } of days ?? [])
-    for (const r of (Array.isArray(ins) ? ins : []) as (StoredReading | null)[]) {
-      const t = Number(r?.seen?.t ?? r?.t)
-      if (r?.body && t > 0)
-        for (const [k, v] of Object.entries(r.body)) if (Number.isFinite(v)) out[k]?.push({ t, v: Number(v), d })
-    }
+  for (const { kind, ...point } of (days ?? []).flatMap(bodyOn)) out[kind]?.push(point)
   for (const k of BODY_KINDS) out[k]?.sort((a, b) => a.t - b.t)
   return out
 }

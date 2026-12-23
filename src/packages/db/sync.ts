@@ -34,7 +34,17 @@ import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { correctDay } from '@forklift/core/reading-ids'
 import { dailyModeOf } from '@forklift/core/weigh-ins'
-import { OTHER_UNIT, hasPlace, inNewForm, liftColumns, listIds, namesIn, placeList, placedLists, splitProfile } from './records.ts'
+import {
+  OTHER_UNIT,
+  hasPlace,
+  inNewForm,
+  liftColumns,
+  listIds,
+  namesIn,
+  placeList,
+  placedLists,
+  splitProfile
+} from './records.ts'
 import { declared, isList } from '@forklift/core/synced'
 import type { Kind, ProfileRecord } from './records.ts'
 import { asUnit, dataIn } from './units.ts'
@@ -140,7 +150,8 @@ function invalidRecord(r: Partial<RecordEdit> | null | undefined): string | null
   if (r.kind === 'map_entry' && !r.id.includes(':')) return 'a map entry id is <map>:<key>'
   if (!r.deleted && !('data' in r)) return 'data or deleted required'
   // One from before weigh-ins and measurements had an id of their own, which would be a second one of its day.
-  if (!r.deleted && NAMED.has(r.kind) && (r.data as { id?: unknown } | null)?.id !== r.id) return 'it does not say its id'
+  if (!r.deleted && NAMED.has(r.kind) && (r.data as { id?: unknown } | null)?.id !== r.id)
+    return 'it does not say its id'
   return null
 }
 

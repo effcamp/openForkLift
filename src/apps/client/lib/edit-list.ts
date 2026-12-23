@@ -50,7 +50,9 @@ export interface Confirmed extends Times {
     server's readings of it that were last edited when the day `was` go as well, at `at`, as they come in. */
 export interface GoneDay {
   d: string
-  was: number
+  /** Null where that version of the day was sent and never answered. It is that of the reading with the time `t` then. */
+  was: number | null
+  t?: number
   /** `was` is the latest it can be (Confirmed.guess). */
   guess?: true
   at: number

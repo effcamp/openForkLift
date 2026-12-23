@@ -138,7 +138,12 @@ test('of a day with several weigh-ins nutrition reads the one the profile shows,
     { id: 'a', d: '2026-12-01', at: '07:00', w: 80, t: 2 },
     { id: 'c', d: '2026-12-01', at: '23:00', w: 84, t: 0 }
   ]
-  for (const [bwDaily, weightKg] of [[undefined, 80], ['first', 80], ['last', 84], ['avg', 82]] as const) {
+  for (const [bwDaily, weightKg] of [
+    [undefined, 80],
+    ['first', 80],
+    ['last', 84],
+    ['avg', 82]
+  ] as const) {
     await reset()
     await importProfile(db, { bwDaily, bodyweight: [{ d: '2026-12-01', w: 1, ins: day }] })
     assert.deepEqual(await weightsKg(db, '2026-12-01', '2026-12-01'), [{ date: '2026-12-01', weightKg }])

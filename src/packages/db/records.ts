@@ -5,7 +5,7 @@
    for the order of map keys, so the one-time import, the sync and a full export agree.
 
    Which field is what is declared in core's synced.ts, and nowhere else. The app imports this file too. */
-import { measurementsWithIds } from '@forklift/core/reading-ids'
+import { measurementsWithIds, oldNames } from '@forklift/core/reading-ids'
 import { SYNCED, declared, isList, isLocal, isMapped } from '@forklift/core/synced'
 import type { Declared, ListOf, MapOf } from '@forklift/core/synced'
 import { dailyModeOf, daysFrom, readingRecords } from '@forklift/core/weigh-ins'
@@ -43,7 +43,8 @@ type Doc = Record<string, unknown>
 export const DOC_SYNC = ['deleted', 'edited', 'undone', 'resetAt', 'resetIds'] as const
 const docSync = new Set<string>(DOC_SYNC)
 /** Whether a top-level key of the document is kept as records. */
-export const isRecordField = (field: string) => !isLocal(declared(field)) && !docSync.has(field) && !field.startsWith('_')
+export const isRecordField = (field: string) =>
+  !isLocal(declared(field)) && !docSync.has(field) && !field.startsWith('_')
 
 const isMap = (v: unknown): v is Doc => !!v && typeof v === 'object' && !Array.isArray(v)
 
@@ -71,8 +72,6 @@ const isPlaced = (d: Declared | undefined): d is ListOf => isList(d) && !d.days
 export const hasPlace = (r: Named): boolean => isPlaced(declared(placeOf(r).field))
 /** The lists with an order of their own. */
 export const placedLists = (): string[] => Object.keys(SYNCED).filter(field => isPlaced(SYNCED[field]))
-/** What of the document is a list. */
-export const listFields = (): string[] => Object.keys(SYNCED).filter(field => isList(SYNCED[field]))
 
 /** An item of a list by its record: the very item, or a reading of it. */
 interface Item {
@@ -80,40 +79,24 @@ interface Item {
   id: string
   data: unknown
 }
-// A second item with the same id (an old duplicate) gets `#2`, `#3`, … so none is lost.
-function named(items: { id: string; data: unknown }[], own: boolean): Item[] {
-  const seen = new Map<string, number>()
-  return items.map(({ id, data }) => {
-    const n = (seen.get(id) || 0) + 1
-    seen.set(id, n)
-    if (n === 1) return { id, data }
-    const name = id + '#' + n
-    // Where the item says its own name, that is the one it has from here on.
-    return { id: name, data: own && isMap(data) ? { ...data, id: name } : data }
-  })
-}
-// A list item's id: its own `id`, else its day and the time it was written, else its place.
-function itemId(item: unknown, i: number): string {
-  if (isMap(item)) {
-    if (typeof item.id === 'string' && item.id) return item.id
-    if (typeof item.d === 'string') return item.d + (item.t != null ? '|' + String(item.t) : '')
-  }
-  return '#' + i
-}
 /** The items of a list as records. `S`: the document it is in, for how the days of weigh-ins are read. */
 export function itemsOf(field: string, list: unknown[], S: Doc = {}): Item[] {
   const d = declared(field)
   const { prefix } = namesIn(field, isList(d) ? d : undefined)
   const days = isList(d) ? d.days : undefined
-  const all = days === 'readings' ? readingRecords(list, dailyModeOf(S)) : days ? measurementsWithIds(list) : list
-  const items =
-    days === 'readings' ? (all as Item[]) : (all as unknown[]).map((data, i) => ({ id: itemId(data, i), data }))
-  return named(items, !!days).map(x => (prefix ? { ...x, id: prefix + x.id } : x))
+  if (days === 'readings') return readingRecords(list, dailyModeOf(S))
+  const all = days ? measurementsWithIds(list) : list
+  return oldNames(all).map((id, i) => {
+    const data = all[i]
+    // Where an item says its own name, that is the one it has from here on, also a second one of the same (`#2`).
+    return { id: prefix + id, data: days && isMap(data) && data.id !== id ? { ...data, id } : data }
+  })
 }
 /** The record id of every item of a list. */
 export const listIds = (field: string, list: unknown[]): string[] => itemsOf(field, list).map(x => x.id)
 
-const dayAndTime = (x: unknown) => (isMap(x) ? [String(x.d ?? ''), Number(x.t) || 0] : ['', 0]) as [string, number]
+const dayAndTime = (x: unknown): [string, number] =>
+  isMap(x) ? [typeof x.d === 'string' ? x.d : '', Number(x.t) || 0] : ['', 0]
 /** Records as the list they make: in the order of their places, or by day. `was`: the list before. */
 function listFrom(field: string, items: (Item & { ord?: number | null })[], S: Doc, was: unknown): unknown[] {
   const d = declared(field)
@@ -310,7 +293,8 @@ export function patchProfile(
   const copied = new Set<string>()
   const mapOf = (field: string): Doc => {
     if (!copied.has(field)) {
-      out[field] = isMap(out[field]) ? { ...(out[field] as Doc) } : {}
+      const was = out[field]
+      out[field] = isMap(was) ? { ...was } : {}
       copied.add(field)
     }
     return out[field] as Doc
@@ -322,8 +306,7 @@ export function patchProfile(
       const ps = lists.get(field)
       if (ps) ps.push(p)
       else lists.set(field, [p])
-    }
-    else if (field) putOrDelete(mapOf(field), key, p)
+    } else if (field) putOrDelete(mapOf(field), key, p)
   }
   for (const [field, ps] of lists) out[field] = patchList(field, S[field], ps, out, ordOf)
   // The value of each day goes by a setting.

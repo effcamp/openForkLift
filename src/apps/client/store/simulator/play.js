@@ -93,7 +93,9 @@ const FILES = [['kg', 1], ['lb', 2]].map(([unit, i]) => {
   })
 })
 /** What a phone may have been left as by an earlier version (store/old-saves). */
-export const OLD = { releases: ['v0.65.1', 'v0.69.0'], states: ['waiting', 'stoppedWriting', 'stoppedMoving', 'signedOut'] }
+export const OLD = { releases: ['v0.65.1', 'v0.69.0', 'v0.71.4-weigh-ins'], states: ['waiting', 'stoppedWriting', 'stoppedMoving', 'signedOut'] }
+// That of v0.71.4 is about its weigh-ins, and was left in two of the states.
+const leftIn = ({ release, state }) => (release === 'v0.71.4-weigh-ins' && state !== 'signedOut' ? 'waiting' : state)
 
 /** The run of a seed, in which backups are made and imported, everything is reset, and people sign in in every way there is. In
     three of ten the phone starts with the save of an earlier version, and in three of ten one of the devices was used without an
@@ -115,12 +117,13 @@ export function writeRunWithBackups(seed) {
   const before = rnd(10)
   const kinds = Object.keys(EDITS).filter(what => !RUNNING.includes(what))
   // `stop`: the app is stopped at that write after the answer.
+  const anOld = old => ({ ...old, state: leftIn(old) })
   const alone = () => ({ by: pick(['phone', 'other']), answer: pick(['add', 'keep']), later: !rnd(3), edits: Array.from({ length: 2 + rnd(5) }, () => ({ what: pick(kinds), x: rnd(100), y: rnd(100), kg: 40 + 2.5 * rnd(60) })), lb: !rnd(3), stop: rnd(2) ? rnd(12) : null })
   return {
     ...run,
     backups: true,
     steps: steps.map((s, i) => ({ ...s, n: i + 1 })),
-    ...(before < 3 ? { old: { release: pick(OLD.releases), state: pick(OLD.states), got: !rnd(2), link: pick(['up', 'down']) } } : {}),
+    ...(before < 3 ? { old: anOld({ release: pick(OLD.releases), state: pick(OLD.states), got: !rnd(2), link: pick(['up', 'down']) }) } : {}),
     ...(before > 6 ? { guest: alone() } : {}),
   }
 }
