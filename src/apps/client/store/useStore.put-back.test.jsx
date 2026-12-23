@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-/* The server is put back to an earlier backup (#502, lib/put-back.ts): each device notices, and sends back what the
+/* The server is put back to an earlier backup (#502, store/profile/exchange.ts): each device notices, and sends back what the
    server lost, deletions included; what was written there after the restore stays. Both devices are real stores
    (two-devices.test-helper.js). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,7 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest: vi.f
 
 import { convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
-import { putSave, savedRecs } from '../test/utils/saved.ts'
+import { putSave } from '../test/utils/saved.ts'
 
 const ME = { id: 'me', name: 'Olga' }
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
@@ -39,8 +39,18 @@ const sync = async (...ds) => { for (const d of ds) { await d.pull(); later(1000
 
 /** As an app from before the server's starts left it. */
 const forgetHeard = () => {
-  const { heard: _, ...r } = savedRecs()
-  putSave({ sync: r })
+  const { heard: _, ...sync } = server.inStepBefore('me')
+  putSave({ v: 1, sync })
+}
+/** The connection goes when a device has something to send; `deaf`: that arrives, and its answer does not. */
+const cannotSend = (d, deaf) => {
+  const { answer } = d
+  d.answer = async (path, opts) => {
+    if (!JSON.parse(opts?.body ?? '{}').edits?.length) return answer(path, opts)
+    if (deaf) await answer(path, opts)
+    throw new Error('offline')
+  }
+  return () => { d.answer = answer }
 }
 
 async function settled(...ds) {
@@ -98,7 +108,7 @@ describe('what the server lost goes back', () => {
     expect(said()).toEqual([BACK(1)])
   })
 
-  it('a push that comes first writes nothing on versions that are gone', async () => {
+  it('an edit that comes first writes nothing on versions that are gone', async () => {
     const backup = server.backup()
     await edit(a, note('w1', 'edited'))
     server.putBack(backup)
@@ -109,7 +119,7 @@ describe('what the server lost goes back', () => {
     expect(said()).toEqual(['Your server was put back to an earlier copy. This browser had nothing to send back.'])
   })
 
-  it('sent just before the app was closed, with no pull after it', async () => {
+  it('sent just before the app was closed, with nothing asked after it', async () => {
     const backup = server.backup()
     await a.update(S => { add(workout('w4', 70, 'new', '2026-12-04'))(S); note('w1', 'edited')(S) })
     await a.push()
@@ -174,12 +184,12 @@ describe('what the server lost goes back', () => {
     expect(notes(await settled(a))).toEqual([['w1', 'first'], ['w2', 'other'], ['w4', 'new']])
   })
 
-  it('put back between the answer to a push and the pull that one asks for, by a server started again before it', async () => {
+  it('put back between the answer to an edit and the next call, by a server started again before it', async () => {
     const backup = server.backup()
     server.restart()
     await a.update(S => { note('w1', 'here')(S); add(workout('w4', 70, 'new', '2026-12-04'))(S) })
     later()
-    await edit(b, note('w1', 'there')) // the later one: the push of `a` has to pull it
+    await edit(b, note('w1', 'there')) // the later one
     const { answer } = a
     a.answer = async (path, opts) => {
       const got = await answer(path, opts)
@@ -196,10 +206,9 @@ describe('what the server lost goes back', () => {
     const backup = server.backup()
     await edit(a, add(workout('w4', 70, 'new', '2026-12-04')))
     server.putBack(backup)
-    const { answer } = a
-    a.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) }
+    const canSend = cannotSend(a)
     await a.pull()
-    a.answer = answer
+    canSend()
     server.putBack(backup)
     expect(notes(await settled(a))).toEqual([['w1', 'first'], ['w2', 'other'], ['w3', 'third'], ['w4', 'new']])
     expect(said()).toEqual([BACK(1)])
@@ -211,35 +220,14 @@ describe('the app stopped halfway', () => {
     const backup = server.backup()
     await edit(a, add(workout('w4', 70, 'new', '2026-12-04')), remove('w3'))
     server.putBack(backup)
-    const { answer } = a
-    a.answer = async (path, opts) => {
-      if (opts?.method !== 'POST') return answer(path, opts)
-      if (link === 'deaf') await answer(path, opts)
-      throw new Error('offline')
-    }
+    const canSend = cannotSend(a, link === 'deaf')
     await a.pull()
     expect(said()).toEqual([])
     expect((await a.on(s => s.unsyncedChanges())).count).toBe(2)
     await a.restart()
-    a.answer = answer
+    canSend()
     expect(notes(await settled(a))).toEqual([['w1', 'first'], ['w2', 'other'], ['w4', 'new']])
     expect(said()).toEqual([BACK(2)])
-  })
-
-  it('after the copy was saved, before what the sync knows was', async () => {
-    const backup = server.backup()
-    await edit(a, add(workout('w4', 70, 'new', '2026-12-04')), remove('w3'))
-    server.putBack(backup)
-    assistant(add(workout('w5', 40, 'assistant', '2026-12-05')))
-    const was = await a.on(() => JSON.stringify(savedRecs()))
-    a.answer = (answer => (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) })(a.answer)
-    await a.pull()
-    expect(find(a.S, 'w5')).toBeTruthy()
-    await a.on(() => putSave({ sync: JSON.parse(was) }))
-    await a.restart()
-    a.answer = b.answer
-    a.answer = async (path, opts) => ({ ...await devices.reach(path, opts) })
-    expect(notes(await settled(a))).toEqual([['w1', 'first'], ['w2', 'other'], ['w4', 'new'], ['w5', 'assistant']])
   })
 })
 
@@ -295,11 +283,10 @@ describe('signing out', () => {
     const backup = server.backup()
     await edit(a, add(workout('w4', 70, 'new', '2026-12-04')), remove('w3'))
     server.putBack(backup)
-    const { answer } = a
-    a.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) }
+    const canSend = cannotSend(a)
     expect(await a.on(s => s.signOut())).toEqual({ owed: true, count: 2 })
     expect(await a.on(s => s.signOut({ force: true }))).toMatchObject({ owed: true, stashed: true })
-    a.answer = answer
+    canSend()
     later()
     assistant(note('w2', 'assistant'))
     await signIn(a)
@@ -371,21 +358,17 @@ it('an edit undone before the send goes back all the same', async () => {
   const backup = server.backup()
   await edit(a, note('w1', 'edited'), add(workout('w4', 70, 'new', '2026-12-04')))
   server.putBack(backup)
-  const { answer } = a
-  a.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) }
+  const canSend = cannotSend(a)
   await a.pull()
-  await a.on(() => { // closed before the first of it was on its way
-    putSave({ sync: { ...savedRecs(), inflight: null } })
-  })
   await a.restart()
   await a.update(S => { note('w1', 'changed my mind')(S); note('w4', 'changed my mind')(S) })
   later()
   await a.update(S => { note('w1', 'edited')(S); note('w4', 'new')(S) })
-  a.answer = answer
+  canSend()
   expect(notes(await settled(a))).toEqual([['w1', 'edited'], ['w2', 'other'], ['w3', 'third'], ['w4', 'new']])
 })
 
-it('a pull answered before the restore, that arrives after the push that heard of it, says nothing any more', async () => {
+it('an answer from before the restore that arrives after it: the next call hears of it, and sends all of it back', async () => {
   const backup = server.backup()
   await edit(a, note('w1', 'edited'), add(workout('w4', 70, 'new', '2026-12-04')))
   await b.update(note('w3', 'lost with the server'))
@@ -398,20 +381,20 @@ it('a pull answered before the restore, that arrives after the push that heard o
   a.answer = answer
   server.putBack(backup)
   await a.update(note('w2', 'edited since'))
-  await a.push()
   later()
   await a.on(() => { arrive() })
-  expect(notes(await settled(a))).toEqual([['w1', 'edited'], ['w2', 'edited since'], ['w3', 'third'], ['w4', 'new']])
+  // What `b` wrote was heard of here in time, and goes back as well.
+  expect(notes(await settled(a))).toEqual([['w1', 'edited'], ['w2', 'edited since'], ['w3', 'lost with the server'], ['w4', 'new']])
 })
 
 describe('no false alarm', () => {
   const quiet = async (...ds) => {
     const sent = server.sent().length
-    const pulls = server.pulls.length
+    const calls = server.calls.length
     await settled(...ds)
     expect(said()).toEqual([])
     expect(server.sent().length).toBe(sent)
-    expect(server.pulls.slice(pulls)).not.toContain(0)
+    expect(server.calls.slice(calls).map(c => c.since)).not.toContain(0)
   }
 
   it('an ordinary restart, whatever comes first after it', async () => {
@@ -432,19 +415,17 @@ describe('no false alarm', () => {
     expect(find(server.doc(), 'w1').note).toBe('and again')
   })
 
-  it('a pull answered before a restart, that arrives after the push that heard of it', async () => {
+  it('an answer from before a restart that arrives after it', async () => {
     const { answer } = a
-    let let_in
-    a.answer = async (path, opts) => { const got = await answer(path, opts); await new Promise(r => { let_in = r }); return got }
-    void a.on(s => { void s.pullState() })
-    await a.on(() => {})
+    let arrive
+    a.answer = async (path, opts) => { const got = await answer(path, opts); await new Promise(r => { arrive = r }); return got }
+    await a.on(s => { void s.pullState() })
     a.answer = answer
     server.restart()
     await a.update(note('w1', 'edited'))
-    // pushState waits for no pull under way
-    await a.push()
     later()
-    await a.on(() => { let_in() })
+    await a.on(() => { arrive() })
+    await a.push()
     await quiet(a)
     expect(find(server.doc(), 'w1').note).toBe('edited')
   })
@@ -454,11 +435,11 @@ describe('no false alarm', () => {
     await a.on(forgetHeard)
     await a.restart()
     server.restart()
-    const pulls = server.pulls.length
+    const calls = server.calls.length
     await a.pull()
-    expect(server.pulls.slice(pulls).filter(since => since === 0)).toHaveLength(1) // everything, this once
+    expect(server.calls.slice(calls).filter(c => c.since === 0)).toHaveLength(1) // everything, this once
     await quiet(a)
-    expect((await a.recs()).heard.start).toBeTruthy()
+    expect(a.recs().start).toBeTruthy()
   })
 })
 

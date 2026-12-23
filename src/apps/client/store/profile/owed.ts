@@ -1,28 +1,21 @@
 import { pendingRefCount } from '../../lib/media-owed.ts'
-import { countPending } from '../../lib/record-sync.ts'
 import { type Ctx } from './context.ts'
 import { hasData } from './defaults.ts'
-import { loadRecs, recsOf } from './records.ts'
-import { type Recs } from './types.ts'
+import { loadRecs, neverSynced, recsOf } from './records.ts'
+import { countWaiting } from '../../lib/edit-list.ts'
 
-// A copy that never synced records here owes whatever it holds.
-export function recsSynced(r: Recs) {
-  return !!(r.cursor || Object.keys(r.known).length)
-}
-
-/** Whether this copy differs from what its account and this device last agreed on, also once the session of that
-    account has ended. */
+/** Whether anything edited here waits for the server, also once the session of its account has ended. A copy that never
+    synced owes whatever it holds. */
 export function localChanged(ctx: Ctx) {
   const uid = ctx.get().user?.id ?? ctx.device.owner
   if (!uid) return false
   const r = recsOf(ctx, uid)
-  return r && recsSynced(r) ? countPending(ctx.get().S, r.known, r.edits) > 0 : hasData(ctx.get().S)
+  return r ? countWaiting(r) > 0 : hasData(ctx.get().S)
 }
 
-// Whether anything here is still on its way to the server: a push that failed, one waiting in
-// the debounce or in flight, a change made while boot was pulling, or a copy changed since.
+// Whether anything here is still on its way to the server: what waits, sent or not, or a reset the server has not heard of.
 export function owesOwn(ctx: Ctx) {
-  return ctx.pushPending || ctx.pushTm !== null || !!ctx.pushing || !!ctx.recs?.inflight || localChanged(ctx)
+  return ctx.pushPending || ctx.pushTm !== null || ctx.forceNext || localChanged(ctx)
 }
 
 // A sign-in whose question is still open (adoptHold, e.g. its GET failed) holds a copy that has
@@ -33,10 +26,8 @@ export function owes(ctx: Ctx) {
 }
 
 // What this device holds that the server has not seen: `owed` when anything would be lost by
-// wiping the copy now, `count` how many workouts, weigh-ins, routines and custom exercises
-// differ from the last copy the two agreed on (plus one for settings and the plan) — null
-// when the device has no record of that copy (it last agreed with the server under an older
-// version), and then only `owed` is known.
+// wiping the copy now, `count` how many records wait — null when this copy never
+// synced, and then only `owed` is known.
 //
 // `media` counts the custom exercises whose photo or video the server has not confirmed
 // (lib/media-owed.ts); present only when there are any, and they are owed on their own.
@@ -46,10 +37,10 @@ export function unsyncedChanges(ctx: Ctx) {
   const withMedia = media ? { media } : {}
   const r = loadRecs(ctx)
   // Never synced as records here: owed or not, but how many is not known.
-  if (!recsSynced(r)) {
+  if (neverSynced(r)) {
     const owed = owes(ctx)
     return { owed: owed || media > 0, count: owed ? null : 0, ...withMedia }
   }
-  const count = countPending(ctx.get().S, r.known, r.edits)
+  const count = countWaiting(r)
   return { owed: count > 0 || media > 0, count, ...withMedia }
 }

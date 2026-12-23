@@ -4,7 +4,7 @@
      pnpm sim:sync                          the runs 1 to 3000
      pnpm sim:sync --runs 500 --from 3001   others
      pnpm sim:sync --jobs 2                 on a busy machine
-     pnpm sim:sync --beside                 the same runs beside a device of the next version (simulator/newer.js)
+     pnpm sim:sync --beside                 the same runs beside a third device, written from the rules (simulator/newer.js)
      pnpm sim:sync --known                  tells of the known failures as well, the shortest of each
      pnpm sim:sync --run '{"seed":…}'       one run again, with all that was sent and answered
 

@@ -53,7 +53,7 @@ async function settle() {
   for (const d of [a, b]) {
     expect(await d.on(s => s.unsyncedChanges().count)).toBe(0)
     expect([d.S.unit, d.S.workouts, d.S.bodyweight ?? [], d.S.exWeights]).toEqual([doc.unit, doc.workouts, doc.bodyweight ?? [], doc.exWeights ?? {}])
-    expect(d.recs()).toMatchObject({ inflight: null, edits: {} })
+    expect(d.recs()).toMatchObject({ pending: {} })
   }
   const posts = server.posts.length
   for (const d of [a, b]) await d.pull()
@@ -98,7 +98,7 @@ describe.each(Object.entries(between))('a unit switch and a change the other dev
   it('logged there while the switch was on its way: converted', async () => {
     const answer = a.answer
     a.answer = async (path, opts) => {
-      if (opts?.method === 'POST' && !weightOf(server.doc(), 'w3')) {
+      if (path === '/api/gym/unit' && !weightOf(server.doc(), 'w3')) {
         const S = server.doc()
         S.workouts.push(workout('w3', 100, 'new', '2026-12-03'))
         server.sendFrom(server.seen(), S, clock)
@@ -214,7 +214,7 @@ it('only the label switched here: what the other device wrote before it keeps it
   expect([doc.unit, ...['w1', 'w3', 'w4'].map(id => weightOf(doc, id))]).toEqual(['lb', 100, 100, 90])
 })
 
-it('only the label switched there while a pull is on its way: what that brings keeps its number', async () => {
+it('only the label switched there while an answer is on its way: what that brings keeps its number', async () => {
   await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
   await b.push()
   await a.update(S => { S.active = workout('run', 70) })
@@ -222,7 +222,7 @@ it('only the label switched there while a pull is on its way: what that brings k
   let land
   a.answer = async (path, opts) => {
     const got = await answer(path, opts)
-    if (opts?.method === 'POST' || land) return got
+    if (land) return got
     return new Promise(resolve => { land = () => resolve(got) })
   }
   let pull
@@ -414,7 +414,7 @@ describe('a backup exercise with a plan of its own', () => {
     await a.push()
     later()
     const held = server.doc()
-    await a.on(s => { s.importBackup(file, { mergeWith: { state: held, rev: 0 } }) })
+    await a.on(s => { s.importBackup(file, { mergeWith: { state: held, doc: { state: held, at: server.inStep('me') } } }) })
     expect([a.S.unit, plans(a.S)]).toEqual(['kg', [['r1', 100, 70]]])
     expect(a.S.active.entries[0].target).toEqual(slot(100, 70))
   })
@@ -464,7 +464,7 @@ describe('any order', () => {
   async function play(seed, { imports = false } = {}) {
     let x = seed
     const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
-    const pages = seed % 2 ? 3 : Infinity
+    if (seed % 2) server.page = 3
     let unit = 'kg' // the last the server was asked for
     for (const d of [a, b]) {
       d.onWay = []
@@ -474,10 +474,6 @@ describe('any order', () => {
         d.onWay.push({ lose, go: async () => {
           const got = await devices.reach(path, opts)
           if (path === '/api/gym/unit') unit = JSON.parse(opts.body).unit
-          if (got.records) {
-            const records = got.records.slice(0, pages)
-            Object.assign(got, { records, more: got.records.length > pages, cursor: records.at(-1)?.seq ?? got.cursor })
-          }
           d.onWay.push({ lose, go: async () => resolve(got) })
         } })
       })

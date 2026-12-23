@@ -1,18 +1,16 @@
 // What becomes of this device's copy at a sign-in (adoption.ts adoptProfile): one function per way it can go.
-// Every way out answers the question (releaseAdopt) before the decision is written and pushed; only a server
+// Every way out answers the question (releaseAdopt) before the decision is written and sent; only a server
 // that could not be reached leaves it owed.
 import { sanitizeAccent } from '@forklift/core/accent'
 import { localExtras, mergeStates, type Doc, type LocalExtras } from '@forklift/core/sync-merge'
-import { countPending, knownBesideUnread } from '../../lib/record-sync.ts'
 import { adoptOwed, releaseAdopt, splitByPre } from './adoption.ts'
 import { confirmed, failed, reached } from './connection.ts'
 import type { Ctx } from './context.ts'
 import { DEF, asState, clone, hasData } from './defaults.ts'
 import { applyStash, keepDeviceCopy } from './kept.ts'
 import { adopt, carryActive, mergeInto } from './merging.ts'
-import { recordPull } from './push-pull.ts'
-import { loadRecs, serverDoc } from './records.ts'
-import { save } from './save.ts'
+import { syncOrSay } from './exchange.ts'
+import { loadRecs, neverSynced, serverDoc, standOn, waiting } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import type { AdoptMark, AdoptResult, AskDeviceData, ServerDoc, Session } from './types.ts'
@@ -46,7 +44,7 @@ export async function runAdopt(
   { alwaysAsk = false }: { alwaysAsk?: boolean } = {},
   tok: Session = currentSession(ctx)
 ): Promise<AdoptResult> {
-  if (ctx.pulling) await ctx.pulling
+  while (ctx.syncing) await ctx.syncing
   if (!isCurrent(ctx, tok)) return STALE
   // An adoption resumed after a restart is the sign-in's own: whether this copy already belonged
   // to the account was decided then — boot's sign-in sees the owner that sign-in wrote.
@@ -61,8 +59,7 @@ export async function runAdopt(
     asked: false,
     doc: null
   }
-  const known = loadRecs(ctx)
-  if (a.sameAccount && (known.cursor || Object.keys(known.known).length)) return rejoin(a)
+  if (a.sameAccount && !neverSynced(loadRecs(ctx))) return rejoin(a)
   if (!(await readServer(a))) return STALE
   const state = a.doc?.state
   if (!state) return intoEmptyProfile(a)
@@ -73,21 +70,15 @@ export async function runAdopt(
 // This copy already belongs to the account and has synced with this server before: a browser
 // signed in again after its session ended, a phone paired again after its token was refused.
 // What it changed since goes up and what the server has that it lacks comes down, record by
-// record, as on any pull: there is nothing to ask about, and an entry deleted elsewhere
+// record, as on any sync: there is nothing to ask about, and an entry deleted elsewhere
 // meanwhile stays deleted.
 async function rejoin(a: Adoption): Promise<AdoptResult> {
-  const { ctx, tok } = a
-  const r = loadRecs(ctx)
-  const had = countPending(ctx.get().S, r.known, r.edits) > 0
+  const { ctx } = a
+  const had = waiting(ctx) > 0
   releaseAdopt(ctx)
-  try {
-    await recordPull(ctx, tok)
-  } catch (e) {
-    if (gone(a)) return STALE
-    failed(ctx, e)
-    throw e
-  }
+  const e = await syncOrSay(ctx)
   if (gone(a)) return STALE
+  if (e) throw e as Error
   await applyStash(ctx)
   return { adopted: true, added: false, merged: had }
 }
@@ -132,28 +123,18 @@ async function reread(a: Adoption) {
   }
 }
 
-// Puts a copy made of the server's in place, which is what this device agrees with it about from here. A setting the
-// server holds and this app could not read has its default here, which is not to go over it.
-function putInPlace({ ctx, doc }: Adoption, put: () => void) {
-  doc?.take()
-  put()
-  const r = loadRecs(ctx)
-  r.known = knownBesideUnread(ctx.get().S, r.known)
-  save(ctx)
-}
-
 function takeServer(a: Adoption) {
   const { ctx, doc } = a
   const copy = asState(sanitizeAccent(Object.assign(clone(DEF), doc?.state)))
   copy.active = carryActive(ctx.get().S, copy)
-  putInPlace(a, () => adopt(ctx, copy))
+  if (doc) standOn(ctx, doc, () => adopt(ctx, copy))
   confirmed(ctx)
 }
 
 // A copy made of both sides, saved and sent as how it differs from the server's records.
 async function pushMerged(a: Adoption, merged: ReturnType<typeof asState>) {
   const { ctx } = a
-  putInPlace(a, () => persist(ctx, merged, false))
+  if (a.doc) standOn(ctx, a.doc, () => persist(ctx, merged, false, true, false))
   await ctx.get().pushState()
 }
 
@@ -170,11 +151,9 @@ async function intoEmptyProfile(a: Adoption): Promise<AdoptResult> {
     await applyStash(ctx)
     return { adopted: true, added: false }
   }
-  a.doc?.take() // nothing is there yet that this copy could lack
-  if (push) {
-    ctx.forceNext = true
-    await ctx.get().pushState()
-  } else confirmed(ctx)
+  if (a.doc) standOn(ctx, a.doc, () => {})
+  if (push) await ctx.get().pushState()
+  else confirmed(ctx)
   if (gone(a)) return STALE
   await applyStash(ctx)
   return { adopted: false, added: false }
@@ -196,7 +175,7 @@ async function mergeOwnCopy(a: Adoption, state: Doc): Promise<AdoptResult> {
     await applyStash(ctx)
     return { adopted: true, added: false, merged: false }
   }
-  putInPlace(a, () => mergeInto(ctx, S, state))
+  if (a.doc) standOn(ctx, a.doc, () => mergeInto(ctx, S, state))
   await ctx.get().pushState()
   if (gone(a)) return STALE
   await applyStash(ctx)

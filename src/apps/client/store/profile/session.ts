@@ -19,9 +19,8 @@ export function serverBase(ctx: Ctx) {
 // The requests in flight belong to the session that is over: nobody waits on them any more.
 export function openSession(ctx: Ctx) {
   ctx.syncSession = { uid: ctx.get()?.user?.id ?? null, server: serverBase(ctx) }
-  ctx.pushing = null
-  ctx.pushAgain = false
-  ctx.pulling = null
+  ctx.syncing = null
+  ctx.syncAgain = false
   ctx.adopting = null
 }
 
@@ -45,7 +44,6 @@ export function newSession(ctx: Ctx) {
   ctx.pushTm = null
   ctx.pushPending = false
   ctx.forceNext = false
-  ctx.replaceRev = null
   ctx.importRead = null
   ctx.lastCheck = 0
 }

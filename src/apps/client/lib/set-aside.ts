@@ -1,19 +1,20 @@
-/* What could not be read when it was loaded (lib/saved-data.ts), kept as it was until the person
-   saves it as a file or removes it (Settings, components/SetAside.tsx), so that going on without a
-   broken piece never loses it without a word. It stays on this device: never synced, never read
-   back into the profile. A sign-out leaves it, as it leaves the copies kept aside (the store's
-   keepAside): it may be the only one there is. It is listed again for the same account only.
+/* What could not be read when it was loaded (lib/saved-data.ts), and what was edited here and lost to
+   a later edit elsewhere (store/profile/exchange.ts), kept as it was until the person saves it as a
+   file or removes it (Settings, components/SetAside.tsx), so that going on without it never loses it
+   without a word. It stays on this device: never synced, never read back into the profile. A
+   sign-out leaves it, as it leaves the copies kept aside (the store's keepAside): it may be the only
+   one there is. It is listed again for the same account only.
 
    Pieces (a workout, a setting) go in one list. A saved copy that is not JSON at all goes under a
    key of its own as the plain text it was: as JSON in the list it would grow by its escapes, and
    near the storage limit no longer fit where it came from. */
 import * as z from 'zod/mini'
 import { readStored, strings } from './stored.ts'
-import { hashOf } from './record-sync.ts'
 import type { Broken } from './saved-data.ts'
 
-/** Where it was read: this device's saved copy, the phone's file, a kept copy, or the server. */
-export type Source = 'device' | 'file' | 'kept' | 'server'
+/** Where it was read: this device's saved copy, the phone's file, a kept copy, or the server. 'lost': it could be read, and
+    was edited here, and a later edit elsewhere or the server's refusal stands. */
+export type Source = 'device' | 'file' | 'kept' | 'server' | 'lost'
 export interface SetAside {
   at: number
   /** Whose data it was: the account's id, '' for none. */
@@ -22,6 +23,40 @@ export interface SetAside {
   key: string
   why: string
   data: unknown
+}
+
+// Keys sorted, so the hash does not depend on the order the server's JSON comes back in.
+const canonical = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(canonical)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map(k => [k, canonical((v as Record<string, unknown>)[k])])
+        )
+      : v
+// An object the store did not replace is the same object, so its hash is kept.
+const hashes = new WeakMap<object, string>()
+/** A short hash of a record's data (cyrb53 over its canonical JSON). */
+export function hashOf(data: unknown): string {
+  if (data && typeof data === 'object') {
+    const h = hashes.get(data)
+    if (h) return h
+  }
+  const s = JSON.stringify(canonical(data ?? null))
+  let h1 = 0xdeadbeef,
+    h2 = 0x41c6ce57
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 2654435761)
+    h2 = Math.imul(h2 ^ c, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  const out = (h2 >>> 0).toString(36) + '.' + (h1 >>> 0).toString(36)
+  if (data && typeof data === 'object') hashes.set(data, out)
+  return out
 }
 
 const KEY = 'gym_set_aside'

@@ -38,17 +38,17 @@ const serverOf = uid => servers[uid]
 // sent), resolve, reject }. answer(c) gives that account's server's own answer.
 let calls = []
 const pending = () => calls.filter(c => !c.done)
-const isPull = c => c.method === 'GET' && c.path.startsWith('/api/gym/sync')
-const call = method => pending().find(c => c.method === method && c.path.startsWith('/api/gym/sync'))
+const isSync = c => c.path === '/api/gym/exchange'
+const call = () => pending().find(isSync)
 const answer = async (c, v) => {
   c.done = true
   if (v !== undefined) return c.resolve(v)
   try { c.resolve(await serverOf(c.uid).fn(c.path, c.opts)) } catch (e) { c.reject(e) }
 }
 const refuse = (c, e) => { c.done = true; c.reject(e) }
-const sentSince = i => calls.slice(i).filter(c => c.method === 'POST').flatMap(c => c.body.changes)
-// What a server answers for A's batch when A's server kept its own records: A's records, never B's.
-const keptByA = c => ({ results: c.body.changes.map(ch => ({ opId: ch.opId, status: 'kept', record: { kind: 'workout', id: 'a-other', version: 3, seq: 9, ord: 5, deleted: false, data: workout('a-other', '2026-10-04') } })), cursor: 9 })
+const sentSince = i => calls.slice(i).filter(isSync).flatMap(c => c.body.edits)
+// What A's server answers when another device of A's wrote a record too: A's records, never B's.
+const withMoreOfA = async c => ({ ...(await serverOf('acct-a').fn(c.path, c.opts)), records: [{ kind: 'workout', id: 'a-other', at: 3, ord: 5, movedAt: 3, deleted: false, data: workout('a-other', '2026-10-04') }] })
 // Whatever is still waiting gets its server's answer, so nothing hangs into the next test.
 async function drain() {
   for (let round = 0; round < 10 && pending().length; round++) {
@@ -73,7 +73,7 @@ async function switchToB() {
   // request is answered; the test answers B's reads whenever they go out.
   const settle = async () => {
     for (let i = 0; i < 20; i++) {
-      const g = pending().find(c => c.uid === 'acct-b' && isPull(c))
+      const g = pending().find(c => c.uid === 'acct-b' && isSync(c))
       if (g) await answer(g)
       await flush()
     }
@@ -107,14 +107,14 @@ afterEach(async () => {
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
 
-describe('a push answered after another account signed in', () => {
+describe('a call with edits, answered after another account signed in', () => {
   it('a 200 for A leaves B\'s records, status and copy alone, and A\'s change stays kept for A', async () => {
     await asA()
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     useStore.getState().pushState()
     await flush()
-    const postA = call('POST')
-    expect(postA.body.changes.map(c => c.id)).toContain('a-new')
+    const postA = call()
+    expect(postA.body.edits.map(c => c.id)).toContain('a-new')
 
     const b = await switchToB()
     await b.settle()
@@ -139,7 +139,7 @@ describe('a push answered after another account signed in', () => {
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     useStore.getState().pushState()
     await flush()
-    const postA = call('POST')
+    const postA = call()
 
     const b = await switchToB()
     await b.settle()
@@ -149,7 +149,7 @@ describe('a push answered after another account signed in', () => {
     useStore.getState().pushState()
     await flush()
 
-    await answer(postA, keptByA(postA))
+    await answer(postA, await withMoreOfA(postA))
     await flush()
     await drain()
 
@@ -167,7 +167,7 @@ describe('a push answered after another account signed in', () => {
     useStore.getState().update(s => { s.restSec = 77 })
     useStore.getState().pushState()
     await flush()
-    const postA = call('POST')
+    const postA = call()
     const b = await switchToB()
     await b.settle()
     await drain()
@@ -183,13 +183,13 @@ describe('a push answered after another account signed in', () => {
   })
 })
 
-describe('a pull answered after another account signed in', () => {
+describe('a call that only asks, answered after another account signed in', () => {
   it('A\'s records never reach B\'s copy, storage or pushes, and B adopts its own', async () => {
     await asA()
     serverOf('acct-a').write({ ...serverOf('acct-a').doc(), workouts: [workout('a1'), workout('a-remote', '2026-10-05')] })
     useStore.getState().pullState()
     await flush()
-    const getA = call('GET')
+    const getA = call()
     const from = calls.length
 
     const b = await switchToB()
@@ -204,7 +204,7 @@ describe('a pull answered after another account signed in', () => {
     expect(ids(st.S.workouts)).toEqual(['b1'])
     expect(st.S.unit).toBe('lb')
     expect(marker().owner).toBe('acct-b')
-    expect(Object.keys(marker().known).filter(k => k.startsWith('workout:a'))).toEqual([])
+    expect(Object.keys(marker().confirmed).filter(k => k.startsWith('workout:a'))).toEqual([])
     expect(noneOfA(savedCopy())).toEqual([])
     expect(sentSince(from).filter(c => c.id.startsWith('a'))).toEqual([])
   })
@@ -213,11 +213,11 @@ describe('a pull answered after another account signed in', () => {
     await asA()
     useStore.getState().pullState()
     await flush()
-    const getA = call('GET')
+    const getA = call()
     useStore.getState().setUser(B, { adopt: true })
     const adoption = useStore.getState().adoptProfile(async () => false)
     await flush()
-    const getB = pending().find(c => isPull(c) && c !== getA)
+    const getB = pending().find(c => isSync(c) && c !== getA)
     expect(getB).toBeTruthy()
     await answer(getB)
     await adoption
@@ -235,7 +235,7 @@ describe('a pull answered after another account signed in', () => {
     await asA()
     window.dispatchEvent(new Event('online'))   // checkRev(true)
     await flush()
-    const getA = call('GET')
+    const getA = call()
     expect(getA).toBeTruthy()
     const b = await switchToB()
     await b.settle()
@@ -243,7 +243,7 @@ describe('a pull answered after another account signed in', () => {
     const lastSynced = useStore.getState().sync.lastSynced
     const from = calls.length
     getA.done = false
-    await answer(getA, { records: [], cursor: 9, more: false })
+    await answer(getA)
     await flush()
     expect(calls.slice(from)).toEqual([])
     expect(useStore.getState().sync.lastSynced).toBe(lastSynced)
@@ -257,7 +257,7 @@ describe('an adoption interrupted by another sign-in', () => {
     useStore.getState().setUser(A, { adopt: true })
     const adoptA = useStore.getState().adoptProfile(async () => false)
     await flush()
-    const getA = call('GET')
+    const getA = call()
     expect(getA).toBeTruthy()
 
     // Before that answer, B signs in on this device.
@@ -265,7 +265,7 @@ describe('an adoption interrupted by another sign-in', () => {
     const adoptB = useStore.getState().adoptProfile(async () => false)
     await flush()
     expect(adoptB).not.toBe(adoptA)
-    const getB = pending().find(c => isPull(c) && c !== getA)
+    const getB = pending().find(c => isSync(c) && c !== getA)
     expect(getB).toBeTruthy()
 
     await answer(getA)
@@ -296,26 +296,26 @@ describe('a request answered after the device was signed out', () => {
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     useStore.getState().pushState()
     await flush()
-    const postA = call('POST')
+    const postA = call()
     const before = marker()
     useStore.getState().setUser(null)   // what boot does on a 401
     const from = calls.length
-    await answer(postA, keptByA(postA))
+    await answer(postA, await withMoreOfA(postA))
     await flush()
     expect(calls.slice(from)).toEqual([])
-    expect(marker()?.known).toEqual(before.known)
+    expect(marker()).toEqual(before)
     // The copy is still A's, with the change it owes A: signing in as A again sends it.
     expect(ids(useStore.getState().S.workouts)).toContain('a-new')
   })
 })
 
 describe('one account, nothing switched: sync as before', () => {
-  it('a record the server kept comes into the copy, and what still differs goes up', async () => {
+  it('what was edited here goes up', async () => {
     await asA()
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     const push = useStore.getState().pushState()
     await flush()
-    await answer(call('POST'))
+    await answer(call())
     await push
     expect(ids(serverOf('acct-a').doc().workouts).sort()).toEqual(['a-new', 'a1'])
     expect(useStore.getState().sync.status).toBe('ok')
@@ -327,23 +327,23 @@ describe('one account, nothing switched: sync as before', () => {
     serverOf('acct-a').write({ ...serverOf('acct-a').doc(), workouts: [workout('a1'), workout('a2')] })
     const pull = useStore.getState().pullState()
     await flush()
-    await answer(call('GET'))
+    await answer(call())
     await pull
     expect(ids(useStore.getState().S.workouts)).toEqual(['a1', 'a2'])
     expect(marker().cursor).toBe(serverOf('acct-a').cursor())
   })
 
-  it('a push asked for while one is in flight still goes after it', async () => {
+  it('a sync asked for while one is on its way still sends what was edited since, after it', async () => {
     await asA()
     useStore.getState().update(s => { s.restSec = 61 })
     const first = useStore.getState().pushState()
     await flush()
     useStore.getState().update(s => { s.restSec = 62 })
     useStore.getState().pushState()
-    await answer(call('POST'))
+    await answer(call())
     await flush()
-    const second = call('POST')
-    expect(second.body.changes.find(c => c.id === 'restSec').data).toBe(62)
+    const second = call()
+    expect(second.body.edits.find(c => c.id === 'restSec').data).toBe(62)
     await answer(second)
     await first
     await flush()

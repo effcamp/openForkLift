@@ -77,8 +77,8 @@ test('a conflict: the later edit wins, the earlier one hears what the record is'
   assert.ok(newer!.status === 'ok' && newer!.version === 3)
 })
 
-// A device that has just been updated sends a new setting's default with `at` 0 (the app's
-// lib/record-sync.ts): it fills an empty place and never replaces a choice.
+// An app from before the one call sends a new setting's default with `at` 0: it fills an empty place and never replaces a
+// choice. The app now sends so what it had before it ever synced.
 void test('a default, sent as made at 0, is written where there is nothing and loses to a choice', async () => {
   const send = (opId: string, id: string, baseVersion: number, at: number, data: unknown) =>
     applyChanges(db, [{ opId, kind: 'setting', id, baseVersion, at, data }]).then(r => r[0])
@@ -249,7 +249,7 @@ void test('a record of every kind can be deleted, and its tombstone reaches the 
   assert.deepEqual({ ...row }, { map: 'exWeights', key: 'bench' })
 })
 
-// An item placed anew because another took its place goes out with 0 (the app's lib/record-sync.ts): no edit.
+// An app from before the one call sends an item placed anew because another took its place with 0: no edit.
 void test('a change on the current version never makes the record look older than its last edit', async () => {
   const w8 = { ...w3, id: 'w8' }
   const send = (opId: string, baseVersion: number, at: number, ord: number, name: string) =>

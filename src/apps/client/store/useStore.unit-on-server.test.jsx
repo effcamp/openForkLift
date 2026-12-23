@@ -14,9 +14,9 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { convertStateUnit, convertWeight } from '@forklift/core/units'
-import { hashOf } from '../lib/record-sync.ts'
+import { hashOf } from '../lib/set-aside.ts'
 import { twoDevices } from './two-devices.test-helper.js'
-import { putSave, savedCopy, savedRecs } from '../test/utils/saved.ts'
+import { putSave, savedCopy } from '../test/utils/saved.ts'
 
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
 const LB = kg => convertWeight(kg, 'kg', 'lb')
@@ -244,7 +244,7 @@ describe('a unit chosen by a device itself', () => {
     return copy
   }
 
-  it.each([[true, LB], [false, kg => kg]])('read between its two writes (converted: %j): this copy waits for the second', async (convert, inLb) => {
+  it.each([[true, LB], [false, kg => kg]])('read between its two writes (converted: %j): the next answer puts it right', async (convert, inLb) => {
     await a.update(S => { S.active = workout('run', 70) })
     const S = server.doc(), at = clock
     server.sendFrom(server.seen(), { ...S, unit: 'lb' }, at)
@@ -257,12 +257,13 @@ describe('a unit chosen by a device itself', () => {
       return got
     }
     await a.pull()
+    await a.pull()
     expect([a.S.unit, weightOf(a.S, 'w1'), running(a.S)]).toEqual(['lb', inLb(100), inLb(70)])
     later()
     expect(weightOf(await settle(), 'w1')).toBe(inLb(100))
   })
 
-  it('a backup in kg here loses to a later one in lb there, whose unit says an earlier time: all of it goes over', async () => {
+  it('a backup in kg here and one in lb there, sent later but put in place before it: the last one chosen stands, for all of it', async () => {
     a.link = 'down'
     const { answer } = b
     let land, push
@@ -284,8 +285,8 @@ describe('a unit chosen by a device itself', () => {
     await b.pull()
     later()
     const doc = await settle()
-    expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(60), LB(80)])
-    expect(running(a.S)).toBe(LB(70))
+    expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 60, 80])
+    expect(running(a.S)).toBe(70)
   })
 
   it.each([[true, 90.75], [false, 200]])('a backup not sent yet, and switched there since (converted: %j): the running workout as all the rest', async (convert, w) => {
@@ -311,7 +312,7 @@ describe('a unit chosen by a device itself', () => {
     await a.on(() => {
       const S = savedCopy()
       const next = { ...(convert ? convertStateUnit(S, 'lb') : { ...S, unit: 'lb' }), unitSet: { at: clock, convert }, _ts: clock }
-      const recs = savedRecs()
+      const recs = server.inStepBefore('me')
       recs.edits = { 'setting:unit': { at: clock, h: hashOf('lb') }, 'setting:unitSet': { at: clock, h: hashOf(next.unitSet) } }
       if (convert) for (const w of next.workouts) recs.edits['workout:' + w.id] = { at: 0, h: hashOf(w) }
       putSave({ S: next })

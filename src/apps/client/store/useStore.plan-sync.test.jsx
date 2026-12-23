@@ -94,14 +94,14 @@ describe('a conflict between the plan edit and a session logged at the old plan'
 
   it('edit on the other device, session here: the edit is kept and the session keeps its routine and plan', async () => {
     const base = shared()
-    const here = { ...clone(base), _ts: 300 }            // the newer copy overall …
-    const logged = train(here)                            // … because a session was logged at 3 × 5
+    const here = clone(base)
+    const logged = train(here)                            // logged here at 3 × 5 …
     const srv = await inStep(base)
     const there = clone(base)
     Object.assign(benchOf(there), { sets: 2, reps: 10 })
     there.routines[0]._ts = 250                           // … while the plan was edited over there
     srv.write(there, Date.now() - 1000)
-    signedIn(here)
+    useStore.getState().update(s => { s.workouts = here.workouts })
 
     await useStore.getState().pushState()
     await useStore.getState().pullState()

@@ -88,11 +88,13 @@ export function shown(S, who) {
   return out
 }
 const noteAndWeight = w => ({ t: w.note, n: w.entries?.[0]?.sets?.[0]?.w })
-// Two devices that weighed in on one day may each have left one for it.
+// Two devices that weighed in on one day may each have left one for it. Of a day with two readings, also in one record, the
+// weight is that of the first, which need not be the one that was edited last.
 function addDay(out, b) {
   const day = out.get('weigh-in ' + b.d)
-  const times = readingsOf(b).map(r => r.at).join('+')
-  out.set('weigh-in ' + b.d, day ? { t: day.t + '+' + times } : { t: times, n: b.w })
+  const read = readingsOf(b)
+  const times = read.map(r => r.at).join('+')
+  out.set('weigh-in ' + b.d, day ? { t: day.t + '+' + times } : { t: times, n: read.length > 1 ? undefined : b.w })
 }
 export const routineOrder = S => (S.routines ?? []).map(r => r.id)
 

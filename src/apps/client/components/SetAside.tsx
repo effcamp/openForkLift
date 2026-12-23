@@ -1,5 +1,5 @@
-// Settings → Data & backup: what could not be read when it was loaded (lib/set-aside.ts), to save as
-// a file or remove. Nothing is drawn while there is none, which is nearly always.
+// Settings → Data & backup: what could not be read when it was loaded, and changes made here that lost to a
+// later one elsewhere (lib/set-aside.ts), to save as a file or remove. Nothing is drawn while there is none.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
@@ -17,7 +17,7 @@ export function SetAsideSection() {
   if (!kept.pieces.length && !kept.copies.length) return null
   const save = async () => {
     const json = JSON.stringify(kept, null, 2)
-    const name = 'forklift-unread-' + todayISO() + '.json'
+    const name = 'forklift-set-aside-' + todayISO() + '.json'
     if (MOBILE) {
       try {
         await shareExport(json, name)
@@ -34,7 +34,7 @@ export function SetAsideSection() {
   }
   const remove = () =>
     confirmSheet({
-      title: t('Remove the data that could not be read?'),
+      title: t('Remove the data set aside?'),
       message: t('It is gone for good. Save it as a file first if you might want it.'),
       confirmText: t('Remove'),
       danger: true,
@@ -43,14 +43,14 @@ export function SetAsideSection() {
         useUI.getState().toast(t('Removed'))
       }
     })
-  const title = t('Data that could not be read')
+  const title = t('Data set aside')
   return (
     <Section>
       <Row
         icon="history"
         iconTint="var(--orange)"
         title={title}
-        subtitle={t('Left out of the app and kept on this device as it was.')}
+        subtitle={t('It could not be read, or a later change replaced it. Kept on this device as it was.')}
         accessory="chevron"
         onClick={() =>
           menuSheet({

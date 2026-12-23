@@ -16,6 +16,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { api } from '../lib/api.ts'
 import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
 import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -60,8 +61,7 @@ describe('another account on a copy whose session ended', () => {
     expect(useStore.getState().S.active).toBe(null)
     // Yuri signs out; Olga signs in again
     await useStore.getState().signOut({ force: true })
-    const server = { ...clone(DEF), _ts: 500, workouts: [w('o1'), w('o2', '2026-09-02')], _rev: 9 }
-    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 10 } : { state: clone(server), rev: 9 }))
+    recordServer(api, { ...clone(DEF), workouts: [w('o1'), w('o2', '2026-09-02')] })
     useStore.getState().setUser({ id: 'olga', name: 'Olga' }, { adopt: true })
     await useStore.getState().adoptProfile(async () => false)
     expect(useStore.getState().S.active?.id).toBe('run')

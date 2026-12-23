@@ -23,7 +23,7 @@ const { recordServer } = await import('./record-server.test-helper.js')
 const clone = value => JSON.parse(JSON.stringify(value))
 const routine = id => ({ id, name: id, ex: [] })
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
-const reads = () => api.mock.calls.filter(([p, o]) => p.startsWith('/api/gym/sync') && o?.method !== 'POST').length
+const reads = () => api.mock.calls.filter(([p]) => p === '/api/gym/exchange').length
 const signedIn = (S, extra = {}) => useStore.setState({ S, user: { id: 'user-1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 }, ...extra })
 const netErr = () => new TypeError('Failed to fetch')
 const wids = S => S.workouts.map(w => w.id)
@@ -198,12 +198,12 @@ describe('the check on resume', () => {
     signedIn({ ...clone(DEF), ...srv.doc() })
     const cursor = srv.cursor()
     window.dispatchEvent(new Event('online'))   // forced: no throttle
-    await vi.waitFor(() => expect(srv.pulls).toEqual([cursor]))
+    await vi.waitFor(() => expect(srv.calls.map(c => c.since)).toEqual([cursor]))
     await new Promise(r => setTimeout(r, 10))   // that pull settled
     srv.write({ ...srv.doc(), workouts: [workout('w1'), workout('w2')] })
     window.dispatchEvent(new Event('online'))
     await vi.waitFor(() => expect(wids(useStore.getState().S)).toEqual(['w1', 'w2']))
-    expect(srv.pulls).toEqual([cursor, cursor])
+    expect(srv.calls.map(c => c.since)).toEqual([cursor, cursor])
     expect(srv.posts).toHaveLength(0)
   })
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildDemoState } from '@forklift/core/demoSeed'
 import { checkProfile, checkRecords } from './saved-data.ts'
 import { LIST_KINDS, MAP_KINDS, ENTRY_MAPS } from './profile-records.ts'
-import type { SyncedRecord } from './record-sync.ts'
+import type { TimedRecord } from './edit-list.ts'
 
 type Loose = Record<string, unknown>
 const set = (more: Loose = {}): Loose => ({ w: 60, r: 8, done: true, ...more })
@@ -194,7 +194,7 @@ describe('checkProfile', () => {
 
 describe('checkRecords', () => {
   const rec = (kind: string, id: string, data: unknown, more = {}) =>
-    ({ kind, id, data, version: 1, seq: 1, ord: null, deleted: false, ...more }) as SyncedRecord
+    ({ kind, id, data, at: 1, movedAt: null, ord: null, deleted: false, ...more }) as TimedRecord
   it('mends what it can, marks what it cannot read, and leaves deletions and unknown kinds alone', () => {
     const fine = [
       rec('workout', 'w1', { id: 'w1', d: '2026-11-01', entries: [] }),

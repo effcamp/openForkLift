@@ -19,7 +19,7 @@ import { dropKept, keptChanges, keptState, savedMediaHashes } from './profile/ke
 import { disconnectServer, signOut, signOutAll } from './profile/leaving.ts'
 import { unsyncedChanges } from './profile/owed.ts'
 import { saveNow, takeTap } from './profile/save.ts'
-import { pullState, pushState, syncNow } from './profile/push-pull.ts'
+import { syncAll, syncNow } from './profile/exchange.ts'
 import { asideTap, dropAside, setAsideList } from './profile/set-aside.ts'
 import { afterConnect, connectToServer, loadConfig, refreshConfig, setGuest, setUser } from './profile/signing-in.ts'
 import { firstCopy, listen } from './profile/start.ts'
@@ -66,8 +66,9 @@ export const useStore = create<StoreState>()((set, get) => {
     loadConfig: () => loadConfig(ctx),
     refreshConfig: () => refreshConfig(ctx),
     setUser: (u, opts) => setUser(ctx, u, opts),
-    pushState: () => pushState(ctx),
-    pullState: () => pullState(ctx),
+    // One and the same: a sync sends and reads. Two names for what is asked of it.
+    pushState: () => syncAll(ctx),
+    pullState: () => syncAll(ctx),
     syncNow: () => syncNow(ctx),
     unsyncedChanges: () => unsyncedChanges(ctx),
     // Moves whenever the kept copies change (kept.ts), for a screen listing them to ask again.

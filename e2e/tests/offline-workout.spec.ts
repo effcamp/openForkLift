@@ -91,7 +91,7 @@ test('a workout logged offline survives a restart and reaches the server once', 
   // device, one of another test's, moves the workout in the list.
   const pushed: Request[] = []
   page.on('response', r => {
-    if (r.ok() && r.url().includes('sync.push')) pushed.push(r.request())
+    if (r.ok() && r.url().includes('sync.exchange')) pushed.push(r.request())
   })
   await page.unroute(API)
   await page.evaluate(() => window.dispatchEvent(new Event('online')))

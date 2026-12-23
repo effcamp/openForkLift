@@ -40,10 +40,10 @@ it('a phone an hour ahead stamps its edits on the server\'s clock', async () => 
   const serve = api.getMockImplementation()
   api.mockImplementation(async (path, opts) => {
     const res = await serve(path, opts)
-    return String(path).startsWith('/api/gym/sync') && res && typeof res === 'object' ? { ...res, now: Date.now() - HOUR } : res
+    return path === '/api/gym/exchange' && res && typeof res === 'object' ? { ...res, now: Date.now() - HOUR } : res
   })
   useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, user: USER, ready: true, sync: { ...fresh } })
-  await useStore.getState().syncNow()                       // a pull measures the clock
+  await useStore.getState().syncNow()                       // each answer measures the clock
   expect(saved().skew).toBeLessThan(-HOUR + 1_000)
 
   useStore.getState().update(s => { s.restSec = 75 })

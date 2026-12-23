@@ -56,7 +56,7 @@ describe('sync status', () => {
     window.dispatchEvent(new Event('online'))   // the check the poll and a focus also run
     await vi.waitFor(() => expect(useStore.getState().sync.status).toBe('ok'))
 
-    expect(srv.pulls).toHaveLength(1)
+    expect(srv.calls).toHaveLength(1)
     expect(srv.posts).toHaveLength(0)
     const { sync } = useStore.getState()
     expect(sync.lastSynced).toBeGreaterThan(0)
@@ -116,7 +116,7 @@ describe('sync status', () => {
     const result = await useStore.getState().syncNow()
 
     expect(srv.sent().map(c => c.id)).toEqual(['restSec'])
-    expect(srv.pulls.length).toBeGreaterThan(0)
+    expect(srv.calls.length).toBeGreaterThan(0)
     expect(srv.doc().restSec).toBe(30)
     expect(result).toMatchObject({ status: 'ok', pending: false })
     expect(result.lastSynced).toBeGreaterThan(0)
@@ -264,7 +264,7 @@ describe('signing out never loses a change silently', () => {
     expect(useStore.getState().user).toEqual(USER)
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
     expect(savedCopy().workouts).toHaveLength(2)
-    expect(paths()).toEqual(['POST /api/gym/sync'])   // the retry, and no /api/logout
+    expect(paths()).toEqual(['POST /api/gym/exchange'])   // the retry, and no /api/logout
   })
 
   it('goes ahead once the retry lands', async () => {
@@ -273,8 +273,8 @@ describe('signing out never loses a change silently', () => {
     api.mockClear()
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
     expect(useStore.getState().user).toBeNull()
-    // The push, and whether the server still has it all: it may have been put back to a backup.
-    expect(paths()).toEqual(['POST /api/gym/sync', expect.stringContaining('GET /api/gym/sync?since='), 'POST /api/logout'])
+    // The answer also says whether the server still has it all: it may have been put back to a backup.
+    expect(paths()).toEqual(['POST /api/gym/exchange', 'POST /api/logout'])
   })
 
   it('"sign out anyway" keeps the owed copy aside and brings it back on the next sign-in to this account', async () => {
@@ -304,8 +304,9 @@ describe('signing out never loses a change silently', () => {
     await useStore.getState().adoptProfile(async () => false)
     await useStore.getState().pushState()
 
-    expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2', 'w-phone'])
-    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2', 'w-phone'])
+    // Both were logged as the second one: of one place, the names decide, on every device.
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w-phone', 'w2'])
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w-phone', 'w2'])
     expect(saved().stashes).toEqual({})
     expect(await useStore.getState().keptChanges()).toEqual([])
   })
@@ -316,7 +317,7 @@ describe('signing out never loses a change silently', () => {
     api.mockClear()
     srv.failing = netError()
     expect(await useStore.getState().signOutAll()).toEqual({ owed: true, count: 1 })
-    expect(paths()).toEqual(['POST /api/gym/sync'])
+    expect(paths()).toEqual(['POST /api/gym/exchange'])
     expect(useStore.getState().user).toEqual(USER)
   })
 
@@ -423,7 +424,9 @@ describe('signing in again to the account this copy belongs to', () => {
     serving(clone(then))
     srv.markInStep(USER.id)
     await reopen()
-    useStore.setState({ S: { ...clone(DEF), ...srv.doc(), ...mine }, ready: true })
+    signedIn({ ...clone(DEF), ...srv.doc() })
+    useStore.getState().update(s => { Object.assign(s, mine) })
+    useStore.getState().setUser(null)
     // meanwhile the phone logged a workout
     srv.write({ ...srv.doc(), workouts: [workout('w1'), workout('w-phone', '2026-09-17')] }, Date.now() - 60_000)
   }

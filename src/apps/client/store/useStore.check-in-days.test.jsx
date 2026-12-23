@@ -14,7 +14,7 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { newDayForm, splitProfile } from '../lib/profile-records.ts'
-import { hashOf } from '../lib/record-sync.ts'
+import { hashOf } from '../lib/set-aside.ts'
 import { twoDevices } from './two-devices.test-helper.js'
 import { SAVE, putOldSave, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
@@ -69,14 +69,9 @@ async function makeOld(d, days = OLD) {
   if (!server.recs.has('day_form:' + DAY)) serverRows(days)
   await d.on(async () => {
     const S = { ...savedCopy(), dayForm: clone(days) }
-    const r = savedRecs()
-    for (const x of splitProfile({ dayForm: days })) {
-      const rec = server.recs.get('day_form:' + x.id)
-      r.known['day_form:' + x.id] = { v: rec.version, h: hashOf(x.data), o: null }
-    }
-    r.cursor = Math.max(...[...server.recs.values()].map(x => x.seq))
-    putSave({ S })
-    putSave({ sync: r })
+    const sync = server.inStepBefore('me')
+    for (const x of splitProfile({ dayForm: days })) sync.known['day_form:' + x.id].h = hashOf(x.data)
+    putSave({ S, sync })
   })
 }
 /** An answer given on a device before it was updated, and not sent. */
@@ -188,19 +183,20 @@ describe('a day that was not sent yet', () => {
     expect(a.S.dayForm[DAY]).toEqual(theirs)
   })
 
-  it('sent already, its answer lost: the same batch goes again and the day stays as it was answered', async () => {
+  it('sent already, its answer lost: it goes again with its time and the day stays as it was answered', async () => {
+    const clock0 = clock
     await answeredBefore(a, DAY, mine, clock)
     await a.on(async () => {
       const r = savedRecs()
       const c = { opId: 'lost', kind: 'day_form', id: DAY, baseVersion: r.known['day_form:' + DAY].v, at: clock, data: mine }
-      await dev.reach('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: [c] }) })
+      server.sendFrom(server.seen(), { ...server.doc(), dayForm: { ...server.doc().dayForm, [DAY]: mine } }, clock)
       putSave({ sync: { ...r, inflight: [c] } })
     })
     updateServer()
     later()
     await update(a)
     await settle(a)
-    expect(server.sent().map(c => c.opId)).toEqual(['lost', 'lost'])
+    expect(server.sent().map(c => [c.id, c.at, c.data])).toEqual([[DAY, clock0, mineNow]])
     expect(server.doc().dayForm[DAY]).toEqual(mineNow)
     expect(a.S.dayForm[DAY]).toEqual(mineNow)
   })
@@ -216,14 +212,10 @@ describe('in a copy with a damaged row', () => {
     server.write({ ...server.doc(), workouts: WORKOUTS }, 5)
     await a.on(async () => {
       const S = savedCopy()
-      const r = savedRecs()
       S.workouts = clone(WORKOUTS)
-      for (const x of splitProfile({ workouts: WORKOUTS })) r.known['workout:' + x.id] = { v: server.recs.get('workout:' + x.id).version, h: hashOf(x.data), o: x.ord ?? null }
-      r.cursor = Math.max(...[...server.recs.values()].map(x => x.seq))
-      if (!edits) delete r.edits
+      const sync = { ...server.inStepBefore('me'), edits: edits ? savedRecs().edits : undefined }
       mut(S)
-      putSave({ S })
-      putSave({ sync: r })
+      putSave({ S, sync })
     })
   }
   const lost = S => { S.workouts[1] = null }
@@ -296,12 +288,9 @@ it('a copy kept at a sign-out before the update comes back turned round, its uns
   await a.on(async () => {
     const all = saved().stashes
     const [kept] = Object.values(all)
-    for (const [d, data] of Object.entries(was)) {
-      const key = 'day_form:' + d
-      const now = hashOf(kept.state.dayForm[d])
-      for (const map of [kept.sync.known, kept.sync.edits]) if (map[key]?.h === now) map[key].h = hashOf(data)
-    }
-    for (const c of kept.sync.inflight ?? []) if (was[c.id]) c.data = was[c.id]
+    const { known, ...sync } = server.inStepBefore('me')
+    for (const [d, data] of Object.entries(OLD)) known['day_form:' + d].h = hashOf(data)
+    kept.sync = { ...sync, known, edits: { 'day_form:2026-11-11': { at, h: hashOf(was['2026-11-11']) } } }
     kept.state.dayForm = clone(was)
     putSave({ stashes: all })
   })

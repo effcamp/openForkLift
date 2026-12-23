@@ -12,8 +12,8 @@ import { type UnitAnswer } from './types.ts'
 
 type Unit = 'kg' | 'lb'
 
-/** With an account the server switches, all of it at once and for every device, and this one follows in the pull after
-    it, as any other does (records.ts followSwitch). So it takes a connection. A device without a server switches by
+/** With an account the server switches, all of it at once and for every device, and this one follows in the sync after
+    it, as any other does (exchange.ts). So it takes a connection. A device without a server switches by
     itself, before this gives back the hand. */
 export async function setUnit(ctx: Ctx, to: Unit, { convert = true }: { convert?: boolean } = {}): Promise<UnitAnswer> {
   if ((ctx.get().S.unit || 'kg') === to) return 'done'
@@ -37,7 +37,7 @@ function switchHere(ctx: Ctx, to: Unit, convert: boolean) {
   persist(ctx, S)
 }
 
-// Nothing is noted here of a switch on its way. Whether it got through and how, when no answer comes, the next pull
+// Nothing is noted here of a switch on its way. Whether it got through and how, when no answer comes, the next sync
 // tells; and asked for once more, the server changes nothing that it has done already.
 async function switchThere(ctx: Ctx, to: Unit, convert: boolean): Promise<UnitAnswer> {
   const tok = currentSession(ctx)
@@ -45,7 +45,7 @@ async function switchThere(ctx: Ctx, to: Unit, convert: boolean): Promise<UnitAn
   if (!(await inStep())) return 'offline'
   try {
     // A server that was put back to a backup changes nothing until this device has read it.
-    while (typeof (await timed(ctx, () => askForUnit(to, convert, loadRecs(ctx).heard))).putBackTo === 'number')
+    while (typeof (await timed(ctx, () => askForUnit({ unit: to, convert }, loadRecs(ctx)))).putBackTo === 'number')
       if (!(await inStep())) return 'offline'
   } catch (e) {
     if (isCurrent(ctx, tok)) failed(ctx, e)
