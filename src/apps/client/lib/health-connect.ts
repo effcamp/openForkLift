@@ -336,9 +336,14 @@ export function deletedIn(S: Profile, listed?: Deleted): Deleted {
       ...listed?.[field]
     }
   }
-  const gone = Object.entries(S?.weighInsGone ?? {}).map(([id, g]) => [id, Number(g?._ts) || 1])
-  const weighIns = { ...(Object.fromEntries(gone) as Record<string, number>), ...listed?.weighIns }
-  return { workouts: of('workouts'), weighIns, bodyweight: of('bodyweight') }
+  const gone = Object.entries(S?.weighInsGone ?? {}).map(([id, g]): [string, number] => [id, Number(g?._ts) || 1])
+  // A day by itself is one that v0.71 or earlier deleted whole (packages/db/weigh-in-ids.ts).
+  const isDay = ([id]: [string, number]) => /^\d{4}-\d{2}-\d{2}$/.test(id)
+  return {
+    workouts: of('workouts'),
+    weighIns: { ...Object.fromEntries(gone.filter(g => !isDay(g))), ...listed?.weighIns },
+    bodyweight: { ...Object.fromEntries(gone.filter(isDay)), ...of('bodyweight') }
+  }
 }
 
 /**

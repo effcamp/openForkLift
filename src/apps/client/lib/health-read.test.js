@@ -148,6 +148,12 @@ describe('mergeWeighIns', () => {
     expect(mergeWeighIns(S, [rec(15, 11, 80)], { src: 'hc' })).toEqual(['2026-10-15'])
   })
 
+  it('nor on a day that v0.71 or earlier deleted whole, from whichever app: that is all it noted', () => {
+    const S = { unit: 'kg', bodyweight: [], weighInsGone: { '2026-10-15': { _ts: at(15, 10) } } }
+    expect(mergeWeighIns(S, [rec(15, 7, 80)], { src: 'hc' })).toEqual([])
+    expect(mergeWeighIns(S, [rec(15, 11, 80), rec(16, 7, 80)], { src: 'hc' })).toEqual(['2026-10-15', '2026-10-16'])
+  })
+
   it('is never written back to the hub (no ping-pong)', () => {
     const S = { unit: 'kg', workouts: [], bodyweight: [{ d: '2026-10-14', w: 81, t: at(14, 7) }] }
     mergeWeighIns(S, [rec(15, 7, 80)], { src: 'hc' })

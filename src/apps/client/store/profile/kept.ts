@@ -122,8 +122,8 @@ interface Copy {
 /** A kept copy as this version of the app can read it, its check-ins in today's form. */
 function readKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
-  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))))
   const { sync } = standing(e.sync, e.state, broken, { skew: ctx.clockSkew })
+  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))), e.state, sync)
   return { state: inNewDays(S), sync: sync && mended(S, sync, broken) }
 }
 

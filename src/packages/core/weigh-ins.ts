@@ -198,7 +198,9 @@ export function readingRecords(days: readonly unknown[], mode?: string): Reading
 
 /** The day that these readings make. The readings themselves go in as they are. */
 export function dayFrom(d: ISODate, readings: readonly unknown[], mode: string): WeighInDay {
-  const clean = new Map(readings.map(r => [r, cleanReading(r)]))
+  // By the time they say themselves. What only the moment of typing tells of one depends on the zone it is read in, and
+  // the server and every device have to come to one value.
+  const clean = new Map(readings.map(r => [r, cleanReading(isMap(r) && r.at === undefined ? { ...r, at: null } : r)]))
   // One that can't be read has no time either; it is set aside where the profile is read.
   const none: Reading = { id: '', w: 0 }
   const ins = [...readings].sort((a, b) => byTime(clean.get(a) ?? none, clean.get(b) ?? none)) as StoredReading[]

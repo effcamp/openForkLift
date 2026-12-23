@@ -150,8 +150,11 @@ function invalidRecord(r: Partial<RecordEdit> | null | undefined): string | null
   if (r.kind === 'map_entry' && !r.id.includes(':')) return 'a map entry id is <map>:<key>'
   if (!r.deleted && !('data' in r)) return 'data or deleted required'
   // One from before weigh-ins and measurements had an id of their own, which would be a second one of its day.
-  if (!r.deleted && NAMED.has(r.kind) && (r.data as { id?: unknown } | null)?.id !== r.id)
-    return 'it does not say its id'
+  if (!r.deleted && NAMED.has(r.kind)) {
+    const { id, d } = (r.data ?? {}) as { id?: unknown; d?: unknown }
+    if (id !== r.id) return 'it does not say its id'
+    if (typeof d !== 'string') return 'it does not say its day'
+  }
   return null
 }
 
@@ -833,10 +836,12 @@ export function withDayEdits(before: Record<string, unknown>, after: Record<stri
   const mode = dailyModeOf(after)
   const days = daysOf(after).map(day => {
     const old = was.get(day?.d)
-    if (!day || !old || !Array.isArray(day.ins) || !(Number(day.w) > 0)) return day
-    if (day.w === old.w || !same(day.ins, old.ins)) return day
-    const ins = correctDay(day.ins as Record<string, unknown>[], Number(day.w), { mode, t: at })
-    return { ...day, ins }
+    if (!day || !Array.isArray(old?.ins) || !(Number(day.w) > 0)) return day
+    // With no readings at all it says the weight of the day, and nothing of what else was there.
+    const isBare = day.ins === undefined && !(day as { id?: unknown }).id
+    if (!isBare && (day.w === old.w || !same(day.ins, old.ins))) return day
+    const ins = old.ins as Record<string, unknown>[]
+    return { ...day, ins: day.w === old.w ? ins : correctDay(ins, Number(day.w), { mode, t: at }) }
   })
   return days.some((day, i) => day !== daysOf(after)[i]) ? { ...after, bodyweight: days } : after
 }

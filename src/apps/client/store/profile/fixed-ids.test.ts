@@ -108,6 +108,14 @@ it('the copy is the same one when it has them, and what was deleted from a day i
   expect(now.bodyweight?.map(dayBefore)).toEqual([whole, S.bodyweight?.[1]])
 })
 
+it('notes the deletions of the copy as it was saved, also when something else in it had to be mended, and whole days', () => {
+  const { gone: _, ...mended } = (S.bodyweight?.[0] ?? {}) as { gone?: unknown }
+  const sync = recs({ days: { x: { d: '2026-10-03', was: 1, at: 50 }, y: { d: '2026-11-01', was: 1, at: 60 } } })
+  const now = inFixedIds(asState({ ...S, bodyweight: [mended] }), S, sync)
+  // A day that is there again was written anew.
+  expect(now.weighInsGone).toEqual({ '2026-11-01.x': { _ts: 4 }, '2026-10-03': { _ts: 50 } })
+})
+
 it('a question of a sign-in that was open knows what was there before it, and what was edited since', () => {
   const had = {
     'weigh_in:2026-11-01|5': hashOf(S.bodyweight?.[0]),

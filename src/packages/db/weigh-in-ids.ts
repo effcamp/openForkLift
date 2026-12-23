@@ -8,6 +8,7 @@
      loses as before. Two copies of one reading become one. Two that may be two weigh-ins both stay;
    - what was deleted leaves a tombstone for each reading, with its time, for a device that has not heard of it;
    - a measurement keeps its name and now says it. One that is there twice with the same values becomes one;
+   - the rows as they were stay in `core.record_moves`;
    - every record gets a new place in the sequence, so that every device hears of it, and a start of the server is noted
      before that (schema.ts serverStarts). */
 import { fixReadings, type FixedReading } from '@forklift/core/reading-ids'
@@ -45,10 +46,20 @@ export async function fixWeighInIds(db: Db): Promise<boolean> {
     const [weighIns, measurements] = [await read('gym.weigh_ins'), await read('gym.measurements')]
     if (!weighIns.length && !measurements.length) return false
     await noteStartIn(sql)
+    const was = JSON.stringify({ weighIns, measurements })
+    await sql`update core.record_moves set was = ${was}::jsonb where id = ${DONE}`
     const [mode] = await sql<{ mode: string | null }[]>`
       select data #>> '{}' as mode from gym.settings where id = 'bwDaily' and deleted_at is null`
     await sql`delete from gym.weigh_ins`
     await put(sql, 'gym.weigh_ins', 'weigh_in', fixedWeighIns(weighIns, mode?.mode ?? 'first'))
+    for (const { d, at: when } of goneDays(weighIns))
+      await sql`insert into gym.map_entries ${sql({
+        id: `weighInsGone:${d}`,
+        map: 'weighInsGone',
+        key: d,
+        data: JSON.stringify({ _ts: when }),
+        edited_at: 0
+      })} on conflict (id) do nothing`
     const named = fixedMeasurements(measurements.filter(r => !r.deleted_at))
     await sql`delete from gym.measurements where id = any(${named.map(r => r.id)})`
     await put(sql, 'gym.measurements', 'measurement', named)
@@ -59,7 +70,8 @@ export async function fixWeighInIds(db: Db): Promise<boolean> {
 const at = (r: Pick<Row, 'edited_at'>) => (r.edited_at === null ? null : Number(r.edited_at))
 
 /** The days as readings, and what is left of the deleted ones. */
-export function fixedWeighIns(rows: readonly Row[], mode: string): NewRow[] {
+export function fixedWeighIns(all: readonly Row[], mode: string): NewRow[] {
+  const rows = all.map(withDay)
   const by = new Map(rows.map(r => [r.id, r]))
   const live = rows.filter(r => !r.deleted_at)
   const fixed = fixReadings(
@@ -67,7 +79,7 @@ export function fixedWeighIns(rows: readonly Row[], mode: string): NewRow[] {
     mode
   )
   const out = new Map<string, NewRow>()
-  for (const { id, data, from } of fixed.readings.filter(isNamed)) {
+  for (const { id, data, from } of [...fixed.readings, ...fixed.left].filter(isNamed)) {
     const { unit = null, edited_at = null } = by.get(from) ?? {}
     out.set(id, { id, data, unit, editedAt: at({ edited_at }), deletedAt: null })
   }
@@ -88,6 +100,24 @@ export function fixedWeighIns(rows: readonly Row[], mode: string): NewRow[] {
     goneFrom(was.gone)
   }
   return [...out.values()]
+}
+/** A row that lost its day still says it in its name. */
+function withDay(r: Row): Row {
+  const [d] = /^\d{4}-\d{2}-\d{2}/.exec(r.id) ?? []
+  if (!d || !r.data || typeof r.data !== 'object' || Array.isArray(r.data)) return r
+  return typeof (r.data as { d?: unknown }).d === 'string' ? r : { ...r, data: { ...r.data, d } }
+}
+/** The days that were deleted whole, and when. Health Connect brought nothing back that was taken on one before that,
+    whichever app it is from; those of later say what they were of themselves (core/weigh-ins.ts `weighInsGone`). */
+export function goneDays(rows: readonly Row[]): { d: string; at: number }[] {
+  const dayOf = (r: Row) => /^\d{4}-\d{2}-\d{2}/.exec(r.id)?.[0] ?? ''
+  const live = new Set(rows.filter(r => !r.deleted_at).map(dayOf))
+  const out = new Map<string, number>()
+  for (const r of rows) {
+    const d = dayOf(r)
+    if (d && !live.has(d)) out.set(d, Math.max(at(r) ?? 0, out.get(d) ?? 0))
+  }
+  return [...out].map(([d, when]) => ({ d, at: when }))
 }
 const isNamed = (r: FixedReading) => !r.id.startsWith('#')
 

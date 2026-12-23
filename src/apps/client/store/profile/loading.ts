@@ -120,7 +120,7 @@ function openedCopy(raw: Raw, owner: string): { S: State; sync: Recs | null; asi
   // With no copy to go by, what the server was known to hold says nothing about this one.
   if (!had) return { S: freshState(), sync: null, aside: sync ? keepUnsent(unsent, owner) : 0 }
   const aside = (found.length ? setAside(found, 'device', owner) : 0) + (sync ? keepUnsent(unsent, owner) : 0)
-  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))))
+  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))), doc, sync)
   return { S: inNewDays(S), sync: sync && mended(S, sync, broken), aside }
 }
 

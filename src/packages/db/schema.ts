@@ -88,7 +88,9 @@ export const serverStarts = core.table('server_starts', {
     in a backup, so a server put back to one from before does it again. */
 export const recordMoves = core.table('record_moves', {
   id: text('id').primaryKey(),
-  doneAt: timestamp('done_at', { withTimezone: true }).notNull().defaultNow()
+  doneAt: timestamp('done_at', { withTimezone: true }).notNull().defaultNow(),
+  // The records as they were before it. Nothing reads them: they are there should it have got one wrong.
+  was: jsonb('was')
 })
 
 /** The profiles of the server: the owner (`data.owner`), and on a server from before the one

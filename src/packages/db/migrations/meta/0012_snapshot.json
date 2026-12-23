@@ -1,5 +1,5 @@
 {
-  "id": "1e4dbe2c-d2b7-41f1-9641-aa5b5ca57392",
+  "id": "74ddff6c-caf3-4d81-9fd8-23c5acec3568",
   "prevId": "8b528a91-62b0-4914-9e79-581e1a6e3ddb",
   "version": "7",
   "dialect": "postgresql",
@@ -2677,6 +2677,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "was": {
+          "name": "was",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

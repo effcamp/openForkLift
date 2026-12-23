@@ -17,7 +17,7 @@ import type {
   TimedRecord,
   UnitSwitch
 } from '../sync.ts'
-import { fixedMeasurements, fixedWeighIns } from '../weigh-in-ids.ts'
+import { fixedMeasurements, fixedWeighIns, goneDays } from '../weigh-in-ids.ts'
 import { asUnit, dataIn, profileIn } from '../units.ts'
 import type { Unit } from '../units.ts'
 
@@ -344,6 +344,11 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       ...fixedMeasurements(live).map(r => ({ ...r, kind: 'measurement' as const }))
     ]
     for (const r of weighIns) recs.delete(keyOf('weigh_in', r.id))
+    for (const { d, at } of goneDays(weighIns)) {
+      const id = 'weighInsGone:' + d
+      const isNew = { kind: 'map_entry' as const, id, data: { _ts: at }, unit: null, at: 0, version: 1, seq: ++seq }
+      if (!recs.has(keyOf('map_entry', id))) recs.set(keyOf('map_entry', id), { ...isNew, ord: null, deleted: false })
+    }
     for (const r of live) recs.delete(keyOf('measurement', r.id))
     for (const { kind, id, data, unit, editedAt: at, deletedAt } of next)
       recs.set(keyOf(kind, id), {

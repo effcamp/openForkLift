@@ -236,6 +236,85 @@ test('what was deleted stays so by its reading, and the old record of an edited 
   )
 })
 
+test('a day that says a weight and no reading, or lost its day, is a weigh-in; what was there before is kept', async () => {
+  await old({
+    weighIns: [
+      { id: '2026-03-10|5', data: { d: '2026-03-10', w: 80, t: 5, ins: [] } },
+      { id: '2026-03-11|5', data: { d: '2026-03-11', w: 81, t: 5, ins: [null] } },
+      { id: '2026-03-12|5', data: { w: 82, t: 5 } },
+      { id: '2026-03-13|5', data: { d: '2026-03-13', w: null, t: 5, ins: [], gone: { a: 5 } } }
+    ]
+  })
+  await migrate(db)
+  assert.deepEqual(
+    (await live()).map(r => [r.id, r.weight, r.data?.d]),
+    [
+      ['2026-03-10.0', 80, '2026-03-10'],
+      ['2026-03-11.0', 81, '2026-03-11'],
+      ['2026-03-12.0', 82, '2026-03-12']
+    ]
+  )
+  const [kept] = await db.$client<{ n: number; first: string }[]>`
+    select jsonb_array_length(was -> 'weighIns') as n, was -> 'weighIns' -> 0 ->> 'id' as first from core.record_moves`
+  assert.deepEqual({ ...kept }, { n: 4, first: '2026-03-10|5' })
+})
+
+test('a deletion noted in one of two copies of a day counts for both, unless the reading was edited since', async () => {
+  const [a, b] = [
+    { id: 'a', w: 80 },
+    { id: 'b', w: 81, at: '09:00', t: 2 }
+  ]
+  await old({
+    weighIns: [
+      { id: '2026-03-20|50', at: 50, data: { d: '2026-03-20', w: 80, t: 50, ins: ins(a), gone: { b: 50 } } },
+      { id: '2026-03-20|40', at: 40, data: { d: '2026-03-20', w: 80, t: 40, ins: ins(a, b) } },
+      { id: '2026-03-21|50', at: 50, data: { d: '2026-03-21', w: 80, t: 50, ins: ins(a), gone: { b: 50 } } },
+      { id: '2026-03-21|60', at: 60, data: { d: '2026-03-21', w: 80, t: 60, ins: ins(a, { ...b, w: 79, t: 60 }) } }
+    ]
+  })
+  await migrate(db)
+  assert.deepEqual(
+    (await table('weigh_ins')).map(r => [r.id, r.gone]),
+    [
+      ['2026-03-20.a', false],
+      ['2026-03-20.b', true],
+      ['2026-03-21.a', false],
+      ['2026-03-21.b', false]
+    ]
+  )
+})
+
+test('a device that knew one of two plain days alone hears that this one has another name now', async () => {
+  await old({
+    weighIns: [
+      { id: '2026-03-25|5', at: 5, data: { d: '2026-03-25', w: 80, t: 5 } },
+      { id: '2026-03-25|9', at: 9, data: { d: '2026-03-25', w: 81, t: 9 } }
+    ]
+  })
+  await migrate(db)
+  assert.deepEqual(
+    (await table('weigh_ins')).map(r => [r.id, r.gone, r.at]),
+    [
+      ['2026-03-25.0', true, 9],
+      ['2026-03-25.0-5', false, 5],
+      ['2026-03-25.0-9', false, 9]
+    ]
+  )
+})
+
+test('a day that was deleted whole is noted, so that no app brings back what was weighed on it before', async () => {
+  await old({
+    weighIns: [
+      { id: '2026-03-28|1', at: 40, gone: true, data: { d: '2026-03-28', w: 80, t: 1 } },
+      { id: '2026-03-28|2', at: 60, gone: true, data: { d: '2026-03-28', w: 80, t: 2 } },
+      { id: '2026-03-29|1', at: 40, gone: true, data: { d: '2026-03-29', w: 80, t: 1 } },
+      { id: '2026-03-29|2', at: 60, data: { d: '2026-03-29', w: 80, t: 2 } }
+    ]
+  })
+  await migrate(db)
+  assert.deepEqual((await loadProfile(db)).weighInsGone, { '2026-03-28': { _ts: 60 } })
+})
+
 test('an edit of an app that knew no readings is a correction of the one its day showed', async () => {
   const day = {
     d: '2026-03-05',
@@ -306,8 +385,10 @@ function year(seed: number, unit: string): Old[] {
     })
     const all = Array.from({ length: rnd(4) }, (_, i) => read('kmh'.charAt(i) + rnd(3)))
     for (let copy = 0; copy < (rnd(8) ? 1 : 2); copy++) {
+      // Deleted from this copy; the other one may have it still, or edited since.
+      const gone = rnd(4) ? null : rnd(2) ? 'g' + rnd(3) : (all.at(-1)?.id ?? 'g0')
       const mine = all
-        .filter(() => copy === 0 || rnd(2))
+        .filter(r => r.id !== gone && (copy === 0 || rnd(2)))
         .map(r => (copy && rnd(2) ? { ...r, w: w(), t: r.t + 1 + rnd(5) } : r))
       const own = [...mine, ...(copy && rnd(2) ? [read('z')] : [])]
       const t = Math.max(1, ...own.map(r => r.t))
@@ -316,7 +397,7 @@ function year(seed: number, unit: string): Old[] {
       if (bare && !rnd(3)) continue
       const data = bare
         ? { d, w: w(), t: 1000 + rnd(9000) }
-        : { d, w: 0, t, ins: own, ...(rnd(5) ? {} : { gone: { ['g' + rnd(3)]: t } }) }
+        : { d, w: 0, t, ins: own, ...(gone ? { gone: { [gone]: 5000 + rnd(5000) } } : {}) }
       if (!bare) data.w = value(own)
       rows.set(`${d}|${data.t}`, {
         id: `${d}|${data.t}`,
@@ -350,10 +431,13 @@ test('a year of days, eight times, in kg and lb: no reading is lost, none is new
       days.filter(r => !r.gone),
       r => String(r.data?.d)
     )
-    assert.deepEqual(new Set(byDay.keys()), new Set(liveDays.keys()), `seed ${seed}: the same days`)
     let [n, expected] = [0, 0]
     for (const [d, rows] of liveDays) {
-      const was = rows.flatMap(r => readBefore(r.data as Doc).map(x => ({ ...x, row: r })))
+      const goneAt = (rid: string) =>
+        Math.max(0, ...rows.map(r => Number((r.data?.gone as Record<string, number> | undefined)?.[rid] ?? 0)))
+      const was = rows
+        .flatMap(r => readBefore(r.data as Doc).map(x => ({ ...x, row: r })))
+        .filter(x => x.t > goneAt(x.rid))
       const is = byDay.get(d) ?? []
       // Each reading from before is there with what it said, or as its other copy, edited later, says.
       for (const r of was) {
@@ -368,6 +452,7 @@ test('a year of days, eight times, in kg and lb: no reading is lost, none is new
         assert.equal(readingsOf({ d, ins: is })[0]?.w, Number(rows[0]?.data?.w), `seed ${seed}, ${d}`)
     }
     assert.equal(n, expected, `seed ${seed}: none that was not there`)
+    assert.equal(now.length, n, `seed ${seed}: nor on another day`)
 
     // The document an app and an assistant read, and what food reads of it.
     const S = (await loadProfile(db)) as { bodyweight: WeighInDay[] }

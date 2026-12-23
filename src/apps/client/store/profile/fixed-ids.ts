@@ -39,14 +39,16 @@ function fixedIn(S: Doc): Fixed & { days: unknown[]; names: string[] } {
 }
 
 /** The copy by its fixed ids; the very same one when it has them. A reading that was deleted from a day that has others
-    goes to the list of those (S.weighInsGone). */
-export function inFixedIds(S: State): State {
+    goes to the list of those (S.weighInsGone). `was`: the copy as it was saved, where something in it was mended since.
+    `sync`: its lists, of which each day that was deleted whole is noted as well, for Health Connect. */
+export function inFixedIds(S: State, was: Doc = S, sync: Recs | null = null): State {
   const measurements = measurementsWithIds(listIn(S, 'measurements'))
-  const out = measurements === S.measurements || !S.measurements ? S : asState({ ...S, measurements })
-  if (listIn(S, 'bodyweight').every(isFixed)) return out
-  const { readings, days } = fixedIn(S)
+  const named = measurements === S.measurements || !S.measurements ? S : asState({ ...S, measurements })
+  const out = withGoneDays(named, sync)
+  if (listIn(was, 'bodyweight').every(isFixed)) return out
+  const { readings } = fixedIn(S)
   const live = new Set(readings.map(r => r.id))
-  const gone = days.flatMap(day =>
+  const gone = listIn(was, 'bodyweight').flatMap(day =>
     isMap(day) && isMap(day.gone)
       ? Object.entries(day.gone).map(([rid, when]) => [`${String(day.d)}.${rid}`, { _ts: Number(when) || 0 }] as const)
       : []
@@ -55,7 +57,17 @@ export function inFixedIds(S: State): State {
   return asState({
     ...out,
     bodyweight: daysFrom(readings, dailyModeOf(S)),
-    ...(gone.length ? { weighInsGone: { ...removed, ...S.weighInsGone } } : {})
+    ...(gone.length ? { weighInsGone: { ...removed, ...out.weighInsGone } } : {})
+  })
+}
+
+function withGoneDays(S: State, sync: Recs | null): State {
+  const here = new Set((S.bodyweight ?? []).map(b => b.d))
+  const gone = Object.values(sync?.days ?? {}).filter(g => !here.has(g.d) && !S.weighInsGone?.[g.d])
+  if (!gone.length) return S
+  return asState({
+    ...S,
+    weighInsGone: { ...S.weighInsGone, ...Object.fromEntries(gone.map(g => [g.d, { _ts: g.at }])) }
   })
 }
 

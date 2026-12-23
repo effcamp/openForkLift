@@ -424,6 +424,8 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
     expect(read(S)).toEqual(READINGS)
     expect(S.measurements).toMatchObject([{ id: '2026-11-20|5012', waist: 83 }])
     expect(copyOf(d.process).bodyweight).toEqual(S.bodyweight)
+    // What was deleted, for Health Connect: whole days, and one of a day that has another.
+    expect(Object.keys(S.weighInsGone).sort()).toEqual(['2026-11-22', '2026-11-23.h1', '2026-11-25'])
     expect(copyOf(d.process).measurements).toEqual(S.measurements)
     expect(w.inside(d.process, () => inStep(d.process))).toBe(true)
     expect(inFile(d).sync).not.toHaveProperty('days')

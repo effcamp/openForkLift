@@ -37,6 +37,7 @@ export function dailyValue(
 export const isFixed = (day: unknown): day is { d: ISODate; ins: { id: string; [key: string]: unknown }[] } =>
   isMap(day) &&
   Array.isArray(day.ins) &&
+  day.ins.length > 0 &&
   !isMap(day.gone) &&
   (day.ins as unknown[]).every(r => isMap(r) && !!r.id && typeof r.id === 'string' && r.d === day.d)
 
@@ -53,8 +54,10 @@ export interface FixedReading {
 }
 export interface Fixed {
   readings: FixedReading[]
-  /** Those that were deleted from a day that has others. */
+  /** Those that were deleted from a day that has others, and the plain name of a day whose readings each needed another. */
   gone: { id: string; from: string }[]
+  /** What is left of a damaged day in which no reading can be read: the weight it says. */
+  left: FixedReading[]
 }
 
 /** A correction by an app that knew no readings: the day's weight is not the one its readings give, and its time is later
@@ -95,8 +98,19 @@ interface Read {
   from: string
   d: ISODate
 }
+/** When each reading of a day was deleted, by any copy of the day: '<day>.<id>'. */
+function goneIn(days: readonly OldDay[]): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const { day } of days)
+    if (isDayOf(day) && isMap(day.gone))
+      for (const [rid, at] of Object.entries(day.gone)) {
+        const id = `${day.d}.${rid}`
+        out.set(id, Math.max(num(at), out.get(id) ?? 0))
+      }
+  return out
+}
 /** The readings of a day as they were in it. */
-function readIn({ name, day }: OldDay, mode: string): Read[] {
+function readIn({ name, day }: OldDay, mode: string, goneAt: ReadonlyMap<string, number>): Read[] {
   if (!isDayOf(day)) return []
   const { d } = day
   if (!Array.isArray(day.ins)) {
@@ -106,16 +120,28 @@ function readIn({ name, day }: OldDay, mode: string): Read[] {
     return day.w == null ? [] : [{ rid: ZERO, data, from: name, d }]
   }
   const own = (day.ins as unknown[]).filter(isMap)
+  // It says a weight and no reading, and none was deleted: that weight is one.
+  if (!own.length && !isMap(day.gone) && Number(day.w) > 0) {
+    const { ins: _, ...data } = day
+    return [{ rid: ZERO, data, from: name, d }]
+  }
+  const isLive = (r: Obj, at: number) => r.d !== undefined || !(at > 0 && at >= num(r.t))
   const gone = isMap(day.gone) ? day.gone : {}
-  const left = own.filter(r => r.d !== undefined || !(num(gone[text(r.id)]) > 0 && num(gone[text(r.id)]) >= num(r.t)))
+  const left = own.filter(r => isLive(r, num(gone[text(r.id)])))
   const more = Object.fromEntries(Object.entries(day).filter(([k]) => !OF_THE_DAY.has(k)))
-  return withDayEdit(day, left, mode).map((r, i) => ({
+  // Its weight is told by the readings it had itself. What another copy of the day says was deleted goes after that.
+  const read = withDayEdit(day, left, mode).filter(r => isLive(r, goneAt.get(`${d}.${text(r.id)}`) ?? 0))
+  return read.map((r, i) => ({
     rid: r.d === undefined ? text(r.id) || ZERO : null,
     data: i === 0 && r.d === undefined ? { ...more, ...r } : r,
     from: name,
     d
   }))
 }
+
+/** A day with something in it that is no reading, which only damage does. */
+const isDamaged = (day: unknown): boolean =>
+  isMap(day) && Array.isArray(day.ins) && !(day.ins as unknown[]).every(isMap)
 
 /** Of two copies of one reading, the one edited later; of the same time the one that says more, so that every device takes
     the same. */
@@ -127,7 +153,11 @@ function laterOf(a: Read, b: Read): Read {
 
 /** The readings of these days, each once and with its fixed id. */
 export function fixReadings(days: readonly OldDay[], mode: string = 'first'): Fixed {
-  const all = days.flatMap(day => readIn(day, mode))
+  const goneAt = goneIn(days)
+  const damaged = new Set(days.filter(({ day }) => isDamaged(day)).map(({ name }) => name))
+  const read = days.flatMap(day => readIn(day, mode, goneAt))
+  const isLeft = (r: Read) => r.rid === ZERO && damaged.has(r.from)
+  const all = read.filter(r => !isLeft(r))
   // The '0's of one day that differ are weigh-ins of their own.
   const zeros = new Map<string, Set<string>>()
   const says = (r: Read) => `${num(r.data.t)} ${Number(r.data.w)}`
@@ -154,18 +184,27 @@ export function fixReadings(days: readonly OldDay[], mode: string = 'first'): Fi
     from
   }))
   // One that is no day, or has something in it that is no reading: all there is of it is handed on, to be set aside.
-  const isBroken = (day: unknown) => !isDayOf(day) || (Array.isArray(day.ins) && !(day.ins as unknown[]).every(isMap))
+  const isBroken = (day: unknown) => !isDayOf(day) || isDamaged(day)
   const broken = days
     .filter(({ day }) => day != null && isBroken(day))
     .map(({ name, day }) => ({ id: name.startsWith('#') ? name : '#' + name, data: day, from: name }))
   const gone = days.flatMap(({ name, day }) =>
     !isMap(day) || !isMap(day.gone)
       ? []
-      : Object.keys(day.gone)
-          .map(rid => ({ id: `${text(day.d)}.${rid}`, from: name }))
-          .filter(g => !out.has(g.id))
+      : Object.keys(day.gone).map(rid => ({ id: `${text(day.d)}.${rid}`, from: name }))
   )
-  return { readings: [...readings, ...broken], gone }
+  // A device that knew of one of them alone has it by the plain name.
+  for (const r of all)
+    if (r.rid === ZERO && (zeros.get(r.d)?.size ?? 0) > 1) gone.push({ id: `${r.d}.${ZERO}`, from: r.from })
+  const left = read.filter(isLeft).map(({ data, d, from }) => {
+    const id = `${d}.${ZERO}`
+    return { id, data: { ...data, id, d }, from }
+  })
+  return {
+    readings: [...readings, ...broken],
+    gone: gone.filter(g => !out.has(g.id)),
+    left: left.filter(r => !out.has(r.id))
+  }
 }
 
 /** The name of a day's record, as the versions before named it: its day and time, and `#2` where that was there already. */

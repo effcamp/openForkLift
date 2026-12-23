@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { fixReadings, fixedIds, isOldName, measurementsWithIds, oldNames } from '../reading-ids.ts'
 import { daysFrom, readingRecords } from '../weigh-ins.ts'
+import { instantAt } from '../time.ts'
 
 const D = '2026-10-28'
 const day = (ins: object[], more: object = {}) => ({ d: D, w: 80, t: 9, ins, ...more })
@@ -84,8 +85,13 @@ describe('a day as it was', () => {
   })
 
   it('with nothing in it is no reading, and what is no day is handed on', () => {
-    expect(fixedIds([{ d: D, w: null, t: 3, gone: { a: 3 } }, day([]), null])).toEqual([])
+    expect(fixedIds([{ d: D, w: null, t: 3, gone: { a: 3 } }, null])).toEqual([])
+    // One that says a weight all the same is a weigh-in.
+    expect(ids([day([])])).toEqual([`${D}.0`])
     expect(fixedIds([{ w: 80 }, 'x', day([null as never])]).map(r => r.id)).toEqual(['#0', '#1', `#${D}|9`])
+    expect(fixReadings([{ name: 'x', day: day([null as never]) }]).left).toMatchObject([
+      { id: `${D}.0`, data: { w: 80 } }
+    ])
   })
 })
 
@@ -104,4 +110,10 @@ it('a measurement keeps the name it had, and then never changes it', () => {
   const named = measurementsWithIds(list)
   expect(named.map(x => (x as { id?: string }).id)).toEqual([`${D}|5`, `${D}|5#2`])
   expect(measurementsWithIds(named)).toBe(named)
+})
+
+it('a day has one value wherever it is read: a weigh-in without a time comes first, whatever the zone says of when it was typed', () => {
+  const typed = { d: D, w: 90, t: instantAt(D, '23:30') }
+  const [out] = daysFrom(readingRecords([typed, day([{ id: 'm', at: '08:00', w: 80, t: 5 }])]), 'first')
+  expect([out?.w, out?.ins?.map(r => r.w)]).toEqual([90, [90, 80]])
 })

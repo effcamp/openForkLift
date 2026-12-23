@@ -44,7 +44,10 @@ export function dataIn<R extends InUnit>(records: R[], to: Unit, profile: Unit):
       const part = { barDefaults, exUnit, [field]: own, unit: from } as unknown as State
       try {
         const turned = (convertStateUnit(part, to) as unknown as Doc)[field]
-        out.set(r, key === null ? turned : inList ? itemsOf(field, turned as unknown[])[0]?.data : (turned as Doc)[key])
+        const [item] = inList ? itemsOf(field, turned as unknown[]) : []
+        if (item) out.set(r, item.data)
+        // An item that is gone was not to be read. Of a map, the new unit has no such entry.
+        else if (!inList) out.set(r, key === null ? turned : (turned as Doc)[key])
       } catch {
         /* not to be read */
       }
