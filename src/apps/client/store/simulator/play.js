@@ -101,6 +101,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   game.newer?.sync()
   game.backup = w.server.snapshot()
   if (!devices.every(d => usable(d.process))) return { problems: [{ kind: 'start', text: 'a device could not sign in' }], log: [] }
+  look(game)
   try {
     for (const s of run.steps) await take(game, s)
     await settle(game)
@@ -131,9 +132,16 @@ async function take(game, s) {
   await (d ? STEPS[s.do](game, d, s, say) : (s.by === 'newer' ? newer : (SERVER[s.do] ?? assistant))(game, s, say))
   await w.idle()
   game.newer?.sync()
+  look(game)
   if (!d) return
   saved(d)
   await reopen(game, d, 'is stopped in the middle of that, and opened again')
+}
+
+// What each device shows after a step is what it knows of.
+function look({ devices, newer: third, history }) {
+  for (const d of devices) if (signedIn(d.process)) history.look(d.name, shown(copyOf(d.process)))
+  if (third) history.look('newer', shown(third.doc()))
 }
 
 async function start({ w, problems }, d) {
@@ -339,11 +347,11 @@ const SERVER = {
     const was = shown(server.profile())
     server.putBack(old ? { ...game.backup, starts: [] } : game.backup)
     const there = game.devices.filter(d => signedIn(d.process))
-    const copies = list => list.map(d => shown(copyOf(d.process))).concat(game.newer ? [shown(game.newer.doc())] : [])
+    const copies = list => list.map(d => [d.name, shown(copyOf(d.process))]).concat(game.newer ? [['newer', shown(game.newer.doc())]] : [])
     // What a device could not save is gone if the app stops before it has sent it back. One that is signing out was told
     // that the server has it all, and lets go of its copy.
     const sure = there.filter(d => !saysUnsaved(d.process) && !d.process.app.leaving)
-    game.history.notePutBack(was, shown(server.profile()), copies(there), { saved: copies(sure), byTime: !!game.newer })
+    game.history.notePutBack(was, shown(server.profile()), copies(there).map(([, shows]) => shows), { at: game.backup.at ?? -Infinity, saved: copies(sure), byTime: !!game.newer })
     game.order.sure = false
   },
 }
