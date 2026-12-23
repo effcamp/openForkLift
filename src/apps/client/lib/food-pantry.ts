@@ -5,8 +5,7 @@
 // store/usePantry.ts.
 import * as z from 'zod/mini'
 import { canonicalBarcode } from './food-barcode.ts'
-import { foodOwner, listKey, saveList } from './food-waiting.ts'
-import { readStored } from './stored.ts'
+import { foodOwner, loadList, saveList } from './food-waiting.ts'
 import type { Food, PantryItem } from '@forklift/contract/food/types'
 
 /** What a write is about: a food, or whatever has a barcode. */
@@ -127,18 +126,16 @@ export function inPantryLike(rows: readonly (PantryRow & { food: Food })[], q: s
     })
 }
 
-const shape = z.array(
-  z.looseObject({
-    id: z.string(),
-    op: z.enum(['put', 'take', 'forget']),
-    foodId: z.optional(z.string()),
-    barcode: z.optional(z.string()),
-    food: z.optional(
-      z.looseObject({ id: z.string(), name: z.string(), basisUnit: z.string(), nutrients: z.looseObject({}) })
-    ),
-    at: z.number()
-  })
-)
+const shape = z.looseObject({
+  id: z.string(),
+  op: z.enum(['put', 'take', 'forget']),
+  foodId: z.optional(z.string()),
+  barcode: z.optional(z.string()),
+  food: z.optional(
+    z.looseObject({ id: z.string(), name: z.string(), basisUnit: z.string(), nutrients: z.looseObject({}) })
+  ),
+  at: z.number()
+})
 export const loadWaiting = (whose = foodOwner()): PantryWrite[] =>
-  (readStored(shape, listKey('pantry', whose)) ?? []) as unknown as PantryWrite[]
+  loadList('pantry', whose, x => z.safeParse(shape, x).success)
 export const saveWaiting = (list: PantryWrite[], whose?: string): void => saveList('pantry', list, whose)

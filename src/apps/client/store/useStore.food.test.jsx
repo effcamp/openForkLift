@@ -191,6 +191,7 @@ it.each([
   localStorage.clear()
   localStorage.setItem('forklift_food_outbox', JSON.stringify([waiting('Egg')]))
   await start({ S, user, owner: user?.id ?? '' })
+  await quiet() // the first is sent
   if (user) localStorage.setItem(F.listKey('outbox'), JSON.stringify([...F.useFood.getState().outbox, waiting('Ham')]))
   if (user) await start()
   await signIn(ANN)
@@ -214,4 +215,25 @@ it.each([
   expect(names()).toEqual(sent)
   expect(listSetAside('ann').pieces.map(p => p.data.name)).toEqual(aside)
   expect(waits()).toBe(0)
+})
+
+it('one that cannot be sent is set aside, and the others go', async () => {
+  await signIn(ANN)
+  const whose = F.foodOwner()
+  await useStore.getState().signOut()
+  const good = { id: 'p1', op: 'put', foodId: 'f1', food: aFood(1, 'Oats'), at: 1 }
+  localStorage.setItem(F.listKey('pantry', whose), JSON.stringify([good, { ...good, id: 'p2', food: { name: 'Half' } }]))
+  await signIn(ANN)
+  await useStore.getState().syncNow()
+  await quiet()
+  expect(names()).toEqual(['ann: pantry'])
+  expect(useStore.getState().unsyncedChanges()).toEqual({ owed: false, count: 0 })
+  expect(listSetAside('ann').pieces.map(p => p.data.id)).toEqual(['p2'])
+})
+
+it('a guest’s that an app killed at the answer still has is set aside at the next start', async () => {
+  await signIn(ANN)
+  localStorage.setItem(F.listKey('outbox', F.GUEST), JSON.stringify([waiting('Egg')]))
+  await start()
+  expect([names(), listSetAside('ann').pieces.map(p => p.data.name)]).toEqual([[], ['Egg']])
 })

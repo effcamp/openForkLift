@@ -208,7 +208,7 @@ export function ConnectSheet({
       <h3>{again ? t('Sign in again') : t('Connect to my server')}</h3>
       <div className="muted small" style={{ marginBottom: 14 }}>
         {again
-          ? t('Enter your password. What this phone kept is merged into your account.')
+          ? t('Enter your password. What this phone kept is then sent.')
           : t('Enter your ForkLift server’s address and your password.')}
       </div>
       <input

@@ -19,11 +19,12 @@ export function tellSetAside(ctx: Ctx, n: number) {
   )
 }
 
-/** Food that waited here under an older version of the app, which did not say whose it is. */
+/** Food that waited here and may not be this account's (an older version of the app did not say whose it is), or may not be
+    wanted. */
 export function tellOldFood(ctx: Ctx, n: number) {
   if (!n) return
   ctx.set({ asideRev: ctx.get().asideRev + 1 })
-  say(() => t('Food that was never sent may be another account’s. It is kept in Settings, Data & backup.'))
+  say(() => t('Some food here was never sent. It is kept in Settings, Data & backup.'))
 }
 
 /** A copy kept aside, as the app can read it, and what of it could not be read. */
@@ -61,12 +62,14 @@ export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: 
     if (why === LATER)
       return t('A later change from elsewhere replaced one made here. Yours is kept in Settings, Data & backup.')
     return why === OTHER_VERSION
-      ? t('Your profile has another version of something on this device. This one is kept in Settings, Data & backup.')
+      ? t(
+          'Your profile and this device had different versions of something. The one not used is kept in Settings, Data & backup.'
+        )
       : t('The server could not take a change made here. It is kept in Settings, Data & backup.')
   })
 }
 export const LATER = 'a later change elsewhere'
-export const OTHER_VERSION = 'the profile has another version'
+export const OTHER_VERSION = 'there was another version'
 
 /** A tap on the notification or the widget with no place in the copy. True once what is kept of it is on disk for sure:
     until a look a minute later the phone's queue has it too, and a kill in between loses nothing. */

@@ -2,6 +2,7 @@ import { appBase } from '../../lib/app-base.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { setFoodOwner } from '../../lib/food-waiting.ts'
 import { type Ctx } from './context.ts'
+import { atAddress } from './records.ts'
 import { save, stopTimer } from './save.ts'
 import { type Session } from './types.ts'
 
@@ -60,6 +61,8 @@ export function tellFood(ctx: Ctx, uid = ctx.get().user?.id) {
 export function setPairedBase(ctx: Ctx, base: string | null) {
   if (base === serverBase(ctx)) return
   ctx.device = { ...ctx.device, pairing: base ? { base } : null }
+  // The same account there: its server has moved (an account's id is of one server only).
+  if (base && ctx.recs && ctx.recs.owner === ctx.get().user?.id) ctx.recs = atAddress(ctx.recs, base)
   save(ctx)
   newSession(ctx)
   tellFood(ctx)

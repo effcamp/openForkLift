@@ -480,8 +480,7 @@
    "typescript(no-non-null-assertion)": 15
   },
   "src/apps/client/lib/food-outbox.ts": {
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unsafe-assignment)": 1
+   "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/lib/food-plan.test.ts": {
    "typescript(no-non-null-assertion)": 3

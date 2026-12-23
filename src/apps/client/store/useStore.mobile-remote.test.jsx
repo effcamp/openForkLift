@@ -49,15 +49,16 @@ const json = (status, body) => res(status, JSON.stringify(body))
 
 function installFetch() {
   h.calls = []
-  const answer = async (url, init = {}) => {
-    const path = String(url).slice(BASE.length)
-    if (h.food && String(url).includes('/api/trpc/food.')) return h.food(String(url), init)
-    if (String(url).startsWith(BASE) && path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(BASE + p, i))
+  const answer = async (asked, init = {}) => {
+    const url = String(asked).replace(h.moved ?? BASE, BASE) // where the server is at now
+    const path = url.slice(BASE.length)
+    if (h.food && url.includes('/api/trpc/food.')) return h.food(url, init)
+    if (url.startsWith(BASE) && path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(BASE + p, i))
     const method = (init.method || 'GET').toUpperCase()
-    h.calls.push({ url: String(url), method, auth: init.headers?.Authorization || null, body: init.body ? JSON.parse(init.body) : null })
-    if (String(url).startsWith(BASE)) return h.server(String(url).slice(BASE.length), method, init)
+    h.calls.push({ url: url, method, auth: init.headers?.Authorization || null, body: init.body ? JSON.parse(init.body) : null })
+    if (url.startsWith(BASE)) return h.server(url.slice(BASE.length), method, init)
     // Capacitor's WebViewLocalServer: index.html and 200 for every extension-less path, any method.
-    const last = String(url).split('?')[0].split('/').pop()
+    const last = url.split('?')[0].split('/').pop()
     return last.includes('.') ? res(404, '') : res(200, INDEX_HTML, 'text/html')
   }
   globalThis.fetch = window.fetch = vi.fn(answer)
@@ -1353,4 +1354,73 @@ it('stopped right after an edit lost to a later one: what it was is in the file 
   localStorage.removeItem('gym_set_aside')
   useStore = await freshStore()
   expect(useStore.getState().setAsideList().pieces.map(p => [p.key, p.data.note])).toEqual([['workout:w1', 'mine']])
+})
+
+describe('the server has moved to another address', () => {
+  const MOVED = 'https://new.example.com'
+  afterEach(() => { delete h.moved })
+  const THREE = { ...SERVER_STATE, workouts: ['w1', 'w3', 'w2'].map((id, i) => workout(id, `2026-09-1${i}`)) }
+  const noted = (S, id, note) => { S.workouts.find(w => w.id === id).note = note }
+  const without = (S, id) => ({ ...S, workouts: S.workouts.filter(w => w.id !== id) })
+  const edit = name => ({ op: 'add', key: 'k-' + name, name, body: { date: '2026-12-14', mealSlot: 'lunch', amount: 1, unit: 'serving', custom: { name, nutrients: {} } }, at: 1 })
+  const count = whose => import('../lib/food-waiting.ts').then(m => m.countFood(whose))
+
+  /** In step, then without a connection, with w3 deleted here. */
+  async function cutOff() {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts = clone(THREE.workouts) })
+    await useStore.getState().pushState()
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w3', 'w2']) // w2 last: no other has to move as it goes
+    h.server = () => { throw new TypeError('Failed to fetch') }
+    useStore.getState().update(s => { s.workouts = s.workouts.filter(w => w.id !== 'w3') })
+    await useStore.getState().pushState()
+    return { srv, useStore }
+  }
+  /** Another device corrects w1 and deletes w2, and then something else is changed here. */
+  async function goneOn({ srv, useStore }) {
+    await sleep(50)
+    const doc = clone(srv.doc())
+    noted(doc, 'w1', 'corrected')
+    srv.write(without(doc, 'w2'))
+    await new Promise(r => { setImmediate(r) })
+    useStore.getState().update(s => { s.restSec = 45 })
+  }
+
+  it('signed in again there, what another device did meanwhile stays, and so does what was done here', async () => {
+    const { srv, useStore } = await cutOff()
+    await goneOn({ srv, useStore })
+    Object.assign(h, { server: srv.handle, moved: MOVED })
+    const ask = vi.fn(async () => true)
+    await useStore.getState().connectToServer('new.example.com', 'pw', ask)
+    expect(ask).not.toHaveBeenCalled()
+    expect(srv.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'corrected']])
+    expect(useStore.getState().S.workouts.map(w => [w.id, w.note])).toEqual([['w1', 'corrected']])
+    expect(srv.doc().restSec).toBe(45)
+    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: false, count: 0 })
+    expect(save().sync.server).toBe(MOVED)
+  })
+
+  it('after a disconnect it asks whether that is the same server, and then adds what was kept, food too', async () => {
+    const { srv, useStore } = await cutOff()
+    const { saveList } = await import('../lib/food-waiting.ts')
+    saveList('outbox', [edit('Egg')])
+    await goneOn({ srv, useStore })
+    await useStore.getState().disconnectServer({ force: true })
+    Object.assign(h, { server: srv.handle, moved: MOVED })
+    await useStore.getState().connectToServer('new.example.com', 'pw', async () => true)
+    // It may be another copy of that server: nothing goes there by itself.
+    expect(srv.doc().restSec).toBe(90)
+    const [kept, ...more] = await useStore.getState().keptChanges()
+    expect([kept, more]).toEqual([expect.objectContaining({ server: BASE, uid: USER.id, food: 1, elsewhere: true }), []])
+
+    expect(await useStore.getState().takeKept(kept.server, kept.uid)).toBe(true)
+    expect(srv.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'corrected']])
+    expect(srv.doc().restSec).toBe(45)
+    expect(await useStore.getState().keptChanges()).toEqual([])
+    expect([await count(BASE + '|' + USER.id), await count(MOVED + '|' + USER.id)]).toEqual([0, 1])
+    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 0, food: 1 }) // this server takes no food
+  })
 })

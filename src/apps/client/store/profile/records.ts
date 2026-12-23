@@ -1,6 +1,7 @@
 // Where the copy on this device stands with the server (Recs): the lists of lib/edit-list.ts, kept in step with every
 // change of the copy.
 import {
+  allAgain,
   countWaiting,
   deletion,
   halvesOf,
@@ -77,6 +78,16 @@ export function recsOf(ctx: Ctx, uid: string): Recs | null {
   const r = ctx.recs
   if (!r || r.owner !== uid || !(server === null || r.server === server)) return null
   return neverSynced(r) ? null : r
+}
+
+/** The lists of a copy whose server is at another address now. It may be a copy of that server as well, put back from a backup:
+    all of it is read again, and all this device has is weighed by its time, as after a server was put back. */
+export function atAddress(r: Recs, server: string): Recs {
+  if (r.server === server) return r
+  const { before: _, ...rest } = r
+  const next: Recs = { ...rest, server, cursor: 0, start: null, read: 0 }
+  allAgain(next, { sure: false })
+  return next
 }
 
 /** Whether the copy here is this account's own. While a sign-in's question is open it is not, and what the sync has

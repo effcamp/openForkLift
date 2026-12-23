@@ -1,18 +1,18 @@
 import type { AskDeviceData } from './types.ts'
 import { connect, normalizeServerUrl } from '../../lib/remote.ts'
 import { trpcClient } from '../../lib/trpc.ts'
-import { recordsIn } from '../../lib/edit-list.ts'
 import { asideOldFood } from '../../lib/food-waiting.ts'
 import { noteAdopt } from './adoption.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
-import { keepForPrevious } from './kept.ts'
+import { keepForPrevious, tellKeptElsewhere } from './kept.ts'
 import { isOwnCopy } from './records.ts'
 import { save, saveNow, stopTimer } from './save.ts'
 import { persist } from './saving.ts'
 import { newSession, setPairedBase, tellFood } from './session.ts'
 import { tellOldFood } from './set-aside.ts'
+import { hadIn } from './since.ts'
 import { type Config, type User } from './types.ts'
 
 // Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
@@ -87,13 +87,13 @@ function takeAccount(ctx: Ctx, u: User, adopt: boolean) {
   const own = other && isOwnCopy(ctx, owner)
   holdFor(ctx, u, adopt) // before anything else can run: a poll, a resume, a debounced push
   if (other) handOver(ctx, owner, { wasHeld, own })
-  // The mark, with the names of what this copy holds now (`pre`) — what the question is
-  // about; whatever is logged later belongs to the account (runAdopt).
+  // The mark, with what this copy holds now: what the question is about. Whatever is edited later is the
+  // account's own (since.ts).
   if (adopt)
     noteAdopt(ctx, {
       uid: u.id,
       rejoined: ctx.rejoined,
-      pre: [...recordsIn(ctx.get().S, { confirmed: {}, pending: {} }).keys()]
+      had: hadIn(ctx.get().S)
     })
   // This sign-in's cookie replaced the one a failed sign-out left behind.
   ctx.device = { ...ctx.device, owner: u.id, ownerName: u.name || '', guest: false, logoutOwed: false }
@@ -153,6 +153,7 @@ export async function afterConnect(ctx: Ctx, user: unknown, url: string, ask?: A
   setSync(ctx, { server: ctx.device.pairing?.base ?? null })
   await ctx.get().refreshConfig() // what this server offers (guest mode, tokens) — see boot()
   await ctx.get().adoptProfile(ask)
+  tellKeptElsewhere(ctx)
   await saveNow(ctx) // this account's copy is saved before anything else can happen
   // Paired from the first-launch screen: the permission steps come next. From Settings later
   // on, nothing new is asked here.

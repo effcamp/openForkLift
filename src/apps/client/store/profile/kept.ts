@@ -10,7 +10,7 @@ import {
   wasEdited,
   type TimedRecord
 } from '../../lib/edit-list.ts'
-import { countFood, dropFood, foodOwner, useFoodWaiting, whoseKey } from '../../lib/food-waiting.ts'
+import { countFood, dropFood, foodOwner, joinFood, sendFood, useFoodWaiting, whoseKey } from '../../lib/food-waiting.ts'
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { inNewDays } from '../../lib/new-days.ts'
 import { readSave } from '../../lib/save-file.ts'
@@ -21,9 +21,10 @@ import { DEF, asState, clone } from './defaults.ts'
 import { mended, standing } from './loading.ts'
 import { oldMedia } from './move.ts'
 import { owesOwn } from './owed.ts'
-import { isOwnCopy, loadRecs, recsOf } from './records.ts'
+import { atAddress, isOwnCopy, loadRecs, recsOf } from './records.ts'
 import { excuse } from './save-check.ts'
 import { save, saveNow } from './save.ts'
+import { say } from './say.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
 import { LATER, checked, keepLost } from './set-aside.ts'
@@ -254,8 +255,8 @@ export async function applyStash(ctx: Ctx) {
   for (const [key, e] of all) {
     const { state, sync } = readKept(ctx, e)
     const now = loadRecs(ctx)
-    if (sync?.owner === now.owner && sync.server === now.server) {
-      if (!(await goOn(ctx, tok, key, e, { state, sync }))) return
+    if (sync && sync.owner === now.owner) {
+      if (!(await goOn(ctx, tok, key, e, { state, sync: atAddress(sync, now.server) }))) return
     } else if (ctx.device.stashes[key] === e) {
       addTo(ctx, state, { own: !e.adopt })
       dropStashes(ctx, [key])
@@ -263,6 +264,41 @@ export async function applyStash(ctx: Ctx) {
     }
   }
   if (added) await ctx.get().pushState()
+}
+
+/** Whether this is kept for the account signed in here, at another address of its server. */
+const isElsewhere = (ctx: Ctx, e: Pick<KeptCopy, 'server' | 'uid'>) =>
+  !!e.server && e.uid === ctx.get().user?.id && e.server !== serverBase(ctx)
+
+/** Said after a sign-in: whether that server has moved here only the person knows (KeptChangesRows). */
+export function tellKeptElsewhere(ctx: Ctx) {
+  if (!Object.values(ctx.device.stashes).some(e => e && isElsewhere(ctx, e))) return
+  say(() => t('Changes made here wait for your server’s old address. If it has moved, add them in Settings, Account.'))
+}
+
+/** The server that these changes are kept for is the one at the address here, says the person: they go on here, and so does
+    the food that waits. False when nobody is signed in who could have them. */
+export async function takeKept(ctx: Ctx, server: string | null, uid: string): Promise<boolean> {
+  const here = serverBase(ctx)
+  if (!here || ctx.adoptHold || !isElsewhere(ctx, { server, uid })) return false
+  const [all, its] = [
+    Object.entries(ctx.device.stashes),
+    ([, e]: [string, Stash | undefined]) => e?.uid === uid && e.server === server
+  ]
+  const moved = all
+    .filter(its)
+    .flatMap(([, e]) => e ?? [])
+    .sort((a, b) => a.at - b.at)
+  const stay: Stashes = Object.fromEntries(all.filter(x => !its(x)))
+  putStashes(
+    ctx,
+    moved.reduce((to, e) => withStash(to, { ...e, server: here }), stay)
+  )
+  joinFood(whoseKey(server, uid))
+  await applyStash(ctx)
+  await ctx.get().pushState()
+  await sendFood()
+  return true
 }
 
 // The kept copy in place of the one here, with where it stood with the server (#451), as if this device had only been
@@ -300,7 +336,8 @@ export function keptChanges(ctx: Ctx): KeptCopy[] {
     .filter(e => e !== undefined)
     .map(({ server, uid, name, at }) => {
       const food = countFood(whoseKey(server, uid))
-      return { server: server || null, uid, name, at, ...(food ? { food } : {}) }
+      const elsewhere = isElsewhere(ctx, { server, uid }) ? { elsewhere: true as const } : {}
+      return { server: server || null, uid, name, at, ...(food ? { food } : {}), ...elsewhere }
     })
 }
 

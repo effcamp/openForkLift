@@ -75,7 +75,7 @@ describe('"Add them"', () => {
     expect(doc.routines.map(r => r.name)).toEqual(['Push', 'Pull'])
     expect([doc.week, doc.favEx]).toEqual([{ mon: ['r1'], wed: ['g'] }, ['0025', '0030']])
     // The other version of what both have is not lost.
-    expect(aside().map(p => [p.key, p.data.note ?? p.data.name]).toSorted(([a], [b]) => (a < b ? -1 : 1))).toEqual([['routine:r1', 'Mine'], ['workout:w1', 'mine']])
+    expect(aside().map(p => [p.key, p.data.note ?? p.data.name]).toSorted(([a], [b]) => (a < b ? -1 : 1))).toEqual([['routine:r1', 'Mine'], ['setting:week', undefined], ['workout:w1', 'mine']])
     expect(store().unsyncedChanges()).toEqual({ owed: false, count: 0 })
   })
 
@@ -105,6 +105,40 @@ describe('"Keep profile as is"', () => {
     expect(server.sent()).toEqual([])
     expect(kept().map(e => read(e.state))).toEqual([made])
     expect((await store().keptChanges())[0]).toMatchObject({ name: 'This device, before signing in' })
+  })
+
+  it.each([
+    ['another version of a workout', S => { S.workouts = [workout('w1', 80, '2026-10-01', 'mine')] }],
+    ['a plan for a day the account has planned', S => { S.week = { mon: ['x'] } }],
+    ['favourites', S => { S.favEx = ['0030'] }]
+  ])('keeps a copy aside without a question where %s is all there is', async (_n, make) => {
+    update(make)
+    await signIn(false)
+    expect(h.ask).not.toHaveBeenCalled()
+    expect(server.sent()).toEqual([])
+    expect((await store().keptChanges()).map(k => k.name)).toEqual(['This device, before signing in'])
+  })
+
+  it('keeps nothing aside where the account has it all', async () => {
+    update(S => { Object.assign(S, clone({ workouts: ACCOUNT.workouts, week: ACCOUNT.week, favEx: ACCOUNT.favEx }), { restSec: 45 }) })
+    await signIn(false)
+    expect(kept()).toEqual([])
+  })
+
+  it('sends what was set, planned and starred after the sign-in began, whatever the answer', async () => {
+    update(S => { S.week = { tue: ['r1'] }; S.workouts = [workout('g1', 90, '2026-10-05')] })
+    const answer = api.getMockImplementation()
+    api.mockImplementation(async () => { throw new TypeError('Failed to fetch') })
+    store().setUser(ME, { adopt: true })
+    await store().adoptProfile(async () => false).catch(() => {})
+    update(S => { S.restSec = 45; S.favEx = ['0030']; S.week = { ...S.week, mon: ['r1', 'r1'] } })
+    api.mockImplementation(answer)
+    h.ask = vi.fn(async () => false)
+    await store().syncNow()
+    expect(h.ask).toHaveBeenCalledWith({ workouts: 1, bodyweight: 0, customEx: 0, routines: 0, setup: 1 }) // Tuesday
+    const doc = server.doc()
+    expect([doc.restSec, doc.favEx, doc.week]).toEqual([45, ['0025', '0030'], { mon: ['r1', 'r1'] }])
+    expect(ids(doc.workouts)).toEqual(['w1', 'w2'])
   })
 
   it('still adds what was logged after the sign-in began, with the exercise it uses', async () => {
@@ -158,6 +192,36 @@ describe('what the question counts', () => {
   it('settings alone are no question', async () => {
     expect(await more({ restSec: 45, sound: false })).toBeNull()
   })
+})
+
+describe('a copy of the account’s own that does not say what was sent', () => {
+  const back = async mine => {
+    localStorage.clear()
+    await reopen({ S: { ...clone(DEF), ...clone(ACCOUNT), ...mine, _ts: Date.now() + 1000 }, owner: ME.id, user: null })
+    await signIn()
+    return server.doc()
+  }
+  it('of what both have, the later by its own time stands, and what the account deleted stays deleted', async () => {
+    await start({ ...ACCOUNT, workouts: [{ ...ACCOUNT.workouts[0], note: 'corrected', _ts: 5000 }] })
+    const doc = await back({ workouts: [{ ...ACCOUNT.workouts[0], note: 'old', _ts: 4000 }] })
+    expect(doc.workouts.map(w => w.note)).toEqual(['corrected'])
+    expect(aside().map(p => p.data.note)).toEqual(['old'])
+  })
+  it('without a time in either, the later copy’s stands, and the account’s is kept aside', async () => {
+    const doc = await back({ workouts: [{ ...ACCOUNT.workouts[0], note: 'mine' }, ACCOUNT.workouts[1]] })
+    expect(doc.workouts.map(w => w.note)).toEqual(['mine', ''])
+    expect(aside().map(p => [p.key, p.data.note])).toEqual([['workout:w1', '']])
+  })
+})
+
+it('a workout that was kept alone brings no other change with it', async () => {
+  await signIn()
+  update(S => { S.active = { id: 'mine', d: '2026-10-08', start: 1, entries: bench(60) }; S.exUnit = { '0025': { unit: 'lb', _ts: 1 } } }, false)
+  await store().pushState()
+  await store().signOut()
+  server.write({ ...server.doc(), exUnit: { '0025': { unit: 'kg', _ts: 2 } } })
+  await signIn()
+  expect([store().S.active.id, store().S.exUnit, aside()]).toEqual(['mine', { '0025': { unit: 'kg', _ts: 2 } }, []])
 })
 
 // ---------------------------------------------------------------- stopped in the middle

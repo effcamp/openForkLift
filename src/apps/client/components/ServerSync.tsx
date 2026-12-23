@@ -636,7 +636,7 @@ export function ServerSyncSection({ children }: { children?: ReactNode }) {
           icon="key"
           iconTint="var(--blue)"
           title={t('Sign in')}
-          subtitle={t('Your changes are kept here, and merged into your account once you are signed in again.')}
+          subtitle={t('Your changes are kept here, and sent once you are signed in again.')}
           accessory="chevron"
           onClick={MOBILE ? pairAgain : signInAgain}
         />
@@ -708,6 +708,22 @@ export function KeptChangesRows() {
         useUI.getState().toast(ok ? t('Kept changes removed') : t('Something went wrong. Try again.'))
       }
     })
+  // Kept for the account that is signed in, under an address its server had before. Whether it has moved, or this is another
+  // copy of it, only the person knows.
+  const add = (k: KeptCopy) =>
+    confirmSheet({
+      title: t('Has your server moved?'),
+      message: t(
+        'These changes were made for {0}. If that server is now at {1}, they can be added here. If both are running, sign in at the old address instead.',
+        hostOf(k.server ?? ''),
+        hostOf(useStore.getState().sync.server ?? '')
+      ),
+      confirmText: t('Yes, add them'),
+      onConfirm: async () => {
+        const ok = await store().takeKept(k.server, k.uid)
+        useUI.getState().toast(ok ? t('Added to your account') : t('Something went wrong. Try again.'))
+      }
+    })
   return rows.map(k => (
     <Row
       key={k.uid + '|' + k.at}
@@ -726,6 +742,7 @@ export function KeptChangesRows() {
         menuSheet({
           title: t('Changes kept for {0}', k.name || k.uid),
           items: [
+            ...(k.elsewhere ? [{ icon: 'reset', label: t('My server has moved here'), onClick: () => add(k) }] : []),
             { icon: 'download', label: t('Save as a backup file'), onClick: () => save(k) },
             { icon: 'trash', label: t('Remove'), danger: true, onClick: () => remove(k) }
           ]

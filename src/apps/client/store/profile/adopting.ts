@@ -4,9 +4,8 @@
 // through and has only to send. Only a server that could not be reached leaves the question owed.
 import { sanitizeAccent } from '@forklift/core/accent'
 import { inUnitOf } from '@forklift/core/units'
-import { recordsIn } from '../../lib/edit-list.ts'
 import { guestsFood } from '../../lib/food-waiting.ts'
-import { addTo, onlyIn } from './adding.ts'
+import { addTo, holdsOther, onlyIn } from './adding.ts'
 import { adoptOwed, releaseAdopt } from './adoption.ts'
 import { confirmed, failed, reached } from './connection.ts'
 import type { Ctx } from './context.ts'
@@ -17,6 +16,7 @@ import { applyStash, keepDeviceCopy } from './kept.ts'
 import { loadRecs, neverSynced, serverDoc, standOn, waiting } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
+import { splitSince } from './since.ts'
 import type { AdoptMark, AdoptResult, AskDeviceData, ServerDoc, Session } from './types.ts'
 
 // An adoption another sign-in (or a sign-out, a new pairing) overtook: it answers nothing and
@@ -67,22 +67,21 @@ interface SignIn {
 async function takeProfile(ctx: Ctx, { ask, tok, mark, own }: SignIn): Promise<AdoptResult | null> {
   const first = await readServer(ctx, tok, mark)
   if (!first) return null
-  // The question is about what this copy held when the sign-in began (`pre`). What was logged since, while a server that
-  // could not be reached kept sync held, is this account's own already: never offered as "logged while signed out", and
-  // never dropped by "Keep profile as is".
-  const pre = Array.isArray(mark?.pre) ? new Set(mark.pre) : null
   // A profile that has nothing yet takes this device's data without a question, as creating one always did.
   const sure = own || !first.state
-  const said = sure ? { asked: false, add: true, doc: first } : await answerTo(ctx, { ask, tok, doc: first, pre })
+  const said = sure ? { asked: false, add: true, doc: first } : await answerTo(ctx, { ask, tok, mark, doc: first })
   if (!said) return null
   const { asked, add, doc } = said
-  const { S } = ctx.get()
+  // What was edited since the sign-in, while a server that could not be reached kept sync held, is this account's own already:
+  // never offered as made while signed out, and never dropped by "Keep profile as is".
+  const { before, since } = splitSince(ctx.get().S, mark?.had)
   releaseAdopt(ctx)
-  if (asked && !add) keepDeviceCopy(ctx)
+  // Not asked about, but it would be gone: another version of what the profile has, favourites.
+  if (!add && (asked || holdsOther(before, profileOf(doc), marksOf(doc)))) keepDeviceCopy(ctx)
   if (guestsFood(add || !asked, ctx.device.owner)) ctx.set({ asideRev: ctx.get().asideRev + 1 })
   takeServer(ctx, doc, own)
-  if (add) addTo(ctx, S, { own })
-  else if (pre) addTo(ctx, S, { only: loggedSince(S, pre) })
+  if (add) addTo(ctx, before, { own })
+  if (since) addTo(ctx, since, { since: true })
   if (waiting(ctx) || !doc.state) await ctx.get().pushState()
   else confirmed(ctx)
   return { adopted: true, added: asked && add, ...(own ? { merged: true } : {}) }
@@ -90,14 +89,10 @@ async function takeProfile(ctx: Ctx, { ask, tok, mark, own }: SignIn): Promise<A
 
 /** The question, where this copy has anything to ask about, and the server's profile as it is once that closes. Null when
     another sign-in overtook this one. */
-async function answerTo(
-  ctx: Ctx,
-  { ask, tok, doc, pre }: Pick<SignIn, 'ask' | 'tok'> & { doc: ServerDoc; pre: Set<string> | null }
-) {
+async function answerTo(ctx: Ctx, { ask, tok, mark, doc }: Omit<SignIn, 'own'> & { doc: ServerDoc }) {
   const none = { asked: false, add: false, doc }
   if (typeof ask !== 'function') return none
-  const marks = { confirmed: doc.at.confirmed, pending: {} }
-  const more = onlyIn(ctx.get().S, profileOf(doc), marks, pre ? k => pre.has(k) : undefined)
+  const more = onlyIn(splitSince(ctx.get().S, mark?.had).before, profileOf(doc), marksOf(doc))
   if (!Object.values(more).some(n => n > 0)) return none
   const add = !!(await ask(more))
   if (!isCurrent(ctx, tok)) return null
@@ -105,15 +100,6 @@ async function answerTo(
   // server's, so the next pull still brings in what changed.
   const now = (await serverDoc(ctx, tok).catch(() => null)) ?? doc
   return isCurrent(ctx, tok) ? { asked: true, add, doc: now } : null
-}
-
-/** What was logged since the sign-in began, with the custom exercises that its workouts use. */
-function loggedSince(S: ReturnType<typeof profileOf>, pre: Set<string>) {
-  const since = [...recordsIn(S, { confirmed: {}, pending: {} })].filter(([key]) => !pre.has(key))
-  const workouts = since.filter(([, l]) => l.kind === 'workout').map(([, l]) => l.data as { entries?: unknown })
-  const entries = workouts.flatMap(w => (Array.isArray(w.entries) ? (w.entries as ({ id?: unknown } | null)[]) : []))
-  const keys = new Set([...since.map(([key]) => key), ...entries.map(e => 'exercise:' + String(e?.id))])
-  return (key: string) => keys.has(key)
 }
 
 // The server's copy. Null when another sign-in overtook this one.
@@ -132,6 +118,7 @@ async function readServer(ctx: Ctx, tok: Session, mark: AdoptMark | null): Promi
   }
 }
 
+const marksOf = (doc: ServerDoc) => ({ confirmed: doc.at.confirmed, pending: {} })
 const profileOf = (doc: ServerDoc) => asState(sanitizeAccent(Object.assign(clone(DEF), doc.state)))
 
 /** The server's profile in place of the copy here, in which the workout goes on that runs on this device. */

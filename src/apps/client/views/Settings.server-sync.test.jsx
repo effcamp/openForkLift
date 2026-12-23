@@ -24,12 +24,13 @@ const mocks = vi.hoisted(() => {
   state.signOutAll = vi.fn()
   state.shareExport = vi.fn(async () => {})
   state.dropKept = vi.fn(async () => true)
+  state.takeKept = vi.fn(async () => true)
   state.snapshot = () => ({
     S: state.S, user: state.user, sync: state.sync, coachLocal: null,
     update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
     syncNow: state.syncNow, unsyncedChanges: () => state.unsynced, keptChanges: async () => state.kept,
     disconnectServer: state.disconnectServer, signOut: state.signOut, signOutAll: state.signOutAll,
-    adoptProfile: vi.fn(), dropKept: state.dropKept,
+    adoptProfile: vi.fn(), dropKept: state.dropKept, takeKept: state.takeKept,
   })
   return state
 })
@@ -200,6 +201,24 @@ describe('Server & sync', () => {
     await act(async () => { await ask.onConfirm() })
     expect(mocks.dropKept).toHaveBeenCalledWith(BASE, 'u1', 1)
     expect(mocks.toast).toHaveBeenCalledWith('Kept changes removed')
+  })
+
+  // Two servers can hold the same account, when one is a copy of the other: only the person knows which this is.
+  it('the ones kept at an address its server had before are added once the person says that it has moved', async () => {
+    mocks.user = { id: 'u1', name: 'andi' }
+    mocks.sync = sync('ok', { server: 'https://new.example.com' })
+    mocks.kept = [{ server: BASE, uid: 'u1', name: 'andi', at: 1, food: 2, elsewhere: true }]
+    const page = mount(<Settings page="account" />)
+    await settle()
+    act(() => { rowByTitle(page, 'Changes kept for andi').click() })
+    const moved = menuSheet.mock.calls.at(-1)[0].items.find(i => i.label === 'My server has moved here')
+    act(() => { moved.onClick() })
+    const ask = mocks.confirmSheet.mock.calls.at(-1)[0]
+    expect(ask).toMatchObject({ title: 'Has your server moved?', message: expect.stringContaining('now at new.example.com') })
+    expect(mocks.takeKept).not.toHaveBeenCalled()
+    await act(async () => { await ask.onConfirm() })
+    expect(mocks.takeKept).toHaveBeenCalledWith(BASE, 'u1')
+    expect(mocks.toast).toHaveBeenCalledWith('Added to your account')
   })
 
   it('signed in as another account, the changes kept for the first are listed in the block', async () => {

@@ -15,7 +15,7 @@ import { boot } from './profile/boot.ts'
 import { createCtx } from './profile/context.ts'
 import { deleteHistoryEdit, discardHistoryEdit, saveHistoryEdit, update } from './profile/edits.ts'
 import { setUnit } from './profile/unit.ts'
-import { dropKept, keptChanges, keptState, savedMediaHashes } from './profile/kept.ts'
+import { dropKept, keptChanges, keptState, savedMediaHashes, takeKept } from './profile/kept.ts'
 import { disconnectServer, signOut, signOutAll } from './profile/leaving.ts'
 import { unsyncedChanges } from './profile/owed.ts'
 import { saveNow, takeTap } from './profile/save.ts'
@@ -84,6 +84,7 @@ export const useStore = create<StoreState>()((set, get) => {
     asideTap: tap => asideTap(ctx, tap),
     keptChanges: async () => keptChanges(ctx),
     keptState: async (...which) => keptState(ctx, ...which),
+    takeKept: (...which) => takeKept(ctx, ...which),
     dropKept: (...which) => dropKept(ctx, ...which),
     savedMediaHashes: () => savedMediaHashes(ctx),
     adoptProfile: ask => adoptProfile(ctx, ask),

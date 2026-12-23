@@ -5,7 +5,7 @@
 //
 // Tiny on purpose: the profile's store imports it as it starts, to know what a sign-out would leave behind.
 import { create } from 'zustand'
-import { setAside } from './set-aside.ts'
+import { saveUnsaved, setAside, setAsideText } from './set-aside.ts'
 
 const KEYS = {
   outbox: 'forklift_food_outbox',
@@ -77,6 +77,37 @@ function writeRaw(key: string, list: unknown[]): boolean {
     return false
   }
 }
+/** A list as its store can use it, each item on its own. One that does not fit can never be sent, and nowhere else is it
+    kept: it is set aside, and waits no longer. */
+export function loadList<T>(list: FoodList, whose: string, fits: (item: unknown) => boolean): T[] {
+  const key = listKey(list, whose)
+  const uid = whose.slice(whose.lastIndexOf('|') + 1)
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return []
+    let all: unknown = null
+    try {
+      all = JSON.parse(raw)
+    } catch {
+      setAsideText(raw, uid, key)
+    }
+    if (!Array.isArray(all)) return []
+    const items = all as unknown[]
+    const lost = items.filter(x => !fits(x))
+    if (lost.length) {
+      const why = 'it cannot be sent'
+      setAside(
+        lost.map(data => ({ key: 'food:' + list, why, data, lost: true, gone: true })),
+        'device',
+        uid
+      )
+      if (saveUnsaved()) writeRaw(key, items.filter(fits))
+    }
+    return items.filter(fits) as T[]
+  } catch {
+    return [] // storage blocked
+  }
+}
 /** Keeps a list, and has the screens count again. */
 export function saveList(list: FoodList, items: unknown[], whose = foodOwner()): void {
   writeRaw(listKey(list, whose), items)
@@ -109,10 +140,42 @@ export function dropFood(whose: string): void {
   for (const list of LISTS) writeRaw(listKey(list, whose), [])
 }
 
-/** At the start: the lists from before they said whose they are belong to the account this device is of, if any. */
-export function claimOldFood(server: string | null, uid: string): void {
-  if (uid) move('', whoseKey(server, uid))
+/** What waits for `from`, another address of the owner's server, goes with what waits here. */
+export function joinFood(from: string): void {
+  move(from, foodOwner())
+  changed()
 }
+const changed = () => {
+  useFoodWaiting.setState({ count: countFood(foodOwner()) })
+  for (const fn of listeners) fn()
+}
+
+/** All that lists are kept for here. */
+function everyone(): Set<string> {
+  const out = new Set<string>()
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i) ?? ''
+      for (const list of LISTS) if (key.startsWith(KEYS[list] + '|')) out.add(key.slice(KEYS[list].length + 1))
+    }
+  } catch {
+    /* storage blocked */
+  }
+  return out
+}
+
+/** At the start: the lists from before they said whose they are belong to the account this device is of, if any. So does what was left under another address of the account's server. localStorage is written a moment
+    after the save, so an app killed right after a change of address has the lists as they were. Not those of the `kept`
+    changes, which wait for that address. */
+export function claimFood(server: string | null, uid: string, kept: string[]): void {
+  if (!uid) return
+  move('', whoseKey(server, uid))
+  if (!server) return
+  for (const whose of everyone())
+    if (whose.endsWith('|' + uid) && !kept.includes(whose)) move(whose, whoseKey(server, uid))
+}
+/** The same of a guest's, when the question of the sign-in is answered: what the answer was is not known any more. */
+export const asideGuestsFood = (uid: string): number => putAside(GUEST, uid, 'it was not sent before the app closed')
 /** Kept aside for `uid` to look at, and never sent. Answers how many. */
 function putAside(whose: string, uid: string, why: string): number {
   let n = 0
@@ -121,7 +184,8 @@ function putAside(whose: string, uid: string, why: string): number {
     if (!items.length) continue
     const pieces = items.map(data => ({ key: 'food:' + list + ':' + idOf(data), why, data, lost: true, gone: true }))
     n += setAside(pieces, 'device', uid)
-    writeRaw(listKey(list, whose), [])
+    // Without room for it, it stays where it is, for the next start.
+    if (saveUnsaved()) writeRaw(listKey(list, whose), [])
   }
   return n
 }
@@ -130,9 +194,7 @@ export const asideOldFood = (uid: string): number => putAside('', uid, 'it did n
 /** What was written down here before the sign-in goes to the account, or is kept aside, as the rest of the copy is. */
 export function guestsFood(add: boolean, uid: string): number {
   if (!add) return putAside(GUEST, uid, 'not added to the profile')
-  move(GUEST, foodOwner())
-  useFoodWaiting.setState({ count: countFood(foodOwner()) })
-  for (const fn of listeners) fn()
+  joinFood(GUEST)
   return 0
 }
 

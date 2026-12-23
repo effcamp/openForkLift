@@ -3,7 +3,7 @@ import { initHealthSync } from '../../lib/health-sync.ts'
 import { initHealthUpload } from '../../lib/health-upload.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import { countWaiting } from '../../lib/edit-list.ts'
-import { claimOldFood } from '../../lib/food-waiting.ts'
+import { asideGuestsFood, claimFood, whoseKey } from '../../lib/food-waiting.ts'
 import { loadPending } from '../../lib/media-owed.ts'
 import { initReminderSync, onAppActive } from '../../lib/mobile.ts'
 import { keptHashes } from '@forklift/core/media-refs'
@@ -15,7 +15,7 @@ import { letGoOfOld } from './move.ts'
 import { save } from './save.ts'
 import { register } from './saving.ts'
 import { serverBase, tellFood } from './session.ts'
-import { tellSetAside } from './set-aside.ts'
+import { tellOldFood, tellSetAside } from './set-aside.ts'
 import type { Sync } from './types.ts'
 
 // Whether the app is being looked at, the network, the phone's "back in the app".
@@ -65,7 +65,9 @@ export function firstCopy(ctx: Ctx) {
   ctx.adoptHold = !!user && device.adopt?.uid === user.id
   const server = serverBase(ctx)
   ctx.syncSession = { uid: user?.id ?? null, server }
-  claimOldFood(server, device.owner)
+  const kept = Object.values(device.stashes).map(e => whoseKey(e?.server, e?.uid ?? ''))
+  claimFood(server, device.owner, kept)
+  const guests = user && !ctx.adoptHold ? asideGuestsFood(user.id) : 0
   tellFood(ctx, user?.id ?? '')
   const sync: Omit<Sync, 'status'> = {
     offline: false,
@@ -78,6 +80,7 @@ export function firstCopy(ctx: Ctx) {
   }
   // Once the store is there.
   queueMicrotask(() => {
+    tellOldFood(ctx, guests)
     tellSetAside(ctx, aside)
     if (moved) save(ctx)
     // Nobody is signed in, so no sync will say that the old save can go. That this one was read does.

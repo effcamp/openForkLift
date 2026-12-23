@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { claimOldFood, countFood, saveList } from './food-waiting.ts'
+import { claimFood, countFood, saveList } from './food-waiting.ts'
 
 const ANN = 'https://a.example.com|ann'
 const FOOD = [{ key: '1' }, { key: '2' }]
@@ -10,6 +10,10 @@ beforeEach(() => {
   kept = new Map()
   refuse = () => false
   vi.stubGlobal('localStorage', {
+    get length() {
+      return kept.size
+    },
+    key: (i: number) => [...kept.keys()][i] ?? null,
     getItem: (k: string) => kept.get(k) ?? null,
     setItem: (k: string, v: string) => {
       if (refuse(k)) throw new Error('full')
@@ -22,7 +26,7 @@ beforeEach(() => {
   })
   saveList('outbox', FOOD, '')
 })
-const move = () => claimOldFood('https://a.example.com', 'ann')
+const move = () => claimFood('https://a.example.com', 'ann', [])
 
 it('lists stopped halfway to their account are there, and once after the next start', () => {
   refuse = k => k === 'forklift_food_outbox' // the app is gone before the old list is
@@ -43,4 +47,13 @@ it('lists for which there is no room twice still move, and stay where they are w
   refuse = k => k.includes('ann')
   move()
   expect([countFood(ANN), countFood('')]).toEqual([0, 2])
+})
+
+it('lists an app killed at a change of address left under the old one go along, but not those of kept changes', () => {
+  const [old, other] = ['https://old.example.com|ann', 'https://old.example.com|bob']
+  for (const whose of [old, other]) saveList('pantry', FOOD, whose)
+  claimFood('https://a.example.com', 'ann', [old])
+  expect([countFood(ANN), countFood(old)]).toEqual([2, 2])
+  claimFood('https://a.example.com', 'ann', [])
+  expect([countFood(ANN), countFood(old), countFood(other)]).toEqual([4, 0, 2])
 })

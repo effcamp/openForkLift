@@ -431,10 +431,15 @@ profiles are merged: what goes in is an edit like any other, by the rule of ever
   the plan with nothing in it takes this device's, and favourites are of both.
 - **The other version** of what both have is set aside (Settings, Data & backup), and that is said. Settings and what the app works out from the workouts are not.
 - **Numbers are converted** into the account's unit, never relabelled, also where the account once switched only its label (#470).
-- **"Keep profile as is"** keeps the whole copy on the device, also when it holds only notes or a plan. It can be saved as a backup file.
-- What was logged after the sign-in began, while the server could not be reached, is the account's own and goes in whatever the answer (`pre`).
+- **"Keep profile as is"** keeps the whole copy on the device, also when it holds only notes or a plan. It can be saved as a backup file. So does
+  a sign-in that has nothing to ask, where this device has another version of something, or favourites.
+- What was edited after the sign-in began, while the server could not be reached, is the account's own edit of now, whatever the answer. The
+  open question knows what each record was when it began (`had`, `store/profile/since.ts`).
 - **The same account back** on a copy that has its lists: there is nothing to ask, and it syncs as after any time offline. A copy of the
-  account's without lists is added by the time it was last changed (`_ts`).
+  account's without lists (from an old version) is added record by record: the later by its own time stands. Where neither says when it was
+  edited, the time of the whole copy decides, and the account's version is set aside if it goes.
+- **At another address** the same account is the same server moved, since an account's id is random. The copy keeps its lists, reads all of the
+  server again, and offers all it has with the times it has (`atAddress`), as after a server was put back: it may be an older copy of it.
 - A profile with nothing in it takes all of this device's, with its unit, and nobody is asked.
 - **The answer and what follows from it are one save.** Stopped before it, the app asks again. Stopped after it, there is only something left to send.
   `useStore.sign-in.test.jsx` stops the app at every save of every one of these.
@@ -451,6 +456,9 @@ on that server goes on from it, as if the device had only been offline (`goOn`):
 holds unsent goes along: of each record the later edit (`joinCopies`). A kept copy without its lists (from an older version, or a guest's under an open
 sign-in question) cannot say what was not sent, and is added as at a sign-in. A workout that was kept alone comes back alone.
 
+What is kept waits for the address it was made at. Signed in to the same account at another one, the app says so, and Settings asks whether the server has
+moved (`takeKept`). It does not decide that itself: with a second copy of the server running, the changes would go to the wrong one, and be gone from here.
+
 ### Food that waits
 
 The diary, the pantry, and notes and pictures each have a list of what did not reach the server yet (`lib/food-outbox.ts`, `food-pantry.ts`,
@@ -462,7 +470,9 @@ one account is never sent as another's:
   token is in place until the account has been switched over (`pauseFood`).
 - What waits counts: Settings does not say "All synced", and a sign-out sends it first, or says that it did not go. Signed out anyway, it stays
   for that account and goes at its next sign-in. "Changes kept for ..." names it, and removing those removes it too.
-- An account whose server has moved to another address takes its lists along, as it does the copy.
+- An account whose server has moved to another address takes its lists along, as it does the copy; what is kept from before a sign-out goes
+  with the kept copy. An app killed just after the change finds them at the next start, by the account (`claimFood`).
+- An item that can never be sent is set aside, and the others go. It does not count.
 - What a guest logged goes with the answer at the sign-in: sent with "Add them", set aside with "Keep profile as is".
 - Up to v0.71 the lists did not say whose they are. At the first start they go to the account that the device is of. With nobody signed in
   that is not known: at the next sign-in they are set aside, and not sent.
@@ -498,6 +508,7 @@ remembers between calls, such as the timers and the request in flight).
 | When to ask the server again | `checks.ts` |
 | What this device still owes the server | `owed.ts` |
 | Adding what another copy has | `adding.ts` |
+| What was edited after a sign-in began | `since.ts` |
 | Another copy's numbers in this one's unit, for a backup | `in-unit.ts` |
 | Whose the food is that waits | `lib/food-waiting.ts` |
 | What the screens say about the connection | `connection.ts` |

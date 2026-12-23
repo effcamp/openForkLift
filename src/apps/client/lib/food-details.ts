@@ -3,8 +3,7 @@
 // it was made; saying the same thing twice changes nothing on the server, so sending one again is always
 // safe. Pure; the sending is in store/useFoodDetails.ts.
 import * as z from 'zod/mini'
-import { foodOwner, listKey, saveList } from './food-waiting.ts'
-import { readStored } from './stored.ts'
+import { foodOwner, loadList, saveList } from './food-waiting.ts'
 import type { FoodDetails, FoodPicture } from '@forklift/contract/food/types'
 
 export const PICTURES_PER_FOOD = 8
@@ -42,13 +41,11 @@ export const withWaiting = (d: FoodDetails, foodId: string, waiting: readonly De
 
 const file = { hash: z.string(), mime: z.string(), size: z.number(), width: z.number(), height: z.number() }
 const own = { id: z.string(), foodId: z.string() }
-const shape = z.array(
-  z.discriminatedUnion('op', [
-    z.object({ ...own, op: z.literal('note'), note: z.string() }),
-    z.object({ ...own, op: z.literal('add'), picture: z.object({ ...file, poster: z.nullable(z.object(file)) }) }),
-    z.object({ ...own, op: z.literal('remove'), hash: z.string() })
-  ])
-)
+const shape = z.discriminatedUnion('op', [
+  z.object({ ...own, op: z.literal('note'), note: z.string() }),
+  z.object({ ...own, op: z.literal('add'), picture: z.object({ ...file, poster: z.nullable(z.object(file)) }) }),
+  z.object({ ...own, op: z.literal('remove'), hash: z.string() })
+])
 export const loadDetailWrites = (whose = foodOwner()): DetailWrite[] =>
-  readStored(shape, listKey('details', whose)) ?? []
+  loadList('details', whose, x => z.safeParse(shape, x).success)
 export const saveDetailWrites = (list: DetailWrite[], whose?: string): void => saveList('details', list, whose)
