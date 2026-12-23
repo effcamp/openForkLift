@@ -362,7 +362,8 @@ function switched(game, d, to, convert, madeAt) {
   const was = server.profile()
   const from = was.unit ?? 'kg'
   const answer = server.switchUnit(to, convert, madeAt)
-  if (from === to) return answer
+  // One asked for again after a later switch (a device that heard of the one before it as the server was put back) does nothing.
+  if (from === to || server.profile().unit !== to) return answer
   game.switches++
   game.switchedTo[to]++
   const is = shown(server.profile())

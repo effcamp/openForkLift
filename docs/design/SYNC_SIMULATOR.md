@@ -101,11 +101,14 @@ test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that c
 
 ## What it does not see
 
-- A second tab of one browser taking over (`e2e/tests/one-tab.spec.ts` does), an import of a backup, food, and photos.
+- A second tab of one browser taking over (`e2e/tests/one-tab.spec.ts` does), an import of a backup, a reset, food, and photos.
+- A record too large for a request, one that this version cannot read, and the tour. `store/useStore.edit-list.test.jsx` has those, and
+  the import and the reset.
 - What is logged while signed out. The question at a sign-in is always answered with "Add them".
 - An edit put back to how it was before it was sent, which the app takes for no edit. Every edit here leaves a text
   of its own.
-- The save of an earlier version: `store/old-saves.test.jsx` opens those that two releases wrote.
+- The save of an earlier version: `store/old-saves.test.jsx` opens those that releases wrote, and `store/useStore.old-times.test.jsx` has
+  what another device edited around the update.
 - A browser that loses writes it had confirmed, or clears its storage.
 - What nobody could decide, it accepts either way: an edit the app was stopped in, one made within 10 seconds of
   another device's, one made while the clock was being changed, and both weigh-ins when two devices log one day.
