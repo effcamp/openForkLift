@@ -476,6 +476,17 @@ describe('list_workouts', () => {
     expect(call('get_workout', { workout_id: 's2026-07-06' }).short_on_time_minutes).toBe(30)
   })
 
+  test('an easy session says so, and which exercises were made easier', () => {
+    const at = (d, extra) => ({ id: 's' + d, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T10:25:00'), name: 'S', entries: [], ...extra })
+    const entry = { id: '0025', target: { sets: 3, reps: 8 }, sets: [{ w: 50, r: 8, done: true }] }
+    S.workouts = [at('2026-07-06', { easy: true, entries: [{ ...entry, easy: true }, { ...entry, id: '0043' }] }), at('2026-07-03')]
+    _seedStateForTests(S)
+    expect(call('list_workouts').workouts.map(w => w.easy_session)).toEqual([true, undefined])
+    const w = call('get_workout', { workout_id: 's2026-07-06' })
+    expect(w.easy_session).toBe(true)
+    expect(w.entries.map(e => e.made_easier)).toEqual([true, undefined])
+  })
+
   // Equipment per gym (#808): a workout says which gym it was done at, one from before says nothing.
   test('a workout names the gym it was done at', () => {
     const at = d => ({ id: 'g' + d, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), name: 'S', entries: [] })

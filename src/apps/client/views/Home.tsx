@@ -14,7 +14,7 @@ import {
   weighInsSheet,
   workoutDetailSheet
 } from '../sheets.tsx'
-import { startOrPreview, startPickerSheet, startShort } from '../components/StartSheets.tsx'
+import { startEasy, startOrPreview, startPickerSheet, startShort } from '../components/StartSheets.tsx'
 import { daySessionsStatus, nextSessionIds } from '../lib/day-sessions.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'
 import LineChart from '../components/LineChart.tsx'
@@ -415,6 +415,11 @@ function TodayActions({ S, rotating, todayName }: { S: State; rotating: boolean;
       {next && (
         <Button size="sm" variant="ghost" className="dim" icon="stopwatch" onClick={() => startShort(next)}>
           {t('Short on time')}
+        </Button>
+      )}
+      {next && (
+        <Button size="sm" variant="ghost" className="dim" icon="gauge" onClick={() => startEasy(next)}>
+          {t('Easy session')}
         </Button>
       )}
       {/* A day off, and back again: the plan waits behind it (core/rest-day.ts). */}

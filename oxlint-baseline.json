@@ -87,7 +87,7 @@
    "typescript(switch-exhaustiveness-check)": 1
   },
   "src/apps/client/components/DailyCheckin.tsx": {
-   "jsx-a11y(prefer-tag-over-role)": 2
+   "jsx-a11y(prefer-tag-over-role)": 1
   },
   "src/apps/client/components/DailyFormCard.perf.test.jsx": {
    "typescript(no-meaningless-void-operator)": 1
@@ -371,7 +371,7 @@
   },
   "src/apps/client/lib/daily-form.ts": {
    "typescript(no-non-null-assertion)": 1,
-   "typescript(prefer-nullish-coalescing)": 3
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/day-sessions.ts": {
    "typescript(no-dynamic-delete)": 1,
@@ -793,11 +793,6 @@
   "src/apps/client/lib/session-builder.ts": {
    "typescript(no-base-to-string)": 1,
    "typescript(prefer-nullish-coalescing)": 3
-  },
-  "src/apps/client/lib/session-changes.ts": {
-   "typescript(no-non-null-assertion)": 19,
-   "typescript(prefer-nullish-coalescing)": 12,
-   "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/lib/session-edit.ts": {
    "typescript(no-dynamic-delete)": 4,

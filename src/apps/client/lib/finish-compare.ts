@@ -57,6 +57,8 @@ export interface CompareRow {
   nextHold?: NextHold | null
   carries?: CarrySet[]
   lastCarries?: CarrySet[] | null
+  /** Made easier for the day: no arrow, and next time is no step from today. */
+  easy?: true
 }
 
 const workSets = (entry: MaybeEntry): WorkSet[] =>
@@ -139,7 +141,7 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
       const row = carryRow(workouts, entry, isShort(w))
       if (row) {
         seen.add(entry.id)
-        rows.push(row)
+        rows.push(easyRow(entry, row))
       }
       continue
     }
@@ -151,10 +153,23 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
     const { last, lastHolds } = lastTime(workouts, entry.id, today, holds)
     const { next, nextHold } = nextTime(st, w, entry, today, holds)
     const trend = trendFor(isShort(w), { today, last, holds, lastHolds })
-    rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
+    rows.push(
+      easyRow(entry, {
+        id: entry.id,
+        today,
+        last,
+        trend,
+        next,
+        ...(holds.length ? { holds, lastHolds, nextHold } : {})
+      })
+    )
   }
   return rows
 }
+
+// Easier on purpose is no loss, and the plan's next weight no step up from it.
+const easyRow = (entry: Entry, row: CompareRow): CompareRow =>
+  entry.easy === true ? { ...row, trend: null, easy: true } : row
 
 function carryRow(workouts: Workout[], entry: Entry, short: boolean): CompareRow | null {
   const carries = carrySets(entry)

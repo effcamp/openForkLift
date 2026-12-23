@@ -10,17 +10,7 @@ import { repeatSessionEntries } from '../lib/session-repeat.ts'
 import { buildSessionEntry } from '@forklift/core/session-start'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.ts'
 import { leadEntries, type Leftovers } from '../lib/leftovers.ts'
-import {
-  checkinMode,
-  withForm,
-  addAnswers,
-  formOf,
-  readForm,
-  goLighter,
-  canGoLighter,
-  LIGHTER_KINDS,
-  type Lighter
-} from '../lib/daily-form.ts'
+import { checkinMode, withForm, addAnswers, formOf, readForm } from '../lib/daily-form.ts'
 import { sleepHoursOn } from '../lib/vitals.ts'
 import DailyCheckin from '../components/DailyCheckin.tsx'
 import { hasOpenSets } from '@forklift/core/cut-sets'
@@ -36,9 +26,12 @@ export interface StartOpts {
   /** The daily-form check-in was shown already. */
   checked?: boolean
   lead?: Leftovers | null
-  lighter?: Lighter | null
-  /** Short on time (sheets/ShortWorkout.tsx): the minutes picked, and the session as it was left on that sheet. */
-  short?: { minutes: number; entries: Entry[] } | null
+  /** Short on time (sheets/ShortWorkout.tsx): the minutes picked. */
+  short?: number
+  /** An easy session (sheets/EasyWorkout.tsx). */
+  easy?: boolean
+  /** The session as it was left on one of those two sheets, in place of the planned one. */
+  entries?: Entry[]
 }
 type RoutineIds = string | readonly string[] | null | undefined
 export function startFlow(routineIds: RoutineIds, opts: StartOpts = {}) {
@@ -53,21 +46,16 @@ export function startFlow(routineIds: RoutineIds, opts: StartOpts = {}) {
   beginWorkout(routineIds, null, opts)
 }
 function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
-  const st = S()
   const today = todayISO()
-  // Which ways of going lighter this session can take, worked out on the entries it will start with.
-  const preview = { entries: opts.short?.entries ?? buildCombinedEntries(st, routineIds).entries }
-  const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.ts).
   const sleep = MOBILE
     ? loadHealth()
         .then(h => (h?.readVitals ? { hours: sleepHoursOn(h.vitals, today) } : null))
         .catch(() => null)
     : null
-  const go = (more: StartOpts) => startFlow(routineIds, { ...opts, checked: true, ...more })
+  const go = () => startFlow(routineIds, { ...opts, checked: true })
   ui().openSheet(close => (
     <DailyCheckin
-      lighter={lighter}
       sleep={sleep}
       onDone={form => {
         close()
@@ -75,14 +63,14 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
           update(s => {
             s.dayForm = withForm(s.dayForm, today, addAnswers(formOf(s, today), form))
           })
-        go(form.lighter ? { lighter: form.lighter } : {})
+        go()
       }}
       onSkip={() => {
         close()
         update(s => {
           s.dailyFormDay = today
         })
-        go({})
+        go()
       }}
     />
   ))
@@ -90,7 +78,7 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
 export function beginWorkout(
   routineIds: RoutineIds,
   bw: number | null,
-  { lead = null, lighter = null, short = null }: StartOpts = {}
+  { lead = null, short, easy, entries: changed }: StartOpts = {}
 ) {
   const st = S()
   const built = buildCombinedEntries(st, routineIds)
@@ -98,7 +86,7 @@ export function beginWorkout(
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
-  const planned: Entry[] = short?.entries ?? built.entries
+  const planned: Entry[] = changed ?? built.entries
   const entries = first.length ? [...first, ...planned] : planned
   update(s => {
     s.active = {
@@ -117,24 +105,12 @@ export function beginWorkout(
       // A short workout may open with the walk left out.
       cur: Math.max(0, entries.findIndex(hasOpenSets)),
       entries,
-      ...(short ? { short: short.minutes } : {})
+      ...(short ? { short } : {}),
+      ...(easy ? { easy } : {})
       // Snapshot the layout at start so the header ⋮ can change it for this session only —
       // changing the saved default (Settings → Workout view) mid-session leaves it alone.
     }
   })
-  // "Go lighter" from the check-in (lib/daily-form.ts): today's numbers only, said so.
-  if (lighter) {
-    let n = 0
-    update(s => {
-      n = goLighter(s, lighter)
-    })
-    if (n)
-      toast(
-        lighter === 'load'
-          ? t('Lighter day: 10% off the weights. Progression sits this one out.')
-          : t('Lighter day: one set fewer per exercise. Progression sits this one out.')
-      )
-  }
   useUI.getState().stopRest()
   navToWorkout()
   // Today's rows from a coach or planner that did not fit this routine (#972): said, not applied.

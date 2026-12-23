@@ -9,6 +9,7 @@
 // (timer.forSet). Removing the set either one belongs to stops it first; Undo does not start it
 // again. Rows above or below just shift.
 import { noteCut } from '@forklift/core/cut-sets'
+import { bringBack, replaceRows } from '@forklift/core/easy-session'
 import { cleanupSg, copyRowAt, copySpanAt, insertRowAt, removeRowAt, setSpanAt } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import type { SetRow } from '@forklift/core/model'
@@ -27,6 +28,8 @@ interface UndoToken {
   row?: SetRow
   /** The exercise's cut sets before it (core/cut-sets.ts). */
   cut?: number
+  /** Where its optional set stood among the others (core/easy-session.ts). */
+  optionalAt?: number
 }
 
 /** The row a hold was started on. */
@@ -89,6 +92,31 @@ export function stopHoldOf(idx: number) {
   ui.stopWork()
 }
 
+/** Puts the top set an easy session left to you back in its place (core/easy-session.ts), with an Undo while nothing else
+ *  happened to the exercise. */
+export function doTopSet(idx: number) {
+  const A = useStore.getState().S.active
+  const e = A?.entries?.[idx]
+  const waiting = e?.optional?.sets
+  if (!e || !waiting?.[0]) return
+  const back = bringBack(e)
+  const at = back.sets.indexOf(waiting[0])
+  const put = (now: LiveEntry, was: LiveEntry, by: number) => {
+    const { active } = useStore.getState().S
+    if (active?.id !== A.id || JSON.stringify(active.entries[idx]) !== JSON.stringify(was)) return
+    useStore.getState().update((s: Live) => {
+      s.active.entries[idx] = now
+    })
+    shiftRowRefs(idx, at, by)
+    useUI.getState().rebookRest()
+  }
+  put(back, e, waiting.length)
+  useUI.getState().toast(waiting.length > 1 ? t('Top sets are back in') : t('Top set is back in'), {
+    action: t('Undo'),
+    onAction: () => put(e, back, -waiting.length)
+  })
+}
+
 /** Removes set `i` of active entry `idx`, with an Undo on the toast. In a live session one set
  *  always stays (removeRowAt); the editor of a saved workout may take them all. */
 export function deleteActiveSet(idx: number, i: number, { editing = false } = {}) {
@@ -114,7 +142,8 @@ export function deleteActiveSet(idx: number, i: number, { editing = false } = {}
     entryId: e.id,
     i: start,
     rows: structuredClone(e.sets.slice(start, start + count)),
-    ...(e.cut ? { cut: e.cut } : {})
+    ...(e.cut ? { cut: e.cut } : {}),
+    ...(e.optional ? { optionalAt: e.optional.at } : {})
   }
   useStore.getState().update((s: Live) => {
     const en = s.active?.entries?.[idx]
@@ -123,7 +152,7 @@ export function deleteActiveSet(idx: number, i: number, { editing = false } = {}
       en.sets.splice(start, count)
       return
     }
-    en.sets = removeRowAt(en.sets, i)
+    replaceRows(en, removeRowAt(en.sets, i))
     // A planned set taken off is one cut, not one missed.
     noteCut(en, token.rows)
   }, true)
@@ -153,7 +182,9 @@ export function undoDeleteSet(token: UndoToken) {
   shiftRowRefs(at, i, rows.length)
   useStore.getState().update((s: Live) => {
     const en = s.active.entries[at]!
-    en.sets = (rows as SetRow[]).reduce((acc: SetRow[], r: SetRow, k: number) => insertRowAt(acc, i + k, r), en.sets)
+    const back = (rows as SetRow[]).reduce((acc: SetRow[], r: SetRow, k: number) => insertRowAt(acc, i + k, r), en.sets)
+    replaceRows(en, back)
+    if (en.optional && token.optionalAt != null) en.optional.at = token.optionalAt
     if (token.cut) en.cut = token.cut
     else delete en.cut
   }, true)
@@ -169,7 +200,7 @@ export function copyActiveSet(idx: number, i: number) {
   shiftRowRefs(idx, end + 1, end - start + 1)
   useStore.getState().update((s: Live) => {
     const en = s.active?.entries?.[idx]
-    if (en) en.sets = copyRowAt(en.sets, i)
+    if (en) replaceRows(en, copyRowAt(en.sets, i))
   }, true)
   setUI({ setFlash: { idx, i: end + 1, id: ++flashSeq } })
   useUI.getState().toast(t('Copied. One more like that one.'))

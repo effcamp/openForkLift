@@ -17,6 +17,21 @@ export type SwapResult =
   | { inserted: boolean; index: number; needsConfirmation?: undefined }
   | { needsConfirmation: true; grouped: boolean; index: number }
 
+// What an exercise has of its own, and leaves behind when another takes its place.
+const NOT_CARRIED = new Set([
+  'id',
+  'target',
+  'plan',
+  'planned',
+  'carried',
+  'sets',
+  'sg',
+  'skipped',
+  'cut',
+  'easy',
+  'optional'
+])
+
 const inRange = (list: unknown[], index: number): boolean => index >= 0 && index < list.length
 
 // Just after the superset or circuit that holds entry `index` (after the entry itself when alone).
@@ -44,11 +59,7 @@ export function swapActiveExercise(
   const current = active.entries[index]
   if (!current) return null
   if (!hasLoggedSet(current)) {
-    const metadata = Object.fromEntries(
-      Object.entries(current).filter(
-        ([key]) => !['id', 'target', 'plan', 'planned', 'carried', 'sets', 'sg', 'skipped', 'cut'].includes(key)
-      )
-    )
+    const metadata = Object.fromEntries(Object.entries(current).filter(([key]) => !NOT_CARRIED.has(key)))
     active.entries[index] = { ...metadata, ...replacement, ...(current.sg ? { sg: current.sg } : {}) }
     active.cur = index
     return { inserted: false, index }

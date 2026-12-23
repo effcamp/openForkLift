@@ -13,8 +13,9 @@
 //   effort    the mean reps in reserve of the rated work sets (lib/effort.ts rirOf).
 //
 // What a day "was": the check-in's answers (lib/daily-form.ts) and the hours slept from the phone's
-// health store (lib/vitals.ts). A day the check-in made lighter is left out of every comparison: it
-// was easier on purpose. Pure, and nothing here is sent anywhere.
+// health store (lib/vitals.ts). An easy session, and a day the check-in made lighter before #549, is left out
+// of every comparison: it was easier on purpose. Pure, and nothing here is sent anywhere.
+import { isEasy } from '@forklift/core/cut-sets'
 import { workoutDay, sessionVolume } from '@forklift/core/history'
 import { bestSetOf, formulaOf } from '@forklift/core/onerm'
 import { isCardio } from '@forklift/core/exercises'
@@ -98,6 +99,7 @@ export function workoutPerformance(S: Profile): Performance[] {
   const volHist = new Map<string, number[]>() // routine key -> recent volumes
   const out: Performance[] = []
   for (const w of sorted(S)) {
+    if (isEasy(w)) continue
     const ratios: number[] = []
     const seen = new Set()
     for (const e of Array.isArray(w.entries) ? w.entries : []) {

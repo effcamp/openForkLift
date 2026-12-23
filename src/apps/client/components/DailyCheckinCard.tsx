@@ -1,7 +1,7 @@
 // The daily check-in on Home (lib/daily-form.ts), once a day while it is switched on, on rest days too. An answer is saved
 // as it is tapped. With all four answered it folds into one quiet line, and so does a day answered in part once you
 // come back to Home; a tap on the line opens it again. Before the first answer its × puts it away for the day. It
-// records and never comments: nothing here says what an answer means, or offers a lighter session.
+// records and never comments: nothing here says what an answer means, or offers an easier workout.
 import { useEffect, useRef, useState } from 'react'
 import { t } from '@forklift/core/i18n'
 import { todayISO } from '@forklift/core/format'

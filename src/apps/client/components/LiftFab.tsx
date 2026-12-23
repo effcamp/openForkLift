@@ -8,7 +8,7 @@ import { nextSessionIds } from '../lib/day-sessions.ts'
 import { usePlanView } from '../lib/plan-view.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'
 import Fab, { type Way } from './Fab.tsx'
-import { startOrPreview, startPickerSheet, startShort } from './StartSheets.tsx'
+import { startEasy, startOrPreview, startPickerSheet, startShort } from './StartSheets.tsx'
 
 export default function LiftFab() {
   const view = usePlanView()
@@ -21,7 +21,13 @@ export default function LiftFab() {
     if (!ids) return [other]
     const name = deriveSessionName(ids.flatMap(id => S.routines.find(r => r.id === id)?.name ?? []))
     const short: Way = { icon: 'stopwatch', label: t('Short on time'), run: () => startShort(ids) }
-    return [other, short, { icon: 'play', label: t('Start {0}', name), lead: true, run: () => startOrPreview(ids) }]
+    const easy: Way = { icon: 'gauge', label: t('Easy session'), run: () => startEasy(ids) }
+    return [
+      other,
+      easy,
+      short,
+      { icon: 'play', label: t('Start {0}', name), lead: true, run: () => startOrPreview(ids) }
+    ]
   }
   return <Fab label={t('Start a workout')} ways={ways} />
 }

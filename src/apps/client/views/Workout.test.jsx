@@ -110,6 +110,7 @@ vi.mock('../sheets.tsx', () => ({
   exerciseNoteSheet: vi.fn(),
   setNoteSheet: mocks.setNoteSheet,
   shortenWorkoutSheet: vi.fn(),
+  makeRestEasy: vi.fn(),
   sessionNoteSheet: vi.fn(),
   renameWorkoutSheet: mocks.renameWorkoutSheet,
   effortPickerSheet: mocks.effortPickerSheet,
@@ -1906,13 +1907,13 @@ describe('workout view header menu', () => {
     const menu = await openMenu()
     // v1.4.4: a few rows on show, the once-in-a-while ones in one More fold.
     expect(menu.sections.map(g => g.more ? 'more' : g.items.filter(Boolean).map(it => it.label))).toEqual([
-      ['Workout settings'], ['Pause workout', 'Short on time', 'Add exercise', 'Add session note', 'Collapse the other exercises'], 'more',
+      ['Workout settings'], ['Pause workout', 'Short on time', 'Make the rest easy', 'Add exercise', 'Add session note', 'Collapse the other exercises'], 'more',
     ])
     expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression'])
     // No Discard here: it ended this menu as a red trash, right where the exercise ⋯ keeps
     // Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
     expect(menuItemsOf(menu).map(it => it.label)).toEqual([
-      'Workout settings', 'Pause workout', 'Short on time', 'Add exercise', 'Add session note', 'Collapse the other exercises', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
+      'Workout settings', 'Pause workout', 'Short on time', 'Make the rest easy', 'Add exercise', 'Add session note', 'Collapse the other exercises', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
     expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
     expect(item(menu, 'Workout settings').sub).toBe('3:00 / 1:30 rest · Silent')

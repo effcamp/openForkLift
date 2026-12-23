@@ -1,5 +1,5 @@
 import { type Workout } from '@forklift/core/model'
-import { withOpenSetsCut } from '@forklift/core/cut-sets'
+import { isEasy, leavesNoTrace, withOpenSetsCut } from '@forklift/core/cut-sets'
 import { useCircuit } from '../store/useCircuit.ts'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords } from '../store/gym-records.ts'
@@ -53,23 +53,30 @@ export function finishWorkout() {
 const uncheckedText = (left: number) =>
   tn('{0} set still unchecked. Finish the workout now?', '{0} sets still unchecked. Finish the workout now?', left)
 // With sets still open there are two ways to save (#475): as it stands, where an unchecked set is a missed
-// one, or with those sets cut (core/cut-sets.ts), for whoever ran out of time.
-const earlyWaysOut = () => [
-  {
-    icon: 'flag',
-    accent: true,
-    label: t('Finish and save'),
-    sub: t('Unchecked sets count as missed'),
-    onClick: doFinishWorkout
-  },
-  {
-    icon: 'timer',
-    accent: true,
-    label: t('Ran out of time'),
-    sub: t('Cuts what is left and saves. Nothing counts as missed'),
-    onClick: () => doFinishWorkout({ cutOpen: true })
-  }
-]
+// one, or with those sets cut (core/cut-sets.ts), for whoever ran out of time. In an easy workout nothing is missed.
+const earlyWaysOut = () => {
+  const cut = () => doFinishWorkout({ cutOpen: true })
+  if (isEasy(S().active))
+    return [
+      { icon: 'flag', accent: true, label: t('Finish and save'), sub: t('Nothing counts as missed'), onClick: cut }
+    ]
+  return [
+    {
+      icon: 'flag',
+      accent: true,
+      label: t('Finish and save'),
+      sub: t('Unchecked sets count as missed'),
+      onClick: doFinishWorkout
+    },
+    {
+      icon: 'timer',
+      accent: true,
+      label: t('Ran out of time'),
+      sub: t('Cuts what is left and saves. Nothing counts as missed'),
+      onClick: cut
+    }
+  ]
+}
 // The workout screen's Finish pill (v1.3.11): one sheet with both ways out, Finish and save or
 // Discard. It says what finishWorkout's confirm would have said about sets still unchecked, so
 // the save needs no second question. `onDiscard` is the screen's own discard, with its confirm.
@@ -178,6 +185,8 @@ function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
       prs.push(...[...(shown.prs || [])])
     } else {
       w.entries.forEach(e => {
+        // Made easier for today: the weight you work at is the one from before.
+        if (leavesNoTrace(w, e)) return
         const mx = bestWeightForEntry(e)
         const known = (s.exWeights ??= {})
         if (mx > 0 && beatsWeight(e.id, mx, known[e.id]?.w || 0)) known[e.id] = { w: mx, d: w.d }

@@ -82,6 +82,7 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
     deload: t('deload'),
     shorter: t('shorter')
   }
+  const nextStep = (easy: true | undefined, kind: string) => (easy ? '' : ' · ' + (nextWord[kind] ?? ''))
   // One line for what was lifted and what was held: an exercise done both ways shows both.
   const line = (
     id: string,
@@ -138,7 +139,7 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
                     <Icon name={tr[0]} />
                   </span>
                 ) : (
-                  <span className="tag nocap">{t('First time')}</span>
+                  <span className="tag nocap">{row.easy ? t('Easy') : t('First time')}</span>
                 )}
               </div>
               <div className="small">
@@ -157,8 +158,8 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
                     : '') +
                     (row.next.w != null && row.next.r != null ? ' × ' : '') +
                     (row.next.r != null ? row.next.r : '') +
-                    (row.next.bands ? ' × ' + bandText(row.next.bands) : '')}{' '}
-                  · {nextWord[row.next.kind]}
+                    (row.next.bands ? ' × ' + bandText(row.next.bands) : '')}
+                  {nextStep(row.easy, row.next.kind)}
                 </div>
               )}
               {row.nextHold && (
@@ -167,7 +168,8 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
                   {(row.nextHold.w != null
                     ? fmtNum(shownWeight(st, row.id, row.nextHold.w)) + ' ' + exUnitOf(st, row.id) + ' × '
                     : '') + fmtSec(row.nextHold.sec)}
-                  {row.nextHold.side ? ' · ' + t('per side') : ''} · {nextWord[row.nextHold.kind]}
+                  {row.nextHold.side ? ' · ' + t('per side') : ''}
+                  {nextStep(row.easy, row.nextHold.kind)}
                 </div>
               )}
             </div>

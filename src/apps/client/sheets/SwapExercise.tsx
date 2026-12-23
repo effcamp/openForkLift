@@ -5,6 +5,7 @@ import { pickedExerciseConfig } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import { backupSlotConfig } from '../lib/routine-backups.ts'
 import { Button } from '../components/ui.tsx'
+import { easyAsWas } from '../lib/easy-session.ts'
 import { hasLoggedSet, swapActiveExercise } from '../lib/active-exercise-swap.ts'
 import { buildSessionEntry, plannedConfigOf } from '@forklift/core/session-start'
 import type { ExCfg, Exercise } from '@forklift/core/model'
@@ -83,7 +84,7 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
   const slotRoutine = current.rid ? st.routines.find(r => r.id === current.rid) : null
   // Same rows the add flow builds (buildSessionEntry).
   const built = buildSessionEntry(st, ex.id, cfg, slotRoutine, current)
-  const replacement = {
+  const planned = {
     id: ex.id,
     ...built,
     ...(current.rid ? { rid: current.rid } : {}),
@@ -94,6 +95,7 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
     // and an Undo must leave numbers that are right to count.
     ...(current.noProg === true ? { noProg: true } : {})
   }
+  const replacement = easyAsWas(st, planned, current)
 
   const apply = (options?: Parameters<typeof swapActiveExercise>[3]) => {
     // A timed callback closes over entry/set indexes. Invalidate it before the selected

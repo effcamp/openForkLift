@@ -39,7 +39,7 @@ import {
   dropsOf,
   clustersOf
 } from './workout-model.ts'
-import { isOff, saysNothing } from './cut-sets.ts'
+import { isOff, leavesNoTrace, saysNothing } from './cut-sets.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
 import { backoffSetsOf } from './effort-target.ts'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
@@ -637,6 +637,8 @@ function lastEntryIn(S: State, exId: string, rid: Maybe<string>, short: boolean)
     // session — is not "last time" for the next regular prescription: its reps and durations
     // must not seed the rows any more than its weight seeds the progression.
     if (entryExcluded(w, en)) continue
+    // Made easier for the day (easy-session.ts): as if it had not been done.
+    if (leavesNoTrace(w, en)) continue
     if (saysNothing(w, en) !== short) continue
     // Work sets only. Every caller asks the same question — "what did you actually lift last
     // time" — to seed the next session's rows, to size a freestyle config, and to print "Last
@@ -682,7 +684,7 @@ export function lastWarmupsFor(S: State, exId: string, rid?: Maybe<string>): Row
     for (let i = workouts.length - 1; i >= 0; i--) {
       const w = workouts[i]
       const en = w && entryIn(w, exId, from)
-      if (!en || (!from && entryExcluded(w, en))) continue
+      if (!en || (!from && entryExcluded(w, en)) || leavesNoTrace(w, en)) continue
       const rows = en.sets.filter(s => s.done && isWarmupRow(s))
       if (rows.length) return rows
     }

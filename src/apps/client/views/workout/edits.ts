@@ -1,5 +1,6 @@
 // What you can change on a set of the open workout, straight in the store. Ticking a set and typing in
 // its fields go through the screen instead (BlockProps onToggle, onField), which moves the session on.
+import { replaceRows } from '@forklift/core/easy-session'
 import { cascadeWeight, makeWarmupAt, makeWorkAt, setSpanAt } from '@forklift/core/history'
 import { dropGrid } from '@forklift/core/plates'
 import { inEntryUnit } from '@forklift/core/ex-unit'
@@ -75,7 +76,7 @@ function setEdits(entryIdx: number) {
     phase: (i: number, warm: boolean) =>
       update(s => {
         const e = s.active.entries[entryIdx]
-        if (e) e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
+        if (e) replaceRows(e, warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i))
       }),
     /** A timed per-side pair is one set, so both halves get it. */
     failure: (i: number) =>

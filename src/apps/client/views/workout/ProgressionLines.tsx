@@ -5,6 +5,7 @@ import { EXIDX } from '@forklift/core/exercises'
 import { fmtNum } from '@forklift/core/format'
 import { exView, viewEntry } from '@forklift/core/ex-unit'
 import { isShort } from '@forklift/core/cut-sets'
+import { stopsEarly } from '@forklift/core/easy-session'
 import { shortAim } from '@forklift/core/short-session'
 import { easedSets, keepPlannedWeights } from '@forklift/core/effort-target'
 import Icon from '../../components/Icon.tsx'
@@ -16,10 +17,11 @@ import type { Block } from './block.ts'
 
 /**
  * Computed when the session was built, so the reason matches the numbers already in the rows. Rows set for
- * today by a session target (#972) are not the rule's, so its "why" would explain numbers not on screen.
+ * today by a session target (#972) are not the rule's, so its "why" would explain numbers not on screen. The same goes
+ * for an exercise made easier today.
  */
 export const guidanceOf = ({ entry }: Block): Guidance | null =>
-  entry.sessionTarget ? null : progressionGuidance(entry.plan)
+  entry.sessionTarget || entry.easy ? null : progressionGuidance(entry.plan)
 
 function guidanceIcon(plan: LiveEntry['plan']): string {
   if (plan?.kind === 'up') return 'arrowUp'
@@ -95,6 +97,17 @@ function ShortAim({ b }: { b: Block }) {
   )
 }
 
+// How far to take the sets of an exercise made easier for today (core/easy-session.ts).
+function EasyAim({ b }: { b: Block }) {
+  if (b.props.editing || !stopsEarly(b.entry)) return null
+  return (
+    <div className="progline">
+      <Icon name="gauge" />
+      <span>{t('Stop each set with about 3 reps left.')}</span>
+    </div>
+  )
+}
+
 export function ProgressionLines({ b, guidance }: { b: Block; guidance: Guidance | null }) {
   const { plan } = b.entry
   // The skill ladder (core/ladders.ts): the next rung, and one tap to put it in the routine.
@@ -103,6 +116,7 @@ export function ProgressionLines({ b, guidance }: { b: Block; guidance: Guidance
     <>
       {guidance && <Reason b={b} guidance={guidance} />}
       <ShortAim b={b} />
+      <EasyAim b={b} />
       <Eased b={b} />
       {rung && <LadderNext entry={b.entry} next={rung} />}
     </>
