@@ -5,7 +5,7 @@ import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXIDX } from '@forklift/core/exercises'
 import { MUSCLES, levelsOf } from '@forklift/core/muscles'
-import { FATIGUE_STATES, STRENGTH_FLOOR, fatigueHalfLifeOf, FATIGUE_SETS_PER_UNIT, resolveSetRir } from '../lib/recovery.ts'
+import { FATIGUE_STATES, STRENGTH_FLOOR, fatigueHalfLifeOf, FATIGUE_SETS_PER_UNIT, fatigueOf, resolveSetRir } from '../lib/recovery.ts'
 import { fatigueStateOf } from '../lib/recovery-view.ts'
 import Stats from './Stats.tsx'
 import Modals from '../components/Modals.tsx'
@@ -150,6 +150,7 @@ function exercisePickerWorkouts(now = BASE_NOW) {
 function resetFixture(workouts = lifecycleWorkouts()) {
   mocks.S.unit = 'kg'
   mocks.S.bodyweight = []
+  delete mocks.S.dayForm
   mocks.S.workouts = workouts
   mocks.maps.length = 0
   mocks.charts.length = 0
@@ -238,26 +239,6 @@ afterEach(async () => {
 })
 
 describe('Stats muscle recovery view runtime', () => {
-  it('counts the check-in in Fatigue, and says so there and on the muscle it moved', async () => {
-    const sore = { fresh: 1, where: ['chest'], freshAt: BASE_NOW, _ts: BASE_NOW }
-    resetFixture([workout('w', BASE_NOW - 2 * DAY, [entry('0025', Array.from({ length: 4 }, () => set(true)))])])
-    const shown = async () => {
-      await mountStats()
-      await click(viewButton('Fatigue'))
-      return { chest: lastMap().load.chest, text: container.textContent }
-    }
-    const plain = await shown()
-    expect(plain.text).not.toContain('check-in')
-    await unmountStats()
-    mocks.S.dayForm = { [iso(BASE_NOW)]: sore }
-    const counted = await shown()
-    expect(counted.chest).toBeGreaterThan(plain.chest)
-    expect(counted.text).toContain('Your check-in is counted.')
-    await click(muscleCard().querySelector('[data-muscle="chest"]'))
-    expect(container.textContent).toContain('With your check-in counted')
-    delete mocks.S.dayForm
-  })
-
   it('dispatches real clicks through Balance, Fatigue, and Strength and preserves selection', async () => {
     await mountStats()
     expectPressed(viewButton('Sets'))
@@ -284,6 +265,18 @@ describe('Stats muscle recovery view runtime', () => {
     expect(buttonWithText(muscleCard(), 'Hard')).toBeTruthy()
     expect(lastMap().selected).toBe('chest')
     expect(lastMap().load.chest).toBe(7)
+  })
+
+  it('counts the check-in in Fatigue, and says so there and on the muscle it moved', async () => {
+    const workouts = [workout('w', BASE_NOW - 2 * DAY, [entry('0025', Array.from({ length: 4 }, () => set(true)))])]
+    resetFixture(workouts)
+    mocks.S.dayForm = { [iso(BASE_NOW)]: { fresh: 1, where: ['chest'], freshAt: BASE_NOW, _ts: BASE_NOW } }
+    await mountStats()
+    await click(viewButton('Fatigue'))
+    expect(lastMap().load.chest).toBeGreaterThan(fatigueOf(workouts, BASE_NOW).chest)
+    expect(container.textContent).toContain('Your check-in is counted.')
+    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    expect(container.textContent).toContain('With your check-in counted')
   })
 
   it('updates the rendered Fatigue map and Balance window on the real 60-second interval', async () => {

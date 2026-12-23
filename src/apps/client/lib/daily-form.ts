@@ -210,11 +210,30 @@ export function tapAnswer(f: DayForm, k: FormKey, v: number, now: Millis = Date.
 }
 
 /** The answers with a place tapped: added, or taken off. */
-export const tapSpot = (f: DayForm, id: SpotId, now: Millis = Date.now()): DayForm => ({
+export const tapSpot = (f: DayForm, id: SpotId): DayForm => ({
   ...f,
-  where: f.where.includes(id) ? f.where.filter(x => x !== id) : spotsIn([...f.where, id]),
-  freshAt: now
+  where: f.where.includes(id) ? f.where.filter(x => x !== id) : spotsIn([...f.where, id])
 })
+
+/** Whether nothing was tapped: at most the sleep that Health Connect filled in. */
+export const onlySuggested = (f: DayForm): boolean =>
+  FORM_KEYS.every(k => f[k] == null || (k === 'sleep' && f.sleepTapped === false))
+
+/** The answers `f` of the sheet before a workout over those the day has meanwhile (Home's, another device's): what was left out
+    on the sheet stays, and so does an answer where the sheet only has the suggested sleep. */
+export function addAnswers(day: DayForm | null, f: DayForm): DayForm {
+  if (!day) return f
+  const out: DayForm = {
+    ...day,
+    energy: f.energy ?? day.energy,
+    calm: f.calm ?? day.calm,
+    lighter: f.lighter ?? day.lighter
+  }
+  if (f.sleep != null && (f.sleepTapped || day.sleep == null))
+    Object.assign(out, { sleep: f.sleep, sleepHours: f.sleepHours, sleepTapped: f.sleepTapped })
+  if (f.fresh != null) Object.assign(out, { fresh: f.fresh, where: f.where, freshAt: f.freshAt })
+  return out
+}
 
 /** Whether each of the four questions has an answer. */
 export const allAnswered = (f: FormAnswers): boolean => FORM_KEYS.every(k => f[k] != null)

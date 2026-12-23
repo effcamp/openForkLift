@@ -95,6 +95,11 @@ describe('it is a nudge', () => {
           last = v
         }
   })
+  it('also where next to nothing is left', () => {
+    const S = said(5, at)
+    const left = h => withCheckIn({ biceps: 1 - Math.exp(-0.0125 * 2 ** (-h / 24)) }, S, at + h * HOUR).fatigue.biceps
+    for (let h = 0; h < 30; h += 0.25) expect(left(h + 0.25)).toBeLessThanOrEqual(left(h))
+  })
   it('that ends for a muscle once it is trained again', () => {
     for (const S of each) {
       const later = { ...S, workouts: [...history, did(at + 3 * HOUR, [CURL, 3])] }
@@ -104,6 +109,21 @@ describe('it is a nudge', () => {
       const ran = { ...S, activities: { r: { id: 'r', sport: 'run', d: day(now), at: at + HOUR, min: 40, _ts: 1 } } }
       expect(value(ran, now, 'quadriceps')).toBe(plain(ran, now).quadriceps)
     }
+  })
+  it('that a workout going on at the time ends as well', () => {
+    const w = { ...did(at - HOUR / 2, [SQUAT, 6]), end: at + HOUR }
+    for (const S of each) {
+      const later = { ...S, workouts: [...history, w] }
+      expect(value(later, at + 2 * HOUR, 'quadriceps')).toBe(plain(later, at + 2 * HOUR).quadriceps)
+    }
+  })
+  it('that passes over an answer from the future, and takes the one before it', () => {
+    const S = said(5, at)
+    const ahead = { ...S, dayForm: { ...S.dayForm, z: { fresh: 1, where: ['quads'], _ts: at + 30 * 24 * HOUR } } }
+    expect(value(ahead, at, 'quadriceps')).toBe(value(S, at, 'quadriceps'))
+    expect(value(ahead, at + 25 * HOUR, 'quadriceps')).toBe(plain(S, at + 25 * HOUR).quadriceps)
+    // A screen drawn a moment before the tap still has it.
+    expect(value(S, at - 60e3, 'quadriceps')).toBeLessThan(plain(S, at - 60e3).quadriceps)
   })
   it('of the last answer only: a new one takes its place, and one about sleep alone does not', () => {
     const S = said(1, at, ['quads'])

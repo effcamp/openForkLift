@@ -12,6 +12,7 @@ import {
   asksWhere,
   checkinMode,
   formOf,
+  onlySuggested,
   suggestSleep,
   withForm,
   type DayForm,
@@ -80,21 +81,45 @@ function Folded({ form, onOpen, focus }: { form: DayForm; onOpen: () => void; fo
   )
 }
 
+/** Folds the card again. `focus`: it was opened from the line, which has gone, so a keyboard or a screen reader goes on here. */
+function FoldButton({ onFold, focus }: { onFold: () => void; focus: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (focus) ref.current?.focus({ preventScroll: true })
+  }, [focus])
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="iconbtn"
+      onClick={onFold}
+      aria-label={t('Fold the daily check-in')}
+      aria-expanded
+    >
+      <Icon name="chevronUp" />
+    </button>
+  )
+}
+
 function Card({ S, today }: { S: State; today: string }) {
   const h = useHealthFile()
   const stored = formOf(S, today)
   const { form, suggested } = suggestSleep(stored, h?.readVitals ? sleepHoursOn(h.vitals, today) : null)
   // Open until it has an answer; after that as it was last left.
-  const [left, setLeft] = useState<'open' | 'folded' | null>(null)
-  if (stored && left !== 'open')
-    return <Folded form={stored} onOpen={() => setLeft('open')} focus={left === 'folded'} />
+  const [left, setLeft] = useState<'answering' | 'opened' | 'folded' | null>(null)
+  if (stored && (!left || left === 'folded')) {
+    // As the open card has it: a suggested sleep follows what the watch sends later.
+    const said = { ...form, sleep: stored.sleep == null ? null : form.sleep }
+    return <Folded form={said} onOpen={() => setLeft('opened')} focus={left === 'folded'} />
+  }
   const save = (next: DayForm, k: FormKey | null) => {
     update(s => {
-      s.dayForm = withForm(s.dayForm, today, next)
+      // With the last answer taken back, the sleep that was filled in beside it is no check-in.
+      s.dayForm = withForm(s.dayForm, today, onlySuggested(next) ? null : next)
     })
     // The last answer folds it, unless that one asks where. Opened again to change something, it stays open.
     const last = k && !allAnswered(form) && allAnswered(next) && !(k === 'fresh' && asksWhere(next))
-    setLeft(last ? 'folded' : 'open')
+    setLeft(last ? 'folded' : left === 'opened' ? 'opened' : 'answering')
   }
   return (
     <div className="card dfc-card" data-checkin-card>
@@ -104,15 +129,7 @@ function Card({ S, today }: { S: State; today: string }) {
         title={t('How are you today?')}
         action={
           stored ? (
-            <button
-              type="button"
-              className="iconbtn"
-              onClick={() => setLeft('folded')}
-              aria-label={t('Fold the daily check-in')}
-              aria-expanded
-            >
-              <Icon name="chevronUp" />
-            </button>
+            <FoldButton onFold={() => setLeft('folded')} focus={left === 'opened'} />
           ) : (
             <button type="button" className="iconbtn" onClick={() => putAway(today)} aria-label={t('Hide for today')}>
               <Icon name="xmark" />

@@ -13,6 +13,8 @@ import { leadEntries, type Leftovers } from '../lib/leftovers.ts'
 import {
   checkinMode,
   withForm,
+  addAnswers,
+  formOf,
   readForm,
   goLighter,
   canGoLighter,
@@ -71,7 +73,7 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
         close()
         if (readForm(form))
           update(s => {
-            s.dayForm = withForm(s.dayForm, today, form)
+            s.dayForm = withForm(s.dayForm, today, addAnswers(formOf(s, today), form))
           })
         go(form.lighter ? { lighter: form.lighter } : {})
       }}

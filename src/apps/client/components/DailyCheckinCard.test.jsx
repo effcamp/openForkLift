@@ -99,10 +99,32 @@ describe('the check-in on Home', () => {
     tap('Hide for today')
     expect(host.textContent).toBe('')
     expect(S().dayForm).toEqual({})
-    act(() => { useUI.getState().toasts.at(-1)?.onAction?.() })
+    act(() => { useUI.getState().toastAction.run() })
+    expect(host.querySelectorAll('.dfc-scale')).toHaveLength(4)
+    tap('Hide for today')
+    comeBack()
+    expect(host.textContent).toBe('')
     vi.setSystemTime(new Date('2026-11-07T09:00:00'))
     comeBack()
     expect(host.querySelectorAll('.dfc-scale')).toHaveLength(4)
+  })
+
+  it('is not answered any more once the only answer is taken back, also with the sleep filled in', () => {
+    health.file = { readVitals: true, vitals: { days: { [TODAY]: { sleepMin: 444 } } } }
+    mount()
+    answer(1, 1)
+    answer(1, 1)
+    expect(today()).toEqual({ _ts: expect.any(Number) })
+    expect(button('Hide for today')).toBeTruthy()
+  })
+
+  it('opened from its line, a keyboard goes on at the button that folds it, and an answer keeps its place', () => {
+    mount({ dayForm: { [TODAY]: { energy: 3, _ts: 1 } } })
+    act(() => { line().click() })
+    expect(document.activeElement).toBe(button('Fold the daily check-in'))
+    act(() => { pip(3, 0).focus() })
+    answer(3, 0)
+    expect(document.activeElement).toBe(pip(3, 0))
   })
 
   it('says nothing about a rough day, and offers no lighter session', () => {
@@ -168,6 +190,11 @@ describe('sleep from Health Connect', () => {
     answer(0, 2)
     expect(pip(0, 2).className).toBe('dfc-pip on')
     expect(today()).toMatchObject({ sleep: 5, sleepTapped: true })
+  })
+  it('the line has what the open card has when the watch sends the rest of the night later', () => {
+    slept(444)
+    mount({ dayForm: { [TODAY]: { sleep: 1, sleepHours: 3, sleepTapped: false, energy: 3, _ts: 1 } } })
+    expect(line().textContent).toBe('GreatOK')
   })
   it('is not read when the vitals are switched off', () => {
     slept(444)

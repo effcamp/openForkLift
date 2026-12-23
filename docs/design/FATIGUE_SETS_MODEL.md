@@ -228,9 +228,10 @@ What comes of it:
   stays at the training's number.
 - **A muscle not trained lately is not made tired.** Under 1 % nothing is counted, and a few percent stay a few percent.
 - **A muscle that was not picked is unknown, not fine.** Nothing changes for it.
-- **It ends with the next training of that muscle**, in the gym or outside it: the answer was about before.
-- **The last answer counts**, and it counts from the moment the muscles were answered (`freshAt`), so changing another answer in the
-  evening doesn't start it again. One day's *Sore* and the next day's *Sore* don't add up.
+- **It ends with the next training of that muscle**, in the gym or outside it, also with a workout that was going on when it was
+  given: the answer was about before.
+- **The last answer counts**, and it counts from the moment the muscles were answered (`freshAt`), so changing another answer or a
+  place in the evening doesn't start it again. One stamped in the future (a wrong clock) is passed over. One day's *Sore* and the next day's *Sore* don't add up.
 
 "Ready again" is worked out with the nudge wearing off on the way (`fatigueRecoveryMs`). Where the estimate is shown
 (Stats, the muscle map), it says that the check-in is counted.

@@ -1,6 +1,6 @@
 // The daily-form check-in (lib/daily-form.ts): what it stores, when it asks, and going lighter.
 import { describe, it, expect } from 'vitest'
-import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, suggestSleep, tapAnswer, tapSpot, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.ts'
+import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, suggestSleep, tapAnswer, tapSpot, addAnswers, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.ts'
 import { newDayForm } from './profile-records.ts'
 import { isWarmupRow } from '@forklift/core/workout-model'
 
@@ -60,13 +60,23 @@ describe('where it is sore', () => {
     expect(stored({ sleep: 3, where: ['quads'], freshAt: 7 })).toEqual({ sleep: 3, _ts: 9 })
   })
   it('goes with Fresh, or with the answer taken back, and stays between Sore and Meh', () => {
-    const sore = tapSpot(tapSpot(tapAnswer(suggestSleep(null, null).form, 'fresh', 1, 1), 'quads', 2), 'chest', 3)
-    expect(sore).toMatchObject({ fresh: 1, where: ['chest', 'quads'], freshAt: 3 })
-    expect(tapSpot(sore, 'quads', 4)).toMatchObject({ where: ['chest'], freshAt: 4 })
+    const sore = tapSpot(tapSpot(tapAnswer(suggestSleep(null, null).form, 'fresh', 1, 1), 'quads'), 'chest')
+    expect(sore).toMatchObject({ fresh: 1, where: ['chest', 'quads'], freshAt: 1 })
+    expect(tapSpot(sore, 'quads')).toMatchObject({ where: ['chest'], freshAt: 1 })
     expect(tapAnswer(sore, 'fresh', 3, 5)).toMatchObject({ fresh: 3, where: ['chest', 'quads'], freshAt: 5 })
     expect(tapAnswer(sore, 'fresh', 5, 5)).toMatchObject({ fresh: 5, where: [], freshAt: 5 })
     expect(tapAnswer(sore, 'fresh', 1, 5)).toMatchObject({ fresh: null, where: [], freshAt: null })
-    expect(tapAnswer(sore, 'calm', 1, 5)).toMatchObject({ where: ['chest', 'quads'], freshAt: 3 })
+    expect(tapAnswer(sore, 'calm', 1, 5)).toMatchObject({ where: ['chest', 'quads'], freshAt: 1 })
+  })
+  it('answers of the sheet go over the day’s, and take none away', () => {
+    const day = readForm({ sleep: 1, sleepTapped: true, energy: 3, fresh: 1, where: ['quads'], freshAt: 7 })
+    const asked = suggestSleep(null, 7.4).form
+    // Another device's answers came in while the sheet was open, and only the suggestion is on it.
+    expect(addAnswers(day, asked)).toEqual(day)
+    expect(addAnswers(day, tapAnswer(asked, 'calm', 5))).toEqual({ ...day, calm: 5 })
+    expect(addAnswers(day, tapAnswer(asked, 'sleep', 5))).toMatchObject({ sleep: 5, sleepHours: 7.4, sleepTapped: true, energy: 3 })
+    expect(addAnswers(day, tapAnswer(asked, 'fresh', 3, 9))).toMatchObject({ sleep: 1, fresh: 3, where: [], freshAt: 9 })
+    expect(addAnswers(null, asked)).toEqual(asked)
   })
   it('what another version keeps with the day stays when it is saved again', () => {
     const map = { [d]: { sleep: 3, sleepTapped: true, mood: 'fine', _ts: 1 } }

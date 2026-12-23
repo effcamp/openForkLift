@@ -43,6 +43,10 @@ export interface Nudge {
 }
 export type Nudges = Readonly<Record<string, Nudge | undefined>>
 
+// The clock a screen was drawn with may be a little behind an answer. One from further ahead is from a phone whose clock was
+// wrong, and would neither wear off nor make way for the next.
+const AHEAD_MS = 10 * 60e3
+
 /** The last answer about the muscles that still counts at `now`, and how much of the day it has left. */
 function lastAnswer(S: Profile, now: number) {
   let last: { form: NonNullable<ReturnType<typeof readForm>>; at: number } | null = null
@@ -50,18 +54,18 @@ function lastAnswer(S: Profile, now: number) {
     const form = readForm(entry)
     if (form?.fresh == null) continue
     const at = form.freshAt ?? entry?._ts ?? 0
-    if (!last || at > last.at) last = { form, at }
+    if (at <= now + AHEAD_MS && (!last || at > last.at)) last = { form, at }
   }
-  // The clock a screen was drawn with may be a moment behind the answer.
   const leftMs = last ? CHECK_IN_WEARS_OFF_MS - Math.max(0, now - last.at) : 0
   return last && leftMs > 0 ? { ...last, leftMs } : null
 }
 
-/** The muscles trained after `at`, in the gym or outside it. */
+/** The muscles trained after `at`, in the gym or outside it. Training that was going on then is part of it: the answer was
+    not about what it left behind. */
 function trainedSince(S: Profile, at: number, now: number): Set<string> {
   const out = new Set<string>()
   for (const w of S.workouts ?? []) {
-    if (!(workoutAt(w) > at)) continue
+    if (!(Math.max(workoutAt(w), w.end ?? 0) > at)) continue
     for (const e of w.entries || [])
       if ((e.sets || []).some(s => s?.done === true))
         for (const slug of Object.keys(musclesOf(EXIDX[e.id] ?? e))) out.add(slug)
@@ -92,14 +96,14 @@ export function withCheckIn(
   const nudges: Record<string, Nudge> = {}
   for (const slug of muscles) {
     const plain = fatigue[slug] || 0
-    if (plain < NOTHING_LEFT || trained.has(slug)) continue
+    if ((sore && plain < NOTHING_LEFT) || trained.has(slug)) continue
     // The fatigue left is 1 - exp(-v), and v halves with every half-life of rest: so much less rest is v times 2^(…).
     const moved = 1 - (1 - plain) ** (2 ** (byMs / fatigueHalfLifeOf(slug)))
     const v = sore ? Math.max(plain, Math.min(moved, SORE_CEILING)) : moved
     // A muscle that is that tired anyway is not moved, and is more than a day from ready.
     if (v === plain) continue
     out[slug] = v
-    nudges[slug] = { plain, byMs, leftMs }
+    if (plain >= NOTHING_LEFT) nudges[slug] = { plain, byMs, leftMs }
   }
   return { fatigue: out, nudges }
 }
