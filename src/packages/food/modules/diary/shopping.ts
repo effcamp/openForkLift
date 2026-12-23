@@ -42,22 +42,26 @@ export async function shoppingList(db: Db, user: User, from: string, to: string)
 /**
  * The foods of the saved meals the meal plan puts on these days and the diary shows as waiting (the
  * app's lib/food-plan.ts): not skipped that day, not logged in that meal yet, and in a meal the diary has.
+ * One logged that day in a meal it is not planned in (it, or its line of the plan, was moved) is bought too.
  */
 async function stillPlanned(db: Db, user: User, from: string, to: string, logged: { date: string; mealSlot: string; savedMealId: string | null }[]): Promise<Line[]> {
   const slots = new Set(user.settings.mealSlots.map((s) => s.id))
   const plan = (user.settings.mealPlan ?? []).filter((p) => slots.has(p.slot))
   if (!plan.length) return []
   const eaten = new Set(logged.map((e) => `${e.date} ${e.mealSlot} ${e.savedMealId}`))
+  const waiting = (day: string) => {
+    const lines = plan.filter((p) => p.days.includes(weekdayOf(day)))
+    const moved = (mealId: string) =>
+      new Set(logged.filter((e) => e.date === day && e.savedMealId === mealId && !lines.some((p) => p.mealId === mealId && p.slot === e.mealSlot)).map((e) => e.mealSlot)).size
+    const open = lines.filter((p) => !p.skip?.includes(day) && !eaten.has(`${day} ${p.slot} ${p.mealId}`))
+    return open.filter((p, i) => open.slice(0, i).filter((o) => o.mealId === p.mealId).length >= moved(p.mealId))
+  }
   const meals = await db
     .select({ id: savedMeals.id, items: savedMeals.items })
     .from(savedMeals)
     .where(and(eq(savedMeals.userId, user.id), inArray(savedMeals.id, plan.map((p) => p.mealId))))
   const foods = new Map(meals.map((m) => [m.id, m.items.map(lineOf)]))
-  return eachDay(from, to).flatMap((day) =>
-    plan
-      .filter((p) => p.days.includes(weekdayOf(day)) && !p.skip?.includes(day) && !eaten.has(`${day} ${p.slot} ${p.mealId}`))
-      .flatMap((p) => foods.get(p.mealId) ?? []),
-  )
+  return eachDay(from, to).flatMap((day) => waiting(day).flatMap((p) => foods.get(p.mealId) ?? []))
 }
 
 const lineOf = (i: SavedMealItem): Line => {

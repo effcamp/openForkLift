@@ -50,4 +50,28 @@ describe('shopping list from planned days', () => {
     await plan([])
     expect(await list()).toEqual([['Canteen', null, 1], ['Oats, rolled', 130, 2]])
   })
+  it('counts a planned meal once that is logged in another meal than it is planned in now', async () => {
+    const week = { from: '2026-11-09', to: '2026-11-15' }
+    const food = await run(alice, 'diary.add', { date: '2026-11-01', mealSlot: 'snacks', foodId: oatsId, amount: 50, unit: 'g' })
+    const meal = (await run(alice, 'savedMeals.create', { name: 'Moved', entryIds: [(food.json as { entry: { id: string } }).entry.id] })).json as { meal: { id: string } }
+    const mealId = meal.meal.id
+    const line = (id: string, slot: string, skip?: string[]) => ({ id, mealId, slot, days: [1], ...(skip && { skip }) })
+    const plan = (mealPlan: object[]) => run(alice, 'me.update', { settings: { mealPlan } })
+    const oats = async () => ((await run(alice, 'diary.shopping', week)).json as { items: { quantity: number | null }[] }).items.map((i) => i.quantity)
+
+    // Monday's breakfast is logged ahead, then its line of the plan goes to lunch
+    await plan([line('a', 'breakfast')])
+    await run(alice, 'savedMeals.log', { id: mealId, date: '2026-11-09', mealSlot: 'breakfast' })
+    await plan([line('a', 'lunch')])
+    expect(await oats()).toEqual([50])
+    // planned twice that day: the logged one stands for one of them only
+    await plan([line('a', 'lunch'), line('b', 'dinner')])
+    expect(await oats()).toEqual([100])
+    // logged where it is planned, it says nothing about the other one
+    await plan([line('a', 'breakfast'), line('b', 'dinner')])
+    expect(await oats()).toEqual([100])
+    await plan([line('a', 'breakfast', ['2026-11-09']), line('b', 'dinner')])
+    expect(await oats()).toEqual([100])
+    await plan([])
+  })
 })
