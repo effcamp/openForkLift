@@ -22,7 +22,6 @@ import {
   sameWeighIn,
   timeOf,
   wasRemoved,
-  withClock,
   type Reading,
   type Seen,
   type StoredReading,
@@ -164,7 +163,6 @@ class Readings {
   /** Adds a reading, or puts it in place of the one with its id. */
   set(r: StoredReading & { id: string; d: ISODate }): void {
     const { id, d } = r
-    if (!this.dayOf.has(id)) for (const [k, other] of this.days.get(d) ?? []) this.put(k, d, withClock(other))
     this.put(id, d, r)
     this.changed.add(d)
   }

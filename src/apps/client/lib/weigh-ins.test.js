@@ -156,13 +156,16 @@ describe('edit, delete and Undo of one weigh-in', () => {
     expect(wasRemoved(s, { t: t + 6 * 60_000, kg: 80.05 })).toBe(false)
   })
 
-  it('an old day keeps its reading, and says its time once it has another beside it', () => {
+  it('an old day keeps its reading, also as it was when it gets another beside it', () => {
     const s = { bodyweight: [{ d: '2026-10-20', w: 80, t: 5, src: 'hc' }] }
     editWeighIn(s, '2026-10-20', '2026-10-20.0', { w: 79.6, at: '07:00' }, 60)
     expect(s.bodyweight).toEqual([{ d: '2026-10-20', w: 79.6, t: 60, ins: [{ id: '2026-10-20.0', d: '2026-10-20', at: '07:00', w: 79.6, t: 60, seen: { t: 5, kg: 80 } }] }])
     const typed = { bodyweight: [{ d: '2026-10-28', w: 80, t: ms('2026-10-28', '07:00') }] }
     addWeighIn(typed, { d: '2026-10-28', at: '06:00', w: 81, t: 9, id: 'x' })
-    expect(typed.bodyweight[0].ins.map(r => [r.id, r.at])).toEqual([['x', '06:00'], ['2026-10-28.0', '07:00']])
+    // An edit of the one that is new only: the other may be deleted elsewhere meanwhile, and stays so.
+    const [old] = typed.bodyweight[0].ins
+    expect(old).toEqual({ id: '2026-10-28.0', d: '2026-10-28', w: 80, t: ms('2026-10-28', '07:00') })
+    expect(readingsOf(typed.bodyweight[0]).map(r => [r.id, r.at])).toEqual([['x', '06:00'], ['2026-10-28.0', '07:00']])
   })
 })
 

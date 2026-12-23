@@ -30,7 +30,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 test('skip a planned meal on one day, and none wait on days gone by', async ({ page, baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const call = async (path: string, data: unknown) => {
-    const r = await page.request.post('/api/trpc/' + path, { headers, data })
+    const r = await page.request.post(rpcPath(path), { headers, data })
     expect(r.ok(), path).toBe(true)
     const made = Object.values(((await r.json()) as { result: { data: Record<string, { id?: string }> } }).result.data)
     return made[0]?.id ?? ''

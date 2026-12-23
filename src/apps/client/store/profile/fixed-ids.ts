@@ -8,6 +8,7 @@ import {
   keyOf,
   onTop,
   recordsIn,
+  timesOf,
   type Confirmed,
   type GoneDay,
   type Marks,
@@ -63,7 +64,9 @@ export function inFixedIds(S: State, was: Doc = S, sync: Recs | null = null): St
 
 function withGoneDays(S: State, sync: Recs | null): State {
   const here = new Set((S.bodyweight ?? []).map(b => b.d))
-  const gone = Object.values(sync?.days ?? {}).filter(g => !here.has(g.d) && !S.weighInsGone?.[g.d])
+  // Once: a backup or a reset since may have taken the note away again, which the lists know.
+  const isKnown = (d: string) => !!sync && !!timesOf(sync, keyOf('map_entry', 'weighInsGone:' + d))
+  const gone = Object.values(sync?.days ?? {}).filter(g => !here.has(g.d) && !S.weighInsGone?.[g.d] && !isKnown(g.d))
   if (!gone.length) return S
   return asState({
     ...S,

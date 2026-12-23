@@ -130,12 +130,14 @@ function save(r: ScaleReading, at: number, again = false): Fate {
   if (!did) return 'failed'
   if (did.removed || did.refused) return 'left'
   taken.push(did)
-  void saved.then(ok => {
-    const { last, card } = get()
-    // It is in the log, but only in memory: "Try again" saves that.
-    if (!ok && last?.at === at && last.fate === 'saved') put({ ...last, fate: 'failed' }, card !== null)
-  })
+  void onDisk(saved, at)
   return 'saved'
+}
+/** It is in the log at once, but what does not reach the disk is only in memory: "Try again" saves that. */
+async function onDisk(saved: Promise<boolean>, at: number): Promise<void> {
+  if (await saved) return
+  const { last, card } = get()
+  if (last?.at === at && last.fate === 'saved') put({ ...last, fate: 'failed' }, card !== null)
 }
 
 function heardReading(r: ScaleReading): void {

@@ -15,7 +15,6 @@ import {
   allReadings,
   editWeighIn,
   hashId,
-  readingsOf,
   removeWeighIn,
   restoreWeighIn,
   sameWeighIn
@@ -245,7 +244,7 @@ describe('taking it back', () => {
   it('puts the weight back in pounds after a switch', () => {
     let log: WeighInLog = hub({ unit: 'kg' }, at('07:32'), 81.3)
     const got = takeIn(log, [scale(at('07:30'), 81.5, { fat: 20 })])
-    log = convertStateUnit(log as Parameters<typeof convertStateUnit>[0], 'lb') as WeighInLog
+    log = convertStateUnit(log, 'lb')
     expect(allReadings(log.bodyweight)[0]).toMatchObject({ w: 179.7, seen: { kg: 81.5 }, body: { fat: 20 } })
     undoTaken(log, got)
     expect(readings(log)).toEqual([[DAY, '07:32', 179.2, 'hc']])
@@ -467,5 +466,20 @@ describe('whatever comes in whatever order', () => {
       undoTaken(log, got)
       expect({ bodyComp: {}, ...log }, 'seed ' + seed).toEqual({ bodyComp: {}, ...before })
     }
+  })
+})
+
+// Writing the clock onto a reading that says none would bring it back when it was deleted on another device meanwhile.
+it('leaves the other weigh-ins of the day as they are, also one from before there was a time', () => {
+  const before = { id: 'old', d: DAY, w: 81, t: at('06:00') }
+  const log: WeighInLog = { unit: 'kg', bodyweight: [{ d: DAY, w: 81, t: before.t, ins: [before] }] }
+  takeIn(log, [scale(at('19:00'), 80, { fat: 20 })])
+  expect(log.bodyweight?.[0]?.ins).toEqual([before, expect.objectContaining({ at: '19:00', w: 80 })])
+  // The same weigh-in from the scale is still found by when it was typed, and gets only what the scale said.
+  takeIn(log, [scale(at('06:00') + 20_000, 81.1, { fat: 21 })])
+  expect(log.bodyweight?.[0]?.ins?.[0]).toEqual({
+    ...before,
+    seen: { t: at('06:00') + 20_000, kg: 81.1 },
+    body: { fat: 21 }
   })
 })
