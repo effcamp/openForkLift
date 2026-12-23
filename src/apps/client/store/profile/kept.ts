@@ -260,7 +260,7 @@ export async function applyStash(ctx: Ctx) {
     if (sync && sync.owner === now.owner) {
       if (!(await goOn(ctx, tok, key, e, { state, sync: atAddress(sync, now.server) }))) return
     } else if (ctx.device.stashes[key] === e) {
-      addTo(ctx, state, { own: !e.adopt })
+      addTo(ctx, state, { own: !e.adopt, now: true })
       dropStashes(ctx, [key])
       added = true
     }

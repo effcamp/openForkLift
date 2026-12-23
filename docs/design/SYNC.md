@@ -283,7 +283,8 @@ only copy of what it has not (#502). So the server says which start of it this i
 - **The first time a device hears of a start** it reads everything once: a server put back before it could say so may have
   written records below the device's cursor. That is no restore: nothing is sent back or said for it.
 - **What a device was told counts as read**, not only the records it was given: `sync.exchange` names the last switch of the unit
-  while its record may still be pages away, so `read` is at least the `seq` of that.
+  while its record may still be pages away, so `read` is at least the `seq` of that. While `more` is true, `read` is the highest `seq` there is: a
+  record that was edited since the page it was on is in a later one, and a backup from before that edit has it on a page the device is past.
 - **An older app's push to such a server writes nothing**: the versions its changes were made on are those of what is gone, and an
   assistant's write after the restore may have the same number.
 
@@ -424,7 +425,7 @@ of what went wrong at a stop or a full disk came from two of them that did not m
 The account's profile takes the place of the copy that is here, and what only this device has is added to it, or not (`store/profile/adopting.ts`). No two
 profiles are merged: what goes in is an edit like any other, by the rule of every edit (`adding.ts`).
 
-- **"Add them"**: what only this device has waits as edited by nobody (`at: 0`). What both have stays as the account has it. A record that was deleted in the
+- **"Add them"**: what only this device has is an edit of now: the account's profile was just read, and a reset made elsewhere before it must not take it along. What both have stays as the account has it. A record that was deleted in the
   account comes back, as an edit of now, since that is what was asked for. A day with a weigh-in on both sides gets the readings of both, a day of
   the plan with nothing in it takes this device's, and favourites are of both.
 - **The other version** of what both have is set aside (Settings, Data & backup), and that is said. Settings and what the app works out from the workouts are not.
