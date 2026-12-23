@@ -22,7 +22,7 @@ again, or one tap, puts it back.
 A barcode nobody knows is kept as it is (*Not known yet*, on top). It becomes its food as soon as one with that code is there:
 filled in from the pantry, added elsewhere, or found by a later lookup (`settle` in `packages/food/modules/foods/pantry.ts`).
 One that could not be looked up, because there were too many lookups in the last minute (docs/FOOD_DATA.md), is not kept that way: the
-server answers 429, and the write waits on the phone and is sent again.
+server answers 429, and the write waits on the phone and is sent again. It holds up no other product.
 
 ## The scanner that stays open
 

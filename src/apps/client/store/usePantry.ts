@@ -61,10 +61,11 @@ export const pantryFood = (barcode: string): Food | null => foodOf(rowsNow(), { 
 
 // ---------------------------------------------------------------------- sending --
 
-/** What became of a write. Not `done`: it waits and is sent again by itself. `busy`: the server had too many lookups. */
+/** What became of a write. Not `done`: it waits and is sent again by itself. `busy`: too many
+    online lookups for now, which holds up no other write, or too many requests, which does. */
 export type Outcome =
   | { done: true; was: 'new' | 'home' | 'usedUp' | null; food: Food | null; barcode: string | null }
-  | { done: false; busy?: true }
+  | { done: false; busy?: 'lookups' | 'requests' }
 
 async function send(w: PantryWrite, signal: AbortSignal): Promise<Extract<Outcome, { done: true }>> {
   const how = { ...ALONE, signal }
@@ -97,8 +98,8 @@ function settle(w: PantryWrite, { whose }: Turn, food?: Food | null) {
   void queryClient.invalidateQueries(list.pathFilter())
 }
 
-// why the last write did not arrive: what waits behind it waits for the same
-let busy = false
+// why the last write did not arrive, when the server was there
+let busy: 'lookups' | 'requests' | null = null
 function waits(w: PantryWrite): Outcome {
   setWaiting(waiting().map(x => (x.id === w.id ? { ...x, waits: true } : x)))
   schedule()
@@ -112,7 +113,7 @@ async function attempt(w: PantryWrite): Promise<Outcome> {
   if (!turn || isBehind(waiting(), w)) return waits(w)
   try {
     const r = await send(w, turn.signal)
-    busy = false
+    busy = null
     settle(w, turn, r.food)
     return r
   } catch (e) {
@@ -120,7 +121,8 @@ async function attempt(w: PantryWrite): Promise<Outcome> {
       settle(w, turn)
       throw e
     }
-    busy = (e as { status?: number }).status === 429
+    const { status, code } = e as { status?: number; code?: string }
+    busy = status !== 429 ? null : code === 'provider_rate_limited' ? 'lookups' : 'requests'
     return waits(w)
   }
 }
@@ -153,7 +155,7 @@ function schedule() {
 let flushing: Promise<void> | null = null
 // what became of the writes the last flush sent, for the one that asked for it
 const flushed = new Map<string, Outcome | { refused: Error }>()
-/** Sends what waits, oldest first, until one does not arrive. */
+/** Sends what waits, oldest first, until one does not arrive. One that waits for its lookup is passed over. */
 export function flushPantry(): Promise<void> {
   flushing ??= (async () => {
     flushed.clear()
@@ -162,7 +164,7 @@ export function flushPantry(): Promise<void> {
       try {
         const r = await inLane(w)
         flushed.set(w.id, r)
-        if (!r.done && isLatest(w)) return
+        if (!r.done && r.busy !== 'lookups' && isLatest(w)) return
       } catch (e) {
         // gone for good, a food that was deleted since. A write of just now tells its own screen.
         flushed.set(w.id, { refused: e as Error })
@@ -187,7 +189,7 @@ async function write(op: PantryWrite['op'], what: PantryWhat): Promise<Outcome> 
     const r = flushed.get(w.id)
     if (r && 'refused' in r) throw r.refused
     if (r) return r
-    if (isLatest(w) && waiting().some(x => x.waits)) return waits(w)
+    if (busy !== 'lookups' && isLatest(w) && waiting().some(x => x.waits)) return waits(w)
   }
   return inLane(w)
 }

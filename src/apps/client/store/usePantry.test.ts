@@ -100,7 +100,7 @@ describe('without one', () => {
         throw Object.assign(new Error('busy'), { status: 429, code: 'rate_limited' })
       }
     })
-    expect(await pantry.put({ food: oats })).toEqual({ done: false, busy: true })
+    expect(await pantry.put({ food: oats })).toEqual({ done: false, busy: 'requests' })
     expect(busy.calls).toHaveLength(1)
     expect(loadWaiting()).toHaveLength(1)
   })

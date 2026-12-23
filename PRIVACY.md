@@ -29,8 +29,9 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
     the same phone, and saves them like the scale's own. It never changes anything in openScale.
 - **Who can read that health data.** You, and a program or AI assistant you turn it on for: *Health data* is off
   for every API token and every connected assistant until you tick it, and *Cycle tracking* is a tick of its
-  own. They can read it, not change it. Weigh-ins and the scale's values can also be read with *Body weight* and *Body
-  measurements*. What an AI assistant reads goes to the company that runs the assistant.
+  own. They can read it, not change it. What became part of your profile goes with the profile instead: weigh-ins with
+  *Body weight*, the scale's values with that and *Body measurements*, activities and a workout's heart rate with
+  *Workouts*. Each of those you can also let them change. What an AI assistant reads goes to the company that runs the assistant.
 - **What else leaves your server or phone, and only when you use it:**
   - an online food lookup: your server sends the barcode or the search words to Open Food Facts, or the words to the
     USDA's food database if whoever runs the server turned that on;
