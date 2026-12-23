@@ -83,6 +83,10 @@ function asKept(kind: BodyKind, v: number, unit: string, kg: number): number {
   return v
 }
 
+/** openScale names its own kinds in capitals ("WAIST", "HEART_RATE"); one a person made has its own name. */
+const spoken = (name: string): string =>
+  /^[A-Z0-9_]+$/.test(name) ? name.charAt(0) + name.slice(1).toLowerCase().replaceAll('_', ' ') : name
+
 export interface FromOpenScale {
   weighIns: ScaleWeighIn[]
   /** Entries without a weight, or with one no person has. */
@@ -102,7 +106,7 @@ export function fromOpenScale(h: OpenScaleHistory): FromOpenScale {
     for (const [name, [v, unit]] of Object.entries(m.values)) {
       const kind = KINDS[name]
       if (kind) values[kind] = asKept(kind, v, unit, kg)
-      else if (name !== WEIGHT && !h.names[name]?.derived) left.add(h.names[name]?.name ?? name)
+      else if (name !== WEIGHT && !h.names[name]?.derived) left.add(spoken(h.names[name]?.name ?? name))
     }
     if (fine) weighIns.push({ t: m.t, kg: Math.round(kg * 100) / 100, src: 'openscale', values: cleaned(values) })
     else without++

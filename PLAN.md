@@ -212,7 +212,9 @@ tap. In steps:
 
 1. A try-out, off by default (Settings, *Your scale*): it finds the scale, connects and shows the weight and
    every value openScale gives. Nothing is saved. How it works: [docs/design/SCALE.md](docs/design/SCALE.md).
-2. Save the weigh-ins, with all their values.
+2. Save the weigh-ins, with all their values, and bring in openScale's history from its content provider. Built, and
+   not connected to the profile yet: that comes after step 8 of the sync rewrite (#502), with
+   [what it needs from it](docs/design/SCALE.md#what-is-left-to-connect).
 3. Retire openScale and openScale Sync as the source of weigh-ins.
 
 Until step 2 is done and has proven itself, Health Connect stays the way in.
@@ -331,7 +333,8 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] Stats from the server's copy (#412, step 5)
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 - [x] The scale over Bluetooth, step 1: a try-out that shows a weigh-in and saves nothing
-- [ ] The scale over Bluetooth, step 2: save the weigh-ins; step 3: no more openScale
+- [ ] The scale over Bluetooth, step 2: save the weigh-ins and take over openScale's history (built; the connection to
+      the profile waits for #502, step 8); step 3: no more openScale
 
 ### Phase 7: Claude
 - [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete. Health reading (2026-12-21, #412): `health` and `cycle` categories, `tokenHealth.*`, five tools

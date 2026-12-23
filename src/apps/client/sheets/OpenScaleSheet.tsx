@@ -85,11 +85,14 @@ function OpenScale({ place, close }: { place: WeighInPlace; close: () => void })
     setBusy(false)
   }, [])
   const start = useCallback(() => run(async () => begin(await openScaleStatus())), [run, begin])
-  useEffect(() => void start(), [start])
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the first step is reading, as after each "Try again"
+    void start()
+  }, [start])
   // Back from the phone's settings, where it may have been allowed.
   const blocked = step.is === 'allow' && step.blocked
   useEffect(() => {
-    if (!blocked) return
+    if (!blocked) return undefined
     const back = () => {
       if (document.visibilityState === 'visible') void start()
     }
@@ -117,7 +120,7 @@ function OpenScale({ place, close }: { place: WeighInPlace; close: () => void })
   return (
     <div className="openscale">
       <h3>{t('openScale’s history')}</h3>
-      {step.is === 'wait' && <p role="status">{t('Reading openScale')}</p>}
+      {step.is === 'wait' && <output>{t('Reading openScale')}</output>}
       {step.is === 'allow' && (
         <>
           <p>
@@ -170,11 +173,11 @@ function OpenScale({ place, close }: { place: WeighInPlace; close: () => void })
       )}
       {step.is === 'done' && (
         <>
-          <p role="status">
+          <output>
             {step.did.added.length > 0
               ? t('Brought in {0}.', weighIns(step.did.added.length))
               : t('Filled in {0}.', weighIns(step.did.completed))}
-          </p>
+          </output>
           {place.standIn && (
             <p className="muted">{t('Test build: this is not in your log, and gone when ForkLift closes.')}</p>
           )}
@@ -188,13 +191,13 @@ function OpenScale({ place, close }: { place: WeighInPlace; close: () => void })
       )}
       {step.is === 'undone' && (
         <>
-          <p role="status">{t('Taken back. Your log is as it was before.')}</p>
+          <output>{t('Taken back. Your log is as it was before.')}</output>
           <Button onClick={close}>{t('Close')}</Button>
         </>
       )}
       {step.is === 'stuck' && (
         <>
-          <p role="status">{step.why}</p>
+          <output>{step.why}</output>
           <Button disabled={busy} onClick={() => void start()}>
             {t('Try again')}
           </Button>
@@ -226,7 +229,7 @@ function Look({
   return (
     <>
       {from.weighIns.length === 0 ? (
-        <p role="status">{t('openScale has no weigh-ins of this person.')}</p>
+        <output>{t('openScale has no weigh-ins of this person.')}</output>
       ) : (
         <Section
           title={t('{0} in openScale', weighIns(from.weighIns.length))}
@@ -247,7 +250,7 @@ function Look({
         </Button>
       ) : (
         <>
-          {from.weighIns.length > 0 && <p role="status">{t('There is nothing new to bring in.')}</p>}
+          {from.weighIns.length > 0 && <output>{t('There is nothing new to bring in.')}</output>}
           <Button onClick={close}>{t('Close')}</Button>
         </>
       )}

@@ -361,7 +361,7 @@ describe('with a log to save to', () => {
       },
       deletedAt: () => undefined
     }
-    log = { unit: 'kg', bodyweight: [{ d: '2026-03-01', w: 80 }], bodyComp: {} } as WeighInLog
+    log = { unit: 'kg', bodyweight: [{ d: '2026-03-01', w: 80 }], bodyComp: {} }
     await start({ on: true, scale: MINE })
   })
 

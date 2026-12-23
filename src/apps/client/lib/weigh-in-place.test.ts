@@ -1,6 +1,7 @@
 // The way weigh-ins get into the log, over the stand-in of a debug build: the profile itself stays untouched.
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { ScaleWeighIn } from '@forklift/core/scale-log'
+import type * as Lib from './weigh-in-place.ts'
 
 const m = vi.hoisted(() => ({ debug: false, S: {} as Record<string, unknown> }))
 vi.mock('./build-info.ts', () => ({ debugBuild: async () => m.debug }))
@@ -8,7 +9,7 @@ vi.mock('../store/useStore.ts', () => ({ useStore: { getState: () => ({ S: m.S }
 
 const T = Date.parse('2026-03-02T08:00:00Z')
 const one = (t: number, kg: number): ScaleWeighIn => ({ t, kg, src: 'scale', values: { fat: 20 } })
-let lib: typeof import('./weigh-in-place.ts')
+let lib: typeof Lib
 beforeEach(async () => {
   vi.resetModules()
   m.S = { unit: 'kg', bodyweight: [{ d: '2026-03-01', w: 80 }] }

@@ -41,7 +41,7 @@ export function saveWeighIn(at: WeighInPlace, w: ScaleWeighIn): TakenIn {
 export function importWeighIns(at: WeighInPlace, weighIns: readonly ScaleWeighIn[]): TakenIn {
   let taken: TakenIn | undefined
   at.edit(log => {
-    taken = takeIn(log, weighIns, { deletedAt: at.deletedAt })
+    taken = takeIn(log, weighIns, { deletedAt: day => at.deletedAt(day) })
   })
   if (!taken) throw new Error('the log was not there')
   return taken
@@ -51,7 +51,7 @@ export function importWeighIns(at: WeighInPlace, weighIns: readonly ScaleWeighIn
 export function previewImport(at: WeighInPlace, weighIns: readonly ScaleWeighIn[]): TakenIn {
   const { unit, bwDaily, bodyweight, bodyComp } = at.log()
   const copy = structuredClone({ unit, bwDaily, bodyweight: bodyweight ?? [], bodyComp: bodyComp ?? {} })
-  return takeIn(copy as WeighInLog, weighIns, { deletedAt: at.deletedAt })
+  return takeIn(copy, weighIns, { deletedAt: day => at.deletedAt(day) })
 }
 
 /** Takes back what saveWeighIn or importWeighIns did, the latest first. */

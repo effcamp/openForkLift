@@ -90,7 +90,8 @@ describe('a weigh-in of our scale', () => {
     const got = takeIn(log, [scale(at('07:30') + 8000, 81.45, { bmr: 1701, fat: 20, ohm: 520 })])
     expect(got).toMatchObject({ added: [], completed: 1 })
     expect(readings(log)).toEqual([[DAY, '07:30', 81.5, 'scale']])
-    expect(Object.values(values(log)).sort()).toEqual([1701, 20, 520])
+    const id = 's' + at('07:30').toString(36)
+    expect(values(log)).toMatchObject({ [id + '-bmr']: 1701, [id + '-fat']: 20, [id + '-ohm']: 520 })
   })
 
   it('stands beside another one of the day', () => {
@@ -287,5 +288,16 @@ describe('the hub, after us', () => {
     expect(isOursAlready(log, { t: at('07:40'), kg: 81.4 })).toBe(false)
     expect(isOursAlready(log, { t: at('21:01'), kg: 82 })).toBe(false) // the hub's own
     expect(isOursAlready({}, { t: at('07:30'), kg: 82 })).toBe(false)
+  })
+})
+
+describe('one that was deleted and put back', () => {
+  it('is still known by the moment it was taken', () => {
+    const log: WeighInLog = { unit: 'kg', bodyweight: [] }
+    takeIn(log, [scale(at('07:00'), 80), scale(at('19:00'), 81)])
+    const id = allReadings(log.bodyweight)[0]?.id ?? ''
+    restoreWithValues(log, removeWithValues(log, DAY, id, at('20:00')), at('21:00'))
+    expect(isOursAlready(log, { t: at('07:01'), kg: 80 })).toBe(true)
+    expect(takeIn(log, [old(at('07:01'), 80)])).toMatchObject({ added: [], known: 1 })
   })
 })

@@ -20,7 +20,7 @@ import { stampWorkout } from '@forklift/core/sync-merge'
 import { isoOf } from '@forklift/core/format'
 import { addWeighIn, readingsOf, timeOf, hashId, type WeighInDay, type WeighInState } from '@forklift/core/weigh-ins'
 import { BODY_KINDS as KINDS, bodyValue, isBodyKind } from '@forklift/core/body-values'
-import { isOurs, isOursAlready, KG_MAX, KG_MIN, SAME_MS, type WeighInLog } from '@forklift/core/scale-log'
+import { isOurs, isOursAlready, KG_MAX, KG_MIN, SAME_MS } from '@forklift/core/scale-log'
 import type { BodyCompRecord, State, Workout } from '@forklift/core/model'
 import { DAY_MS } from '@forklift/core/time'
 
@@ -168,7 +168,7 @@ export function mergeWeighIns(
       at = timeOf(r.t)
     const day = (S.bodyweight as (WeighInDay | null)[]).find(b => b && b.d === d)
     if (!day && Number(deleted[d]) > r.t) continue // the day was removed in ForkLift after it was taken
-    if ((day && known(day, rid, at)) || isOursAlready(S as WeighInLog, r)) {
+    if ((day && known(day, rid, at)) || isOursAlready(S, r)) {
       seen[rid] = { id: r.id, t: r.t }
       continue
     }

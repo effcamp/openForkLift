@@ -76,9 +76,9 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
     const at = cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
     const commit = () => {
       editGymRecords(s => {
-        if (editing) {
-          editWeighIn(s, edit!.d, edit!.id, { d: date, at, w: n })
-          if (date !== edit!.d || at !== editing.at) moveValues(s, String(edit!.id), date, at)
+        if (edit && editing) {
+          editWeighIn(s, edit.d, edit.id, { d: date, at, w: n })
+          if (date !== edit.d || at !== editing.at) moveValues(s, String(edit.id), date, at)
         } else addWeighIn(s, { d: date, at, w: n })
       })
       close()

@@ -19,6 +19,7 @@ import {
   timeOf,
   type Reading,
   type StoredReading,
+  type WeighInDay,
   type WeighInState,
   type WeighInUndo
 } from './weigh-ins.ts'
@@ -144,9 +145,16 @@ class ByTime<T extends { t: Millis }> {
 
 /** When a reading was taken. One that was read in has its moment in `t`; a typed one only its minute. */
 function momentOf(r: Reading & { d: ISODate }): Millis | null {
+  const own = ourMoment(r)
+  if (own) return own
   if (r.src && isInstant(r.t) && Math.abs(r.t - noonish(r.d)) < 2 * DAY_MS) return r.t
   const at = cleanTime(r.at)
   return at && isDay(r.d) ? instantAt(r.d, at) : null
+}
+/** One of ours has it in its id, where an edit or an Undo leaves it alone. */
+function ourMoment(r: StoredReading): Millis | null {
+  const t = isOurs(r.src) ? Number.parseInt(String(r.id).slice(1), 36) : NaN
+  return isInstant(t) ? t : null
 }
 const noonish = (d: ISODate): Millis => (isDay(d) ? instantAt(d, '12:00') : NaN)
 
@@ -163,9 +171,10 @@ class Run {
   private readonly mode: string
   private readonly kept = new ByTime<Kept>()
   private readonly ids = new Map<string, Kept>()
+  private readonly fresh: WeighInDay[] = []
   private readonly gone = new Set<string>()
   private readonly hub = new Map<BodyKind, ByTime<{ t: Millis; key: string }>>()
-  private readonly days = new Set<string>()
+  private readonly days = new Map<string, WeighInDay>()
   /** Values the hub brought that this run found right: a second weigh-in of the same minute says no more. */
   private readonly agreed = new Map<string, number>()
   private readonly log: WeighInLog
@@ -178,7 +187,7 @@ class Run {
     this.mode = dailyModeOf(log)
     for (const day of log.bodyweight ?? []) {
       if (!day) continue
-      this.days.add(day.d)
+      this.days.set(day.d, day)
       if (day.gone && typeof day.gone === 'object') for (const id of Object.keys(day.gone)) this.gone.add(id)
     }
     for (const r of allReadings(log.bodyweight)) {
@@ -222,10 +231,18 @@ class Run {
     this.write(kept, w)
     this.kept.add(kept)
     this.ids.set(id, kept)
-    this.days.add(d)
     this.out.readings.push({ d, id, before: null })
     this.out.added.push(w)
     this.values(w, kept, SAME_MOMENT_MS)
+  }
+
+  /** Puts the new days in their place. */
+  done(): TakenIn {
+    if (this.fresh.length)
+      this.log.bodyweight = [...(this.log.bodyweight ?? []), ...this.fresh].sort((a, b) =>
+        (a?.d ?? '') < (b?.d ?? '') ? -1 : 1
+      )
+    return this.out
   }
 
   /** A better source counts; so does our scale speaking again, about the weigh-in it just gave. */
@@ -236,11 +253,18 @@ class Run {
 
   private write(kept: Kept, w: ScaleWeighIn): void {
     const inUnit = this.unit === 'lb' ? w.kg * LB_PER_KG : w.kg
-    addWeighIn(this.log, { d: kept.d, at: kept.at, w: inUnit, t: kept.t, id: kept.id, src: w.src }, this.mode)
+    // Beside the log, on this day alone: with years of history, looking for it each time takes seconds.
+    const had = this.days.get(kept.d)
+    const one: WeighInLog = { bodyweight: had ? [had] : [] }
+    addWeighIn(one, { d: kept.d, at: kept.at, w: inUnit, t: kept.t, id: kept.id, src: w.src }, this.mode)
+    const day = one.bodyweight?.[0]
+    if (had || !day) return
+    this.days.set(kept.d, day)
+    this.fresh.push(day)
   }
 
   private overwrite(kept: Kept, w: ScaleWeighIn): boolean {
-    const before = allReadings(this.log.bodyweight?.filter(b => b?.d === kept.d)).find(r => r.id === kept.id)
+    const before = allReadings([this.days.get(kept.d) ?? null]).find(r => r.id === kept.id)
     if (!before || !this.wins(w, kept.rank)) return false
     const same = Math.round((this.unit === 'lb' ? w.kg * LB_PER_KG : w.kg) * 10) === Math.round(before.w * 10)
     kept.rank = rankOf(w.src)
@@ -289,7 +313,7 @@ interface TakeInOpts {
 export function takeIn(log: WeighInLog, weighIns: readonly ScaleWeighIn[], o: TakeInOpts = {}): TakenIn {
   const run = new Run(log, o)
   for (const w of [...weighIns].sort((a, b) => a.t - b.t)) run.take(w)
-  return run.out
+  return run.done()
 }
 
 /**
@@ -308,7 +332,7 @@ export function undoTaken(log: WeighInLog, taken: Taken): void {
   for (const { key, before } of [...taken.values].reverse()) {
     if (!log.bodyComp?.[key]) continue
     if (before) log.bodyComp[key] = before
-    else delete log.bodyComp[key]
+    else Reflect.deleteProperty(log.bodyComp, key)
   }
 }
 
@@ -327,7 +351,7 @@ export function removeWithValues(log: WeighInLog, d: ISODate, id: string, now?: 
     const v = log.bodyComp?.[key]
     if (!v || !log.bodyComp) continue
     values[key] = v
-    delete log.bodyComp[key]
+    Reflect.deleteProperty(log.bodyComp, key)
   }
   return { ...undo, values }
 }
@@ -352,12 +376,13 @@ export function moveValues(log: WeighInLog, id: string, d: ISODate, at: string |
 export function isOursAlready(log: WeighInLog, seen: { t: Millis; kg: number }): boolean {
   const around = new Set([dayOf(seen.t - SAME_MS), dayOf(seen.t), dayOf(seen.t + SAME_MS)])
   // The day of ours was decided where we were then, which can be one off.
-  const days = log.bodyweight?.filter(b => b && (around.has(b.d) || b.ins?.some(r => near(r, seen.t))))
+  const days = log.bodyweight?.filter(b => b && (around.has(b.d) || b.ins?.some(r => r && near(ourMoment(r), seen.t))))
   return allReadings(days).some(r => {
     const kg = log.unit === 'lb' ? r.w / LB_PER_KG : r.w
-    return isOurs(r.src) && isInstant(r.t) && sameWeighIn({ t: r.t, kg }, seen)
+    const t = ourMoment(r)
+    return t !== null && sameWeighIn({ t, kg }, seen)
   })
 }
 /** Whether a reading or a value came from our scale or from openScale's history. */
 export const isOurs = (src: unknown): boolean => src === 'scale' || src === 'openscale'
-const near = (r: StoredReading | null, t: Millis): boolean => isInstant(r?.t) && Math.abs(r.t - t) <= SAME_MS
+const near = (a: Millis | null, b: Millis): boolean => a !== null && Math.abs(a - b) <= SAME_MS

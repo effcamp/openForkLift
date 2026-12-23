@@ -33,5 +33,6 @@
 /* openScale's history (sheets/OpenScaleSheet.tsx) */
 .openscale{display:flex;flex-direction:column;gap:12px}
 .openscale h3,.openscale p,.openscale .sect{margin:0}
+.openscale output{display:block}
 .openscale-acts{display:flex;gap:10px}
 .openscale-acts .btn{flex:1}

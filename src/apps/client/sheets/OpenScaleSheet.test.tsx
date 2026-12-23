@@ -67,7 +67,7 @@ beforeEach(() => {
     fails: null,
     asked: []
   })
-  log = { unit: 'kg', bodyweight: [], bodyComp: {} } as WeighInLog
+  log = { unit: 'kg', bodyweight: [], bodyComp: {} }
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -98,9 +98,7 @@ it('leads to the settings when Android does not ask any more, and goes on when i
 
 it('shows what would come, saves it only then, and takes it back', async () => {
   // The first came through Health Connect.
-  log.bodyweight = [
-    { d: '2026-01-05', w: 80, ins: [{ id: 'h1', at: null, w: 80, t: T, src: 'com.example.scale' }] }
-  ] as unknown as WeighInLog['bodyweight']
+  log.bodyweight = [{ d: '2026-01-05', w: 80, ins: [{ id: 'h1', at: null, w: 80, t: T, src: 'com.example.scale' }] }]
   const was = structuredClone(log)
   await open()
   expect(text()).toContain('New')

@@ -3,11 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { fromOpenScale, openScaleStatus, type OpenScaleHistory } from './openscale.ts'
 
 const T = 1_772_000_000_000
-const names = Object.fromEntries(
-  ['weight', 'body_fat', 'water', 'muscle', 'lbm', 'bone', 'bmr', 'visceral_fat', 'impedance', 'waist', 'comment']
-    .map(n => ['builtin.' + n, { name: n, derived: false }])
-    .concat([['builtin.bmi', { name: 'bmi', derived: true }]])
-)
+const KEPT = [
+  'weight',
+  'body_fat',
+  'water',
+  'muscle',
+  'lbm',
+  'bone',
+  'bmr',
+  'visceral_fat',
+  'impedance',
+  'waist',
+  'comment'
+]
+const names: OpenScaleHistory['names'] = { 'builtin.bmi': { name: 'bmi', derived: true } }
+for (const name of KEPT) names['builtin.' + name] = { name, derived: false }
 const of = (...weighIns: OpenScaleHistory['weighIns']): OpenScaleHistory => ({ weighIns, names })
 
 describe('from openScale', () => {
