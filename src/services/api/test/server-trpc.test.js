@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CONTRACT } from '@forklift/contract/breaking';
-import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady, rpcPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -36,12 +36,12 @@ async function startServer(t, env = {}) {
   await recordsReady(h.api, page('u_r_1'));
   // A query: GET with the input in the URL. A mutation: POST with a JSON body.
   h.query = async (proc, input, headers = {}) => {
-    const q = input === undefined ? '' : '?input=' + encodeURIComponent(JSON.stringify(input));
-    const r = await fetch(`${h.api}/api/trpc/${proc}${q}`, { headers });
+    const q = input === undefined ? '' : '&input=' + encodeURIComponent(JSON.stringify(input));
+    const r = await fetch(h.api + rpcPath(proc) + q, { headers });
     return { status: r.status, body: await r.json(), headers: r.headers };
   };
   h.mutate = async (proc, input, headers = {}) => {
-    const r = await fetch(`${h.api}/api/trpc/${proc}`, {
+    const r = await fetch(h.api + rpcPath(proc), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: input === undefined ? undefined : JSON.stringify(input)
@@ -122,7 +122,7 @@ void test('sync: pull and push a record comes back as it was sent, the owner onl
 
   // The owner's push may come gzipped.
   const body = zlib.gzipSync(JSON.stringify({ changes: [] }));
-  const gz = await fetch(`${h.api}/api/trpc/sync.push`, { method: 'POST', headers: { ...me, 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body });
+  const gz = await fetch(`${h.api}${rpcPath('sync.push')}`, { method: 'POST', headers: { ...me, 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body });
   assert.equal(gz.status, 200);
 });
 
@@ -221,7 +221,7 @@ void test('a streamed batch is answered whole, so a logout still clears the cook
 
 void test('a body the API refuses is a tRPC error with its status', async t => {
   const h = await startServer(t);
-  const r = await fetch(`${h.api}/api/trpc/sync.push`, {
+  const r = await fetch(`${h.api}${rpcPath('sync.push')}`, {
     method: 'POST', headers: { ...page('u_r_1'), 'Content-Type': 'application/json' }, body: JSON.stringify({ changes: [], pad: 'x'.repeat(6 * 1024 * 1024) })
   });
   assert.equal(r.status, 413);
@@ -266,7 +266,7 @@ void test('a scoped token writes over tRPC whatever origin headers come with it'
 void test('a gzipped push without the owner\'s session is a 401 or a 403, not a body error', async t => {
   const h = await startServer(t);
   const body = zlib.gzipSync(JSON.stringify({ changes: [] }));
-  const push = headers => fetch(`${h.api}/api/trpc/sync.push`, {
+  const push = headers => fetch(`${h.api}${rpcPath('sync.push')}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Sec-Fetch-Site': 'same-origin', ...headers }, body
   });
   const out = await push({});

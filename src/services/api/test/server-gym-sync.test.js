@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startPostgres } from '@forklift/test-postgres';
 import { hashPassword } from '../password.ts';
-import { boundPort, flat, queryPath } from './helpers.mjs';
+import { boundPort, flat, queryPath, rpcPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
@@ -116,7 +116,7 @@ test('a device\'s records reach the server\'s own readers; the document routes a
   const check = async () => (await h.req('GET', '/api/nudge-check?date=2026-11-30', { cookie: h.cookie })).body;
   assert.equal((await check()).done, false);
   const changes = [{ opId: 'm1', kind: 'workout', id: 'w0', baseVersion: 0, at: Date.now(), ord: -1, data: { id: 'w0', d: '2026-11-30', entries: [] } }];
-  const posted = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes } });
+  const posted = await h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: { changes } });
   assert.deepEqual(posted.body.results.map(r => r.status), ['ok']);
   let got;
   for (let i = 0; i < 50; i++) {
@@ -132,19 +132,19 @@ test('a device writes records one change at a time; a retry is answered the same
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
   await h.ready();
   const change = { opId: 'dev1-1', kind: 'workout', id: 'w2', baseVersion: 0, at: Date.now(), data: { id: 'w2', d: '2026-12-02', entries: [] } };
-  const one = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: [change, { opId: 'x' }] } });
+  const one = await h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: { changes: [change, { opId: 'x' }] } });
   assert.equal(one.status, 200);
   assert.deepEqual(one.body.results.map(r => r.status), ['ok', 'invalid']);
   assert.equal(one.body.results[0].version, 1);
   assert.equal(one.body.cursor, one.body.results[0].seq);
   assert.equal(typeof one.body.now, 'number');
-  const again = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: [change] } });
+  const again = await h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: { changes: [change] } });
   assert.deepEqual(again.body.results[0], one.body.results[0]);
   // A change made on the imported workout before any edit of it wins.
-  const edit = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: [{ opId: 'dev2-1', kind: 'workout', id: 'w1', baseVersion: 0, at: 1, data: { id: 'w1', d: '2026-12-01', entries: [] } }] } });
+  const edit = await h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: { changes: [{ opId: 'dev2-1', kind: 'workout', id: 'w1', baseVersion: 0, at: 1, data: { id: 'w1', d: '2026-12-01', entries: [] } }] } });
   assert.equal(edit.body.results[0].status, 'ok');
-  assert.equal((await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: 'no' } })).status, 400);
-  assert.equal((await h.req('POST', '/api/trpc/sync.push', { body: { changes: [] } })).status, 401);
+  assert.equal((await h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: { changes: 'no' } })).status, 400);
+  assert.equal((await h.req('POST', rpcPath('sync.push'), { body: { changes: [] } })).status, 401);
 });
 
 test('the same push sent twice at once answers both with the stored result', async t => {
@@ -152,7 +152,7 @@ test('the same push sent twice at once answers both with the stored result', asy
   await h.ready();
   for (let i = 0; i < 15; i++) {
     const changes = [1, 2, 3].map(n => ({ opId: `twin-${i}-${n}`, kind: 'workout', id: `t${i}-${n}`, baseVersion: 0, at: Date.now(), data: { id: `t${i}-${n}`, d: '2026-12-02', entries: [] } }));
-    const send = () => h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes } });
+    const send = () => h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: { changes } });
     const [one, two] = await Promise.all([send(), send()]);
     assert.deepEqual([one.status, two.status], [200, 200], `round ${i}: ${JSON.stringify([one.body, two.body])}`);
     assert.deepEqual(one.body.results, two.body.results);
@@ -171,7 +171,7 @@ test('a device hears that the server was put back to an earlier backup, and its 
   };
   const run = async () => { const h = await startServer(t, { env: { DATABASE_URL: url } }); await h.ready(); return h; };
   const pull = (h, input) => h.req('GET', queryPath('sync.pull', input), { cookie: h.cookie }).then(r => r.body);
-  const push = (h, input) => h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: input }).then(r => r.body);
+  const push = (h, input) => h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: input }).then(r => r.body);
   const change = (id, over = {}) => ({ opId: 'pb-' + id, kind: 'workout', id, baseVersion: 0, at: Date.now(), data: { id, d: '2026-12-02', entries: [] }, ...over });
 
   let h = await run();
@@ -207,7 +207,7 @@ test('a device hears that the server was put back to an earlier backup, and its 
 test('the server switches kg and lb: once, for every device, and an assistant writes on it again in the new unit', async t => {
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() }, state: { ...DOC, exWeights: { squat: { w: 100 } } } });
   const first = (await h.ready()).body;
-  const flip = (input, who = { cookie: h.cookie }) => h.req('POST', '/api/trpc/sync.switchUnit', { ...who, body: input });
+  const flip = (input, who = { cookie: h.cookie }) => h.req('POST', rpcPath('sync.switchUnit'), { ...who, body: input });
   assert.equal((await flip({ unit: 'lb', convert: true }, {})).status, 401);
   for (const bad of [{}, { unit: 'stone', convert: true }, { unit: 'lb' }]) assert.equal((await flip(bad)).status, 400, JSON.stringify(bad));
 
@@ -258,7 +258,7 @@ test('the server switches kg and lb: once, for every device, and an assistant wr
 test('a device sends its edits and hears all the rest in one call; sent again it changes nothing', async t => {
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
   await h.ready();
-  const call = (input, who = { cookie: h.cookie }) => h.req('POST', '/api/trpc/sync.exchange', { ...who, body: { unit: 'kg', since: 0, edits: [], ...input } });
+  const call = (input, who = { cookie: h.cookie }) => h.req('POST', rpcPath('sync.exchange'), { ...who, body: { unit: 'kg', since: 0, edits: [], ...input } });
   assert.equal((await call({}, {})).status, 401);
   for (const bad of [{ unit: 'stone' }, { since: -1 }, { limit: 0 }, { edits: 'no' }, { edits: Array.from({ length: 501 }, () => ({})) }]) assert.equal((await call(bad)).status, 400, JSON.stringify(bad).slice(0, 80));
 
@@ -283,7 +283,7 @@ test('a device sends its edits and hears all the rest in one call; sent again it
   const pulled = (await h.req('GET', queryPath('sync.pull', { since: all.cursor }), { cookie: h.cookie })).body;
   assert.deepEqual(pulled.records.map(r => [r.id, r.version]), [['w0', 1]]);
   const changes = [{ opId: 'old-1', kind: 'workout', id: 'w0', baseVersion: 1, at: at + 1, ord: -1, data: { ...w0.data, note: 'old app' } }];
-  assert.equal((await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes } })).body.results[0].status, 'ok');
+  assert.equal((await h.req('POST', rpcPath('sync.push'), { cookie: h.cookie, body: { changes } })).body.results[0].status, 'ok');
   const lost = (await call({ since: sent.cursor, ...heard, edits: [w0] })).body;
   assert.deepEqual([lost.written, lost.records.map(r => [r.id, r.at, r.data.note])], [0, [['w0', at + 1, 'old app']]]);
 

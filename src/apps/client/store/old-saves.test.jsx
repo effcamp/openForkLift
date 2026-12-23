@@ -32,6 +32,7 @@ import { saveFilePlugin } from '../test/utils/phone-files.ts'
 import v61 from './old-saves/v0.61.1.json'
 import v65 from './old-saves/v0.65.0.json'
 import v651 from './old-saves/v0.65.1.json'
+import v71 from './old-saves/v0.71.4-weigh-ins.json'
 import v69 from './old-saves/v0.69.0.json'
 
 Object.assign(sim, { request, Filesystem, SaveFile, SecureStorage })
@@ -41,7 +42,7 @@ let world
 beforeAll(() => { world = installWorld() })
 afterAll(() => world.restore())
 
-const SAVES = { 'v0.61.1': v61, 'v0.65.0': v65, 'v0.65.1': v651, 'v0.69.0': v69 }
+const SAVES = { 'v0.61.1': v61, 'v0.65.0': v65, 'v0.65.1': v651, 'v0.69.0': v69, 'v0.71.4': v71 }
 const RELEASES = ['v0.61.1', 'v0.65.0'] // before the one save
 const OLD = /^(gym_|DATA\/opengym-)/
 const oldOf = d => Object.fromEntries([...d.storage, ...d.files].filter(([key]) => OLD.test(key)))
@@ -55,7 +56,7 @@ function phone(release, state, { got = true, evicted = false } = {}) {
   const { clock, storage, files, secrets } = phones[state]
   const w = createWorld()
   w.clock = clock + 60_000
-  w.server.restore(got ? server : before)
+  w.server.update(got ? server : before)
   const d = w.device('phone', { phone: true })
   for (const [name, all] of Object.entries({ storage: evicted ? {} : storage, files, secrets })) for (const [k, v] of Object.entries(all)) d[name].set(k, v)
   d.session = state !== 'signedOut'
@@ -275,7 +276,7 @@ describe.each(['v0.65.1', 'v0.69.0'])('a phone with the one save of %s, updated 
     await w.idle()
     const { v, owner, pairing, sync } = inFile(d)
     expect({ v, owner, pairing }).toEqual({ v: 2, owner: 'me', pairing: was.pairing })
-    expect(Object.fromEntries(Object.entries(sync.pending).map(([key, e]) => [key, e.at]))).toEqual(Object.fromEntries(Object.entries(was.sync.edits).map(([key, e]) => [key, e.at])))
+    expect(Object.fromEntries(Object.entries(sync.pending).map(([key, e]) => [key, e.at]))).toEqual(Object.fromEntries(Object.entries(was.sync.edits).map(([key, e]) => [key.replace(/^weigh_in:.*/, '$&.0'), e.at])))
     expect(sync.before.inflight).toEqual(was.sync.inflight) // kept until everything was read once
     w.kill(d)
     await start(w, d)
@@ -401,5 +402,126 @@ describe('a browser with the save of v0.65.0', () => {
     await online(w, d)
     expectAll(w, d, [true, true, false])
     expect(says(d).unsaved).toBe(false)
+  })
+})
+
+// The weigh-ins and measurements of v0.71, each day of them one record: corrected, deleted, weighed again, moved and
+// brought back, all of it without a connection, and before that a batch that was never answered.
+describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', () => {
+  const READINGS = [
+    ['2026-11-20.0', '2026-11-20', 80], ['2026-11-20.k', '2026-11-20', 80.5],
+    ['2026-11-21.a', '2026-11-21', 81.8], ['2026-11-21.b', '2026-11-21', 82],
+    ['2026-11-23.d', '2026-11-23', 85],
+    ['2026-11-24.l', '2026-11-24', 86.5],
+    ['2026-11-26.g', '2026-11-26', 88], ['2026-11-26.i', '2026-11-26', 89],
+    ['2026-11-27.j', '2026-11-27', 90],
+    ['2026-11-28.f', '2026-11-28', 87],
+    ['2026-12-01.0', '2026-12-01', 79.5],
+  ]
+  const read = S => S.bodyweight.flatMap(b => b.ins.map(r => [r.id, b.d, r.w]))
+  function expectReadings(w, d) {
+    const S = w.server.profile()
+    expect(read(S)).toEqual(READINGS)
+    expect(S.measurements).toMatchObject([{ id: '2026-11-20|5012', waist: 83 }])
+    expect(copyOf(d.process).bodyweight).toEqual(S.bodyweight)
+    // What was deleted, for Health Connect: whole days, and one of a day that has another.
+    expect(Object.keys(S.weighInsGone).sort()).toEqual(['2026-11-22', '2026-11-23.h1', '2026-11-25'])
+    expect(copyOf(d.process).measurements).toEqual(S.measurements)
+    expect(w.inside(d.process, () => inStep(d.process))).toBe(true)
+    expect(inFile(d).sync).not.toHaveProperty('days')
+    expect(w.inside(d.process, () => says(d).setAsideList().pieces)).toEqual([])
+    // Nothing goes by a name of before, but a measurement, which keeps it.
+    expect([...w.server.recs.values()].filter(r => r.kind === 'weigh_in' && /\||^[\d-]+$/.test(r.id))).toEqual([])
+  }
+
+  it('without a connection: all is there, and counts as not sent', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting')
+    await start(w, d)
+    expect(read(copyOf(d.process))).toEqual(READINGS)
+    expect(w.inside(d.process, () => says(d).unsyncedChanges())).toMatchObject({ owed: true })
+    // An edit, a stop and another start: the same, from the new save.
+    w.inside(d.process, () => edit(d.process, S => { S.restSec = 76 }))
+    await w.idle()
+    expect(Object.values(inFile(d).sync.days).map(g => g.d)).toEqual(expect.arrayContaining(['2026-11-22', '2026-11-24', '2026-11-25']))
+    w.kill(d)
+    await start(w, d)
+    expect(read(copyOf(d.process))).toEqual(READINGS)
+    await online(w, d)
+    expectReadings(w, d)
+  })
+
+  it('all of it gets to the server, whether or not the batch had, also stopped at any write until then', async () => {
+    for (const got of [true, false]) {
+      let at = 0
+      for (; ; at++) {
+        const { w, d } = phone('v0.71.4', 'waiting', { got })
+        d.link = 'up'
+        await start(w, d, at)
+        await online(w, d)
+        const { dead } = d.process
+        if (dead) {
+          await start(w, d)
+          await online(w, d)
+        }
+        expectReadings(w, d)
+        if (!dead) break
+      }
+      expect(at).toBeGreaterThan(5)
+    }
+  })
+
+  it('the copy kept at a sign-out goes on the same way', async () => {
+    const { w, d } = phone('v0.71.4', 'signedOut')
+    d.link = 'up'
+    await start(w, d)
+    w.inside(d.process, () => signIn(d.process))
+    await online(w, d)
+    expect(says(d).user?.id).toBe('me')
+    expectReadings(w, d)
+  })
+
+  it('what another device did meanwhile stays: a reading more on a day that was deleted or edited here', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting')
+    const S = w.server.profile()
+    const more = JSON.parse(JSON.stringify(S))
+    for (const day of ['2026-11-22', '2026-11-26'])
+      more.bodyweight.find(b => b.d === day).ins.push({ id: 'other ' + day, d: day, at: '23:00', w: 70, t: 7 })
+    w.server.writeDiff(S, more, w.clock - 1)
+    await start(w, d)
+    await online(w, d)
+    const ids = read(w.server.profile()).map(([id]) => id)
+    expect(ids).toEqual([...READINGS.map(([id]) => id), 'other 2026-11-22', 'other 2026-11-26'].sort((x, y) => (x.match(/2026-..-../)[0] + x < y.match(/2026-..-../)[0] + y ? -1 : 1)))
+    expect(read(copyOf(d.process)).map(([id]) => id)).toEqual(ids)
+  })
+
+  it('and what it did to a reading that was not touched here, on a day that was edited here', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting')
+    const S = w.server.profile()
+    const next = JSON.parse(JSON.stringify(S))
+    // "b" of the 21st is deleted there and "g" of the 26th corrected, before the edits of this phone.
+    next.bodyweight.find(b => b.d === '2026-11-21').ins.splice(1, 1)
+    next.bodyweight.find(b => b.d === '2026-11-26').ins[0].w = 70
+    w.server.writeDiff(S, next, w.server.recs.get('weigh_in:2026-11-21.b').at + 1)
+    await start(w, d)
+    await online(w, d)
+    const want = READINGS.filter(([id]) => id !== '2026-11-21.b').map(r => (r[0] === '2026-11-26.g' ? [r[0], r[1], 70] : r))
+    expect(read(w.server.profile())).toEqual(want)
+    expect(read(copyOf(d.process))).toEqual(want)
+  })
+
+  it('a day whose correction was never answered, and that was deleted then, does not come back', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting')
+    const FILE = 'DATA/forklift-save.json'
+    const save = inFile(d)
+    save.S.bodyweight = save.S.bodyweight.filter(b => b.d !== '2026-11-21' && b.d !== '2026-11-27')
+    const { pending } = save.sync
+    delete pending['weigh_in:2026-11-21|5004']
+    pending['weigh_in:2026-11-21|5001'].at = pending['weigh_in:2026-11-27|5002'].at = w.clock
+    pending['weigh_in:2026-11-27|5002'].deleted = true
+    d.files.set(FILE, JSON.stringify(save))
+    await start(w, d)
+    await online(w, d)
+    expect(read(w.server.profile())).toEqual(READINGS.filter(([, day]) => day !== '2026-11-21' && day !== '2026-11-27'))
+    expect(read(copyOf(d.process))).toEqual(read(w.server.profile()))
   })
 })

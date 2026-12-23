@@ -127,6 +127,7 @@ export function standOn(ctx: Ctx, doc: ServerDoc, put: () => void, pending: Recs
   const r = loadRecs(ctx)
   Object.assign(r, doc.at, { pending })
   delete r.before
+  delete r.days
   // Everything was reset while the sign-in was not decided: all is read again, for what that is to take.
   if (r.reset) r.cursor = 0
   excuse(ctx, null)
@@ -148,9 +149,9 @@ export function dropUnread(ctx: Ctx) {
   save(ctx)
 }
 
-/** The workouts and the days of weigh-ins that were deleted, here or on another device, for Health Connect. */
+/** The workouts and the weigh-ins that were deleted, here or on another device, for Health Connect. */
 export function deletedOf(ctx: Ctx): Deleted {
-  const out: Deleted = { workouts: {}, bodyweight: {} }
+  const out: Deleted = { workouts: {}, weighIns: {}, bodyweight: {} }
   const r = listsOf(ctx)
   if (!r) return out
   for (const key of Object.keys({ ...r.confirmed, ...r.pending })) {
@@ -158,9 +159,10 @@ export function deletedOf(ctx: Ctx): Deleted {
     if (!t?.deleted) continue
     const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]
     if (kind === 'workout') out.workouts[id] = t.at
-    const day = kind === 'weigh_in' && id.split('|')[0]
-    if (day) out.bodyweight[day] = Math.max(t.at, out.bodyweight[day] ?? 0)
+    if (kind === 'weigh_in') out.weighIns[id] = t.at
   }
+  // Until the server has told which readings those days had.
+  for (const { d, at } of Object.values(r.days ?? {})) out.bodyweight[d] = Math.max(at, out.bodyweight[d] ?? 0)
   return out
 }
 

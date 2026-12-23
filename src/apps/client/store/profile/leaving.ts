@@ -17,6 +17,7 @@ import { register } from './saving.ts'
 import { newSession, tellFood } from './session.ts'
 import { type LeaveResult, type Save, type Stashes, type Unsynced } from './types.ts'
 import { keptHashes } from '@forklift/core/media-refs'
+import { declaredNow } from '@forklift/core/synced'
 
 // In a request of its own: what else is being asked must not share a sign-out's fate.
 export const ALONE = { context: { alone: true } }
@@ -56,6 +57,7 @@ function signedOut(ctx: Ctx, stashes: Stashes, unpair: boolean): Save {
   return {
     ...NO_DEVICE,
     v: 2,
+    knows: declaredNow(),
     S: freshState(),
     sync: null,
     user: null,

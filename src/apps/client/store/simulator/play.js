@@ -93,7 +93,9 @@ const FILES = [['kg', 1], ['lb', 2]].map(([unit, i]) => {
   })
 })
 /** What a phone may have been left as by an earlier version (store/old-saves). */
-export const OLD = { releases: ['v0.65.1', 'v0.69.0'], states: ['waiting', 'stoppedWriting', 'stoppedMoving', 'signedOut'] }
+export const OLD = { releases: ['v0.65.1', 'v0.69.0', 'v0.71.4-weigh-ins'], states: ['waiting', 'stoppedWriting', 'stoppedMoving', 'signedOut'] }
+// That of v0.71.4 is about its weigh-ins, and was left in two of the states.
+const leftIn = ({ release, state }) => (release === 'v0.71.4-weigh-ins' && state !== 'signedOut' ? 'waiting' : state)
 
 /** The run of a seed, in which backups are made and imported, everything is reset, and people sign in in every way there is. In
     three of ten the phone starts with the save of an earlier version, and in three of ten one of the devices was used without an
@@ -115,12 +117,13 @@ export function writeRunWithBackups(seed) {
   const before = rnd(10)
   const kinds = Object.keys(EDITS).filter(what => !RUNNING.includes(what))
   // `stop`: the app is stopped at that write after the answer.
+  const anOld = old => ({ ...old, state: leftIn(old) })
   const alone = () => ({ by: pick(['phone', 'other']), answer: pick(['add', 'keep']), later: !rnd(3), edits: Array.from({ length: 2 + rnd(5) }, () => ({ what: pick(kinds), x: rnd(100), y: rnd(100), kg: 40 + 2.5 * rnd(60) })), lb: !rnd(3), stop: rnd(2) ? rnd(12) : null })
   return {
     ...run,
     backups: true,
     steps: steps.map((s, i) => ({ ...s, n: i + 1 })),
-    ...(before < 3 ? { old: { release: pick(OLD.releases), state: pick(OLD.states), got: !rnd(2), link: pick(['up', 'down']) } } : {}),
+    ...(before < 3 ? { old: anOld({ release: pick(OLD.releases), state: pick(OLD.states), got: !rnd(2), link: pick(['up', 'down']) }) } : {}),
     ...(before > 6 ? { guest: alone() } : {}),
   }
 }
@@ -136,7 +139,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   const save = run.old && (await import(`../old-saves/${run.old.release}.json`)).default
   if (save) {
     w.clock = save.phones[run.old.state].clock + 60_000
-    w.server.restore(save.before)
+    w.server.update(save.before)
   } else w.server.writeProfile(PROFILE, w.clock - HOUR)
   const devices = [w.device('phone', { phone: true, skew: run.skew[0] }), w.device('other', { phone: run.other === 'phone', skew: run.skew[1] })]
   const game = { w, devices, log: [], problems: [], switches: 0, switchedTo: { kg: 0, lb: 0 }, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(w.server.profile()), sure: true, past: new Set() }, files: [...FILES] }
@@ -189,7 +192,7 @@ function leftBy(game, d, { server, phones }, { old, skew }) {
   for (const [name, all] of Object.entries(phones[old.state])) if (name !== 'clock') for (const [k, v] of Object.entries(all)) d[name].set(k, v)
   // Signed out, all of it is in the copy that was kept.
   const is = JSON.parse(phones.waiting.files['DATA/forklift-save.json']).S
-  if (old.got) w.server.restore(server)
+  if (old.got) w.server.update(server)
   // What the server had got of it was an edit of its own: one it is put back to, once nobody has the later ones any more.
   const got = w.server.profile()
   noteEdit(game, d.name, [was, got], { at: w.clock - 100_000, timed: true })
@@ -661,7 +664,7 @@ const SERVER = {
     // no deletion it knows of.
     const reads = d => d.process.app.state().sync.held && ![...shown(copyOf(d.process)).keys()].some(key => !['unit', 'rest time'].includes(key))
     const sure = there.filter(d => !saysUnsaved(d.process) && !d.process.app.leaving && !reads(d))
-    game.history.notePutBack(was, shown(server.profile()), copies(there).map(([, shows]) => shows), { at: game.backup.at ?? -Infinity, saved: copies(sure), byTime: !!game.newer })
+    game.history.notePutBack(was, shown(server.profile()), copies(there).map(([, shows]) => shows), { at: game.backup.at ?? -Infinity, saved: copies(sure) })
     game.order.sure = false
     game.lost = true
   },

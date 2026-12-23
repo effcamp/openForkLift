@@ -11,6 +11,7 @@ import { liftColumns } from './records.ts'
 import { recordsOf } from './sync.ts'
 import type { Kind, ProfileRecord } from './records.ts'
 import { profileIn } from './units.ts'
+import { fixWeighInIds } from './weigh-in-ids.ts'
 
 export { schema }
 export * from './records.ts'
@@ -58,13 +59,14 @@ export function openDb(url: string, { max = 5 }: { max?: number } = {}): Db {
   return drizzle(client, { schema }) as Db
 }
 
-/** Brings the core, gym and health schemas up to date. Safe to run on every start. */
+/** Brings the core, gym and health schemas up to date, and the records in them. Safe to run on every start. */
 export async function migrate(db: Db): Promise<void> {
   await runMigrations(db, {
     migrationsFolder: MIGRATIONS,
     migrationsTable: 'forklift_migrations',
     migrationsSchema: 'drizzle'
   })
+  await fixWeighInIds(db)
 }
 
 /** Whether the gym profile has any record yet, a deleted one included. */

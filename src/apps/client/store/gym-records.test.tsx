@@ -2,9 +2,9 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { onlineManager } from '@tanstack/react-query'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from './useStore.ts'
-import { editGymRecords, gymKeys, useMeasurements, useWorkouts } from './gym-records.ts'
+import { editGymRecords, gymKeys, saveGymRecords, useMeasurements, useWorkouts } from './gym-records.ts'
 import { queryClient } from '../lib/query.ts'
 import type { State, Workout } from '@forklift/core/model'
 import { savedCopy } from '../test/utils/saved.ts'
@@ -95,5 +95,32 @@ describe('gym records through Query', () => {
       })
     ).toThrow('no')
     expect(useStore.getState().S).toBe(before)
+  })
+})
+
+describe('an edit that has to say whether it is saved', () => {
+  const add = (s: State) => void s.workouts.push(workout('b'))
+  it('is, all of it in one save', async () => {
+    expect(await saveGymRecords(add)).toBe(true)
+    expect(savedCopy()?.workouts.map(w => w.id)).toEqual(['a', 'b'])
+  })
+  it('is not where there is no room, and goes in once there is', async () => {
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    })
+    expect(await saveGymRecords(add)).toBe(false)
+    expect(useStore.getState().unsaved).toBe(true)
+    full.mockRestore()
+    expect(await saveGymRecords(() => {})).toBe(true)
+    expect(savedCopy()?.workouts.map(w => w.id)).toEqual(['a', 'b'])
+  })
+  it('is not when it fails halfway, and nothing of it is there', async () => {
+    const S = useStore.getState().S
+    const half = (s: State) => {
+      add(s)
+      throw new Error('no')
+    }
+    expect(await saveGymRecords(half)).toBe(false)
+    expect(useStore.getState().S).toBe(S)
   })
 })

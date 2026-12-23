@@ -3,6 +3,7 @@
 // food-speed.spec.ts clears today's on the same database.
 import { expect, test } from '@playwright/test'
 import { openApp } from '../open-app.ts'
+import { rpcPath } from '../rpc.ts'
 
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true })
 
@@ -22,7 +23,7 @@ test('swipe between days, and see in the calendar what was logged', async ({ pag
   }).toPass()
   const ids: string[] = []
   const log = async (date: string, mealSlot: string) => {
-    const r = await page.request.post('/api/trpc/food.diary.add', {
+    const r = await page.request.post(rpcPath('food.diary.add'), {
       headers,
       data: {
         date,
@@ -73,5 +74,5 @@ test('swipe between days, and see in the calendar what was logged', async ({ pag
   await calendar.getByRole('button', { name: /13 Jan.*0 of 3 meals logged$/ }).click()
   await expect(day).toHaveText(/13 Jan/)
 
-  for (const id of ids) await page.request.post('/api/trpc/food.diary.remove', { headers, data: { id } })
+  for (const id of ids) await page.request.post(rpcPath('food.diary.remove'), { headers, data: { id } })
 })

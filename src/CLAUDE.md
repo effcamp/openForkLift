@@ -80,8 +80,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   An edit waits in `pending` from the moment it is made, and `update()` puts it there: change the profile through it
   (screens: `editGymRecords()`), never by setting `S`. A backup and a reset are such edits too (`store/profile/backups.ts`); only a sign-in puts a copy in place with what is known of it (`standOn` in `store/profile/records.ts`). A record that is missing is no deletion. In tests every save is checked, and one with a
   change that is noted nowhere fails (`store/profile/save-check.ts`). A new
-  top-level field of the profile is a `setting` record, a new keyed map needs its kind in
-  `packages/db/records.ts`. The server's readers (reminders, the nudge check, media) read the
+  list, map or setting of the profile is a line in `packages/core/synced.ts` and its type in `model.ts`, and nothing else
+  (docs/design/SYNC.md, "Adding something"). The server's readers (reminders, the nudge check, media) read the
   profile from the records (`services/api/records.ts` `cachedProfile`); the API tokens and the MCP
   server read and write records too.
 - **One save** (docs/design/SYNC.md, "One save"). All that has to survive a restart, and that the sync
@@ -97,8 +97,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Data from outside the running app is checked** (`lib/saved-data.ts`, Zod Mini): the
   save, a kept copy, a backup and the records the sync brings. What fits passes
   as the same object; a broken record is mended or left out, its original kept for Settings, Data &
-  backup (`lib/set-aside.ts`), and never sent as a deletion. A new
-  list or map of the profile gets its shape there; a small JSON key of its own in localStorage is read
+  backup (`lib/set-aside.ts`), and never sent as a deletion. A
+  list or map whose shape needs more than an id gets it there; a small JSON key of its own in localStorage is read
   with `lib/stored.ts`. Import `zod/mini`, never `zod` or an API schema, in the app: all of Zod is 98 KB gzipped.
 - **Sign-in.** One owner and one password (docs/ARCHITECTURE.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`). Better Auth keeps the password hash

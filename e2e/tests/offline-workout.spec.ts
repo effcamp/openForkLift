@@ -4,6 +4,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { sendsOf } from '../device.ts'
 import { openApp } from '../open-app.ts'
+import { rpcPath } from '../rpc.ts'
 
 const PASSWORD = 'correct horse battery staple'
 const API = /\/api\//
@@ -19,7 +20,7 @@ async function records(page: Page): Promise<SyncRecord[]> {
   const out: SyncRecord[] = []
   let since = 0
   for (;;) {
-    const r = await page.request.get('/api/trpc/sync.pull', { params: { input: JSON.stringify({ since }) } })
+    const r = await page.request.get(rpcPath('sync.pull'), { params: { input: JSON.stringify({ since }) } })
     expect(r.ok()).toBe(true)
     const b = ((await r.json()) as { result: { data: { records: SyncRecord[]; cursor: number; more: boolean } } })
       .result.data
@@ -41,7 +42,7 @@ test('a workout logged offline survives a restart and reaches the server once', 
     expect((await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()).toBe(true)
   const name = `Offline ${Date.now()}`
   const id = `e2e-${Date.now()}`
-  const put = await page.request.post('/api/trpc/sync.push', {
+  const put = await page.request.post(rpcPath('sync.push'), {
     headers,
     data: {
       changes: [

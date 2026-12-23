@@ -32,6 +32,7 @@ import { AHEAD, askForUnit, exchange, type Answer, type Unit, type UnitSwitch } 
 import { confirmed, failed, isNetworkError, reached, setSync } from './connection.ts'
 import { MOST, type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
+import { goWithDays } from './fixed-ids.ts'
 import { inPlaceOf } from './in-unit.ts'
 import { editTime, loadRecs, neverSynced, serverNow, timed } from './records.ts'
 import { persist } from './saving.ts'
@@ -204,6 +205,7 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   // 5.
   const records = readableRecords(ctx, a.records)
   S = wipeOlder(S, r, records)
+  goWithDays(S, r, records)
   const taken = takeRecords(S, r, records, then)
   S = withSwitch(taken.S, records)
   if (taken.lost.length) keepLost(ctx, taken.lost, LATER)
@@ -270,6 +272,7 @@ function noteRead(r: Recs, S: State, { cursor, start, read, more }: Answer, rese
   Object.assign(r, { cursor, start, read })
   if (more) return moved
   delete r.before
+  delete r.days
   if (r.reset === reset) delete r.reset
   dropGuesses(r, S)
   // What the server has as well waits no longer.

@@ -2,9 +2,10 @@
    a push, a pull and an assistant's write, without the tables. The rules are written here a second time, so
    pretend-server.test.ts gives this one and the real one the same random changes and compares every answer. A rule
    that changes in sync.ts changes here in the same pull request. */
-import { LIST_KINDS, OTHER_UNIT, inNewForm, listIds, placeList } from '../records.ts'
+import { SYNCED, type ListOf } from '@forklift/core/synced'
+import { OTHER_UNIT, hasPlace, inNewForm, listIds, namesIn, placeList, placedLists } from '../records.ts'
 import type { Kind, ProfileRecord } from '../records.ts'
-import { AHEAD, KINDS, invalidChange, invalidEdit, nameOf, recordsOf } from '../sync.ts'
+import { AHEAD, KINDS, invalidChange, invalidEdit, nameOf, recordsOf, withDayEdits } from '../sync.ts'
 import type {
   Change,
   ChangeResult,
@@ -16,6 +17,7 @@ import type {
   TimedRecord,
   UnitSwitch
 } from '../sync.ts'
+import { fixedMeasurements, fixedWeighIns, goneDays } from '../weigh-in-ids.ts'
 import { asUnit, dataIn, profileIn } from '../units.ts'
 import type { Unit } from '../units.ts'
 
@@ -314,6 +316,55 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     starts.push({ id: String(++started).padStart(6, '0'), cursor: lastSeq() })
   }
 
+  /** weigh-in-ids.ts, on what a version up to v0.71 left. */
+  function fixWeighInIds(): void {
+    const rowsOf = (kind: Kind) =>
+      [...recs.values()]
+        .filter(r => r.kind === kind)
+        .sort((x, y) => x.seq - y.seq)
+        .map(r => ({
+          id: r.id,
+          data: r.data,
+          unit: r.unit ?? null,
+          edited_at: r.at,
+          deleted_at: r.deleted ? new Date(0) : null
+        }))
+    const named = (r: { id: string; data: unknown; deleted_at: Date | null }) =>
+      !!r.deleted_at || (r.data as { id?: unknown } | null)?.id === r.id
+    const [weighIns, measurements] = [rowsOf('weigh_in'), rowsOf('measurement')]
+    if ([...weighIns, ...measurements].every(named)) return
+    noteStart()
+    const live = measurements.filter(r => !r.deleted_at)
+    const mode = recs.get('setting:bwDaily')
+    const next = [
+      ...fixedWeighIns(weighIns, typeof mode?.data === 'string' ? mode.data : 'first').map(r => ({
+        ...r,
+        kind: 'weigh_in' as const
+      })),
+      ...fixedMeasurements(live).map(r => ({ ...r, kind: 'measurement' as const }))
+    ]
+    for (const r of weighIns) recs.delete(keyOf('weigh_in', r.id))
+    for (const { d, at } of goneDays(weighIns)) {
+      const id = 'weighInsGone:' + d
+      const isNew = { kind: 'map_entry' as const, id, data: { _ts: at }, unit: null, at: 0, version: 1, seq: ++seq }
+      if (!recs.has(keyOf('map_entry', id))) recs.set(keyOf('map_entry', id), { ...isNew, ord: null, deleted: false })
+    }
+    for (const r of live) recs.delete(keyOf('measurement', r.id))
+    for (const { kind, id, data, unit, editedAt: at, deletedAt } of next)
+      recs.set(keyOf(kind, id), {
+        kind,
+        id,
+        data,
+        unit,
+        at,
+        version: 1,
+        seq: ++seq,
+        ord: null,
+        movedAt: null,
+        deleted: deletedAt !== null
+      })
+  }
+
   function restore(b: Backup): void {
     const from = clone(b)
     recs.clear()
@@ -372,26 +423,25 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     /** `writeDiff`: what a writer of the document (an assistant, through an API token) changed in it. */
     writeDiff(before: Doc, after: Doc, at = now()): number {
       const old = new Map(recordsOf(before).map(r => [keyOf(r.kind, r.id), r]))
-      const next = recordsOf(after)
+      const next = recordsOf(withDayEdits(before, after, at))
       const keys = new Set(next.map(r => keyOf(r.kind, r.id)))
-      const places = new Map<string, Map<string, number>>()
-      for (const [kind, field] of Object.entries(LIST_KINDS)) {
+      const places = new Map<string, number>()
+      for (const field of placedLists()) {
         const list = Array.isArray(after[field]) ? (after[field] as unknown[]) : []
         if (!list.length) continue
-        const ids = listIds(list)
-        const stay = notMoved(ids, Array.isArray(before[field]) ? listIds(before[field] as unknown[]) : [])
+        const { kind } = namesIn(field, SYNCED[field] as ListOf)
+        const ids = listIds(field, list)
+        const stay = notMoved(ids, Array.isArray(before[field]) ? listIds(field, before[field] as unknown[]) : [])
         const placeOf = (id: string) => {
           const r = recs.get(keyOf(kind, id))
           return r && !r.deleted ? r.ord : undefined
         }
-        places.set(
-          kind,
-          placeList(ids, id => (stay(id) ? placeOf(id) : undefined))
-        )
+        for (const [id, ord] of placeList(ids, id => (stay(id) ? placeOf(id) : undefined)))
+          places.set(keyOf(kind, id), ord)
       }
       const unit = unitOf(after)
       let n = 0
-      for (const r of next) if (writeChanged(r, old.get(keyOf(r.kind, r.id)), places.get(r.kind)?.get(r.id))) n++
+      for (const r of next) if (writeChanged(r, old.get(keyOf(r.kind, r.id)), places.get(keyOf(r.kind, r.id)))) n++
       for (const [key, r] of old) {
         const cur = recs.get(key)
         if (keys.has(key) || !cur || cur.deleted) continue
@@ -406,7 +456,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
         if (left && place === undefined) return false
         const cur = recs.get(keyOf(r.kind, r.id)) ?? null
         if (left && cur?.deleted) return false
-        const ord = place ?? (r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null)
+        const ord = place ?? (hasPlace(r) ? (cur?.ord ?? r.ord) : null)
         const live = cur && !cur.deleted ? cur : null
         const is = left && live ? { data: live.data, unit: live.unit ?? null } : { data: r.data, unit }
         const c = { kind: r.kind, id: r.id, ord, ...is }
@@ -433,6 +483,13 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     /** The database put back from a backup, and the server started on it. */
     putBack(b: Backup): void {
       restore(b)
+      fixWeighInIds()
+      noteStart()
+    },
+    /** All it holds from a version before weigh-ins had an id of their own, and this version started on it. */
+    update(b: Backup): void {
+      restore(b)
+      fixWeighInIds()
       noteStart()
     }
   }

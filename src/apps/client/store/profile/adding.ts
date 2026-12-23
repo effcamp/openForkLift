@@ -15,9 +15,10 @@ import {
   type Marks,
   type Times
 } from '../../lib/edit-list.ts'
-import { LIST_KINDS, patchProfile } from '../../lib/profile-records.ts'
+import { hasPlace, patchProfile, placeOf } from '../../lib/profile-records.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState } from './defaults.ts'
+import { inFixedIds } from './fixed-ids.ts'
 import { inUnitWith } from './in-unit.ts'
 import { editTime, listsOf } from './records.ts'
 import { persist } from './saving.ts'
@@ -25,8 +26,9 @@ import { OTHER_VERSION, keepLost } from './set-aside.ts'
 import { type LocalExtras } from './types.ts'
 import { readDayNote } from '@forklift/core/day-notes'
 import { type State } from '@forklift/core/model'
+import { SYNCED, declared, isMany } from '@forklift/core/synced'
+import { isOldName } from '@forklift/core/reading-ids'
 import { inUnitOf } from '@forklift/core/units'
-import { dailyModeOf, dailyValue, mergeDay, readingsOf, stampOf, type WeighInDay } from '@forklift/core/weigh-ins'
 
 type Doc = Record<string, unknown>
 type Lost = { key: string; data: unknown }[]
@@ -41,33 +43,46 @@ function isEmpty({ kind, data }: Local): boolean {
   return typeof data === 'object' && !Object.entries(data).some(([k, v]) => k !== '_ts' && v != null)
 }
 
+/** How a record is declared (core/synced.ts), which says what becomes of it here. */
+const fieldOf = (l: Local) => declared(placeOf(l).field)
+const settingOf = (l: Local) => {
+  const d = fieldOf(l)
+  return l.kind === 'setting' && d && 'setting' in d ? d : undefined
+}
+const keptAs = (l: Local) => {
+  const d = fieldOf(l)
+  return isMany(d) ? d.kept : undefined
+}
 /** The app keeps these by itself, from the workouts: another version of one is no loss. */
-const isKeptByApp = (l: Local) => /^(exWeights|sessionTargets):/.test(l.id)
-const PLAN = new Set(['week', 'dayPlan'])
-const NOTES = /^(exNotes|exAliases|exShownName|gymNotes|activities|bodyComp|dayPhotos|recoverySessions|journalFolders):/
+const isKeptByApp = (l: Local) => keptAs(l) === 'app'
+const isPlan = (l: Local) => settingOf(l)?.join === 'plan'
 /** Which day has what: this goes together. */
-const SCHEDULE = new Set(['week', 'dayPlan', 'queue', 'rotation', 'scheduleMode', 'programme'])
+const schedule = () =>
+  Object.entries(SYNCED).flatMap(([id, d]) =>
+    d && 'join' in d && (d.join === 'plan' || d.join === 'schedule') ? id : []
+  )
+const hasSchedule = (S: State) => schedule().some(id => !isEmpty({ kind: 'setting', id, data: S[id], ord: null }))
 /** The settings of a backup that is merged in: what a person made, where there is none here. How this app is set stays. */
-const isAdded = (S: State, id: string) =>
-  id === 'favEx' || id === 'customMeasurements' || PLAN.has(id) || (SCHEDULE.has(id) && !hasSchedule(S))
-const hasSchedule = (S: State) => [...SCHEDULE].some(id => !isEmpty({ kind: 'setting', id, data: S[id], ord: null }))
+const isAdded = (S: State, l: Local) => {
+  const join = settingOf(l)?.join
+  return !!join && (join !== 'schedule' || !hasSchedule(S))
+}
 /** What a person wrote down or planned; a setting, or what the app works out, is none of it. */
-const isMade = ({ kind, id }: Local) =>
-  kind === 'setting' ? PLAN.has(id) || id === 'favEx' : kind !== 'map_entry' || NOTES.test(id)
+const isMade = (l: Local) =>
+  l.kind === 'setting' ? isPlan(l) || settingOf(l)?.join === 'favourites' : keptAs(l) === undefined
 
 interface Found {
-  /** The account's copy, with what goes into a record that it has as well: the readings of a day, the plan of a day it has
-      nothing planned for, favourites. */
+  /** The account's copy, with what goes into a record that it has as well: the plan of a day it has nothing planned for,
+      favourites. */
   joined: State
   /** What only the other copy has; `back`: and was deleted in the account. */
   news: Local[]
   back: Local[]
   /** What both have, as the other copy has it. */
   differ: Local[]
-  /** Of a day with a weigh-in or a measurement in both, the one that cannot stay; the plan, where a day of it is another. */
+  /** The plan, where a day of it is another. */
   lost: Lost
-  /** Weigh-in days and days of the plan that `joined` has more in. */
-  weighIns: number
+  /** Days of the plan that `joined` has more. */
   planned: number
   /** Favourites that it has more. */
   favourites: number
@@ -76,15 +91,15 @@ interface Found {
 /** `from`, in the unit of `S`, against that. `since`: it is what was edited after all that, and `backup`: a backup (addTo). */
 function compare(from: State, S: State, marks: Marks, { since = false, backup = false } = {}): Found {
   const here = recordsIn(S, NOTHING)
-  const none = { weighIns: 0, planned: 0, favourites: 0 }
+  const none = { planned: 0, favourites: 0 }
   const out: Found = { joined: { ...S }, news: [], back: [], differ: [], lost: [], ...none }
   for (const [key, l] of recordsIn(from, NOTHING)) {
     const mine = here.get(key)
     const was = timesOf(marks, key)
     if (isEmpty(l) || (mine && sameData(mine.data, l.data))) continue
-    if (l.kind === 'setting' && ((!since && isDefault(l)) || (backup && !isAdded(S, l.id)))) continue
+    if (l.kind === 'setting' && ((!since && isDefault(l)) || (backup && !isAdded(S, l)))) continue
     const isHere = l.kind === 'setting' ? isChosen(mine, was, backup) : isThere(mine, was)
-    if (joinDay(out, l, backup) || (isHere && joinSetting(out, l, since))) continue
+    if (isHere && joinSetting(out, l, since)) continue
     if (isHere) out.differ.push(l)
     else out[was ? 'back' : 'news'].push(l)
   }
@@ -97,56 +112,19 @@ const isThere = (mine: Local | undefined, was: Times | undefined) => !!mine || (
 const isChosen = (mine: Local | undefined, was: Times | undefined, backup: boolean) =>
   backup ? !!mine && !isEmpty(mine) : !!was || (!!mine && !isDefault(mine))
 
-/** The readings of both of a day, where one they share stays as it is in `mine`; null where there are no more. */
-function moreOf(mine: WeighInDay, day: WeighInDay, mode: string): WeighInDay | null {
-  if (!Array.isArray(mine.ins) && !Array.isArray(day.ins)) return null
-  const has = new Set(readingsOf(mine).map(r => r.id))
-  const ins = readingsOf(day).filter(r => !has.has(r.id))
-  if (!ins.length) return null
-  return mergeDay(mine, { ...day, ins, gone: undefined, w: dailyValue(ins, mode), t: stampOf({ ins }) }, mode)
-}
-/** Whether a reading that both have is another one there. */
-const readsOther = (mine: WeighInDay, day: WeighInDay) =>
-  readingsOf(mine).some(a => readingsOf(day).some(b => a.id === b.id && (a.w !== b.w || a.at !== b.at)))
-
-/** A weigh-in or a measurement on a day that the account has one of too: the readings of both. True where it has. `stays`: what is
-    in both stays as it is here, whichever is later. */
-function joinDay(out: Found, l: Local, stays: boolean): boolean {
-  if (l.kind !== 'weigh_in' && l.kind !== 'measurement') return false
-  const field = LIST_KINDS[l.kind]
-  const list = (out.joined[field] ?? []) as (Doc | null)[]
-  const day = l.data as WeighInDay
-  const at = list.findIndex(x => x?.d === day.d)
-  if (at < 0) return false
-  const mine = list[at] as unknown as WeighInDay
-  const mode = dailyModeOf(out.joined)
-  const both = l.kind !== 'weigh_in' ? mine : ((stays ? moreOf(mine, day, mode) : mergeDay(mine, day, mode)) ?? mine)
-  // Said again later, it is no other weigh-in.
-  const said = ({ t: _, ...rest }: WeighInDay) => rest
-  const change = !sameData(said(both), said(mine))
-  if (change) {
-    Object.assign(out.joined, { [field]: list.map((x, i) => (i === at ? both : x)) })
-    out.weighIns++
-  }
-  // From before a day had readings, it is the one or the other.
-  const whole = both === mine || both === day || (stays && readsOther(mine, day))
-  if (whole && !sameData(said(mine), said(day))) out.lost.push({ key: keyFor(l), data: both === day ? mine : day })
-  return true
-}
-
 /** The account's plan stands, and a day it has nothing planned for takes the other's; a day planned `since` counts always.
     Favourites are of both. */
 function joinSetting(out: Found, l: Local, since: boolean): boolean {
   const { id, data } = l
   if (l.kind !== 'setting') return false
   const mine = out.joined[id]
-  if (id === 'favEx' && Array.isArray(data) && Array.isArray(mine)) {
+  if (settingOf(l)?.join === 'favourites' && Array.isArray(data) && Array.isArray(mine)) {
     const more = (data as unknown[]).filter(x => !mine.includes(x))
     if (more.length) Object.assign(out.joined, { [id]: [...(mine as unknown[]), ...more] })
     out.favourites += more.length
     return true
   }
-  if (!PLAN.has(id) || !isMap(data) || !(isMap(mine) || mine == null)) return false
+  if (!isPlan(l) || !isMap(data) || !(isMap(mine) || mine == null)) return false
   const planned = new Map(planOf(mine))
   const other = planOf(data).filter(([day, v]) => !sameData(v, planned.get(day)))
   const more = other.filter(([day]) => since || !planned.has(day))
@@ -162,13 +140,13 @@ export const planOf = (data: unknown) =>
 export function withRecords(S: State, records: Local[]): State {
   if (!records.length) return S
   const here = recordsIn(S, NOTHING)
-  const isNew = (l: Local) => l.kind in LIST_KINDS && !here.has(keyFor(l))
+  const isNew = (l: Local) => hasPlace(l) && !here.has(keyFor(l))
   const next = patchProfile(
     S,
     records.filter(l => !isNew(l)).map(({ kind, id, data }) => ({ kind, id, data }))
   )
   for (const l of records.filter(isNew)) {
-    const field = LIST_KINDS[l.kind as keyof typeof LIST_KINDS]
+    const { field } = placeOf(l)
     const list = (Array.isArray(next[field]) ? next[field] : []) as unknown[]
     const when = whenOf(l.data)
     const at = when ? list.findIndex(x => whenOf(x) > when) : -1
@@ -227,21 +205,18 @@ function roundedIn(S: State, here: Map<string, Local>, unit: From['backup']): (l
   return l => isNearly(l.data, here.get(keyFor(l))?.data, there.get(keyFor(l))?.data, ROUNDED[mine])
 }
 
-/** A day of weigh-ins with the value that this choice of it shows. */
-function inMode(day: WeighInDay, mode: string): WeighInDay {
-  const w = Array.isArray(day.ins) && stampOf(day) === day.t ? dailyValue(readingsOf(day), mode) : null
-  return w === null || w === day.w ? day : { ...day, w }
-}
-/** The choice of it that counts once these are in. */
-function modeWith(S: State, records: Local[]) {
-  const chosen = records.find(l => l.id === 'bwDaily')
-  return dailyModeOf(chosen ? { bwDaily: chosen.data } : S)
-}
-/** Every day of a copy so: `S` itself where that changes nothing. */
-export function daysInMode(S: State): State {
-  const days = (Array.isArray(S.bodyweight) ? S.bodyweight : []) as unknown as (WeighInDay | null)[]
-  const next = days.map(day => day && inMode(day, dailyModeOf(S)))
-  return next.some((day, i) => day !== days[i]) ? asState({ ...S, bodyweight: next }) : S
+/** A measurement of a copy from before they had an id of their own is named by its last edit then. Where its day has one here,
+    it is another version of that, and not a second one. */
+export function onItsDay(from: State, S: State): State {
+  const [theirs, here] = [from.measurements ?? [], S.measurements ?? []]
+  const own = new Set(theirs.map(x => x.id))
+  const known = new Set(here.map(x => x.id))
+  const next = theirs.map(x => {
+    if (!x.id || known.has(x.id) || !isOldName(x.id)) return x
+    const mine = here.filter(m => m.d === x.d && !own.has(m.id))
+    return mine.length === 1 && mine[0] ? { ...x, id: mine[0].id } : x
+  })
+  return next.some((x, i) => x !== theirs[i]) ? asState({ ...from, measurements: next }) : from
 }
 
 /** `from` added to the copy here, by the lists it has with the server. Without an await, so that it is saved in one go with what
@@ -256,7 +231,8 @@ export function addTo(
   const now = editTime(ctx, r)
   const onServer = (at: number) => (at ? Math.min(at + ctx.clockSkew, now) : 0)
   // Its exercises' own units only say how to convert it.
-  const copy = own ? { ...inUnitWith(from, S), exUnit: S.exUnit } : inUnitOf(from, { unit: S.unit })
+  const named = onItsDay(inFixedIds(from), S)
+  const copy = own ? { ...inUnitWith(named, S), exUnit: S.exUnit } : inUnitOf(named, { unit: S.unit })
   const { joined, news, back, differ, ...found } = compare(copy, S, r, { since, backup: !!backup })
   const at = own ? onServer(Number(from._ts) || 0) : isOfNow(r, isNow) ? now : 0
   const here = recordsIn(S, NOTHING)
@@ -274,12 +250,8 @@ export function addTo(
   }
   const again = own ? back.filter(isLater) : back
   const over = own ? differ.filter(l => isLater(l) || isUntold(l)) : []
-  // Its days may show the value of another choice of it, or the choice comes with it.
-  const mode = modeWith(S, [...news, ...over, ...(since ? differ : [])])
-  for (const l of [...news, ...back]) if (l.kind === 'weigh_in') l.data = inMode(l.data as WeighInDay, mode)
   // Edits of now: of what the account has as well, or had deleted.
-  const has = daysInMode(asState({ ...joined, bwDaily: mode }))
-  const edited = withRecords(asState({ ...has, bwDaily: S.bwDaily }), since ? [...again, ...news, ...differ] : again)
+  const edited = withRecords(asState(joined), since ? [...again, ...news, ...differ] : again)
   noteEdits(S, edited, r, now)
   // And what has the time of that copy, or none.
   const next = since ? edited : withRecords(edited, [...news, ...over])
@@ -331,27 +303,27 @@ function noteFrom(
     r.pending[keyFor(l)] = { ...timesIn(halvesOf(r, keyFor(l))), at: timeOf(l) || at, deleted: undefined }
 }
 
-const SETUP = new Set(['gym_card', 'equipment_profile', 'measurement', 'day_note', 'day_form', 'programme'])
-
+/** What has a number of its own in the question. */
+const COUNTED = new Set(['workout', 'weigh_in', 'exercise', 'routine'])
 /** What "Add them" would add of `from` to the profile (`S`, and what is known of its records): what the question is about. */
 export function onlyIn(from: State, S: State, marks: Marks): LocalExtras {
-  const { news, back, weighIns, planned } = compare(inUnitOf(from, { unit: S.unit }), S, marks)
+  const { news, back, planned } = compare(inUnitOf(from, { unit: S.unit }), S, marks)
   const more = [...news, ...back]
   const count = (is: (l: Local) => boolean) => more.filter(is).length
-  const plan = more.filter(l => PLAN.has(l.id)).flatMap(l => planOf(l.data))
+  const plan = more.filter(isPlan).flatMap(l => planOf(l.data))
   return {
     workouts: count(l => l.kind === 'workout'),
-    bodyweight: count(l => l.kind === 'weigh_in') + weighIns,
+    bodyweight: count(l => l.kind === 'weigh_in'),
     customEx: count(l => l.kind === 'exercise'),
     routines: count(l => l.kind === 'routine'),
-    setup: count(l => SETUP.has(l.kind) || (l.kind === 'map_entry' && NOTES.test(l.id))) + planned + plan.length
+    setup: count(l => l.kind !== 'setting' && !COUNTED.has(l.kind) && isMade(l)) + planned + plan.length
   }
 }
 
 /** Whether `from` holds anything a person made that the profile has not just so: gone, if it went without a word. */
 export function holdsOther(from: State, S: State, marks: Marks): boolean {
   const c = compare(inUnitOf(from, { unit: S.unit }), S, marks)
-  return [...c.news, ...c.back, ...c.differ].some(isMade) || c.lost.length + c.weighIns + c.planned + c.favourites > 0
+  return [...c.news, ...c.back, ...c.differ].some(isMade) || c.lost.length + c.planned + c.favourites > 0
 }
 
 /** Whether a copy holds anything a person made: workouts, a plan, notes. Settings alone are none of it. */

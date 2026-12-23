@@ -5,6 +5,7 @@
 // isolation/shoulder-health accessories (Powell raise, trap raises, external rotation, french
 // press, scott curl) and Thibaudeau's general-strength/weightlifting sub-tables (different
 // anchor lifts) are out of scope.
+import { PROFILE } from '@forklift/core/synced'
 
 export const EVALUATION_MODES = Object.freeze({
   LOAD_RATIO: 'load-ratio',
@@ -237,4 +238,4 @@ export const TEMPLATES = {
 }
 
 export const TEMPLATE_LIST = Object.values(TEMPLATES)
-export const DEFAULT_TEMPLATE_ID = 'poliquin'
+export const DEFAULT_TEMPLATE_ID = PROFILE.balanceTemplate.setting

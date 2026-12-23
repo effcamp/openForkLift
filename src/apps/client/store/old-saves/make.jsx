@@ -40,6 +40,7 @@ const PROFILE = {
   customEx: [{ id: 'cx1', name: 'Sled push', group: 'Legs' }],
 }
 
+let more = null
 /** Plays it all, up to the running workout's last set, which the app is stopped at (`stopAt`: at which write). */
 async function play(stopAt = null) {
   world.fresh()
@@ -69,6 +70,7 @@ async function play(stopAt = null) {
     S.workouts[0].note = 'corrected'
     S.workouts = S.workouts.filter(x => x.id !== 'w2')
     S.restSec = 75
+    more?.unanswered(S)
   })
   const server = w.server.snapshot()
   expect(server.recs.find(r => r.id === 'w2').deleted).toBe(true)
@@ -81,6 +83,7 @@ async function play(stopAt = null) {
     S.bodyweight.push({ d: '2026-12-01', w: 79.5 })
     S.exNotes = { ...S.exNotes, row: 'slowly' }
   })
+  for (const one of more?.waiting ?? []) await update(one)
   await update(S => { S.active = { id: 'running', name: 'Push', d: '2026-12-01', start: Date.now(), cur: 0, entries: [{ id: 'bench', target: { mode: 'reps' }, sets: [set(65, 5, false), set(65, 5, false), set(65, 5, false)] }] } })
   await update(S => { S.active.entries[0].sets[0].done = true })
   await update(S => { S.active.entries[0].sets[1].done = true })
@@ -97,8 +100,53 @@ async function play(stopAt = null) {
   return { waiting, signedOut: left(), server, before }
 }
 
+/** Weigh-ins and measurements that wait, of a release from v0.71 (`VITE_WEIGH_INS=1`): the last ones by day. */
+async function weighIns() {
+  const { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn } = await import('@forklift/core/weigh-ins')
+  const read = (id, at, w, more) => ({ id, at, w, t: 1000, ...more })
+  const day = (d, ...ins) => ({ d, w: ins[0].w, t: 1000, ins })
+  PROFILE.bodyweight = [
+    { d: '2026-11-20', w: 80 },
+    day('2026-11-21', read('a', '07:00', 81), read('b', '21:00', 82)),
+    day('2026-11-22', read('c', '07:00', 83)),
+    day('2026-11-23', read('h1', '07:00', 84, { src: 'hc', sid: 's1' }), read('d', '21:00', 85)),
+    day('2026-11-24', read('e', '07:00', 86)),
+    day('2026-11-25', read('f', '07:00', 87)),
+    day('2026-11-26', read('g', '07:00', 88), read('i', '21:00', 89)),
+  ]
+  PROFILE.measurements = [{ d: '2026-11-20', t: 1000, waist: 84, other: [] }, { d: '2026-11-22', t: 1000, hips: 99, other: [] }]
+  let now = 5000
+  const at = () => ++now
+  return {
+    /** The server gets it, and the answer is lost. */
+    unanswered(S) {
+      editWeighIn(S, '2026-11-21', 'a', { w: 81.5 }, at())
+      addWeighIn(S, { d: '2026-11-27', at: '07:00', w: 90, t: at(), id: 'j' })
+    },
+    waiting: [
+      S => { addWeighIn(S, { d: '2026-11-20', at: '21:00', w: 80.5, t: at(), id: 'k' }) },
+      S => { editWeighIn(S, '2026-11-21', 'a', { w: 81.8 }, at()) }, // again
+      S => { removeWeighIn(S, '2026-11-22', 'c', at()) }, // the whole day
+      S => { removeWeighIn(S, '2026-11-23', 'h1', at()) }, // and one of two
+      // Deleted, and weighed again the same day.
+      S => { removeWeighIn(S, '2026-11-24', 'e', at()) },
+      S => { addWeighIn(S, { d: '2026-11-24', at: '08:00', w: 86.5, t: at(), id: 'l' }) },
+      S => { editWeighIn(S, '2026-11-25', 'f', { d: '2026-11-28' }, at()) }, // to another day
+      S => { restoreWeighIn(S, removeWeighIn(S, '2026-11-26', 'i', at()), at()) }, // Undo
+      S => { S.measurements[0] = { ...S.measurements[0], waist: 83, t: at() } },
+      S => { S.measurements.splice(1, 1) },
+    ],
+  }
+}
+
 it('writes them', async () => {
-  const { VITE_RELEASE: release, VITE_OUT: out } = import.meta.env
+  const { VITE_RELEASE: release, VITE_OUT: out, VITE_WEIGH_INS: only } = import.meta.env
+  if (only) {
+    more = await weighIns()
+    const { waiting, signedOut, server, before } = await play()
+    writeFileSync(`${out}/${release}-weigh-ins.json`, JSON.stringify({ server, before, phones: { waiting, signedOut } }) + '\n')
+    return
+  }
   const { server, before, ...phones } = await play()
   // Stopped as the file is written, and once the new one is whole but does not count yet: in the middle of the move,
   // which until v0.65.0 deleted the old one first, and just before it since then.

@@ -1,6 +1,8 @@
 // The profile document as records and back (src/records.ts): pure, no database.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { dataIn } from '../units.ts'
+import { withDayEdits } from '../sync.ts'
 import { splitProfile, joinProfile, liftColumns, patchProfile, placeList } from '../records.ts'
 import { SAMPLE } from './sample.ts'
 
@@ -9,7 +11,7 @@ test('split: one record per list item, map key and setting; the running workout 
   const ids = (k: string) => recs.filter(r => r.kind === k).map(r => r.id)
   assert.deepEqual(ids('workout'), ['w1', 'w2'])
   assert.deepEqual(ids('routine'), ['r2', 'r1'])
-  assert.deepEqual(ids('weigh_in'), ['2026-12-01|10', '2026-12-01|20', '2026-12-02'])
+  assert.deepEqual(ids('weigh_in'), ['a', 'b', 'c'])
   assert.deepEqual(ids('day_note'), ['2026-12-02'])
   assert.deepEqual(ids('map_entry'), ['exWeights:bench', 'plates:kg'])
   assert.ok(ids('setting').includes('reminder'))
@@ -58,7 +60,8 @@ test('join puts the document back as it was, lists in their order', () => {
     gymNotes: {},
     journalFolders: {},
     activities: {},
-    bodyComp: {}
+    bodyComp: {},
+    weighInsGone: {}
   })
 })
 
@@ -174,4 +177,43 @@ void test('hidden exercises (#226): one record per hidden exercise and per rule,
   const back = joinProfile(recs)
   assert.deepEqual(back.exHidden, S.exHidden)
   assert.deepEqual(back.exHideRules, S.exHideRules)
+})
+
+test('a weigh-in in the other unit is converted, and one that cannot be read stays as it is', () => {
+  const rec = (id: string, data: unknown) => ({ kind: 'weigh_in' as const, id, data, unit: 'kg' })
+  const fine = rec('a', { id: 'a', d: '2026-12-01', at: null, w: 80, seen: { t: 1, kg: 80.05 }, body: { water: 45 } })
+  const lost = rec('b', { id: 'b', w: 80 })
+  const out = dataIn([fine, lost], 'lb', 'kg')
+  assert.deepEqual(out.get(fine), { ...(fine.data as object), w: 176.4 })
+  assert.equal(out.has(lost), false)
+})
+
+test('a script that knows a day by its weight alone corrects the reading that comes from, and leaves the rest', () => {
+  const [day] = SAMPLE.bodyweight
+  const after = (bodyweight: unknown[]) =>
+    (
+      withDayEdits(SAMPLE, { ...SAMPLE, bodyweight }, 99).bodyweight as {
+        ins?: { id: string; w: number; t: number }[]
+      }[]
+    )[0]?.ins
+  assert.deepEqual(
+    after([{ ...day, w: 80 }])?.map(r => [r.id, r.w]),
+    [
+      ['a', 80],
+      ['b', 82]
+    ]
+  )
+  assert.deepEqual(
+    after([{ d: day?.d, w: 80, t: 50 }])?.map(r => [r.id, r.w]),
+    [
+      ['a', 80],
+      ['b', 82]
+    ]
+  )
+  assert.deepEqual(after([{ d: day?.d, w: day?.w }]), day?.ins)
+  // One that writes the readings is taken at its word.
+  assert.deepEqual(
+    after([{ ...day, w: 1, ins: [{ id: 'a', d: day?.d, w: 79 }] }])?.map(r => r.w),
+    [79]
+  )
 })

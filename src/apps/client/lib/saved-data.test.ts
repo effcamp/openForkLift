@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { buildDemoState } from '@forklift/core/demoSeed'
 import { checkProfile, checkRecords } from './saved-data.ts'
-import { LIST_KINDS, MAP_KINDS, ENTRY_MAPS } from './profile-records.ts'
+import { SYNCED, isMany } from '@forklift/core/synced'
 import type { TimedRecord } from './edit-list.ts'
 
 type Loose = Record<string, unknown>
@@ -123,15 +123,32 @@ describe('checkProfile', () => {
 
   it('names the rows that a row left out renames', () => {
     const r = checkProfile({
-      bodyweight: [
-        { d: '2026-11-01', w: 'x' },
-        { d: '2026-11-01', w: 80 }
-      ]
+      routines: [null, { id: 5, ex: [] }]
     })
     expect(r.broken.map(b => [b.key, b.lost])).toEqual([
-      ['weigh_in:2026-11-01', true],
-      ['weigh_in:2026-11-01#2', false],
-      ['weigh_in:2026-11-01', false]
+      ['routine:#0', true],
+      ['routine:#1', false],
+      ['routine:#0', false]
+    ])
+  })
+
+  it('looks at each weigh-in of a day by itself, and names no other one anew', () => {
+    const d = '2026-11-01'
+    const fine = { id: 'a', d, at: '07:00', w: 80, t: 1, src: 'scale', seen: { t: 1, kg: 80.05 }, body: { fat: 21 } }
+    const day = (...ins: unknown[]) => ({ d, w: 80, t: 1, ins })
+    const doc = { bodyweight: [day(fine)] }
+    expect(checkProfile(doc)).toEqual({ state: doc, broken: [] })
+    const r = checkProfile({
+      bodyweight: [day({ ...fine, id: 'b', w: 'x' }, fine, { ...fine, id: 'c', at: '08:00', w: '81' })]
+    })
+    expect(r.broken.map(b => [b.key, b.lost, b.gone])).toEqual([
+      ['weigh_in:b', true, true],
+      ['weigh_in:c', false, false]
+    ])
+    expect(r.state.bodyweight).toEqual([{ ...day(fine, { ...fine, id: 'c', at: '08:00', w: 81 }), src: 'scale' }])
+    expect(checkProfile({ bodyweight: [{ w: 80 }, null, day('x')] }).broken.map(b => [b.key, b.gone, b.data])).toEqual([
+      ['weigh_in:#0', true, { w: 80 }],
+      [`weigh_in:#${d}|1`, true, day('x')]
     ])
   })
 
@@ -162,9 +179,7 @@ describe('checkProfile', () => {
 
   it('whatever it is given: it ends, changes nothing it was given, and what it answers fits', () => {
     const fields = [
-      ...Object.values(LIST_KINDS),
-      ...Object.values(MAP_KINDS),
-      ...ENTRY_MAPS,
+      ...Object.keys(SYNCED).filter(field => isMany(SYNCED[field])),
       'active',
       'week',
       'queue',
@@ -207,12 +222,12 @@ describe('checkRecords', () => {
     const { records, broken } = checkRecords([
       rec('workout', 'w3', 'gone'),
       rec('map_entry', 'exNotes:0025', 4),
-      rec('weigh_in', '2026-11-01', { d: '2026-11-01', w: '80' })
+      rec('weigh_in', 'a', { id: 'a', d: '2026-11-01', w: '80' })
     ])
     expect(records.map(r => [r.unread, r.data])).toEqual([
       [true, 'gone'],
       [true, 4],
-      [undefined, { d: '2026-11-01', w: 80 }]
+      [undefined, { id: 'a', d: '2026-11-01', w: 80 }]
     ])
     expect(broken.map(b => b.lost)).toEqual([true, true, false])
   })

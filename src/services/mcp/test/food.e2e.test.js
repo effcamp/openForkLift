@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { tokenFor, withSessions, recordsReady } from '../../api/test/helpers.mjs'
+import { tokenFor, withSessions, recordsReady, rpcPath } from '../../api/test/helpers.mjs'
 import { addDays, instantAt, today } from '@forklift/core/time'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
@@ -30,7 +30,7 @@ const post = async (url, body) => {
   if (r.status !== 200) throw new Error(`${url}: ${r.status} ${JSON.stringify(out)}`)
   return out
 }
-const food = async (proc, input) => (await post('/api/trpc/food.' + proc, input)).result.data
+const food = async (proc, input) => (await post(rpcPath('food.' + proc), input)).result.data
 const clients = []
 // One token per set of scopes: a profile has ten at most.
 const tokens = {}
@@ -73,7 +73,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     base = `http://127.0.0.1:${port}`
     await recordsReady(base, headers)
     for (let i = 0; ; i++) {
-      const r = await fetch(base + '/api/trpc/food.me.get', { headers })
+      const r = await fetch(base + rpcPath('food.me.get'), { headers })
       if (r.status === 200) break
       if (i > 200) throw new Error('nutrition never got ready:\n' + log)
       await new Promise(res => setTimeout(res, 100))

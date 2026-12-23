@@ -1,12 +1,13 @@
 // Settings, Data & backup: a backup file brought in, and everything reset. Both are edits like any other, of now: what they
 // change waits in the lists (lib/edit-list.ts) with the save, whether or not there is a connection.
-import { recordsIn, type Local } from '../../lib/edit-list.ts'
+import { keyOf, recordsIn, type Local } from '../../lib/edit-list.ts'
 import { mediaStore } from '../../lib/media-store.ts'
 import { MOBILE, writeAutoBackup } from '../../lib/mobile.ts'
-import { NOTHING, addTo, daysInMode, withRecords } from './adding.ts'
+import { NOTHING, addTo, onItsDay, withRecords } from './adding.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { syncOrSay } from './exchange.ts'
+import { inFixedIds } from './fixed-ids.ts'
 import { inPlaceOf } from './in-unit.ts'
 import { dropUnread, listsOf, loadRecs, serverNow } from './records.ts'
 import { persist, sendEdit } from './saving.ts'
@@ -48,9 +49,7 @@ export function resetEverything(ctx: Ctx) {
 
 const workoutsOf = (S: Partial<State> | null | undefined) =>
   (Array.isArray(S?.workouts) ? S.workouts : []).filter((w): w is Workout => !!w)
-/** A day has one weigh-in, whatever it is called by now. */
-const nameOf = ({ kind, id }: Local) =>
-  kind + ':' + (kind === 'weigh_in' || kind === 'measurement' ? id.split('|')[0] : id)
+const nameOf = (l: Local) => keyOf(l.kind, l.id)
 
 /** How long the question of an import waits for the server. After that it is asked without. */
 const ASK_MS = 10_000
@@ -84,34 +83,6 @@ export async function importConflict(ctx: Ctx, backup: Partial<State> | null | u
   }
 }
 
-/** The weigh-ins and measurements of a backup, each as another version of the one that is here of its day. By the time
-    in it, it would be a record of its own beside that. */
-function onItsDay(field: 'bodyweight' | 'measurements', file: State, S: State): void {
-  const listOf = (from: State) =>
-    Array.isArray(from[field]) ? (from[field] as (Record<string, unknown> | null)[]) : []
-  const here = new Map(listOf(S).map(x => [x?.d, x]))
-  if (listOf(file).length)
-    Object.assign(file, {
-      [field]: listOf(file).map(x => {
-        const mine = x && here.get(x.d)
-        if (!mine || field === 'measurements') return mine ? { ...x, t: mine.t } : x
-        // One from before a day had readings tells by it when it was: that stays.
-        return Array.isArray(x.ins) ? timedAs(x, Number(mine.t)) : x
-      })
-    })
-}
-
-/** A day of weigh-ins with `t` as its time, and those of its readings moved along. A day that says another time than they do
-    looks like an edit of an old version of the app (core/weigh-ins.ts absorbLegacyEdit). */
-function timedAs(day: Record<string, unknown>, t: number): Record<string, unknown> {
-  const by = t - Number(day.t)
-  if (!(t > 0) || !by) return day
-  const moved = (at: unknown) => (Number(at) > 0 ? Number(at) + by : at)
-  const ins = (day.ins as (Record<string, unknown> | null)[]).map(r => r && { ...r, t: moved(r.t) })
-  const gone = day.gone && Object.fromEntries(Object.entries(day.gone).map(([id, at]) => [id, moved(at)]))
-  return { ...day, t, ins, ...(gone ? { gone } : {}) }
-}
-
 /** A backup in the place of this copy, or, with `merge`, what only it has added to this one. `asked`: the question that was
     answered. What came in since was not named in it, and stays. */
 export function importBackup(
@@ -120,7 +91,8 @@ export function importBackup(
   { merge = false, asked }: { merge?: boolean; asked?: ImportConflict } = {}
 ) {
   const { S } = ctx.get()
-  const file = inPlaceOf(S, asState(sanitizeAccent(Object.assign(clone(DEF), backup))))
+  const read = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), backup))))
+  const file = onItsDay(inPlaceOf(S, read), S)
   if (merge) {
     // An exercise that was merged into another one here since is that one in the backup as well.
     const from = clone({
@@ -138,12 +110,10 @@ export function importBackup(
     sendEdit(ctx)
     return
   }
-  onItsDay('bodyweight', file, S)
-  onItsDay('measurements', file, S)
   const inFile = new Set([...recordsIn(file, NOTHING).values()].map(nameOf))
   const isNew = (l: Local) => !!asked && !asked.known.has(nameOf(l)) && !inFile.has(nameOf(l))
   const since = [...recordsIn(S, NOTHING).values()].filter(isNew)
-  const next = daysInMode(withRecords(file, since))
+  const next = withRecords(file, since)
   // A workout that runs here goes on, whatever is imported: it is on this device only.
   next.active = S.active ?? goesOn(file, [next])
   persist(ctx, next)

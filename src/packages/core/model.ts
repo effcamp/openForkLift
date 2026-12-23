@@ -402,8 +402,10 @@ export interface State {
   exNotes?: Record<string, string | undefined>
   /** Exercises logged with bands (bands.ts usesBands). */
   bandEx?: unknown
-  /** Weigh-ins, oldest first (bodyweight.ts). */
+  /** Weigh-ins, oldest first: a day with its readings (weigh-ins.ts). */
   bodyweight?: Weighin[]
+  /** The deleted ones, by the reading's id, so that no copy of one comes back (weigh-ins.ts removeWeighIn). */
+  weighInsGone?: Record<string, WeighInGone | undefined>
   /** Count body weight into bodyweight lifts' volume (bw-load.ts). */
   volumeBodyweight?: boolean
   /** An exercise's own bar weight, in the profile's unit; 0 is no bar (bar.ts, ex-unit.ts). */
@@ -418,7 +420,7 @@ export interface State {
   heightCm?: number
   /** The body figure and sex-specific standards ('female' or 'male'). */
   body?: string
-  /** Body-composition readings from the health hub, by key (lib/health-read.ts addBodyComp). */
+  /** Body values, by key: what the health hub says beside the weigh-ins here (lib/health-read.ts addBodyComp). */
   bodyComp?: Record<string, BodyCompRecord | undefined>
   theme?: string
   /** The dark theme's background and the accent of both themes, by key (packages/theme lookOf). */
@@ -438,7 +440,7 @@ export interface State {
   }
   /** Phone only: a copy of the profile into a backup file each day. */
   autoBackup?: boolean
-  /** Body measurements, one entry per day, oldest first (measurements.ts). */
+  /** Body measurements, oldest first: one entry per day, or two where two devices each made one (measurements.ts). */
   measurements?: MeasurementEntry[]
   customMeasurements?: CustomMeasurement[]
   /** The measurement fields shown in the form, by key; absent means the defaults. */
@@ -478,10 +480,17 @@ export interface State {
 /** One role's chosen exercise, `id: null` once back on its default; a bare id from the first builds. */
 export type BalanceOverride = string | { id: string | null; _ts?: Millis }
 
-/** One weigh-in (S.bodyweight): the day, the weight in the profile's unit, and when. */
+/** A deleted weigh-in: when it was taken and what it said, as far as that is known, and when it was deleted. */
+export interface WeighInGone {
+  t?: Millis
+  kg?: number
+  _ts?: Millis
+}
+
+/** One day of weigh-ins (S.bodyweight): its weight in the profile's unit, and when. */
 export interface Weighin {
   d: ISODate
-  /** Null for a day whose readings were all removed (weigh-ins.ts). */
+  /** Null for a day whose readings can't be read (weigh-ins.ts). */
   w: number | null
   t?: Millis
   [key: string]: unknown
@@ -555,7 +564,7 @@ export interface Exercise {
   [key: string]: unknown
 }
 
-/** One body-composition reading from the phone's health hub (S.bodyComp values). */
+/** One body value: a BodyKind and its number in that kind's unit (body-values.ts; S.bodyComp values). */
 export interface BodyCompRecord {
   k: string
   t: Millis
@@ -601,6 +610,8 @@ export interface OtherReading {
 }
 /** One day's measurements (S.measurements), built-in fields by key. */
 export interface MeasurementEntry {
+  /** Its own, from when it is made; it never changes. */
+  id?: string
   d: ISODate
   t: Millis
   note?: string

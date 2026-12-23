@@ -1364,7 +1364,7 @@ describe('a file newer than storage with a broken record in it', { timeout: 3000
   it('takes no unsent weigh-in of the same day along', async () => {
     const day = (...ws) => ws.map(x => ({ d: '2026-09-20', w: x }))
     const { srv } = await startWith(f => { f.bodyweight = [{ d: '2026-09-20', w: 'x' }, ...day(83)] }, { here: s => { s.bodyweight = day(82, 83) } })
-    expect(srv.doc().bodyweight).toEqual(day(82, 83))
+    expect(srv.doc().bodyweight.map(b => b.ins.map(r => r.w))).toEqual([[82, 83]])
   })
 
   it('the unit itself, after a switch only the file has: no number changes its meaning', async () => {

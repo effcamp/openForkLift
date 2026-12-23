@@ -6,6 +6,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { applyExerciseMerges } from '@forklift/core/exercise-merge'
 import type { State } from '@forklift/core/model'
+import { emptyProfile } from '@forklift/core/synced'
 import type { ApiConfig } from './api-client.ts'
 
 export type { State }
@@ -108,31 +109,11 @@ export function _seedStateForTests(state: State | null): void {
 // another in the app (#656, lib/exercise-merge.ts) read as the one it went into wherever a copy
 // still names it, the way the app's own copies are brought in line when they meet.
 function shaped(stored: State): State {
-  const st: State = Object.assign({}, defaultsShape(), stored)
+  const st: State = Object.assign(emptyProfile() as unknown as State, stored)
   try {
     applyExerciseMerges(st)
   } catch {
     /* the copy as stored, then */
   }
   return st
-}
-
-function defaultsShape(): State {
-  return {
-    unit: 'kg',
-    restSec: 90,
-    sound: true,
-    theme: 'dark',
-    accent: 'lime',
-    body: 'male',
-    targetW: null,
-    bodyweight: [],
-    routines: [],
-    week: {},
-    dayPlan: {},
-    exWeights: {},
-    workouts: [],
-    customEx: [],
-    reminder: { on: false, time: '08:00', tz: null }
-  }
 }

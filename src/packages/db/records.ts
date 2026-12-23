@@ -4,7 +4,12 @@
    document into records and `joinProfile` turns records back into the document, losslessly but
    for the order of map keys, so the one-time import, the sync and a full export agree.
 
-   No dependencies: the app's outbox imports this file too. */
+   Which field is what is declared in core's synced.ts, and nowhere else. The app imports this file too. */
+import { measurementsWithIds, oldNames } from '@forklift/core/reading-ids'
+import { SYNCED, declared, isList, isLocal, isMapped } from '@forklift/core/synced'
+import type { Declared, ListOf, MapOf } from '@forklift/core/synced'
+import { dailyModeOf, daysFrom, readingRecords } from '@forklift/core/weigh-ins'
+import type { WeighInDay } from '@forklift/core/weigh-ins'
 
 export type Kind =
   | 'workout'
@@ -23,122 +28,115 @@ export type Kind =
 export interface ProfileRecord {
   kind: Kind
   id: string
-  /** Position in the document's list, for the kinds that are lists; null otherwise. */
+  /** Position in the document's list, for the lists that have an order of their own; null otherwise. */
   ord: number | null
   data: unknown
 }
+/** What names a record. */
+type Named = Pick<ProfileRecord, 'kind' | 'id'>
 
 type Doc = Record<string, unknown>
 
-/** Lists of the document, each item one record. */
-export const LIST_KINDS = {
-  workout: 'workouts',
-  routine: 'routines',
-  exercise: 'customEx',
-  weigh_in: 'bodyweight',
-  measurement: 'measurements',
-  gym_card: 'gymCards',
-  equipment_profile: 'equipProfiles'
-} as const satisfies Partial<Record<Kind, string>>
-
-/** Maps of the document with a table of their own, each key one record (the key is the id). */
-export const MAP_KINDS = {
-  programme: 'programmes',
-  day_form: 'dayForm',
-  day_note: 'dayNotes'
-} as const satisfies Partial<Record<Kind, string>>
-
-/** Maps whose every key is one `map_entry` record, `<map>:<key>`: what is set per exercise, per
-    unit or per thing of its own. */
-export const ENTRY_MAPS = [
-  'exWeights',
-  'exNotes',
-  'exAliases',
-  'exShownName',
-  'barWeights',
-  'balanceOverrides',
-  'loadKind',
-  'plateUse',
-  'plates',
-  'dbLoad',
-  'dumbbells',
-  'stackWeights',
-  'exUnit',
-  'liftKind',
-  'dayPhotos',
-  'exMerged',
-  'exHidden',
-  'exHideRules',
-  'exGym',
-  'sessionTargets',
-  'exMedia',
-  'recoverySessions',
-  'gymNotes',
-  'journalFolders',
-  'activities',
-  'bodyComp'
-] as const
-
-/** Never leaves the device: the running workout. */
-export const LOCAL_ONLY = ['active'] as const
-const localOnly = new Set<string>(LOCAL_ONLY)
-
-/** What the old document sync keeps beside the profile (src/services/api/sync-stamps.js): its log of
-    deletions and edits and the reset stamp. Records keep their own deletions, so none of it is a
-    record. Nor is a top-level key starting with `_` (`_rev`, `_ts`, `_wid`, ...): bookkeeping. */
+/** What the old document sync kept beside the profile: its log of deletions and edits and the reset stamp. Records keep
+    their own deletions, so none of it is a record. Nor is a top-level key starting with `_` (`_rev`, `_ts`, `_wid`, ...):
+    bookkeeping. */
 export const DOC_SYNC = ['deleted', 'edited', 'undone', 'resetAt', 'resetIds'] as const
-
 const docSync = new Set<string>(DOC_SYNC)
 /** Whether a top-level key of the document is kept as records. */
-export const isRecordField = (field: string) => !localOnly.has(field) && !docSync.has(field) && !field.startsWith('_')
+export const isRecordField = (field: string) =>
+  !isLocal(declared(field)) && !docSync.has(field) && !field.startsWith('_')
 
 const isMap = (v: unknown): v is Doc => !!v && typeof v === 'object' && !Array.isArray(v)
-const listKindOf = Object.fromEntries(Object.entries(LIST_KINDS).map(([k, f]) => [f, k])) as Record<string, Kind>
-const mapKindOf = Object.fromEntries(Object.entries(MAP_KINDS).map(([k, f]) => [f, k])) as Record<string, Kind>
-const entryMaps = new Set<string>(ENTRY_MAPS)
 
-// A list item's id: its own `id`, else (weigh-ins, measurements) its day and the time it was
-// written. A second item with the same id (an old duplicate) gets `#2`, `#3`, … so none is lost.
-function itemId(item: unknown, i: number): string {
-  if (isMap(item)) {
-    if (typeof item.id === 'string' && item.id) return item.id
-    if (typeof item.d === 'string') return item.d + (item.t != null ? '|' + String(item.t) : '')
-  }
-  return '#' + i
+/** The kinds with a table of their own, by the field they are. */
+const fieldOfKind = new Map<string, string>(
+  Object.entries(SYNCED).flatMap(([field, d]) => {
+    const kind = isList(d) ? d.list : isMapped(d) ? d.map : true
+    return typeof kind === 'string' ? [[kind, field] as [string, string]] : []
+  })
+)
+/** Where in the document a record is: its field, and its key in that; null for a setting, which is all of its field. */
+export function placeOf({ kind, id }: Named): { field: string; key: string | null } {
+  if (kind === 'setting') return { field: id, key: null }
+  if (kind !== 'map_entry') return { field: fieldOfKind.get(kind) ?? '', key: id }
+  const at = id.indexOf(':')
+  return { field: id.slice(0, Math.max(0, at)), key: id.slice(at + 1) }
+}
+/** What the records of a list or a map are named: the kind, and what their id starts with. */
+export function namesIn(field: string, d: ListOf | MapOf | undefined): { kind: Kind; prefix: string } {
+  const own = isList(d) ? d.list : d?.map
+  return typeof own === 'string' ? { kind: own as Kind, prefix: '' } : { kind: 'map_entry', prefix: field + ':' }
+}
+/** Whether a list has an order of its own, so that its records have places. */
+const isPlaced = (d: Declared | undefined): d is ListOf => isList(d) && !d.days
+export const hasPlace = (r: Named): boolean => isPlaced(declared(placeOf(r).field))
+/** The lists with an order of their own. */
+export const placedLists = (): string[] => Object.keys(SYNCED).filter(field => isPlaced(SYNCED[field]))
+
+/** An item of a list by its record: the very item, or a reading of it. */
+interface Item {
+  /** Its record's id. */
+  id: string
+  data: unknown
+}
+/** The items of a list as records. `S`: the document it is in, for how the days of weigh-ins are read. */
+export function itemsOf(field: string, list: unknown[], S: Doc = {}): Item[] {
+  const d = declared(field)
+  const { prefix } = namesIn(field, isList(d) ? d : undefined)
+  const days = isList(d) ? d.days : undefined
+  if (days === 'readings') return readingRecords(list, dailyModeOf(S))
+  const all = days ? measurementsWithIds(list) : list
+  return oldNames(all).map((id, i) => {
+    const data = all[i]
+    // Where an item says its own name, that is the one it has from here on, also a second one of the same (`#2`).
+    return { id: prefix + id, data: days && isMap(data) && data.id !== id ? { ...data, id } : data }
+  })
+}
+/** The record id of every item of a list. */
+export const listIds = (field: string, list: unknown[]): string[] => itemsOf(field, list).map(x => x.id)
+
+const dayAndTime = (x: unknown): [string, number] =>
+  isMap(x) ? [typeof x.d === 'string' ? x.d : '', Number(x.t) || 0] : ['', 0]
+/** Records as the list they make: in the order of their places, or by day. `was`: the list before. */
+function listFrom(field: string, items: (Item & { ord?: number | null })[], S: Doc, was: unknown): unknown[] {
+  const d = declared(field)
+  const days = isList(d) ? d.days : undefined
+  const byId = (a: Item, b: Item) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  if (days === 'readings')
+    return daysFrom(items, dailyModeOf(S), Array.isArray(was) ? (was as (WeighInDay | null)[]) : [])
+  const sorted = days
+    ? items
+        .map(x => ({ x, at: dayAndTime(x.data) }))
+        .sort((a, b) => (a.at[0] < b.at[0] ? -1 : a.at[0] > b.at[0] ? 1 : a.at[1] - b.at[1] || byId(a.x, b.x)))
+        .map(({ x }) => x)
+    : [...items].sort((a, b) => {
+        const [p, q] = [a.ord ?? Infinity, b.ord ?? Infinity]
+        return p === q ? byId(a, b) : p - q
+      })
+  return sorted.map(x => x.data)
 }
 
-/** The record id of every item of a list: its `id`, or its date (and time), or its place; a
-    repeated one gets `#2`, `#3`, ... */
-export function listIds(list: unknown[]): string[] {
-  const seen = new Map<string, number>()
-  return list.map((item, i) => {
-    const id = itemId(item, i)
-    const n = (seen.get(id) || 0) + 1
-    seen.set(id, n)
-    return n > 1 ? id + '#' + n : id
-  })
+/** Items as the list they are, in this order; the days of weigh-ins go by day. */
+export const listOf = (field: string, items: Item[], S: Doc = {}): unknown[] => {
+  const d = declared(field)
+  return isList(d) && d.days === 'readings' ? listFrom(field, items, S, null) : items.map(x => x.data)
 }
 
 /** The document as records. The running workout and the bookkeeping are left out (isRecordField).
-    `alsoMaps`: fields kept as map entries besides ENTRY_MAPS, for a map a newer version added. */
+    `alsoMaps`: fields kept as map entries besides the declared ones, for a map a newer version added. */
 export function splitProfile(S: Doc, alsoMaps?: ReadonlySet<string>): ProfileRecord[] {
   const out: ProfileRecord[] = []
   for (const [field, value] of Object.entries(S)) {
     if (!isRecordField(field)) continue
-    const lk = listKindOf[field]
-    if (lk && Array.isArray(value)) {
-      const ids = listIds(value)
-      value.forEach((item, i) => out.push({ kind: lk, id: ids[i]!, ord: i, data: item }))
+    const d = declared(field)
+    if (isList(d) && Array.isArray(value)) {
+      const { kind } = namesIn(field, d)
+      itemsOf(field, value, S).forEach(({ id, data }, i) => out.push({ kind, id, ord: d.days ? null : i, data }))
       continue
     }
-    const mk = mapKindOf[field]
-    if (mk && isMap(value)) {
-      for (const [key, v] of Object.entries(value)) out.push({ kind: mk, id: key, ord: null, data: v })
-      continue
-    }
-    if ((entryMaps.has(field) || alsoMaps?.has(field)) && isMap(value)) {
-      for (const [key, v] of Object.entries(value))
-        out.push({ kind: 'map_entry', id: field + ':' + key, ord: null, data: v })
+    if ((isMapped(d) || (!d && alsoMaps?.has(field))) && isMap(value)) {
+      const { kind, prefix } = namesIn(field, isMapped(d) ? d : undefined)
+      for (const [key, v] of Object.entries(value)) out.push({ kind, id: prefix + key, ord: null, data: v })
       continue
     }
     out.push({ kind: 'setting', id: field, ord: null, data: value })
@@ -146,37 +144,24 @@ export function splitProfile(S: Doc, alsoMaps?: ReadonlySet<string>): ProfileRec
   return out
 }
 
-/** Records back into the document. Every list and map kind is there, empty when it has no records. */
+/** Records back into the document. Every list and map is there, empty when it has no records. */
 export function joinProfile(records: Iterable<ProfileRecord>): Doc {
   const S: Doc = {}
-  const lists: Record<string, { ord: number; id: string; data: unknown }[]> = {}
-  for (const f of Object.values(LIST_KINDS)) lists[f] = []
-  for (const f of Object.values(MAP_KINDS)) S[f] = {}
-  for (const f of ENTRY_MAPS) S[f] = {}
+  const lists = new Map<string, (Item & { ord: number | null })[]>()
+  for (const [field, d] of Object.entries(SYNCED)) {
+    if (isList(d)) lists.set(field, [])
+    else if (isMapped(d)) S[field] = {}
+  }
   for (const r of records) {
-    if (r.kind === 'setting') {
-      S[r.id] = r.data
-      continue
+    const { field, key } = placeOf(r)
+    if (key === null) S[field] = r.data
+    else if (lists.has(field)) lists.get(field)?.push({ ord: r.ord, id: r.id, data: r.data })
+    else if (field) {
+      const into = isMap(S[field]) ? S[field] : (S[field] = {})
+      into[key] = r.data
     }
-    if (r.kind === 'map_entry') {
-      const at = r.id.indexOf(':')
-      if (at < 0) continue
-      const map = r.id.slice(0, at)
-      const into = isMap(S[map]) ? S[map] : (S[map] = {})
-      into[r.id.slice(at + 1)] = r.data
-      continue
-    }
-    if (r.kind in MAP_KINDS) {
-      ;(S[MAP_KINDS[r.kind as keyof typeof MAP_KINDS]] as Doc)[r.id] = r.data
-      continue
-    }
-    if (r.kind in LIST_KINDS)
-      lists[LIST_KINDS[r.kind as keyof typeof LIST_KINDS]]!.push({ ord: r.ord ?? Infinity, id: r.id, data: r.data })
   }
-  for (const [f, items] of Object.entries(lists)) {
-    items.sort((a, b) => a.ord - b.ord || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    S[f] = items.map(x => x.data)
-  }
+  for (const [field, items] of lists) S[field] = listFrom(field, items, S, null)
   return S
 }
 
@@ -247,15 +232,23 @@ function putOrDelete(m: Doc, key: string, p: RecordPatch) {
 
 /** A list with its patches applied: see patchProfile. */
 function patchList(
+  field: string,
   stored: unknown,
-  kind: Kind,
   ps: RecordPatch[],
+  S: Doc,
   ordOf?: (kind: Kind, id: string) => number | null | undefined
 ): unknown[] {
-  const list = Array.isArray(stored) ? (stored as unknown[]) : []
-  const ids = listIds(list)
-  const items = list.map((data, i) => ({ id: ids[i]!, data }))
+  const items = itemsOf(field, Array.isArray(stored) ? (stored as unknown[]) : [], S)
+  if (!hasPlace(ps[0]!)) {
+    const by = new Map(items.map(x => [x.id, x]))
+    for (const p of ps) {
+      if (p.deleted) by.delete(p.id)
+      else by.set(p.id, { id: p.id, data: p.data ?? null })
+    }
+    return listFrom(field, [...by.values()], S, stored)
+  }
   const ord = new Map<string, number | null>()
+  const { kind } = ps[0]!
   items.forEach((x, i) => {
     const o = ordOf ? ordOf(kind, x.id) : i
     ord.set(x.id, o ?? null)
@@ -288,7 +281,7 @@ function patchList(
 
 /** The document with some records written or deleted, in place: what is not a record (the
     running workout, the bookkeeping) stays as it was, and so does every list's order but for the
-    items written with a new `ord`, which go before the first item placed after them. `ordOf`
+    items written with a new `ord`, which go before the first item placed after them. A list by days stays by day. `ordOf`
     gives an item's place as the server has it (default: its index in the list). */
 export function patchProfile(
   S: Doc,
@@ -296,39 +289,29 @@ export function patchProfile(
   ordOf?: (kind: Kind, id: string) => number | null | undefined
 ): Doc {
   const out: Doc = { ...S }
-  const lists = new Map<Kind, RecordPatch[]>()
+  const lists = new Map<string, RecordPatch[]>()
   const copied = new Set<string>()
   const mapOf = (field: string): Doc => {
     if (!copied.has(field)) {
-      out[field] = isMap(out[field]) ? { ...(out[field] as Doc) } : {}
+      const was = out[field]
+      out[field] = isMap(was) ? { ...was } : {}
       copied.add(field)
     }
     return out[field] as Doc
   }
   for (const p of patches) {
-    if (p.kind === 'setting') {
-      putOrDelete(out, p.id, p)
-      continue
-    }
-    if (p.kind === 'map_entry') {
-      const at = p.id.indexOf(':')
-      if (at >= 0) putOrDelete(mapOf(p.id.slice(0, at)), p.id.slice(at + 1), p)
-      continue
-    }
-    if (p.kind in MAP_KINDS) {
-      putOrDelete(mapOf(MAP_KINDS[p.kind as keyof typeof MAP_KINDS]), p.id, p)
-      continue
-    }
-    if (p.kind in LIST_KINDS) {
-      const l = lists.get(p.kind) || []
-      l.push(p)
-      lists.set(p.kind, l)
-    }
+    const { field, key } = placeOf(p)
+    if (key === null) putOrDelete(out, field, p)
+    else if (isList(declared(field))) {
+      const ps = lists.get(field)
+      if (ps) ps.push(p)
+      else lists.set(field, [p])
+    } else if (field) putOrDelete(mapOf(field), key, p)
   }
-  for (const [kind, ps] of lists) {
-    const field = LIST_KINDS[kind as keyof typeof LIST_KINDS]
-    out[field] = patchList(S[field], kind, ps, ordOf)
-  }
+  for (const [field, ps] of lists) out[field] = patchList(field, S[field], ps, out, ordOf)
+  // The value of each day goes by a setting.
+  if (out.bwDaily !== S.bwDaily && !lists.has('bodyweight') && Array.isArray(out.bodyweight))
+    out.bodyweight = listFrom('bodyweight', itemsOf('bodyweight', out.bodyweight, out), out, out.bodyweight)
   return out
 }
 

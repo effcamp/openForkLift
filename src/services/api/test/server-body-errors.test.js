@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady, rpcPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -73,7 +73,7 @@ test('a client that hangs up mid-body costs one log line and no stack', async t 
   const h = await startServer(t);
   const aborts = 5;
   for (let i = 0; i < aborts; i++) {
-    await raw(h, 'POST /api/trpc/sync.push',
+    await raw(h, 'POST ' + rpcPath('sync.push'),
       `Cookie: ${h.cookie}\r\nContent-Type: application/json\r\nContent-Length: 5000\r\n`,
       (s, done) => { s.write('{"changes":['); setTimeout(() => { s.destroy(); done(); }, 60); });
   }

@@ -85,7 +85,7 @@ function randomChange({ rnd, pick }: Random, versions: ReadonlyMap<string, numbe
     ],
     ['workout', pick(['w1', 'w2', 'w3']), { note: 'same', entries: [] }],
     ['routine', pick(['r1', 'r2', 'r3', 'r4', 'r5']), { name: 'n' + n }],
-    ['weigh_in', pick(['2026-12-01|1', '2026-12-02|7']), { d: '2026-12-01', w: 80 + rnd(5) }],
+    ['weigh_in', pick(['2026-12-01.0', 'b2']), { d: '2026-12-01', at: pick(['07:00', null]), w: 80 + rnd(5) }],
     ['map_entry', 'barWeights:' + pick(['own', '0025']), pick([20, 15, 45, 0])],
     ['map_entry', 'exWeights:pinned', { w: 10 + rnd(9) }],
     ['map_entry', pick(['exNotes:bench', 'exNotes:squat', 'nomap']), 'note ' + rnd(3)],
@@ -106,7 +106,8 @@ function randomChange({ rnd, pick }: Random, versions: ReadonlyMap<string, numbe
   if (rnd(2)) change.ord = pick([rnd(6), rnd(6) + 0.5, null])
   if (rnd(3)) change.unit = pick(['kg', 'lb'])
   if (!rnd(5)) change.deleted = true
-  else change.data = kind === 'workout' || kind === 'routine' ? { id, ...data } : data
+  else
+    change.data = kind === 'workout' || kind === 'routine' || (kind === 'weigh_in' && rnd(9)) ? { id, ...data } : data
   const without = rnd(40) ? null : pick(['opId', 'at', 'data', 'baseVersion'])
   if (without !== 'opId') sent.push(String(change.opId))
   return Object.fromEntries(Object.entries(change).filter(([key]) => key !== without)) as Partial<Change>

@@ -5,7 +5,7 @@ import { warmupSource } from '@forklift/core/warmup-ramp'
 import { checkProfile } from './saved-data.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { upcomingSets } from './live-activity.ts'
-import { ENTRY_MAPS } from './profile-records.ts'
+import { SYNCED } from '@forklift/core/synced'
 import type { State } from '@forklift/core/model'
 
 const SQUAT = '0043' // barbell full squat
@@ -94,7 +94,7 @@ describe('main lift or accessory', () => {
   })
 
   it('syncs per exercise, and passes the check on load', () => {
-    expect(ENTRY_MAPS).toContain('liftKind')
+    expect(SYNCED.liftKind).toMatchObject({ map: true })
     const a = S({ liftKind: withLiftKind({}, SQUAT, 'accessory', 50) })
     expect(checkProfile(a).state).toBe(a)
   })
