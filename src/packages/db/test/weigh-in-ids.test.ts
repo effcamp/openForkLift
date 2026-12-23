@@ -10,7 +10,6 @@ import {
   changesSince,
   currentCursor,
   exchange,
-  importProfile,
   loadProfile,
   migrate,
   noteStart,
@@ -19,6 +18,7 @@ import {
   weightsKg
 } from '../index.ts'
 import type { Db } from '../index.ts'
+import { fill } from './fill.ts'
 
 let pg: Awaited<ReturnType<typeof startPostgres>>
 let db: Db
@@ -52,7 +52,7 @@ async function old({
 }) {
   await db.$client.unsafe(`truncate gym.weigh_ins, gym.measurements, gym.settings, gym.map_entries, core.record_moves,
     core.server_starts`)
-  await importProfile(db, { unit: 'kg', ...settings })
+  await fill(db, { unit: 'kg', ...settings })
   for (const [table, rows] of [
     ['gym.weigh_ins', weighIns],
     ['gym.measurements', measurements]

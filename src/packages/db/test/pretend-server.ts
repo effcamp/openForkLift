@@ -1,22 +1,12 @@
-/* The server's records in memory, for tests of the app that need no Postgres: what sync.ts answers to the one sync call,
-   a push, a pull and an assistant's write, without the tables. The rules are written here a second time, so
+/* The server's records in memory, for tests of the app that need no Postgres: what sync.ts answers to the one sync call
+   and an assistant's write, without the tables. The rules are written here a second time, so
    pretend-server.test.ts gives this one and the real one the same random changes and compares every answer. A rule
    that changes in sync.ts changes here in the same pull request. */
 import { SYNCED, type ListOf } from '@forklift/core/synced'
-import { OTHER_UNIT, hasPlace, inNewForm, listIds, namesIn, placeList, placedLists } from '../records.ts'
+import { hasPlace, inNewForm, listIds, namesIn, placeList, placedLists } from '../records.ts'
 import type { Kind, ProfileRecord } from '../records.ts'
-import { AHEAD, KINDS, invalidChange, invalidEdit, nameOf, recordsOf, withDayEdits } from '../sync.ts'
-import type {
-  Change,
-  ChangeResult,
-  Exchange,
-  Exchanged,
-  Heard,
-  RecordEdit,
-  SyncedRecord,
-  TimedRecord,
-  UnitSwitch
-} from '../sync.ts'
+import { AHEAD, invalidEdit, nameOf, recordsOf, withDayEdits } from '../sync.ts'
+import type { Exchange, Exchanged, Heard, RecordEdit, SyncedRecord, TimedRecord, UnitSwitch } from '../sync.ts'
 import { fixedMeasurements, fixedWeighIns, goneDays } from '../weigh-in-ids.ts'
 import { asUnit, dataIn, profileIn } from '../units.ts'
 import type { Unit } from '../units.ts'
@@ -28,7 +18,6 @@ type Doc = Record<string, unknown>
 export interface Stored {
   kind: Kind
   id: string
-  version: number
   seq: number
   ord: number | null
   deleted: boolean
@@ -37,7 +26,12 @@ export interface Stored {
   movedAt?: number | null
   unit?: string | null
 }
-type Contents = Pick<Change, 'kind' | 'id' | 'ord' | 'data' | 'deleted' | 'unit'>
+type Contents = Pick<Stored, 'kind' | 'id'> & {
+  ord?: number | null
+  data?: unknown
+  deleted?: boolean
+  unit?: string | null
+}
 
 const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T))
 const canonical = (v: unknown): unknown =>
@@ -57,7 +51,6 @@ const keyOf = (kind: string, id: string) => kind + ':' + id
 const toRecord = (r: Stored): SyncedRecord => ({
   kind: r.kind,
   id: r.id,
-  version: r.version,
   seq: r.seq,
   ord: r.ord,
   deleted: r.deleted,
@@ -83,7 +76,6 @@ function notMoved(ids: string[], was: string[]): (id: string) => boolean {
 /** All a server holds: a backup, for `putBack`. `starts: []` in it makes it one from before the server noted those. */
 export interface Backup {
   recs: Stored[]
-  answers: [string, ChangeResult][]
   seq: number
   starts: { id: string; cursor: number }[]
 }
@@ -91,7 +83,6 @@ export interface Backup {
 export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
   let seq = 0
   const recs = new Map<string, Stored>()
-  const answers = new Map<string, ChangeResult>()
   let starts: Backup['starts'] = []
   let started = 0 // not put back with the rest: the id of a start never comes again
 
@@ -103,20 +94,13 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     for (const r of recs.values()) r.unit = unit
   }
 
-  /** The records that were told converted to `unit`, and are told as they stand from now on. */
-  function tellAgain(unit: Unit) {
-    const live = [...recs.values()].filter(r => !r.deleted).sort((a, b) => a.seq - b.seq)
-    for (const [r, data] of dataIn(live, unit, unit)) if (!same(r.data, data)) r.seq = ++seq
-  }
-
-  /** One record written: the next version, the next place in the sequence. */
+  /** One record written, with the next place in the sequence. */
   function put(c: Contents, cur: Stored | null, at: number | null, movedAt: number | null): Stored {
     const deleted = !!c.deleted
     const { data = null, unit = null } = (deleted ? cur : c) ?? {}
     const r: Stored = {
       kind: c.kind,
       id: c.id,
-      version: (cur?.version || 0) + 1,
       seq: ++seq,
       ord: c.ord !== undefined ? c.ord : (cur?.ord ?? null),
       deleted,
@@ -154,53 +138,10 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
   }
 
   /** For a test that sets the scene: one record written as it is said to be, over what is there. */
-  function write(c: Omit<Change, 'opId' | 'baseVersion'>, cur: Stored | null): { version: number; seq: number } {
+  function write(c: Contents & { at: number }, cur: Stored | null): Stored {
     const moved = c.ord !== undefined && c.ord !== cur?.ord
     const at = Math.max(c.at, cur?.at ?? c.at)
     return put(c, cur, at, moved ? Math.max(c.at, cur?.movedAt ?? c.at) : (cur?.movedAt ?? null))
-  }
-
-  function applyOne(raw: Partial<Change>): ChangeResult {
-    const error = invalidChange(raw)
-    if (error) return { opId: typeof raw?.opId === 'string' ? raw.opId : '', status: 'invalid', error }
-    const c = { ...(raw as Change), at: Math.min((raw as Change).at, now()) }
-    if (!c.deleted) c.data = inNewForm(c.kind, c.data)
-    const first = answers.get(c.opId)
-    if (first) return clone(first)
-    const unit = profileUnit()
-    if (c.unit && unit && c.unit !== unit) return { opId: c.opId, status: 'invalid', error: OTHER_UNIT }
-    const cur = recs.get(keyOf(c.kind, c.id)) ?? null
-    const answer = decide({ ...c, unit: c.unit ?? unit }, cur, unit)
-    answers.set(c.opId, clone(answer))
-    return answer
-  }
-
-  function decide(c: Change, cur: Stored | null, unit: string | null): ChangeResult {
-    const { opId } = c
-    const how = c.kind === 'setting' && c.id === 'unitSet' && !c.deleted
-    if (how && cur && !cur.deleted && cur.unit === unit && (cur.data as { convert?: boolean } | null)?.convert)
-      c.data = { ...(c.data as object), convert: true }
-    const { rec, written, lost } = change(c, cur)
-    if (written && how && (c.data as { convert?: boolean } | null)?.convert === false) {
-      tellAgain(asUnit(unit))
-      relabel(unit)
-    }
-    if (written && c.kind === 'setting' && c.id === 'unit' && asUnit(profileUnit()) !== asUnit(unit))
-      tellAgain(asUnit(unit))
-    if (lost || !written) return { opId, status: 'kept', record: toRecord(rec) }
-    return { opId, status: 'ok', version: rec.version, seq: rec.seq }
-  }
-  /** A change with a version: made on the one that is there it is later than that, and one at 0 is no edit. */
-  function change(c: Change, cur: Stored | null) {
-    if (!cur) return weigh({ ...c, movedAt: c.ord === undefined ? null : c.at }, null)
-    const onIt = c.baseVersion === cur.version
-    if (onIt && c.at === 0 && !(c.deleted && cur.deleted))
-      return { rec: put(c, cur, cur.at, cur.movedAt ?? null), written: true, lost: false }
-    const moved = c.ord !== undefined && c.ord !== cur.ord
-    const only = moved && holds(cur, c) // given another place, and nothing else
-    const when = (was: number | null | undefined) => (onIt ? onTop(c.at, was) : c.at)
-    const at = only ? (cur.at ?? 0) : when(cur.at)
-    return weigh({ ...c, at, movedAt: moved ? when(cur.movedAt) : (cur.movedAt ?? null) }, cur)
   }
 
   /** `exchange`: the whole sync in one call. */
@@ -346,7 +287,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     for (const r of weighIns) recs.delete(keyOf('weigh_in', r.id))
     for (const { d, at } of goneDays(weighIns)) {
       const id = 'weighInsGone:' + d
-      const isNew = { kind: 'map_entry' as const, id, data: { _ts: at }, unit: null, at: 0, version: 1, seq: ++seq }
+      const isNew = { kind: 'map_entry' as const, id, data: { _ts: at }, unit: null, at: 0, seq: ++seq }
       if (!recs.has(keyOf('map_entry', id))) recs.set(keyOf('map_entry', id), { ...isNew, ord: null, deleted: false })
     }
     for (const r of live) recs.delete(keyOf('measurement', r.id))
@@ -357,7 +298,6 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
         data,
         unit,
         at,
-        version: 1,
         seq: ++seq,
         ord: null,
         movedAt: null,
@@ -368,9 +308,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
   function restore(b: Backup): void {
     const from = clone(b)
     recs.clear()
-    answers.clear()
     for (const r of from.recs) recs.set(keyOf(r.kind, r.id), r)
-    for (const [opId, a] of from.answers) answers.set(opId, a)
     seq = from.seq
     starts = from.starts
   }
@@ -382,8 +320,6 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     write,
     /** Every record in this unit, its numbers as they are. */
     relabel,
-    /** `applyChanges`: a device's changes, one after the other. */
-    applyChanges: (changes: Partial<Change>[]): ChangeResult[] => changes.map(applyOne),
     exchange,
 
     switchUnit,
@@ -394,30 +330,6 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       const all = [...recs.values()].filter(r => r.seq > since).sort((a, b) => a.seq - b.seq)
       const records = all.slice(0, limit).map(toRecord)
       return { records, cursor: records.at(-1)?.seq ?? since, more: all.length > limit }
-    },
-
-    /** `writeProfile`: a whole document in place of what is there. */
-    writeProfile(S: Doc, at = now()): number {
-      const want = new Map(recordsOf(S).map(r => [keyOf(r.kind, r.id), r]))
-      let n = 0
-      for (const kind of KINDS) {
-        for (const [key, cur] of Array.from(recs)) {
-          if (cur.kind !== kind || cur.deleted || want.has(key)) continue
-          put({ kind, id: cur.id, deleted: true }, cur, onTop(at, cur.at), cur.movedAt ?? null)
-          n++
-        }
-        for (const [key, r] of want) {
-          const cur = recs.get(key) ?? null
-          if (r.kind !== kind || (cur && !cur.deleted && same(cur.data, r.data ?? null) && cur.ord === r.ord)) continue
-          const is = { kind, id: r.id, ord: r.ord, data: r.data, unit: unitOf(S) }
-          const moved = r.ord !== null && r.ord !== cur?.ord
-          const last = cur?.movedAt ?? null
-          put(is, cur, cur && holds(cur, is) ? cur.at : onTop(at, cur?.at), moved ? onTop(at, last) : last)
-          n++
-        }
-      }
-      relabel(unitOf(S))
-      return n
     },
 
     /** `writeDiff`: what a writer of the document (an assistant, through an API token) changed in it. */
@@ -478,7 +390,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     serverStart,
 
     /** All it holds now, and that put in place of what it holds, as if nothing had been written since. */
-    snapshot: (): Backup => clone({ recs: [...recs.values()], answers: [...answers], seq, starts }),
+    snapshot: (): Backup => clone({ recs: [...recs.values()], seq, starts }),
     restore,
     /** The database put back from a backup, and the server started on it. */
     putBack(b: Backup): void {

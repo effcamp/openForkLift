@@ -3,8 +3,9 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
-import { openDb, migrate, importProfile, gymTraining, gymBody } from '../index.ts'
+import { openDb, migrate, gymTraining, gymBody } from '../index.ts'
 import type { Db } from '../index.ts'
+import { fill } from './fill.ts'
 
 let pg: Awaited<ReturnType<typeof startPostgres>>
 let db: Db
@@ -21,7 +22,7 @@ after(async () => {
 const bench = (w: number, r: number) => ({ id: '0025', sets: [{ w, r, done: true }] })
 
 test('the workouts of a range, the own exercises, the routines and the plan', async () => {
-  await importProfile(db, {
+  await fill(db, {
     unit: 'lb',
     workouts: [
       { id: 'w1', d: '2026-11-01', start: 1, end: 3600001, name: 'Push', entries: [bench(225, 5)] },
