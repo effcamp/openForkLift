@@ -16,32 +16,88 @@ Random orders of edits check all of this from the outside: [SYNC_SIMULATOR.md](S
 
 ## The records
 
-What the document becomes (`src/packages/db/records.ts`, without dependencies, so the app uses the
-same file):
+Which field of the profile is what is declared once, in `src/packages/core/synced.ts` ([Adding something](#adding-something)).
+What the document becomes by that (`src/packages/db/records.ts`, which the app uses as well):
 
 | Kind | From the document | Id | Table |
 |---|---|---|---|
 | workout | `workouts[]` | its `id` | `gym.workouts` (+ `date`, `exercise_ids`) |
 | routine | `routines[]` | its `id` | `gym.routines` |
 | exercise | `customEx[]` | its `id` | `gym.exercises` |
-| weigh_in | `bodyweight[]` | `<day>` or `<day>\|<t>` | `gym.weigh_ins` (+ `date`, `weight`) |
-| measurement | `measurements[]` | `<day>` or `<day>\|<t>` | `gym.measurements` (+ `date`) |
+| weigh_in | each reading of `bodyweight[]` | its `id` | `gym.weigh_ins` (+ `date`, `weight`) |
+| measurement | `measurements[]` | its `id` | `gym.measurements` (+ `date`) |
 | gym_card | `gymCards[]` | its `id` | `gym.gym_cards` |
 | equipment_profile | `equipProfiles[]` | its `id` | `gym.equipment_profiles` |
 | programme | `programmes{}` | the key | `gym.programmes` |
 | day_form | `dayForm{}` | the date | `gym.day_forms` (+ `date`) |
 | day_note | `dayNotes{}` | the date | `core.day_notes` (+ `date`, `tag`) |
-| map_entry | each key of `exWeights`, `plates`, `loadKind` and the other keyed maps | `<map>:<key>` | `gym.map_entries` (+ `map`, `key`) |
+| map_entry | each key of `exWeights`, `plates`, `loadKind` and the other keyed maps, and each item of a list without a table of its own | `<map>:<key>` | `gym.map_entries` (+ `map`, `key`) |
 | setting | every other top-level key | the key | `gym.settings` |
 
 The running workout (`active`) stays on the device until it is finished. Sets stay inside the
 workout's `data`. Every table has the same bookkeeping: `version` (the record's own write
 count, which a device sends back as the version it last saw), `seq` (from `core.change_seq`, so a
-device asks for everything past the `seq` it has), `ord` (the item's place in its list),
+device asks for everything past the `seq` it has), `ord` (the item's place in its list; none for a weigh-in or a measurement, which go by their day),
 `updated_at`, `deleted_at` (a tombstone, kept so the deletion reaches every device) and `data`
 (the record as the app knows it), `unit` (kg or lb: what the weights in `data` are in), and `edited_at`
 (when the device made the last edit, ms; empty for a record from the import) and `moved_at` (when it was last given another
 place, ms; empty for a record not moved since that is kept). The lifted columns are rewritten from `data` on every write.
+
+### Adding something
+
+A new list, map or setting takes two places: a line in `src/packages/core/synced.ts` and its type in `core/model.ts`.
+
+```ts
+injuries:  { list: true, token: 'workouts' },  // items { id, ... }, in the order the app keeps them
+exMoods:   { map: true, token: 'none' },       // values by key
+restSound: { setting: 'bell' },                // one value, 'bell' until somebody chooses another
+```
+
+From that line follow the records and the document they make, the empty profile and its defaults (on the server as well, which is not
+sent a default), the basic checks (`lib/saved-data.ts`), the order of the list, what a backup or a sign-in brings along, and
+what an API token may read (`token`, which a list or a map has to say). `store/declared.test.jsx` proves it with a made-up list, and
+`services/api/test/tokens.test.js` for a token.
+
+- A list is kept in `gym.map_entries`, which has a place for each: no migration, and an older app leaves it alone.
+- **After an update that declares something new the app reads everything once** (`knows` in the save): the version before may have
+  passed over it, or taken a list for a map.
+- With a weight in it, it needs a line in `core/units.ts`. `units.full-profile.test.ts` fails until somebody has looked.
+- A shape that is to be checked further goes in `lib/saved-data.ts`.
+
+### Weigh-ins
+
+**Each reading is a record, by an id that never changes** (since step 8 of #502). A day in the profile, `{ d, w, t, ins }`, is worked out
+from its readings (`core/weigh-ins.ts` `dayFrom`) and kept nowhere: its weight is the one that the *Daily value* setting picks, on the
+phone, on the server and for an assistant alike. So two readings of one day from two devices or two sources both stay, and
+a correction, also to another day, is an edit of the same record.
+
+- On a reading is all that a scale gave with it: what it measured and when (`seen: { t, kg }`), which stays when somebody corrects the weight, and the
+  values of the body (`body`, `core/body-values.ts`), their masses in kg. As records of their own, 1,000 weigh-ins with eight values
+  would be 8,000 records. What the health hub says without a weigh-in is in `bodyComp`.
+- **A deleted one leaves its moment and weight** in `weighInsGone`, by its id, so that no copy of it comes back from Health Connect or
+  an import, also of a guest, who has no lists. The hub's own sample is known by its id as well (`lib/health-read.ts`).
+- A token for body weight alone gets no `body`, and its write leaves it as it was (`services/api/tokens.ts`).
+- A script that writes a day with another weight corrects the reading that weight came from (`withDayEdits` in `sync.ts`).
+- **A measurement** has an id as well. Two of one day are shown as one, and become one when the day is edited (`onePerDay`).
+
+**Up to v0.71 the day was the record**, named by its day and last edit (`<day>|<t>`), so a correction was a deletion and a new record. The
+ids of those are worked out from the day and the id a reading had in it, and nothing else (`core/reading-ids.ts`), so the
+server and each phone come to the same one by themselves:
+
+| It was | It is |
+|---|---|
+| reading `k3x9a` of a day | `2026-10-28.k3x9a` |
+| a day from before it had readings, or its reading `0` | `2026-10-28.0` |
+| the same, where two of one day differ | `2026-10-28.0-<t>`, and both stay |
+| a measurement `<day>\|<t>` | the same name, now in its `id` |
+
+- **The server** does it once, as part of its migrations (`packages/db/weigh-in-ids.ts`; `core.record_moves` says that it did). A reading keeps the
+  edit time of its day. Two copies of one reading become one, the one edited later. What was deleted leaves a tombstone for each
+  reading. It is code and no SQL because the app runs the same.
+- **The app** does it wherever a copy of then turns up: the save, a kept copy, the open question of a sign-in, a backup (`store/profile/fixed-ids.ts`). An
+  edit of a day that waits becomes one of each of its readings. What was in a day that was deleted the lists do not say. So they
+  remember the day (`days`), and what the server then tells of it, as it was last known here, is deleted.
+- An app from before is of another [contract](../API_CONTRACT.md): it waits, with its edits, until it is updated.
 
 ## On the server (`src/packages/db/sync.ts`)
 
@@ -259,8 +315,8 @@ move one of them again.
 - A device that slept through two switches, one of them with only the label, goes by the last.
 - After a restore, with one of the lost switches having changed only the label, a number can be off by the factor between kg and lb: the
   devices make the switches again in the order they come back, around records that were written meanwhile.
-- Changing a weigh-in deletes one record and writes another. A device that had only heard of the first when the server was put back
-  (they were on two pages) deletes it there again, and the other is gone with the backup.
+- A day of weigh-ins that was edited with v0.71 and had not been sent before the update counts as edited in each of its readings. A
+  correction of another one of them, made elsewhere before that, loses.
 - An old app sends moved records whole. When it had not heard of an edit or a deletion of one of those, its older copy still
   wins over that, also over one a newer device made. That is so until the old calls go (step 9).
 
@@ -426,7 +482,7 @@ The account's profile takes the place of the copy that is here, and what only th
 profiles are merged: what goes in is an edit like any other, by the rule of every edit (`adding.ts`).
 
 - **"Add them"**: what only this device has is an edit of now: the account's profile was just read, and a reset made elsewhere before it must not take it along. What both have stays as the account has it. A record that was deleted in the
-  account comes back, as an edit of now, since that is what was asked for. A day with a weigh-in on both sides gets the readings of both, a day of
+  account comes back, as an edit of now, since that is what was asked for. Two weigh-ins of one day are two, a day of
   the plan with nothing in it takes this device's, and favourites are of both.
 - **The other version** of what both have is set aside (Settings, Data & backup), and that is said. Settings and what the app works out from the workouts are not.
 - **Numbers are converted** into the account's unit, never relabelled, also where the account once switched only its label (#470).
@@ -461,8 +517,8 @@ does not matter whether there is a connection, or whether the app is closed befo
 - **"Replace"** deletes what is here and not in the backup, and puts the rest as it is there. The app first gets in step with the server, for ten seconds at most,
   so that the question can say how many workouts that is. It deletes only what was here as the question came: `known` holds those, and what came in from elsewhere while the
   question was open stays. Without an answer from the server it says so, and what only the server has stays.
-- **A weigh-in or a measurement** is named by its day in both cases: a day has one, whatever the time in its id (`onItsDay`). Merged in, a
-  reading that is here stays, and the others of that day come with it. Every day shows the value that is chosen here (first, average, last).
+- **A weigh-in** is a record like any other: merged in, one that is here stays, and the others of that day come with it. A
+  measurement of a backup from before it had an id of its own is another version of the one that day has here (`onItsDay`).
 - **"Reset everything"** means all there is, also what this device has not heard of. So the save remembers when it was (`reset` in `sync`): what comes in with an earlier time
   is reset as well, with the time of the reset (`wipeOlder`), until the server was read to its end once. A later edit stands, wherever it was made.
   A reset later than the answer to a call that was sent after it was made by a clock that runs ahead, and is moved back. One made while the
@@ -540,6 +596,7 @@ remembers between calls, such as the timers and the request in flight).
 | Signing in, and what becomes of the data already here | `signing-in.ts`, `adoption.ts`, `adopting.ts` |
 | Signing out, and changes kept for an account that left | `leaving.ts`, `kept.ts` |
 | Backups, importing one, resetting everything | `backups.ts` |
+| Weigh-ins of v0.71 and before by today's ids | `fixed-ids.ts` |
 | The tour's sandbox | `tour.ts` |
 
 Who is signed in on which server is the session (`session.ts`): an answer that arrives for one this device
