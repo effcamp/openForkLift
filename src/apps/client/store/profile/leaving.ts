@@ -11,7 +11,7 @@ import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
 import { owedResult, withActive, withCopy } from './kept.ts'
 import { dropOld } from './move.ts'
-import { owes } from './owed.ts'
+import { localChanged, owes } from './owed.ts'
 import { NO_DEVICE, save, saveNow, tellPhone, write } from './save.ts'
 import { register } from './saving.ts'
 import { newSession, tellFood } from './session.ts'
@@ -48,8 +48,8 @@ export async function settle(ctx: Ctx): Promise<boolean> {
 function whatIsNeeded(ctx: Ctx, owed: boolean, sure: boolean): Stashes {
   return owed || (MOBILE && !sure) ? withCopy(ctx) : withActive(ctx)
 }
-/** Whether the copy itself owes something, not only the food that waits beside it. */
-const copyOwes = ({ count, media }: Unsynced) => count !== 0 || !!media
+/** Whether the copy itself owes something, not only the food that waits beside it. A reset does with nothing left to send. */
+const copyOwes = (ctx: Ctx, { count, media }: Unsynced) => count !== 0 || !!media || localChanged(ctx)
 
 /** What a sign-out leaves here: an empty copy that is nobody's, never edited, and what is kept aside. */
 function signedOut(ctx: Ctx, stashes: Stashes, unpair: boolean): Save {
@@ -180,7 +180,7 @@ async function leave(ctx: Ctx, { force = false, unpair = false, everywhere = fal
   // Not swallowed: if it fails the sessions elsewhere are all still valid, and wiping this device's copy would sign the
   // user out of the one place that did not reach. The caller reports it.
   if (everywhere) await trpcClient.auth.logoutAll.mutate(undefined, ALONE)
-  const out = signedOut(ctx, whatIsNeeded(ctx, copyOwes(left), sure), unpair)
+  const out = signedOut(ctx, whatIsNeeded(ctx, copyOwes(ctx, left), sure), unpair)
   const { S } = ctx.get()
   if (!(await saveSignedOut(ctx, out))) return owedResult(left, { stashed: false })
   await dropPush() // while the session can still tell the server which row is this browser's
@@ -195,7 +195,7 @@ async function leave(ctx: Ctx, { force = false, unpair = false, everywhere = fal
   )
     out.logoutOwed = false
   // Edited while the server was asked, by a tap on the notification or the watch: that is kept as well.
-  if (ctx.get().S !== S) out.stashes = whatIsNeeded(ctx, copyOwes(ctx.get().unsyncedChanges()), sure)
+  if (ctx.get().S !== S) out.stashes = whatIsNeeded(ctx, copyOwes(ctx, ctx.get().unsyncedChanges()), sure)
   await clearLocalSession(ctx, out)
   return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
 }

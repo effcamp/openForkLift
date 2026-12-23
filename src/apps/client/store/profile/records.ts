@@ -4,17 +4,17 @@ import {
   allAgain,
   countWaiting,
   deletion,
-  halvesOf,
   isUnit,
   keyOf,
   noteEdits,
   onTop,
   recordsIn,
   timesIn,
+  timesOf,
   type Confirmed,
-  type TimedRecord,
-  type Times
+  type TimedRecord
 } from '../../lib/edit-list.ts'
+import type { Deleted } from '../../lib/health-connect.ts'
 import { joinProfile } from '../../lib/profile-records.ts'
 import { clockOffset, exchange, type UnitSwitch } from '../../lib/sync-transport.ts'
 import { type Ctx } from './context.ts'
@@ -31,6 +31,9 @@ import { inUnitOf } from '@forklift/core/units'
 export function serverNow(ctx: Pick<Ctx, 'clockSkew'>) {
   return Date.now() + ctx.clockSkew
 }
+
+/** The time of an edit of now. One made after a reset is later than that, also by a clock that was put back since. */
+export const editTime = (ctx: Pick<Ctx, 'clockSkew'>, r: Partial<Recs>) => onTop(serverNow(ctx), r.reset)
 
 // One call of the sync (lib/sync-transport.ts), and the server's clock read off its answer.
 export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => Promise<T>): Promise<T> {
@@ -97,28 +100,25 @@ export function isOwnCopy(ctx: Ctx, uid: string): boolean {
   return m?.uid === uid ? m.rejoined : !ctx.adoptHold
 }
 
-/** The copy went from `prev` to `S` by a change made here: what that edited waits from here on. Also once the session of its
-    account has ended. */
-export function noteChange(ctx: Ctx, prev: State, S: State) {
-  if (ctx.sandbox) return
+/** Where what is edited in the copy here is noted, also once the session of its account has ended. Null for a guest's, and
+    for one whose sign-in is not decided yet. */
+export function listsOf(ctx: Ctx): Recs | null {
+  if (ctx.sandbox) return null
   const uid = ctx.get().user?.id ?? ctx.device.owner
-  if (!uid || !isOwnCopy(ctx, uid)) return
-  const r = ctx.get().user ? loadRecs(ctx) : recsOf(ctx, uid)
-  if (r) noteEditsOf(ctx, r, prev, S)
+  if (!uid || !isOwnCopy(ctx, uid)) return null
+  return ctx.get().user ? loadRecs(ctx) : recsOf(ctx, uid)
 }
 
-/** `S` in another unit than `prev` (a backup, a kept copy), or one that chose its unit later (switchedBy), chooses that for
-    the profile: the server is told as of a switch it does not know of, and converts what it has (exchange.ts). So only
-    what differs apart from that was edited. */
+/** The copy went from `prev` to `S` by a change made here: what that edited waits in `r` from here on. In another unit, it
+    was switched while its session had ended: the server is told of that as of a switch it does not know of, and converts
+    what it has (exchange.ts). So only what differs apart from that was edited. */
 export function noteEditsOf(ctx: Ctx, r: Recs, prev: State, S: State) {
   const unit = S.unit || 'kg'
-  const kept = unit === (prev.unit || 'kg')
-  if (!kept || (S.unitSet?.at || 0) > (prev.unitSet?.at || 0)) {
+  if (unit !== (prev.unit || 'kg')) {
     excuse(ctx, null) // converted is not edited
-    const at = onTop(S.unitSet?.at || serverNow(ctx), r.unit?.at)
-    r.unit = { unit, convert: S.unitSet?.convert !== false, at, ...(kept ? { kept: true as const } : {}) }
+    r.unit = { unit, convert: S.unitSet?.convert !== false, at: onTop(S.unitSet?.at || serverNow(ctx), r.unit?.at) }
   }
-  noteEdits(inUnitOf(prev, S), S, r, serverNow(ctx))
+  noteEdits(inUnitOf(prev, S), S, r, editTime(ctx, r))
 }
 
 /** A copy made of the server's profile (`doc`) in the place of the one here: what it holds differently was edited now, and
@@ -127,41 +127,41 @@ export function standOn(ctx: Ctx, doc: ServerDoc, put: () => void, pending: Recs
   const r = loadRecs(ctx)
   Object.assign(r, doc.at, { pending })
   delete r.before
+  // Everything was reset while the sign-in was not decided: all is read again, for what that is to take.
+  if (r.reset) r.cursor = 0
   excuse(ctx, null)
   put()
   noteEditsOf(ctx, r, asState(sanitizeAccent(Object.assign(clone(DEF), doc.state))), ctx.get().S)
   save(ctx)
 }
 
-/** What waited before this copy was replaced as a whole (`was`), and is not among the edits that made: chosen anew as well,
-    or deleted. The server may have it by now. */
-export function noteReplaced(ctx: Ctx, was: Record<string, Times>) {
-  const r = loadRecs(ctx)
-  const here = recordsIn(ctx.get().S, r)
-  const now = serverNow(ctx)
-  const next = { ...r.pending }
-  for (const [key, t] of Object.entries(was)) {
-    if (next[key]) {
-      next[key] = { ...next[key], at: onTop(Math.max(now, next[key].at), t.at) }
-      continue
-    }
-    const { deleted: _, ...last } = timesIn(halvesOf(r, key) ?? t)
-    next[key] = { ...last, at: onTop(now, t.at), ...(here.has(key) ? {} : { deleted: true as const }) }
-  }
-  r.pending = next
-  save(ctx)
-}
-
 /** After a reset, or a backup in place of everything: what the server has and this app could not read is deleted as well, or
     it would be back once an update can. */
 export function dropUnread(ctx: Ctx) {
-  const r = loadRecs(ctx)
+  const r = listsOf(ctx)
+  if (!r) return
   const here = recordsIn(ctx.get().S, r)
   const unread = Object.keys(r.confirmed).filter(key => r.confirmed[key]?.unread && !r.pending[key] && !here.has(key))
   if (!unread.length) return
-  const now = serverNow(ctx)
+  const now = editTime(ctx, r)
   r.pending = { ...r.pending, ...Object.fromEntries(unread.map(key => [key, deletion(r, key, now)])) }
   save(ctx)
+}
+
+/** The workouts and the days of weigh-ins that were deleted, here or on another device, for Health Connect. */
+export function deletedOf(ctx: Ctx): Deleted {
+  const out: Deleted = { workouts: {}, bodyweight: {} }
+  const r = listsOf(ctx)
+  if (!r) return out
+  for (const key of Object.keys({ ...r.confirmed, ...r.pending })) {
+    const t = timesOf(r, key)
+    if (!t?.deleted) continue
+    const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]
+    if (kind === 'workout') out.workouts[id] = t.at
+    const day = kind === 'weigh_in' && id.split('|')[0]
+    if (day) out.bodyweight[day] = Math.max(t.at, out.bodyweight[day] ?? 0)
+  }
+  return out
 }
 
 /** How many records of this copy the server is still to get. */
@@ -200,13 +200,4 @@ export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | nul
   const state = live.length ? joinProfile(live.filter(r => !r.unread)) : null
   if (state && at.unit) state.unit = at.unit.unit
   return { state, at: { ...at, confirmed: confirmedBy(records) } }
-}
-
-/** Before a backup is put in place or everything is reset (`next`): its unit is chosen by that, now, whichever
-    switch the backup remembers. What another device wrote in the other unit and has not sent yet is then
-    converted there, unless the last switch here changed only the label. */
-export function switchedBy(ctx: Ctx, prev: State, next: State) {
-  const other = (next.unit || 'kg') !== (prev.unit || 'kg')
-  const at = Math.max(serverNow(ctx), (prev.unitSet?.at || 0) + 1, (next.unitSet?.at || 0) + 1)
-  next.unitSet = { at, convert: other || prev.unitSet?.convert !== false }
 }

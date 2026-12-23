@@ -56,29 +56,27 @@ describe('completeBackfill', () => {
     expect(out.map(x => x.id)).toEqual(['a', 'x', 'd'])
     expect(list).toHaveLength(3)
   })
-  it('carries the replaced workout\'s photos and videos onto the new record, stamped', () => {
+  it('carries the replaced workout\'s photos and videos onto the new record', () => {
     const ref = n => ({ kind: 'image', hash: String(n).repeat(64), mime: 'image/webp', size: 10, width: 8, height: 6, at: 1 })
     const withMedia = [list[0], { ...list[1], media: [ref(1), ref(2)] }, list[2]]
     const x = w('x', '2026-01-05', 30)
     const out = completeBackfill(withMedia, { backfill: { durationMin: 60, replaceId: 'b' } }, x, 777)
     expect(out.map(y => y.id)).toEqual(['a', 'x', 'd'])
     expect(out[1].media).toEqual([ref(1), ref(2)])
-    expect(out[1]._ts).toBe(777)
-    // Nothing to carry: no stamp, no empty list.
+    // Nothing to carry: no empty list.
     const plain = completeBackfill(list, { backfill: { durationMin: 60, replaceId: 'b' } }, w('y', '2026-01-05', 30), 777)
-    expect('media' in plain[1] || '_ts' in plain[1]).toBe(false)
+    expect('media' in plain[1]).toBe(false)
   })
   // QA 1.3.9: the sets were logged again and the day's note went with the old record.
-  it('carries the replaced workout\'s note, ahead of one written now, stamped', () => {
+  it('carries the replaced workout\'s note, ahead of one written now', () => {
     const noted = [list[0], { ...list[1], note: 'knee felt off' }, list[2]]
     const kept = completeBackfill(noted, { backfill: { durationMin: 60, replaceId: 'b' } }, w('x', '2026-01-05', 30), 777)
-    expect(kept[1]).toMatchObject({ id: 'x', note: 'knee felt off', _ts: 777 })
+    expect(kept[1]).toMatchObject({ id: 'x', note: 'knee felt off' })
     const both = completeBackfill(noted, { backfill: { durationMin: 60, replaceId: 'b' } }, { ...w('y', '2026-01-05', 30), note: 'redid it' }, 778)
     expect(both[1].note).toBe('knee felt off\nredid it')
-    // The same note typed again is not doubled, and needs no stamp.
+    // The same note typed again is not doubled.
     const same = completeBackfill(noted, { backfill: { durationMin: 60, replaceId: 'b' } }, { ...w('z', '2026-01-05', 30), note: 'knee felt off' }, 779)
     expect(same[1].note).toBe('knee felt off')
-    expect('_ts' in same[1]).toBe(false)
   })
 })
 

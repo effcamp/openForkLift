@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { EXIDX } from '@forklift/core/exercises'
 import { bodyKgFor } from './active-energy.ts'
-import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, writtenIds } from './health-connect.ts'
+import { deletedIn, exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, writtenIds } from './health-connect.ts'
 
 // #200: what the Android app writes to Health Connect, worked out from the state alone.
 const nameOf = e => ({ '0025': 'barbell bench press', '3666': 'walking on incline treadmill', '2138': 'stationary bike run v. 3' })[e.id] || e.id
@@ -195,6 +195,16 @@ describe('planSync', () => {
     })
     expect([...ids].sort()).toEqual(['opengym-bw-2026-09-01', 'opengym-bw-2026-09-01-*', 'opengym-bw-2026-09-02', 'opengym-bw-2026-09-02-*', 'opengym-bw-2026-09-03', 'opengym-bw-2026-09-03-*', 'opengym-w-a', 'opengym-w-c'])
     expect(goneIds(null).size).toBe(0)
+  })
+  it('deletedIn joins what the lists of the sync say with what the profile itself does', () => {
+    const S = {
+      deleted: { workouts: { a: 5, b: -6 } },
+      resetAt: 3,
+      resetIds: { workouts: ['c'], bodyweight: ['2026-09-02|123'] },
+    }
+    const listed = { workouts: { a: 9, d: 8 }, bodyweight: { '2026-09-01': 7 } }
+    expect(deletedIn(S, listed)).toEqual({ workouts: { a: 9, c: 3, d: 8 }, bodyweight: { '2026-09-01': 7, '2026-09-02': 3 } })
+    expect(goneIds(S, deletedIn(S, listed)).has('opengym-w-d')).toBe(true)
   })
 
   it('writes one record for two workouts that share an id', () => {

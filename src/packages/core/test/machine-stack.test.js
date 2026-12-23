@@ -9,7 +9,6 @@ import { nextPrescription } from '../progression.ts'
 import { buildPlannedEntry } from '../session-start.ts'
 import { dropGrid } from '../plates.ts'
 import { nextDropWeight } from '../workout-model.ts'
-import { mergeStates, STAMPED_MAPS } from '../sync-merge.ts'
 import { EXIDX } from '../exercises.ts'
 
 const FLY = '0596'       // lever seated fly
@@ -144,15 +143,6 @@ describe('warm-ups and drops over the stack', () => {
 })
 
 describe('sync and backups', () => {
-  it('is a stamped map on both sides of the sync, kept per exercise', () => {
-    expect(STAMPED_MAPS).toContain('stackWeights')
-    const a = { ...state(), _ts: 10, stackWeights: { [FLY]: { unit: 'kg', weights: [5, 10], _ts: 10 } } }
-    const b = { ...state(), _ts: 20, stackWeights: { [FLY]: { unit: 'kg', weights: [7], _ts: 5 }, [PUSHDOWN]: { unit: 'kg', weights: [4.5, 9], _ts: 4 } } }
-    const merged = mergeStates(a, b)
-    expect(merged.stackWeights[FLY]).toEqual({ unit: 'kg', weights: [5, 10], _ts: 10 })
-    expect(merged.stackWeights[PUSHDOWN]).toEqual({ unit: 'kg', weights: [4.5, 9], _ts: 4 })
-  })
-
   it('a backup from before stacks, or a broken entry, reads as no stack', () => {
     expect(stackOf({ unit: 'kg' }, FLY)).toEqual([])
     expect(stackOf({ unit: 'kg', stackWeights: { [FLY]: 'junk' } }, FLY)).toEqual([])

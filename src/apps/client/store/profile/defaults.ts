@@ -1,7 +1,7 @@
 import { DEFAULT_TEMPLATE_ID } from '../../lib/structuralBalanceTemplates.ts'
 import { WC_DEFAULT } from '../../lib/workout-controls.ts'
 import { type State } from '@forklift/core/model'
-import { type Doc } from '@forklift/core/sync-merge'
+import { type Doc } from './types.ts'
 
 /** A copy read loosely, as storage, a backup or the server hands it over: the store's shape once DEF is under it. */
 export function asState(d: Doc | Record<string, unknown>): State {
@@ -30,14 +30,14 @@ export const DEF = {
   week: {},
   dayPlan: {},
   // A note per day off (#261): { [iso]: { tag, text, _ts } } (core/day-notes.ts). A noted day is
-  // excused from the missed-day nudge; each day merges on its own stamp (core/sync-merge.ts).
+  // excused from the missed-day nudge; each day is a record of its own.
   dayNotes: {},
   // The daily-form check-in before a workout (v1.4.5): { [iso]: { sleep, energy, fresh, calm, lighter, _ts } }
   // (lib/daily-form.ts), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false.
   dayForm: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
-  // the field's unit (core/measurements.ts); merged like weigh-ins (core/sync-merge.ts).
+  // the field's unit (core/measurements.ts); a record per day, like weigh-ins.
   measurements: [],
   measurementEnabled: null,
   customMeasurements: [],
@@ -121,10 +121,9 @@ export const DEF = {
   // Your bars, per unit: { kg: { 'olympic barbell': 15, … }, lb: { … } } (core/bar.ts
   // ownBarDefault). What every exercise of that bar type without its own barWeights entry
   // starts from. Not in DEF on purpose: absent means the built-in bars, and a plain setting
-  // like restSec for the sync (stamped as a whole in `edited`).
+  // like restSec for the sync.
   // Plate inventory, per unit: { lb: { 45: 1, 35: 1, …, _ts }, kg: { … } } — pairs of each size
-  // you own (core/plates.ts), stamped with when the list was last changed so a sync keeps the
-  // later one (core/sync-merge.ts). Kept per unit: a 45 lb plate is not a 20.4 kg one, so a unit
+  // you own (core/plates.ts), with when the list was last changed. Kept per unit: a 45 lb plate is not a 20.4 kg one, so a unit
   // switch shows the other unit's inventory instead of converting this one. Absent for a unit,
   // or a list with no sizes = the standard set, plenty of each. Display only, like barWeights.
   plates: {},
@@ -217,7 +216,7 @@ export const DEF = {
   // and per-role exercise overrides keyed by `${templateId}:${roleId}` — see
   // lib/structuralBalance.ts's overrideKey(). An override (`{ id, _ts }`, `id: null` once
   // cleared) replaces that role's curated exercise-id whitelist with a single user-chosen
-  // exercise id; the stamp is what lets a sync keep the choice made last (core/sync-merge.ts).
+  // exercise id; `_ts` says when it was chosen.
   balanceTemplate: DEFAULT_TEMPLATE_ID,
   balanceOverrides: {}
 } satisfies Partial<State> & Record<string, unknown>

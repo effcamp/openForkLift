@@ -4,7 +4,7 @@
 // a place has. Since 1.4.4 it also keeps that place's inventories, in the same shapes the settings
 // had before (core/plates.ts, core/dumbbells.ts, core/bar.ts), as fields of the profile entry:
 //
-//   equipProfiles: [{ id, name, equipment, accV, plates, dumbbells, barDefaults, stackWeights, _ts, _f }]
+//   equipProfiles: [{ id, name, equipment, accV, plates, dumbbells, barDefaults, stackWeights }]
 //
 // The top-level S.plates, S.dumbbells, S.barDefaults and S.stackWeights stay where they were and
 // hold the ACTIVE gym's inventory: a working copy, mirrored both ways. That is the chosen path, for
@@ -15,8 +15,7 @@
 //   - an older app (1.4.3 and before) reads and edits those same fields and keeps working on the
 //     gym that is active, while the other gyms' copies sit in profile fields it never touches
 //     (its merge keeps an entry's unknown fields);
-//   - the sync needs no new rule: the profile fields merge field by field like any other entry
-//     field (sync-merge.ts mergeEntry), the top-level ones as they always did.
+//   - the sync needs no new rule: a gym is a record like any other, and so is a top-level list.
 //
 // `S.invGym` names the profile the top-level copy belongs to. When it differs from
 // `activeEquipId` (an older app switched the profile, which knows nothing of inventories), the
@@ -26,8 +25,8 @@
 //     profile starts with exactly what you had, so nothing changes for anyone);
 //   - a top-level field changed by this change goes into the active profile;
 //   - otherwise (a sync brought a difference) the side edited last wins, per unit or per exercise
-//     where the field carries its own `_ts`, for the bars by their edit stamps; a tie keeps the
-//     top-level copy, which is what an older app edits.
+//     where the field carries its own `_ts`; the bars, and a tie, keep the top-level copy, which is
+//     what an older app edits.
 // With no profile at all nothing here does anything: the top-level fields are the inventory.
 import { t } from '@forklift/core/i18n'
 import { dropGrid } from '@forklift/core/plates'
@@ -37,7 +36,7 @@ import type { EquipProfile, ExCfg, SetRow, State, Workout } from '@forklift/core
 
 type Obj = Record<string, unknown>
 /** The profile as this file reads it: the active gym's copy at the top, the gyms' own in equipProfiles. */
-type GymState = Partial<State> & { invGym?: unknown; edited?: Obj | null }
+type GymState = Partial<State> & { invGym?: unknown }
 
 export const INV_KEYS: readonly string[] = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).
@@ -102,10 +101,7 @@ function settle(S: GymState, p: EquipProfile, prev: GymState | null): void {
       if (!same(m, top)) setTop(S, k, clone(m))
       continue
     }
-    const ts = Number(S.edited?.[k]) || 0,
-      ps = Number(norm(p._f)[k]) || 0
-    if (ps > ts) setTop(S, k, clone(own))
-    else p[k] = clone(top)
+    p[k] = clone(top)
   }
 }
 

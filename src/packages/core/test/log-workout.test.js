@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate } from '../log-workout.ts'
 import { setLabel, workoutVolume, setsDone } from '../history.ts'
 import { best1RM } from '../onerm.ts'
-import { mergeStates, stampChange } from '../sync-merge.ts'
 
 // Pinned to an evening, local time, so "today" and "now" mean the same thing on every machine.
 const NOW = new Date('2026-10-20T19:30:00').getTime()
 const TODAY = '2026-10-20'
-const clone = v => JSON.parse(JSON.stringify(v))
 const profile = (over = {}) => ({ unit: 'kg', workouts: [], routines: [], customEx: [], exWeights: {}, deleted: {}, edited: {}, ...over })
 const curls = (over = {}) => ({
   date: TODAY,
@@ -212,7 +210,6 @@ describe('filed the way Finish files it', () => {
     expect(S.exWeights['0025']).toEqual({ w: 100, d: '2026-10-15' })
     expect(S.workouts.map(w => w.d)).toEqual(['2026-10-10', '2026-10-15'])
     expect(r.workout.prs).toEqual(['0025'])
-    expect(r.workout._ts).toBe(NOW)
     expect(S.workouts[1].prs).toEqual([])
   })
 
@@ -224,23 +221,6 @@ describe('filed the way Finish files it', () => {
   })
 })
 
-describe('what a device does with it on its next sync', () => {
-  it("a phone with its own unsent change keeps the logged workout, and the phone's change", () => {
-    const old = bench('2026-10-13', 100)
-    const server0 = profile({ workouts: [old], routines: [{ id: 'r1', name: 'Push', ex: [], _ts: 1 }], _ts: 1 })
-    // the MCP's write: the server's document plus the workout
-    const server1 = clone(server0)
-    appendLoggedWorkout(server1, build(server1, curls()), { now: NOW })
-    // the phone, offline since server0: renamed a routine and deleted last week's session
-    const phone = clone(server0)
-    phone.routines[0].name = 'Push day'
-    phone.workouts = []
-    phone._ts = stampChange(server0, phone, NOW - 60000)
-    const merged = mergeStates(phone, server1)
-    expect(merged.routines[0].name).toBe('Push day')
-    expect(merged.workouts.map(w => w.entries[0].id)).toEqual(['0294'])
-  })
-})
 
 describe('found in review', () => {
   it('a description without a unit is read in the unit the caller fixed, and its id does not depend on the profile', () => {
@@ -306,7 +286,6 @@ describe('found in review, round 2', () => {
     const r = appendLoggedWorkout(S, built, { now: NOW })
     expect(S.workouts.map(w => w.id)).toEqual(['w-app', r.workout.id])
     expect(S.exWeights['0294']).toEqual({ w: 12, d: TODAY })
-    expect(r.workout._ts).toBeUndefined()
   })
 
   it('just after midnight, the default hour does not start yesterday', () => {
@@ -362,7 +341,6 @@ describe('found in review, round 3', () => {
       expect(built.workout.end - built.workout.start, from).toBe(5 * 60000)
       const r = appendLoggedWorkout(S, built, { now: NOW })
       expect(S.workouts.map(w => w.id), from).toEqual(['w-app', r.workout.id])
-      expect(r.workout._ts, from).toBeUndefined()
       expect(S.exWeights['0294'], from).toEqual({ w: 12, d: TODAY })
     }
   })

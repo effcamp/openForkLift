@@ -70,17 +70,13 @@ afterEach(() => {
 })
 
 describe('a plan edited on this device', () => {
-  it('carries its edit time, and the next session starts again from the new sets and reps', () => {
+  it('the next session starts again from the new sets and reps', () => {
     const S = withPlan()
     train(S)
     signedIn(S)
 
-    useStore.getState().update(s => { s.restSec = 75 })
-    expect(useStore.getState().S.routines[0]._ts).toBe(100)   // not a plan edit
-
     useStore.getState().update(s => { const c = benchOf(s); c.sets = 2; c.reps = 10 })
     const after = useStore.getState().S
-    expect(after.routines[0]._ts).toBeGreaterThan(100)
     const [e] = start(after)
     expect(e.plan.why[0]).toBe(PLAN_CHANGED)
     expect(rows(e)).toEqual([[100, 10], [100, 10]])

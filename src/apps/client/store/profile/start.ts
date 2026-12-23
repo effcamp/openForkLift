@@ -12,6 +12,7 @@ import { statusOf } from './connection.ts'
 import type { Ctx } from './context.ts'
 import { takeStart } from './loading.ts'
 import { letGoOfOld } from './move.ts'
+import { deletedOf } from './records.ts'
 import { save } from './save.ts'
 import { register } from './saving.ts'
 import { serverBase, tellFood } from './session.ts'
@@ -24,7 +25,8 @@ export function listen(ctx: Ctx) {
   // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does.
   initHealthSync(
     () => ctx.get().S,
-    fn => ctx.get().update(fn)
+    fn => ctx.get().update(fn),
+    () => deletedOf(ctx)
   )
   // Everything Health Connect holds, to the server, where that is turned on.
   initHealthUpload(() => ({ S: ctx.get().S, user: ctx.get().user }))

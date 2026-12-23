@@ -13,7 +13,7 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from '../lib/profile-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX, exOr } from '@forklift/core/exercises'
-import { mergeStates } from '@forklift/core/sync-merge'
+import { meet } from './utils/two-devices.js'
 import { todayISO } from '@forklift/core/format'
 import { beginWorkout, exerciseDetailSheet, exerciseHistorySheet, workoutDetailSheet, finishWorkout } from '../sheets.tsx'
 import Home from '../views/Home.tsx'
@@ -185,8 +185,7 @@ describe('exercise ids this build does not know', () => {
     // The server's copy names the id; this device's older copy does not have it yet.
     const server = clone(saved); delete server.active
     const local = clone(DEF)
-    expectKept(mergeStates(server, local), { active: false })
-    expectKept(mergeStates(local, server), { active: false })
+    expectKept(meet(local, [20, S => Object.assign(S, clone(server))], [30, S => { S.restSec = 60 }]), { active: false })
     expectKept(fromServer(server), { active: false })
   })
 })

@@ -9,10 +9,9 @@
 //
 //   S.dayNotes = { '2026-10-08': { tag: 'sick', text: 'Flu, back Monday', _ts }, … }
 //
-// Each day is one entry with the time it was last written, so two devices that each noted a
-// different day keep both, and the same day keeps the later note (sync-merge.ts
-// mergeStampedMap). Taking a note away is a stamped empty entry (`{ _ts }`), not a deleted key:
-// a delete would come straight back from the other device's copy on the next sync.
+// Each day is one record, so two devices that each noted a
+// different day keep both, and the same day keeps the later note. Taking
+// a note away is an empty entry (`{ _ts }`), not a deleted key.
 //
 // Any day can take a line of text ("dinner out" on Friday). The quick picks are for today and the
 // days before: a "Sick" on a future day reads as permission to skip it.

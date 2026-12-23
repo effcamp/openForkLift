@@ -122,7 +122,7 @@ describe('signing in as a different profile', () => {
   const active = { id: 'A-active', d: '2026-09-01', routineId: 'A', name: 'A', entries: [] }
   const signInAsAThenExpire = () => {
     useStore.getState().setUser({ id: 'A', name: 'A' })
-    useStore.getState().replaceState({ ...clone(DEF), _ts: 20, routines: [routine('A-routine')], bodyweight: [{ d: '2026-09-01', kg: 80 }], active })
+    useStore.getState().update(S => { Object.assign(S, { routines: [routine('A-routine')], bodyweight: [{ d: '2026-09-01', kg: 80 }], active }) })
     useStore.getState().setUser(null)
     expect(hasData(useStore.getState().S)).toBe(true)
   }

@@ -80,7 +80,9 @@ async function takeProfile(ctx: Ctx, { ask, tok, mark, own }: SignIn): Promise<A
   if (!add && (asked || holdsOther(before, profileOf(doc), marksOf(doc)))) keepDeviceCopy(ctx)
   if (guestsFood(add || !asked, ctx.device.owner)) ctx.set({ asideRev: ctx.get().asideRev + 1 })
   takeServer(ctx, doc, own)
-  if (add) addTo(ctx, before, { own })
+  // The profile was just read, so what only a guest's copy has is an edit of now. By nobody, a reset made elsewhere before it
+  // would take it along.
+  if (add) addTo(ctx, before, { own, now: true })
   if (since) addTo(ctx, since, { since: true })
   if (waiting(ctx) || !doc.state) await ctx.get().pushState()
   else confirmed(ctx)

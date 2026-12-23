@@ -19,7 +19,6 @@ import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow, syncSideAggregate } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.ts'
 import { rebuildPrHistory } from './workout-date.ts'
-import { stampWorkout } from './sync-merge.ts'
 import { exerciseMuscleSnapshot } from './muscles.ts'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'
@@ -762,7 +761,6 @@ export function appendLoggedWorkout(
   // taken away, which the live-finish rule below would leave standing.
   const later = workouts.some(x => x && (x.d > w.d || (x.d === w.d && (Number(x.start) || 0) > w.start)))
   if (built.past || later) {
-    stampWorkout(w, now)
     const touched = [...new Set(w.entries.map(e => e.id))]
     S.workouts = rebuildPrHistory(insertChronological(workouts, w), touched, w)
   } else {

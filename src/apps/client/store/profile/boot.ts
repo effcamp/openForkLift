@@ -29,7 +29,7 @@ export async function boot(ctx: Ctx) {
 }
 
 async function bootPaired(ctx: Ctx, base: string) {
-  setRemoteAuth(base, readToken) // read with the first request
+  setRemoteAuth(base, () => readToken(base)) // read with the first request
   try {
     ctx.get().setUser(whoIs(await askMe())) // also catches a token revoked elsewhere (sign out everywhere)
     // The paired server's system.config, the same one the web boot reads.

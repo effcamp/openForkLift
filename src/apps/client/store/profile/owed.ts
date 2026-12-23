@@ -5,18 +5,18 @@ import { isWorthKeeping } from './adding.ts'
 import { loadRecs, neverSynced, recsOf } from './records.ts'
 import { countWaiting } from '../../lib/edit-list.ts'
 
-/** Whether anything edited here waits for the server, also once the session of its account has ended. A copy that never
+/** Whether anything edited here waits for the server, or a reset that is not through, also once the session of its account has ended. A copy that never
     synced owes whatever it holds. */
 export function localChanged(ctx: Ctx) {
   const uid = ctx.get().user?.id ?? ctx.device.owner
   if (!uid) return false
   const r = recsOf(ctx, uid)
-  return r ? countWaiting(r) > 0 : isWorthKeeping(ctx.get().S)
+  return r ? r.reset !== undefined || countWaiting(r) > 0 : isWorthKeeping(ctx.get().S)
 }
 
-// Whether anything here is still on its way to the server: what waits, sent or not, or a reset the server has not heard of.
+// Whether anything here is still on its way to the server.
 export function owesOwn(ctx: Ctx) {
-  return ctx.pushPending || ctx.pushTm !== null || ctx.forceNext || localChanged(ctx)
+  return ctx.pushPending || ctx.pushTm !== null || localChanged(ctx)
 }
 
 // A sign-in whose question is still open (adoptHold, e.g. its GET failed) holds a copy that has
@@ -45,5 +45,5 @@ export function unsyncedChanges(ctx: Ctx) {
     return { owed: owed || media + food > 0, count: owed ? null : 0, ...beside }
   }
   const count = countWaiting(r)
-  return { owed: count + media + food > 0, count, ...beside }
+  return { owed: r.reset !== undefined || count + media + food > 0, count, ...beside }
 }

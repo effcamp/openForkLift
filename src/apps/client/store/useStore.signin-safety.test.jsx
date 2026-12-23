@@ -49,7 +49,7 @@ describe('sign-in "Add them" keeps the account\'s own entries and history', () =
   it('a guest\'s "Reset everything" does not become the account\'s reset', async () => {
     const t0 = Date.now() - 10 * 86400e3
     up(s => { s.favEx = ['0025']; s.exNotes = { '0025': 'test' }; s.workouts = [{ id: 'gw0', d: '2026-09-30', start: 1, entries: [] }] })
-    await useStore.getState().resetEverything()
+    useStore.getState().resetEverything()
     up(s => { s.workouts = [{ id: 'gw1', d: '2026-10-05', start: Date.now() - 3600e3, end: Date.now(), entries: [] }] })
     const server = { ...clone(DEF), _ts: t0, workouts: [{ id: 'sw1', d: '2026-09-20', start: t0, end: t0 + 1, entries: [] }],
       favEx: ['0025'], exNotes: { '0025': 'seat 4, pin 7' }, week: { 1: 'r1' }, routines: [{ id: 'r1', name: 'A', ex: [], _ts: t0 }], _rev: 7 }

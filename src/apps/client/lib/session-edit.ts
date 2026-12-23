@@ -6,15 +6,11 @@
 // length — is not edited here: WorkoutDetail has its own rows for that (core/workout-date.ts).
 //
 // Save replaces the record by id. Getting that replacement onto every device is the sync's job,
-// not this file's: the record is stamped with the time of the edit (stampWorkout), and a conflict
-// between two copies keeps the version edited last (core/sync-merge.ts). So the edit replaces the
-// old copy wherever it is, is never joined by it as a duplicate, and an older copy cannot come
-// back over it on a 409.
+// not this file's: of two edits of one workout the later stands (docs/design/SYNC.md).
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { beatsWeight } from '@forklift/core/exercises'
 import { bestWeightForEntry, workoutVolume } from '@forklift/core/history'
 import { hasCompletedWork } from '@forklift/core/workout-model'
-import { stampWorkout } from '@forklift/core/sync-merge'
 import { legacySyncKey, rebuildPrHistory } from '@forklift/core/workout-date'
 import type { Entry, State, Workout } from '@forklift/core/model'
 
@@ -152,7 +148,7 @@ export function editCompletedSession(state: EditState, ref: Workout | string | n
  * (the deletion already reached this device) is not brought back behind the person's back: Save
  * throws, and the draft stays open to keep editing or drop.
  */
-export function saveWorkoutEdit(state: EditState, now: number = Date.now()): Workout | undefined {
+export function saveWorkoutEdit(state: EditState): Workout | undefined {
   const active = state.active
   const key = active?.editingWorkoutId
   const index = key == null ? -1 : list(state.workouts).findIndex(w => keyOf(w) === key)
@@ -161,15 +157,13 @@ export function saveWorkoutEdit(state: EditState, now: number = Date.now()): Wor
   if (editLeftEmpty(active)) throw new Error('Nothing logged yet')
   const current = state.workouts[index]!
   const record = draftRecord(active!, current, key!)
-  // A Save that changed nothing closes the editor and leaves the record as it is. A new stamp
-  // would outrank an edit another device made since and has not synced yet (sets added on the
-  // phone), for nothing — the date and duration rows skip an unchanged save the same way.
+  // A Save that changed nothing closes the editor and leaves the record as it is, so it
+  // is no edit that would stand over one another device made since.
   if (sameData(savedData(record), savedData(current))) {
     state.active = null
     return current
   }
   record.vol = workoutVolume(record)
-  stampWorkout(record, now)
   state.workouts[index] = record
 
   // Badges are a claim about the sessions before each one. The edited session can earn one it now
@@ -198,7 +192,7 @@ export function editChangesNothing(state: EditState | null | undefined): boolean
   return sameData(comparable(draftRecord(active!, current, key)), comparable(current))
 }
 
-// The record Save would write for this draft over `current`, before its volume and stamp.
+// The record Save would write for this draft over `current`, before its volume.
 function draftRecord(active: Workout, current: Workout, key: string): Workout {
   const updated = buildCompletedWorkout(active, {
     end: current.end,

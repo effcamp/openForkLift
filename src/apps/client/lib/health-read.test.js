@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId } from './health-read.ts'
 import { removeWeighIn } from '@forklift/core/weigh-ins'
 import { healthRecords, planSync } from './health-connect.ts'
-import { mergeBodyweight, mergeStates, stampChange } from '@forklift/core/sync-merge'
 import { logWeighIn } from '@forklift/core/bodyweight'
 
 const T0 = Date.UTC(2026, 9, 15, 17, 0, 0)
@@ -26,13 +25,12 @@ describe('isOwnRecord', () => {
 })
 
 describe('mergeHeartRate', () => {
-  it('fills sets without a reading and stamps the workout', () => {
+  it('fills sets without a reading', () => {
     const S = { workouts: [workout([{ w: 60, r: 8, done: true, at: s(100) }])] }
     expect(mergeHeartRate(S, 'w1', dense(0, 600, 130), 'hc', 99)).toBe(true)
     const w = S.workouts[0]
     expect(w.entries[0].sets[0].hr).toEqual({ avg: 130, max: 130 })
     expect(w.hr).toEqual({ avg: 130, max: 130, src: 'hc', n: 601 })
-    expect(w._ts).toBe(99)
   })
 
   it('never overwrites a heart rate the Apple Watch measured', () => {
@@ -67,15 +65,6 @@ describe('mergeHeartRate', () => {
     expect(lacksHeartRate({ ...workout([{ w: 60, r: 8, done: true, hr: { avg: 100, max: 120 } }]), hr: { avg: 1, max: 2 } })).toBe(false)
   })
 
-  it('the fields survive a sync merge between two devices', () => {
-    const base = { _ts: 1, unit: 'kg', workouts: [workout([{ w: 60, r: 8, done: true, at: s(100) }])], routines: [], bodyweight: [] }
-    const phone = JSON.parse(JSON.stringify(base))
-    mergeHeartRate(phone, 'w1', dense(0, 600, 130), 'hc', 50)
-    phone._ts = stampChange(base, phone, 50)
-    const merged = mergeStates(phone, base)
-    expect(merged.workouts[0].hr.src).toBe('hc')
-    expect(merged.workouts[0].entries[0].sets[0].hr).toEqual({ avg: 130, max: 130 })
-  })
 })
 
 describe('mergeWeighIns', () => {
@@ -153,15 +142,6 @@ describe('mergeWeighIns', () => {
 })
 
 describe('a typed weigh-in beats an imported one in a sync merge', () => {
-  it('whichever is newer', () => {
-    const typed = { d: '2026-10-15', w: 82, t: at(15, 6) }
-    const imported = { d: '2026-10-15', w: 80, t: at(15, 20), src: 'hc' }
-    expect(mergeBodyweight([imported], [typed])).toEqual([typed])
-    expect(mergeBodyweight([typed], [imported])).toEqual([typed])
-    // Two imported or two typed: the newer, as before.
-    expect(mergeBodyweight([{ ...imported, t: 1 }], [imported])).toEqual([imported])
-  })
-
   it('typing a weigh-in on an imported day adds a typed one beside it', () => {
     const S = { bodyweight: [{ d: '2026-10-15', w: 80, t: at(15, 7), src: 'hc' }] }
     logWeighIn(S, 81, at(15, 9))

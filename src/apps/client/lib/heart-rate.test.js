@@ -7,7 +7,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeHr, hrLabel } from './heart-rate.ts'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
-import { mergeStates } from '@forklift/core/sync-merge'
 import { putSave, savedCopy } from '../test/utils/saved.ts'
 
 const workout = (id, sets, extra = {}) => ({ id, d: '2026-10-10', name: 'Push', start: 1000, end: 4000, entries: [{ id: '0025', target: { sets: sets.length, reps: 8 }, sets }], ...extra })
@@ -33,29 +32,12 @@ describe('a profile without the fields', () => {
     expect(JSON.stringify(w)).not.toMatch(/"hr"|restHr/)
   })
 
-  it('merges byte for byte as before', () => {
-    const a = { workouts: [workout('w1', plainSets(), { _ts: 5 })] }
-    const b = { workouts: [workout('w1', plainSets(), { _ts: 4 }), workout('w2', plainSets())] }
-    const m = mergeStates(a, b)
-    expect(JSON.stringify(m.workouts.find(w => w.id === 'w1'))).toBe(JSON.stringify(a.workouts[0]))
-    expect(JSON.stringify(m)).not.toMatch(/"hr"|restHr/)
-  })
 })
 
 describe('a profile with them', () => {
   it('keeps them when the session is finished', () => {
     const active = { id: 'a1', d: '2026-10-10', start: 1000, entries: [{ id: '0025', target: { sets: 2, reps: 8 }, sets: hrSets() }] }
     expect(buildCompletedWorkout(active, { end: 4000 }).entries[0].sets).toEqual(hrSets())
-  })
-
-  it('keeps them through a merge, whichever copy was edited last', () => {
-    const withHr = workout('w1', hrSets(), { _ts: 5 })
-    // another device's copy, edited after it read this one (it carries the fields along, untouched)
-    const otherNewer = { ...workout('w1', hrSets().map(s => ({ ...s, r: s.r + 1 })), { _ts: 9 }) }
-    expect(mergeStates({ workouts: [withHr] }, { workouts: [] }).workouts[0].entries[0].sets).toEqual(hrSets())
-    const m = mergeStates({ workouts: [withHr] }, { workouts: [otherNewer] })
-    expect(m.workouts[0].entries[0].sets.map(s => s.hr)).toEqual(hrSets().map(s => s.hr))
-    expect(m.workouts[0].entries[0].sets[0].restHr).toEqual({ avg: 110, max: 131 })
   })
 
   it('survives a JSON round trip the way an older app stores and sends the profile', () => {

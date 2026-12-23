@@ -139,7 +139,7 @@ function zombiePhone(local) {
 // they are signed out so no poll of theirs runs later.
 let stores = []
 // The pairing's token, from secure storage (lib/remote.ts keeps it out of the file).
-const deviceToken = async () => (await import('../lib/secure-store.ts')).secureRead('forklift.deviceToken')
+const deviceToken = async () => JSON.parse(await (await import('../lib/secure-store.ts')).secureRead('forklift.deviceToken')).token
 
 async function freshStore() {
   const useStore = await openPhone()
@@ -344,6 +344,32 @@ describe('a phone an earlier version already unpaired', () => {
     expect(useStore.getState().sync).toMatchObject({ status: 'ok', server: BASE, auth: false })
     expect(save().pairing).toEqual({ base: BASE })
     expect(await deviceToken()).toBe('TOKEN-NEW')
+  })
+
+  // What the server offers is asked in between. A slow answer to that, and the check of every half minute is through first.
+  it('or one whose sign-in went on by itself meanwhile: nobody is asked about the profile that just came', async () => {
+    h.files.clear()
+    localStorage.clear()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const srv = serverWith(SERVER_STATE)
+    let offers
+    h.server = async (path, ...rest) => {
+      if (path === '/api/config') await new Promise(go => { offers = go })
+      return srv.handle(path, ...rest)
+    }
+    const ask = vi.fn(async () => true)
+    const signIn = useStore.getState().connectToServer('gym.example.com', 'ABCD2345', ask)
+    await vi.waitFor(() => expect(offers).toBeTypeOf('function'))
+    await useStore.getState().resumeAdoption(ask)
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    srv.write({ ...srv.doc(), workouts: [] })
+    offers()
+    await signIn
+    await useStore.getState().syncNow()
+    expect(ask).not.toHaveBeenCalled()
+    expect(ids(useStore.getState().S.workouts)).toEqual([])
+    expect(ids(srv.doc().workouts)).toEqual([])
   })
 
   // With a full disk a sign-in saves nothing, and the file keeps what the sign-out before it left there.
@@ -779,6 +805,28 @@ describe('remote-mode boot and the durable file mirror', () => {
     expect(ids(useStore.getState().S.workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
     expect(ids(srv.doc().workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
     expect(ids(save().S.workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
+  })
+
+  it('moved over with only the old pairing file, and nobody said who is signed in at first: a deletion made then outlives a restart', async () => {
+    h.files.clear()
+    localStorage.clear()
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'remote', base: BASE, token: 'TOKEN-OLD', user: USER }))
+    const srv = serverWith(SERVER_STATE)
+    const up = h.server
+    h.server = (path, ...a) => (path === '/api/me' ? json(502, {}) : up(path, ...a))
+    let useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().pullState()
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    h.server = () => json(502, {})
+    useStore.getState().update(s => { s.workouts = [] })
+    await sleep(20)
+
+    h.server = up
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(srv.doc().workouts).toEqual([])
   })
 
   it('an ordinary start, mirror and storage in step, pulls as before and pushes nothing', async () => {

@@ -2,7 +2,7 @@
 // The plate-loading editor (barWeightSheet) and the plate inventory sheet write S.loadKind,
 // S.barWeights and S.plates the way core/plates.ts reads them: a load kind and a unit's plate list
 // are stamped with the time they were set, the way back to the default included, so the last
-// change wins a sync (core/sync-merge.ts).
+// change wins a sync.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'

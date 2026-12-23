@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => {
   state.importBackup = vi.fn()
   state.resetEverything = vi.fn()
   state.menuSheet = vi.fn()
-  state.conflict = null
+  state.conflict = { workouts: 0, account: false, heard: false, known: new Set() }
   state.pushState = vi.fn(async () => {})
   state.confirmSheet = vi.fn()
   state.api = vi.fn(() => Promise.resolve({ ok: true }))
@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => {
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
     syncNow: vi.fn(), unsyncedChanges: () => ({ owed: false, count: 0 }), keptChanges: state.keptChanges,
     savedMediaHashes: async () => state.stashed,
-    importConflict: async () => state.conflict, importBackup: state.importBackup, resetEverything: state.resetEverything
+    importConflict: async () => state.conflict, importBackup: state.importBackup, resetEverything: state.resetEverything, copyOwner: () => null
   })
   return state
 })
@@ -91,7 +91,7 @@ beforeEach(async () => {
   mocks.config = null
   mocks.sync = { status: 'ok' }
   mocks.stashed = new Set()
-  mocks.conflict = null
+  mocks.conflict = { workouts: 0, account: false, heard: false, known: new Set() }
   for (const f of [mocks.replaceState, mocks.importBackup, mocks.resetEverything, mocks.menuSheet, mocks.pushState, mocks.confirmSheet, mocks.api, mocks.toast]) f.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -197,13 +197,13 @@ describe('Settings — photos and videos', () => {
     expect(await media.get(HASH)).toMatchObject({ mime: 'image/jpeg', pending: true })
     expect(mocks.importBackup).toHaveBeenCalledTimes(1)
     expect(mocks.importBackup.mock.calls[0][0].customEx[0].media.hash).toBe(HASH)
-    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ mergeWith: null })   // the replace
+    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ merge: false, asked: mocks.conflict })   // the replace
   })
 
   // QA, v1.3.9: the import replaced a workout another device had synced meanwhile, unsaid.
   it('importing over a server that has workouts the backup lacks says how many, and can merge them in', async () => {
     mocks.user = { id: 'u1', name: 'Ana' }
-    mocks.conflict = { workouts: 2, state: { workouts: [] }, rev: 9 }
+    mocks.conflict = { workouts: 2, account: true, heard: true, known: new Set() }
     const S = stateWithPhoto()
     await mount()
     const input = host.querySelector('input[type="file"][accept^=".json"]')
@@ -217,9 +217,9 @@ describe('Settings — photos and videos', () => {
     expect(sheet.items.map(i => i.label)).toEqual(['Replace anyway', 'Merge them in', 'Cancel'])
     await act(async () => { await sheet.items[1].onClick() })
     expect(mocks.importBackup).toHaveBeenCalledTimes(1)
-    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ mergeWith: mocks.conflict })
+    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ merge: true, asked: mocks.conflict })
     await act(async () => { await sheet.items[0].onClick() })
-    expect(mocks.importBackup.mock.calls[1][1]).toEqual({ mergeWith: null })
+    expect(mocks.importBackup.mock.calls[1][1]).toEqual({ merge: false, asked: mocks.conflict })
   })
 
   it('Reset, signed in: pushes, asks the server to sweep, and keeps only what a stash refers to', async () => {

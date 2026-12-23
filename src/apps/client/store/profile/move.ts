@@ -122,7 +122,7 @@ export async function oldFromPhone(): Promise<Raw | null> {
 
 async function takePairing(raw: Raw, { base, user, token }: { base?: string; user?: User; token?: string }) {
   if (base) raw.pairing = { base }
-  if (token) await keepToken(token)
+  if (token && base) await keepToken(token, base)
   // The account's name may have gone along with the WebView's storage.
   raw.user ??= user ?? null
 }

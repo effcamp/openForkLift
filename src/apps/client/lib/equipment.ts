@@ -154,8 +154,8 @@ export function exAvailable(S: EquipState, ex: KitEx): boolean {
 // Kit the catalogue has no word for ("sandbag", "gymnastic rings", "the red band"), as tags:
 //   equipProfile.kit = ['Sandbag', 'Rings']   what that gym or home has
 //   customEx.kit     = ['Sandbag']            what one of your exercises needs
-// Names match without case or extra spaces. Both fields sync with their entry, field by field
-// (core/sync-merge.ts), and an older app keeps them as it keeps any key it does not know.
+// Names match without case or extra spaces. Both fields sync with their entry,
+// and an older app keeps them as it keeps any key it does not know.
 export const KIT_MAX = 24
 export const KIT_NAME_MAX = 30
 export const cleanKitName = (v: unknown): string =>

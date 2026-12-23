@@ -10,7 +10,6 @@
 import { insertChronological, backfillStart } from './backfill.ts'
 import { bestWeightForEntry } from './history.ts'
 import { beatsWeight } from './exercises.ts'
-import { stampWorkout } from './sync-merge.ts'
 import type { Entry, ISODate, Workout } from './model.ts'
 
 /** A saved workout as these edits read it: its day and times, and what it trained. */
@@ -23,10 +22,9 @@ type Saved = Pick<Workout, 'd' | 'start' | 'end'> & {
 type Ref = Partial<Saved> | null | undefined
 
 // Before ids existed a workout was keyed for sync by its day and start time
-// (`workoutKey` in sync-merge.ts). That is exactly what this edit changes, so moving such a
-// record would give it a new key and the other device's untouched copy would come back from
-// the merge as a second workout. Freezing the old key as the id keeps both sides agreeing on
-// which record this is, and the union-by-id then lets the newer copy win.
+// (packages/db/records.ts). That is exactly what this edit changes, so moving such a record would
+// make it another one, and a backup's untouched copy would come in as a second workout. Freezing
+// the old key as the id keeps every copy agreeing on which record this is.
 export const legacySyncKey = (w: Ref): string => `${w?.d}|${w?.start}`
 
 // `<input type="time">` wants the wall-clock start in the browser's zone — the same zone
@@ -39,7 +37,7 @@ export const startTimeOf = (w: Ref): string => {
 
 // Which workout an edit is about. Ids are the identity everywhere else, but a legacy record
 // has none and `x.id === undefined` would happily match the wrong one, so it is compared by the
-// key the sync gives it (`workoutKey` in sync-merge.ts). That is also what a move or an edit
+// key the sync gives it (packages/db/records.ts). That is also what a move or an edit
 // freezes as its id — so a sheet still holding the copy from before that (the detail sheet, when
 // a sync brings the frozen record in while it is open) still finds its workout.
 const syncKeyOf = (w: Ref) => (w?.id != null ? w.id : legacySyncKey(w))
@@ -102,21 +100,16 @@ export function rebuildPrHistory<W extends Saved>(
 // The history after a workout has been moved: the old copy is gone, the moved one sits where
 // its new date and start time put it, and every exercise it touches has its badges rebuilt.
 // Returns the new array, or `null` when there is nothing to move. The caller stores it.
-//
-// The moved workout carries the time of the move (stampWorkout): a conflict with a copy that
-// still holds it where it was keeps the version edited last, not whichever copy is newer as a
-// whole — a phone that logged a weigh-in since would otherwise put it back.
 export function moveWorkout<W extends Saved>(
   workouts: W[] | null | undefined,
   ref: Ref,
   iso: ISODate,
-  time: string,
-  now: number = Date.now()
+  time: string
 ): W[] | null {
   const list: W[] = Array.isArray(workouts) ? workouts : []
   const current = list.find(w => sameWorkout(w, ref))
   if (!current) return null
-  const moved = stampWorkout(retimeWorkout(current, iso, time), now)
+  const moved = retimeWorkout(current, iso, time)
   const filed = insertChronological(
     list.filter(w => w !== current),
     moved
@@ -145,13 +138,11 @@ export const durationMinOf = (w: Ref): number =>
 // The history after a session's length is corrected — the workout nobody ended until they got
 // home, and that now reads three hours. The start stays where it was and the end follows it;
 // nothing else changes, since neither the order of history nor any badge depends on the length.
-// Stamped like every edit of a saved workout (stampWorkout), for a conflict to keep it. Returns
-// the new array, or `null` when the workout is not there or already runs that long.
+// Returns the new array, or `null` when the workout is not there or already runs that long.
 export function setWorkoutDuration<W extends Saved>(
   workouts: W[] | null | undefined,
   ref: Ref,
-  minutes: unknown,
-  now: number = Date.now()
+  minutes: unknown
 ): W[] | null {
   const list: W[] = Array.isArray(workouts) ? workouts : []
   const current = list.find(w => sameWorkout(w, ref))
@@ -164,6 +155,6 @@ export function setWorkoutDuration<W extends Saved>(
   )
     return null
   // A record from before ids is keyed by its day and start, and neither moves here.
-  const edited = stampWorkout({ ...current, end: current.start + min * 60000 }, now)
+  const edited = { ...current, end: current.start + min * 60000 }
   return list.map(w => (w === current ? edited : w))
 }

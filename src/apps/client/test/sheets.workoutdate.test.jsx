@@ -226,7 +226,6 @@ describe('changing the duration of a saved workout', () => {
     expect(after.d).toBe(before.d)
     expect(after.entries).toEqual(before.entries)
     expect(after.prs).toEqual(['bench'])
-    expect(after._ts).toBeGreaterThan(0)   // stamped: the sync keeps it over an older copy
     expect(history().map(w => w.id)).toEqual(['early', 'forgot'])
     expect(useUI.getState().toast).toHaveBeenCalledWith('Duration changed')
   })
@@ -302,5 +301,27 @@ describe('changing the duration of a saved workout', () => {
     const saved = history().find(w => w.id === 'forgot')
     expect(saved.note).toBe('forgot to stop')
     expect(saved.end - saved.start).toBe(60 * 60000)
+  })
+})
+
+// A backup of a version before #502 could leave the workout that ran in it beside the finished one, with the same id.
+describe('two workouts with one id', () => {
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    useUI.setState({ sheets: [], toasts: [], toast: vi.fn() })
+    document.body.innerHTML = ''
+    setHistory([
+      workout('twice', '2026-08-20', '18:00', 60, [entry('bench', 80)]),
+      workout('twice', '2026-08-20', '18:00', 5, [entry('bench', 40)]),
+      workout('other', '2026-08-25', '07:30', 47, [entry('bench', 90)]),
+    ])
+  })
+  afterEach(unmountAll)
+
+  it('deleting one leaves the other', () => {
+    const host = render(() => workoutDetailSheet(history()[1]))
+    const ask = render(() => workoutOption(host, 'Delete workout').click())
+    act(() => { button(ask, 'Delete').click() })
+    expect(history().map(w => [w.id, w.entries[0].sets[0].w])).toEqual([['twice', 80], ['other', 90]])
   })
 })

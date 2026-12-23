@@ -6,12 +6,10 @@ import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandar
 import { baseWeightFor, rowLoad, dropGrid } from '../plates.ts'
 import { barFloor } from '../history.ts'
 import { convertStateUnit } from '../units.ts'
-import { mergeStates, stampChange, stampEdits, stampRestore } from '../sync-merge.ts'
 import { EXDB } from '../exercises-data.ts'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id
 const OLY = idOf('olympic barbell'), BB = idOf('barbell'), EZ = idOf('ez barbell'), DB = idOf('dumbbell')
-const clone = v => JSON.parse(JSON.stringify(v))
 
 describe('precedence: exercise override, then your bar, then the built-in', () => {
   const S = { unit: 'kg', barDefaults: { kg: { 'olympic barbell': 15 } }, barWeights: {} }
@@ -92,51 +90,5 @@ describe('a unit switch', () => {
     const lb = convertStateUnit({ unit: 'kg', barDefaults: { lb: { barbell: 35 } }, barWeights: { [BB]: 15.88 } }, 'lb')
     expect(lb.barWeights[BB]).toBeUndefined()
     expect(barWeightFor(lb, BB)).toBe(35)
-  })
-})
-
-describe('sync', () => {
-  const T = Date.UTC(2026, 9, 14, 8)
-  const base = { _ts: T, unit: 'kg', restSec: 90, workouts: [], routines: [], customEx: [], bodyweight: [], barWeights: {} }
-
-  it('is a stamped setting: set on one device, it survives the other device\'s later, unrelated change', () => {
-    const phone = clone(base)
-    phone.barDefaults = { kg: { 'olympic barbell': 15 } }
-    phone._ts = stampChange(base, phone, T + 1000)
-    stampEdits(base, phone, phone._ts)
-    expect(phone.edited.barDefaults).toBe(phone._ts)
-    const desk = clone(base)
-    desk.restSec = 120
-    desk._ts = T + 5000
-    stampEdits(base, desk, desk._ts)
-    for (const m of [mergeStates(phone, desk), mergeStates(desk, phone)]) {
-      expect(m.barDefaults).toEqual({ kg: { 'olympic barbell': 15 } })
-      expect(m.restSec).toBe(120)
-    }
-  })
-
-  it('the later change wins, a clear included', () => {
-    const a = clone(base); a.barDefaults = { kg: { barbell: 15 } }; stampEdits(base, a, T + 1000); a._ts = T + 1000
-    const b = clone(a); delete b.barDefaults; stampEdits(a, b, T + 2000); b._ts = T + 2000
-    expect(mergeStates(a, b).barDefaults).toBeUndefined()
-    expect(mergeStates(b, a).barDefaults).toBeUndefined()
-  })
-
-  it('a copy that never had the key (an older app) does not drop it', () => {
-    const now = clone(base); now.barDefaults = { kg: { barbell: 15 } }; stampEdits(base, now, T + 1000); now._ts = T + 1000
-    const old = clone(base); old.workouts = [{ id: 'w1', d: '2026-10-14', start: T + 3000, entries: [] }]; old._ts = T + 3000
-    for (const m of [mergeStates(old, now), mergeStates(now, old)]) {
-      expect(m.barDefaults).toEqual({ kg: { barbell: 15 } })
-      expect(m.workouts.map(w => w.id)).toEqual(['w1'])
-    }
-  })
-
-  it('a restored backup brings it back', () => {
-    const backup = clone(base); backup.barDefaults = { kg: { barbell: 15 } }
-    const cur = clone(base); cur.edited = { barDefaults: T + 500 }; cur._ts = T + 500
-    const next = stampRestore(clone(backup), [cur], T + 9000)
-    expect(next.edited.barDefaults).toBe(T + 9000)
-    expect(mergeStates(next, cur).barDefaults).toEqual({ kg: { barbell: 15 } })
-    expect(mergeStates(cur, next).barDefaults).toEqual({ kg: { barbell: 15 } })
   })
 })

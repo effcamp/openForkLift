@@ -16,7 +16,6 @@ import {
   type HideState
 } from '../exercise-hiding.ts'
 import { allExercises, CATALOGUE, EXIDX } from '../exercises.ts'
-import { mergeStates } from '../sync-merge.ts'
 
 const BENCH = '0025'
 const YOGA = CATALOGUE.filter(e => e.cat === 'yoga')
@@ -102,19 +101,5 @@ describe('hiding', () => {
     const mine = { id: 'c_1', n: 'Thing', bp: 'chest', eq: 'band', custom: true }
     const S = apply({ customEx: [mine], exMerged: { [BENCH]: { into: '0043', _ts: 1 } } }, hidePatch(['c_1', BENCH], 5))
     expect([...hiddenIds(S)]).toEqual(['c_1'])
-  })
-})
-
-describe('sync', () => {
-  test('hides and unhides made on two copies merge key by key, the later one winning', () => {
-    const base = apply({}, hidePatch([BENCH], 5))
-    // Phone: unhides the bench at 20. Desktop: hides all yoga at 15.
-    const phone = apply(base, unhidePatch(base, [BENCH], 20))
-    const desk = apply(base, hideRulePatch(base, { cat: ['yoga'] }, new Set(), 15).patch)
-    const merged = mergeStates({ ...phone, _ts: 20 }, { ...desk, _ts: 15 }) as HideState
-    expect(isHidden(merged, EXIDX[BENCH])).toBe(false)
-    expect(hiddenIds(merged).size).toBe(YOGA.length)
-    const other = mergeStates({ ...desk, _ts: 15 }, { ...phone, _ts: 20 }) as HideState
-    expect(hiddenIds(other)).toEqual(hiddenIds(merged))
   })
 })

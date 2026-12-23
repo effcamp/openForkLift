@@ -4,7 +4,6 @@ import { REST_MAX as APP_REST_MAX } from './duration.ts'
 import { buildSessionEntries } from '@forklift/core/session-start'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { modeOf, isPerSide } from '@forklift/core/history'
-import { mergeStates, STAMPED_MAPS } from '@forklift/core/sync-merge'
 
 const helpers = { modeOf, isPerSide }
 const DAY = '2026-11-09'
@@ -106,10 +105,4 @@ describe('session targets (#972)', () => {
     expect('sessionTarget' in w.entries[0]).toBe(false)
   })
 
-  it('syncs per target on both sides', () => {
-    expect(STAMPED_MAPS).toContain('sessionTargets')
-    const m = mergeStates({ _ts: 1, sessionTargets: { t1: target({ _ts: 9, used: 'w1' }) } }, { _ts: 2, sessionTargets: { t1: target({ _ts: 3 }), t2: target({ _ts: 4 }) } })
-    expect(m.sessionTargets.t1.used).toBe('w1')
-    expect(m.sessionTargets.t2).toBeTruthy()
-  })
 })
