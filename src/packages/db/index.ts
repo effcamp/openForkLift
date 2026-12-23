@@ -7,8 +7,6 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { migrate as runMigrations } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import * as schema from './schema.ts'
-import { liftColumns } from './records.ts'
-import { recordsOf } from './sync.ts'
 import type { Kind, ProfileRecord } from './records.ts'
 import { profileIn } from './units.ts'
 import { fixWeighInIds } from './weigh-in-ids.ts'
@@ -76,39 +74,6 @@ export async function hasProfile(db: Db): Promise<boolean> {
     if (rows.length) return true
   }
   return false
-}
-
-/**
- * The one-time import (docs/design/SYNC.md): the profile document `S` (a `state-<uid>.json` of the gym
- * API, or the app's own copy) written as records. Only into an empty profile, in one transaction:
- * false, and nothing written, when there are records already.
- */
-export async function importProfile(db: Db, S: Record<string, unknown>): Promise<boolean> {
-  const records = recordsOf(S)
-  const unit = typeof S.unit === 'string' ? S.unit : null
-  return db.transaction(async tx => {
-    // The lock of every write of records (sync.ts lockProfile): a second import waits here, then finds
-    // the first one's records.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`)
-    if (await hasProfile(tx as unknown as Db)) return false
-    const byKind = new Map<Kind, ProfileRecord[]>()
-    for (const r of records) byKind.set(r.kind, [...(byKind.get(r.kind) || []), r])
-    for (const [kind, list] of byKind) {
-      const t = TABLES[kind]
-      for (let i = 0; i < list.length; i += 500) {
-        await tx.insert(t).values(
-          list.slice(i, i + 500).map(r => ({
-            id: r.id,
-            ord: r.ord,
-            data: r.data ?? null,
-            unit,
-            ...liftColumns(kind, r.id, r.data)
-          })) as never
-        )
-      }
-    }
-    return true
-  })
 }
 
 /** Every live record of the profile, each with the unit it says its weights are in. */

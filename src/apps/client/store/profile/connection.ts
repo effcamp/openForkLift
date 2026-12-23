@@ -1,6 +1,5 @@
 import { type ApiError } from '../../lib/api.ts'
 import { type Ctx } from './context.ts'
-import { letGoOfOld } from './move.ts'
 import { saveLater } from './save.ts'
 import { type Sync, type SyncError, type SyncStatus, type User } from './types.ts'
 
@@ -83,5 +82,4 @@ export function failed(ctx: Ctx, e0: unknown, extra: Partial<Sync> = {}) {
 export function confirmed(ctx: Ctx) {
   reached(ctx, { pending: false, lastSynced: Date.now() })
   saveLater(ctx)
-  void letGoOfOld(ctx)
 }

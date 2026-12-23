@@ -14,7 +14,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
-import { SAVE, putOldSave, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
+import { SAVE, putSave, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const lift = w => [{ id: 'bench', sets: [{ w, r: 5, done: true }] }]
@@ -315,7 +315,7 @@ it('an item only placed anew does not win over an edit of it', async () => {
   link = 'down'
   const w4 = server.recs.get('workout:w4')
   server.sendFrom(server.seen(), { ...server.doc(), workouts: server.doc().workouts.map(w => (w.id === 'w4' ? { ...w, note: 'edited there' } : w)) }, clock)
-  expect(server.recs.get('workout:w4').version).toBe(w4.version + 1)
+  expect(server.recs.get('workout:w4').at).toBeGreaterThan(w4.at)
   later()
   await here(noteOther('mine'))
   await settle()
@@ -614,7 +614,7 @@ it('of more converted records than one push takes, each loses to an edit made el
   await here(rest(45))
   switchedThere('lb')
   // The switch alone has come through: the workouts here are the ones to convert.
-  for (const r of server.recs.values()) if (r.kind === 'workout') Object.assign(r, { ...seen.find(o => o.id === r.id), seq: r.seq, version: 1, at: 0 })
+  for (const r of server.recs.values()) if (r.kind === 'workout') Object.assign(r, { ...seen.find(o => o.id === r.id), seq: r.seq, at: 0 })
   await store().pullState()
   await store().pushState()
   server.sendFrom(seen, other, at)
@@ -645,56 +645,6 @@ it('nothing done in the tour touches the times of the real edits', async () => {
   store().leaveTourSandbox()
   await settle()
   expect(store().S.restSec).toBe(45)
-})
-
-// What the version before kept says nothing of when a record was edited.
-describe('a phone that updates with changes not sent', () => {
-  let before
-  beforeEach(() => { before = server.inStepBefore('me'); delete before.edits })
-  async function update() {
-    await Promise.resolve()
-    putOldSave({ ...saved(), sync: before })
-    await restart()
-  }
-
-  it('sends them, and they win over what is older', async () => {
-    link = 'down'
-    there(note('4'))
-    quietly(note('12'))
-    await update()
-    await settle()
-    expect(w1()).toBe('12')
-  })
-
-  it('as made when the copy was last changed, not when it was updated', async () => {
-    link = 'down'
-    quietly(note('12'))
-    there(note('4'))
-    await update()
-    await here(noteOther('mine'))
-    await settle()
-    expect(w1()).toBe('4')
-  })
-
-  it('and one made while an earlier one waited is not lost', async () => {
-    link = 'down'
-    await here(note('3'))
-    there(note('4'))
-    await here(note('12'))
-    await update()
-    await settle()
-    expect(w1()).toBe('12')
-  })
-
-  it('a deletion included', async () => {
-    link = 'down'
-    await here(note('3'))
-    there(note('4'))
-    await here(drop)
-    await update()
-    await settle()
-    expect(w1()).toBeUndefined()
-  })
 })
 
 // All of it in orders nobody thought of. Every edit has a time of its own, so what each record ends as is

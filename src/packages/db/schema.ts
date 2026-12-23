@@ -12,8 +12,7 @@
    a `nutrition` schema of the same database later in Wave 3.
 
    One owner per server, so no table of core or gym's records has a user column. Every synced table has the same
-   bookkeeping columns: `version` counts the record's own writes (a device sends the version it
-   last saw), `seq` is where the write sits in the one change sequence (a device asks for every
+   bookkeeping columns: `seq` is where the write sits in the one change sequence (a device asks for every
    record past the `seq` it has), and `deleted_at` marks a tombstone, which stays so the deletion
    reaches every device. `data` is the record as the app knows it; a few columns are lifted out of
    it for queries and are rewritten from `data` on every write. */
@@ -42,13 +41,12 @@ export const changeSeq = core.sequence('change_seq')
 
 const synced = () => ({
   id: text('id').primaryKey(),
-  version: integer('version').notNull().default(1),
   seq: bigint('seq', { mode: 'number' }).notNull().default(sql`nextval('core.change_seq')`),
   // Position in an ordered list (routines, cards): the app's own order survives the round trip.
   ord: doublePrecision('ord'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   // When the device made the edit (ms), which decides a conflict: the later edit wins. Null for
-  // a record that came in through the one-time import.
+  // a record that came from the one document there was before.
   editedAt: bigint('edited_at', { mode: 'number' }),
   // The same for its place in the list (`ord`), which is moved and weighed apart from what is in it (sync.ts).
   // Null: never moved since this was kept.
@@ -62,14 +60,6 @@ const synced = () => ({
 const bySeq = (name: string) => (t: { seq: AnyPgColumn }) => [index(name).on(t.seq)]
 
 /* ---------------------------------------------------------------- core ---- */
-
-/** The answer to every sync change already applied, by its `opId`: a retried batch gets the same
-    answers and changes nothing. Old entries are dropped after 30 days. */
-export const syncOps = core.table('sync_ops', {
-  opId: text('op_id').primaryKey(),
-  result: jsonb('result').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-})
 
 /** Each start of the server, and how far its records went by then: the highest `seq` among them. A start a device
     has heard of and that is not here, or a later one that began before what the device has read, tells that

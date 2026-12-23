@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcMutate, rpcQuery } from './helpers.mjs';
+import { readRecords, boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcMutate, rpcQuery } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -404,11 +404,11 @@ test('a write of records still answers 200 when the media bookkeeping fails', as
   fs.rmSync(gcPath, { force: true });
   fs.mkdirSync(gcPath);                          // a write to it now throws
   await h.foodReady();
-  await h.pushState(refState());                 // throws unless every change came back ok
+  await h.pushState({ ...refState(), restSec: 75 }); // throws unless every change came back ok
   for (let i = 0; i < 100 && !/media noteState/.test(h.log); i++) await new Promise(res => setTimeout(res, 20));
   assert.match(h.log, /media noteState/);
-  const synced = (await rpcQuery(h.api, 'sync.pull', { since: 0 }, cookie(U1))).body;
-  assert.ok(synced.records.some(r => r.kind === 'setting' && r.id === 'unit'), 'the profile itself was saved');
+  const synced = await readRecords(h.api, cookie(U1));
+  assert.ok(synced.records.some(r => r.kind === 'setting' && r.id === 'restSec' && r.data === 75), 'the profile itself was saved');
 });
 
 test('folders are 0700 and files 0600', async t => {

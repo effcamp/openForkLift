@@ -72,11 +72,11 @@ afterAll(async () => {
 
 it('drops the nine tables and nothing else', async () => {
   expect(tablesBefore).toEqual(expect.arrayContaining(RETIRED))
-  // the pantry and what is kept about a food came later
-  expect((await tables()).filter((t) => !['pantry_items', 'food_notes', 'food_pictures'].includes(t))).toEqual(tablesBefore.filter((t) => !RETIRED.includes(t)))
+  // the pantry and what is kept about a food came later, and 0035 drops the empty ones of the body data
+  expect((await tables()).filter((t) => !['pantry_items', 'food_notes', 'food_pictures'].includes(t))).toEqual(tablesBefore.filter((t) => !RETIRED.includes(t) && !['body_measurements', 'day_notes'].includes(t)))
 })
 
-it('keeps every diary entry and weight, without the two columns', async () => {
+it('keeps every diary entry, without the two columns, and the weights nothing took into the records (0035)', async () => {
   expect(kept).toHaveLength(3)
   expect(await rows(sql`SELECT to_jsonb(d) AS row FROM nutrition.diary_entries d ORDER BY name`)).toEqual(kept)
   expect(await rows(sql`SELECT date::text, weight_kg FROM nutrition.body_weights`)).toEqual([{ date: '2026-11-03', weight_kg: 80 }])

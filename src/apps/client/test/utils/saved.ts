@@ -3,7 +3,7 @@
 import { vi } from 'vitest'
 import type { Save } from '../../store/profile/types.ts'
 import { declaredNow } from '@forklift/core/synced'
-import { dayBefore, withoutId } from '../../store/profile/fixed-ids.ts'
+import { isFixed, isOldName } from '@forklift/core/reading-ids'
 import { NO_DEVICE } from '../../store/profile/save.ts'
 
 export const SAVE = 'forklift.save'
@@ -69,6 +69,23 @@ export const useStore: Pick<Store, 'getState' | 'setState' | 'subscribe'> = {
 export async function reopen(part?: Part) {
   open?.setState({ user: null, ready: false }) // nothing of it runs on
   open = await openStore(part)
+}
+
+type Row = Record<string, unknown>
+/** A measurement, and a day of weigh-ins, as those versions had them. */
+export const withoutId = (x: Row) =>
+  typeof x.id === 'string' && isOldName(x.id) ? (({ id: _, ...rest }) => rest)(x) : x
+export function dayBefore(day: Row): Row {
+  if (!isFixed(day)) return day
+  const start = `${day.d}.`
+  const own: Row[] = (day.ins as Row[]).map(({ d: _, ...r }) => ({
+    ...r,
+    id: (r.id as string).startsWith(start) ? (r.id as string).slice(start.length) : r.id
+  }))
+  const [first] = own
+  if (own.length !== 1 || first?.id !== '0' || 'at' in first) return { ...day, ins: own }
+  const { id: _, ...bare } = first
+  return { d: day.d, ...bare }
 }
 
 /** A copy as a version up to v0.71 had it: each weigh-in a day, and no measurement with a name of its own. */

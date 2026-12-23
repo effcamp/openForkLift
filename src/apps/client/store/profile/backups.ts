@@ -9,7 +9,7 @@ import { DEF, asState, clone, freshState } from './defaults.ts'
 import { syncOrSay } from './exchange.ts'
 import { inFixedIds } from './fixed-ids.ts'
 import { inPlaceOf } from './in-unit.ts'
-import { dropUnread, listsOf, loadRecs, serverNow } from './records.ts'
+import { dropUnread, editTime, listsOf, loadRecs } from './records.ts'
 import { persist, sendEdit } from './saving.ts'
 import { BACKUP_VERSION } from './set-aside.ts'
 import type { ImportConflict } from './types.ts'
@@ -42,7 +42,7 @@ export function resetEverything(ctx: Ctx) {
   const { S, user } = ctx.get()
   // Of an account whose sign-in is not decided yet it is the profile that is meant, not only the copy here.
   const r = user ? loadRecs(ctx) : listsOf(ctx)
-  if (r) r.reset = serverNow(ctx)
+  if (r) r.reset = editTime(ctx, r)
   persist(ctx, inPlaceOf(S, freshState()))
   dropUnread(ctx)
 }

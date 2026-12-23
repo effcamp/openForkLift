@@ -244,25 +244,6 @@ describe('a unit chosen by a device itself', () => {
     return copy
   }
 
-  it.each([[true, LB], [false, kg => kg]])('read between its two writes (converted: %j): the next answer puts it right', async (convert, inLb) => {
-    await a.update(S => { S.active = workout('run', 70) })
-    const S = server.doc(), at = clock
-    server.sendFrom(server.seen(), { ...S, unit: 'lb' }, at)
-    const { answer } = a
-    let first = true
-    a.answer = async (...x) => {
-      const got = await answer(...x)
-      if (first) server.sendFrom(server.seen(), { ...S, unit: 'lb', unitSet: { at, convert } }, at)
-      first = false
-      return got
-    }
-    await a.pull()
-    await a.pull()
-    expect([a.S.unit, weightOf(a.S, 'w1'), running(a.S)]).toEqual(['lb', inLb(100), inLb(70)])
-    later()
-    expect(weightOf(await settle(), 'w1')).toBe(inLb(100))
-  })
-
   it('a backup in kg here and one in lb there, sent later but put in place before it: the last one chosen stands, for all of it', async () => {
     a.link = 'down'
     const { answer } = b

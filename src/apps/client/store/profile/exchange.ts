@@ -32,7 +32,6 @@ import { AHEAD, askForUnit, exchange, type Answer, type Unit, type UnitSwitch } 
 import { confirmed, failed, isNetworkError, reached, setSync } from './connection.ts'
 import { MOST, type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
-import { goWithDays } from './fixed-ids.ts'
 import { inPlaceOf } from './in-unit.ts'
 import { editTime, loadRecs, neverSynced, serverNow, timed } from './records.ts'
 import { persist } from './saving.ts'
@@ -205,13 +204,12 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   // 5.
   const records = readableRecords(ctx, a.records)
   S = wipeOlder(S, r, records)
-  goWithDays(S, r, records)
   const taken = takeRecords(S, r, records, then)
   S = withSwitch(taken.S, records)
   if (taken.lost.length) keepLost(ctx, taken.lost, LATER)
   // 6.
   const again = refused.size > 0 && takeRefusals(ctx, r, { S, refused, sent, now: a.now ?? serverNow(ctx) })
-  const moved = noteRead(r, S, a, sent.reset) // 7
+  const moved = noteRead(r, a, sent.reset) // 7
   if (S !== was) {
     excuse(ctx, switched ? null : records.map(x => keyOf(x.kind, x.id)))
     put(ctx, r, S)
@@ -267,26 +265,15 @@ function sendAllBack(r: Recs, sent: Edit[]) {
 }
 
 /** Up to where the server was read. Whether that moved. `reset`: the one that the reading began with. */
-function noteRead(r: Recs, S: State, { cursor, start, read, more }: Answer, reset?: number): boolean {
+function noteRead(r: Recs, { cursor, start, read, more }: Answer, reset?: number): boolean {
   const moved = r.cursor !== cursor || r.start !== start || r.read !== read
   Object.assign(r, { cursor, start, read })
   if (more) return moved
-  delete r.before
-  delete r.days
   if (r.reset === reset) delete r.reset
-  dropGuesses(r, S)
+  if (cursor) delete r.met
   // What the server has as well waits no longer.
   countBack(r, Object.keys(r.pending).length, true)
   return moved
-}
-
-/** Everything was read, so what an earlier version thought the server had, and it did not tell of, it has not. What of that
-    is in this copy goes there. */
-function dropGuesses(r: Recs, S: State) {
-  const known = Object.entries(r.confirmed).filter(([, c]) => !c.guess)
-  if (known.length === Object.keys(r.confirmed).length) return
-  r.confirmed = Object.fromEntries(known)
-  noteUnknown(S, r, DEF)
 }
 
 /** The copy as the last switch of the unit leaves it, the very same one when it has been through that. */

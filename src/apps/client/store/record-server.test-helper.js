@@ -8,9 +8,8 @@
 import { pretendServer } from '@forklift/db/pretend-server'
 import { splitProfile } from '../lib/profile-records.ts'
 import { isUnit } from '../lib/edit-list.ts'
-import { dayBefore, withoutId } from './profile/fixed-ids.ts'
 import { hashOf } from '../lib/set-aside.ts'
-import { putSave } from '../test/utils/saved.ts'
+import { dayBefore, putSave, withoutId } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const key = (kind, id) => kind + ':' + id
@@ -28,11 +27,10 @@ function asBefore(k, r) {
 /** `now`: the server's own clock, where the test gives the device another. */
 export function recordServer(api, initial = null, { fallback, now = () => Date.now() } = {}) {
   const rules = pretendServer({ now })
-  const { recs } = rules   // key -> { kind, id, version, seq, ord, deleted, data, at, unit }
+  const { recs } = rules   // key -> { kind, id, seq, ord, deleted, data, at, unit }
   const posts = []
   const calls = []
   const routes = []
-  let sentBy = 0
   // What a device last heard of the server, when it says so (services/api/server.ts heardIn).
   const heardIn = ({ start, read }) => (start != null && read != null ? { start, read: Number(read) } : undefined)
 
@@ -82,7 +80,7 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
       const cursor = rules.cursor()
       const known = Object.fromEntries([...recs].filter(([, r]) => !r.deleted).map(([k, r]) => {
         const [name, data, o] = asBefore(k, r)
-        return [name, { v: r.version, h: hashOf(data), o }]
+        return [name, { v: 1, h: hashOf(data), o }]
       }))
       return { owner, server: base, cursor, known, inflight: null, edits: {}, heard: { start: rules.serverStart().start, read: cursor, at: Date.now() } }
     },
@@ -97,26 +95,22 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
     /** How many records one answer holds. */
     page: Infinity,
   }
-  // A device's changes, answered as sync.push does: an app of before the one call.
-  const apply = changes => rules.applyChanges(changes)
   /** Another device sends what its copy `S` holds differently from the server's records as it
-      last saw them (`seen`, from `server.seen()`), each change made at `at`. */
+      last saw them (`seen`, from `server.seen()`), each edit made at `at`. */
   server.sendFrom = (seen, S, at) => {
-    const by = 'b' + ++sentBy + ':'
-    const known = {}
-    for (const r of seen) known[key(r.kind, r.id)] = r
-    const changes = []
+    const known = new Map(seen.map(r => [key(r.kind, r.id), r]))
     const mine = splitProfile(S)
-    const have = new Set()
+    const have = new Set(mine.map(r => key(r.kind, r.id)))
+    const onTop = was => Math.max(at, (was ?? 0) + 1)
+    const edits = []
     for (const r of mine) {
-      const k = key(r.kind, r.id)
-      have.add(k)
-      const was = known[k]
-      if (was && !was.deleted && same(was.data, r.data)) continue
-      changes.push({ opId: by + k, kind: r.kind, id: r.id, baseVersion: was?.version || 0, at, ord: r.ord, data: clone(r.data) })
+      const was = known.get(key(r.kind, r.id))
+      if (isUnit(key(r.kind, r.id)) || (was && !was.deleted && same(was.data, r.data))) continue
+      const place = r.ord == null ? {} : { ord: r.ord, movedAt: r.ord === was?.ord ? (was.movedAt ?? 0) : onTop(was?.movedAt) }
+      edits.push({ kind: r.kind, id: r.id, at: onTop(was?.at), ...place, data: clone(r.data) })
     }
-    for (const [k, was] of Object.entries(known)) if (!was.deleted && !have.has(k)) changes.push({ opId: by + k, kind: was.kind, id: was.id, baseVersion: was.version, at, deleted: true })
-    return apply(changes)
+    for (const [k, was] of known) if (!was.deleted && !have.has(k)) edits.push({ kind: was.kind, id: was.id, at: onTop(was.at), deleted: true })
+    return rules.exchange({ unit: rules.unitSwitch().unit, since: rules.cursor(), edits })
   }
   /** The records as they stand now, for `sendFrom`. */
   server.seen = () => [...recs.values()].map(r => clone(r))

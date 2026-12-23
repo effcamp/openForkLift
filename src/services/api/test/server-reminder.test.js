@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb, writeServerUser, putProfile, recordsReady } from './helpers.mjs';
+import { seedProfile, boundPort, tokenFor, withSessions, readServerDb, writeServerUser, putProfile, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -123,8 +123,7 @@ test('a disabled profile gets no reminder', async t => {
   h.child.kill('SIGKILL');
   db.users[0].disabled = true;
   await writeServerUser(h.dataDir, db.users[0]);
-  // The profile from before records, imported on this start.
-  fs.writeFileSync(path.join(h.dataDir, 'state-u_test_1.json'), goodState(late.hhmm));
+  await seedProfile(h.dataDir, JSON.parse(goodState(late.hhmm)));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: h.dataDir, ORIGIN: 'http://localhost:8080', REMINDER_TICK_MS: '300' }

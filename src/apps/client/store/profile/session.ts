@@ -10,7 +10,10 @@ import { type Session } from './types.ts'
 // subpath (#238) in a browser. null on a phone without one — local mode, or a pairing lost
 // under an earlier version, which kept no address.
 export function serverBase(ctx: Ctx) {
-  if (MOBILE) return ctx.device.pairing?.base ?? null
+  return MOBILE ? (ctx.device.pairing?.base ?? null) : ownBase()
+}
+/** The server a browser has the app from. */
+export function ownBase() {
   try {
     return location.origin && location.origin !== 'null' ? location.origin + appBase().replace(/\/$/, '') : null
   } catch {

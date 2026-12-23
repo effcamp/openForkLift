@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { tokenFor, withSessions, recordsReady, rpcPath } from '../../api/test/helpers.mjs'
+import { seedProfile, tokenFor, withSessions, recordsReady, rpcPath } from '../../api/test/helpers.mjs'
 import { addDays, instantAt, today } from '@forklift/core/time'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
@@ -56,10 +56,10 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-food-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: A, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
-    fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify({
+    await seedProfile(dataDir, {
       unit: 'kg', tz: ZONE, routines: [], week: {}, workouts: [], exWeights: {}, customEx: [],
       bodyweight: [{ d: addDays(DAY, -1), w: 81.9, t: 900 }, { d: DAY, w: 81.7, t: 1000 }], dayNotes: { [DAY]: { text: 'slept badly', _ts: 1000 } }, _rev: 1, _wid: 'w-seed', _ts: 1000
-    }))
+    })
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MCP: 'on', OFF_ENABLED: 'false', USDA_ENABLED: 'false' }

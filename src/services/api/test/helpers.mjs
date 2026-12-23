@@ -51,10 +51,16 @@ export function tempData() {
   return dir;
 }
 
-/* The owner's profile document from before records, which a server imports once on start
-   (records.ts). Only read when the server starts. */
-export function writeState(dir, uid, S) {
-  fs.writeFileSync(path.join(dir, 'state-' + uid + '.json'), JSON.stringify(S));
+/* Puts the owner's profile `S` in the database of the server with this data folder, before it starts
+   (writeDiff in src/packages/db). */
+export async function seedProfile(dataDir, S) {
+  const { createDatabaseFor } = await import('@forklift/test-postgres/fresh-db');
+  const { migrate, openDb, writeDiff } = await import('@forklift/db');
+  const db = openDb(await createDatabaseFor(dataDir), { max: 1 });
+  try {
+    await migrate(db);
+    await writeDiff(db, {}, S);
+  } finally { await db.$client.end(); }
 }
 
 /* A tRPC answer's content: the procedure's answer, or for a refusal `{ error, code, ...extra }`, the
@@ -85,50 +91,57 @@ async function rpc(url, init) {
   return { status: r.status, headers: r.headers, body: flat(await r.json().catch(() => null)) };
 }
 
-/* Makes the owner's profile `S` on a running server, through sync.push as a device
-   would: every record of `S` written over the version the server has, and every record `S` no
-   longer has deleted. `headers` sign the owner in. The server's own readers (reminders, the nudge
-   check, media) see it by the time this returns. */
+/* A device's sync call (sync.exchange); with no `edits` it only reads. `headers` sign the owner in. */
+export const exchange = (base, headers, input = {}) =>
+  rpcMutate(base, 'sync.exchange', { unit: 'kg', since: 0, edits: [], ...input }, { 'Sec-Fetch-Site': 'same-origin', ...headers });
+async function exchanged(base, headers, input) {
+  const { status, body } = await exchange(base, headers, input);
+  if (status !== 200 || body.refused.length) throw new Error(`sync.exchange: ${status} ${JSON.stringify(body)}`);
+  return body;
+}
+
+/* Makes the owner's profile `S` on a running server, as a device would: every record of `S` edited now, and every
+   record `S` no longer has deleted. The server's own readers (reminders, the nudge check, media) see it by the time
+   this returns. */
 export async function putProfile(base, headers, S) {
   const { splitProfile } = await import('@forklift/db/records');
-  const h = { 'Sec-Fetch-Site': 'same-origin', ...headers };
-  const have = new Map();
-  for (let since = 0; ;) {
-    const { status, body: page } = await rpcQuery(base, 'sync.pull', { since, limit: 5000 }, h);
-    if (status !== 200) throw new Error(`sync.pull: ${status} ${JSON.stringify(page)}`);
-    for (const x of page.records) have.set(x.kind + ':' + x.id, x);
-    since = page.cursor;
-    if (!page.more) break;
-  }
-  const at = Date.now();
-  const op = () => 'test-' + crypto.randomBytes(6).toString('hex');
-  const want = splitProfile(S);
+  const isUnit = x => x.kind === 'setting' && (x.id === 'unit' || x.id === 'unitSet');
+  const unit = S.unit === 'lb' ? 'lb' : 'kg';
+  const have = (await readRecords(base, headers)).records;
+  if (have.some(isUnit) && !have.some(x => isUnit(x) && x.data === unit))
+    await rpcMutate(base, 'sync.switchUnit', { unit, convert: false }, { 'Sec-Fetch-Site': 'same-origin', ...headers });
+  // Later than what is there, also when that was written in this same millisecond.
+  const at = Math.max(Date.now(), ...have.map(x => Math.max(x.at, x.movedAt ?? 0) + 1));
+  const want = splitProfile(S).filter(x => !isUnit(x));
   const keys = new Set(want.map(x => x.kind + ':' + x.id));
-  const changes = [
-    ...want.map(x => ({ opId: op(), kind: x.kind, id: x.id, baseVersion: have.get(x.kind + ':' + x.id)?.version || 0, at, ord: x.ord, data: x.data })),
-    ...[...have.values()].filter(x => !x.deleted && !keys.has(x.kind + ':' + x.id))
-      .map(x => ({ opId: op(), kind: x.kind, id: x.id, baseVersion: x.version, at, deleted: true })),
+  const edits = [
+    ...want.map(x => ({ kind: x.kind, id: x.id, at, data: x.data, ...(x.ord == null ? {} : { ord: x.ord, movedAt: at }) })),
+    ...have.filter(x => !x.deleted && !isUnit(x) && !keys.has(x.kind + ':' + x.id)).map(x => ({ kind: x.kind, id: x.id, at, deleted: true })),
   ];
-  for (let i = 0; i < changes.length; i += 500) {
-    const { status, body } = await rpcMutate(base, 'sync.push', { changes: changes.slice(i, i + 500) }, h);
-    if (status !== 200) throw new Error(`sync.push: ${status} ${JSON.stringify(body)}`);
-    const bad = body.results.filter(x => x.status !== 'ok');
-    if (bad.length) throw new Error('sync.push: ' + JSON.stringify(bad));
-  }
+  for (let i = 0; i < edits.length; i += 500) await exchanged(base, headers, { unit, edits: edits.slice(i, i + 500) });
 }
 
-/* The owner's profile as a running server's records hold it, and the cursor it was read at. */
+/* Every record of a running server, as a device reads them, and the cursor they were read at. */
+export async function readRecords(base, headers, since = 0) {
+  const records = [];
+  for (let cursor = since; ;) {
+    const page = await exchanged(base, headers, { since: cursor });
+    records.push(...page.records);
+    cursor = page.cursor;
+    if (!page.more) return { records, cursor };
+  }
+}
+/* The owner's profile as they make it. */
 export async function readProfile(base, headers) {
   const { joinProfile } = await import('@forklift/db/records');
-  const { status, body: page } = await rpcQuery(base, 'sync.pull', { since: 0, limit: 5000 }, headers);
-  if (status !== 200) throw new Error(`sync.pull: ${status}`);
-  return { S: joinProfile(page.records.filter(x => !x.deleted)), cursor: page.cursor };
+  const { records, cursor } = await readRecords(base, headers);
+  return { S: joinProfile(records.filter(x => !x.deleted)), cursor };
 }
 
-/* Waits until a server's records are ready (sync.pull stops answering 503). */
+/* Waits until a server's records are ready (the sync stops answering 503). */
 export async function recordsReady(base, headers) {
   for (let i = 0; i < 200; i++) {
-    const { status } = await rpcQuery(base, 'sync.pull', { since: 0, limit: 1 }, headers);
+    const { status } = await exchange(base, headers, { limit: 1 });
     if (status !== 503) return status;
     await new Promise(res => setTimeout(res, 50));
   }

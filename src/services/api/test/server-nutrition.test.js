@@ -102,12 +102,11 @@ test('nutrition reads the weigh-ins and the day note the app syncs as gym record
   const h = await startServer(t);
   await h.ready();
   const at = Date.now();
-  const sync = await h.req('POST', rpcPath('sync.push'), {
+  const sync = await h.req('POST', rpcPath('sync.exchange'), {
     cookie: h.cookie,
-    body: { changes: [
-      { opId: 'u1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
-      { opId: 'w1', kind: 'weigh_in', id: 'a', baseVersion: 0, at, data: { id: 'a', d: '2026-12-10', at: '07:00', w: 81.4, t: 1 } },
-      { opId: 'n1', kind: 'day_note', id: '2026-12-10', baseVersion: 0, at, data: { tag: 'sick', text: 'Flu', _ts: at } },
+    body: { unit: 'kg', since: 0, edits: [
+      { kind: 'weigh_in', id: 'a', at, data: { id: 'a', d: '2026-12-10', at: '07:00', w: 81.4, t: 1 } },
+      { kind: 'day_note', id: '2026-12-10', at, data: { tag: 'sick', text: 'Flu', _ts: at } },
     ] },
   });
   assert.equal(sync.status, 200, JSON.stringify(sync.body));
@@ -128,13 +127,12 @@ test('training-day targets, the check-in\'s lifts and the goal weight read the g
   const at = Date.now();
   const bench = kg => [{ id: '0025', sets: [{ w: kg, r: 5, done: true }] }];
   const workouts = [[-25, 100], [-18, 101], [-9, 95], [-2, 96], [0, 96]].map(([n, kg], i) =>
-    ({ opId: 'wk' + i, kind: 'workout', id: 'wk' + i, baseVersion: 0, at, ord: i, data: { id: 'wk' + i, d: iso(n), start: at - 3_600_000, end: at, name: 'Push', entries: bench(kg) } }));
-  const sync = await h.req('POST', rpcPath('sync.push'), {
+    ({ kind: 'workout', id: 'wk' + i, at, ord: i, movedAt: at, data: { id: 'wk' + i, d: iso(n), start: at - 3_600_000, end: at, name: 'Push', entries: bench(kg) } }));
+  const sync = await h.req('POST', rpcPath('sync.exchange'), {
     cookie: h.cookie,
-    body: { changes: [
-      { opId: 's1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
-      { opId: 's2', kind: 'setting', id: 'targetW', baseVersion: 0, at, data: 75 },
-      { opId: 's3', kind: 'setting', id: 'sex', baseVersion: 0, at, data: 'female' },
+    body: { unit: 'kg', since: 0, edits: [
+      { kind: 'setting', id: 'targetW', at, data: 75 },
+      { kind: 'setting', id: 'sex', at, data: 'female' },
       ...workouts,
     ] },
   });

@@ -3,16 +3,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
-import {
-  TABLE_NAMES,
-  applyChanges,
-  changesSince,
-  migrate,
-  noteStart,
-  openDb,
-  serverStart,
-  writeDiff
-} from '../index.ts'
+import { TABLE_NAMES, changesSince, exchange, migrate, noteStart, openDb, serverStart, writeDiff } from '../index.ts'
 import type { Db, Heard } from '../index.ts'
 
 let pg: Awaited<ReturnType<typeof startPostgres>>
@@ -44,20 +35,12 @@ async function server() {
   await write(db, 'w1')
   return { name, db, heard: await pulled(db) }
 }
-let op = 0
+/** A workout made on a device; how far that device has read then. */
 async function write(db: Db, id: string) {
-  const [r] = await applyChanges(db, [
-    {
-      opId: `o${++op}`,
-      kind: 'workout',
-      id,
-      baseVersion: 0,
-      at: Date.now(),
-      data: { id, d: '2026-12-01', entries: [] }
-    }
-  ])
-  assert.ok(r?.status === 'ok')
-  return r.seq
+  const edit = { kind: 'workout' as const, id, at: Date.now(), data: { id, d: '2026-12-01', entries: [] } }
+  const out = await exchange(db, { unit: 'kg', since: 0, edits: [edit] })
+  assert.equal(out.written, 1)
+  return out.read
 }
 async function last(db: Db): Promise<string> {
   const { start } = await serverStart(db)
@@ -117,9 +100,11 @@ void test('put back to a backup that does not know the start the device heard of
 void test('put back to a backup from before starts were noted, and a new server', async () => {
   const { name, db, heard } = await server()
   await db.$client`drop table core.server_starts, core.record_moves`
-  for (const table of Object.values(TABLE_NAMES)) await db.$client.unsafe(`alter table ${table} drop column moved_at`)
+  await db.$client`create table core.sync_ops (op_id text primary key)`
+  for (const table of Object.values(TABLE_NAMES))
+    await db.$client.unsafe(`alter table ${table} drop column moved_at, add column version integer not null default 1`)
   await db.$client`delete from drizzle.forklift_migrations where created_at in
-    (select created_at from drizzle.forklift_migrations order by created_at desc limit 3)`
+    (select created_at from drizzle.forklift_migrations order by created_at desc limit 4)`
   await db.$client.end()
   const back = await start(name)
   assert.equal((await serverStart(back, heard)).putBackTo, heard.read)

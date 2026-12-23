@@ -32,8 +32,10 @@ export function serverNow(ctx: Pick<Ctx, 'clockSkew'>) {
   return Date.now() + ctx.clockSkew
 }
 
-/** The time of an edit of now. One made after a reset is later than that, also by a clock that was put back since. */
-export const editTime = (ctx: Pick<Ctx, 'clockSkew'>, r: Partial<Recs>) => onTop(serverNow(ctx), r.reset)
+/** The time of an edit of now. One made after a reset, or on a copy from an earlier version, is later than that, also by a
+    clock that was put back since. */
+export const editTime = (ctx: Pick<Ctx, 'clockSkew'>, r: Partial<Recs>) =>
+  onTop(serverNow(ctx), Math.max(r.reset ?? 0, r.met ?? 0))
 
 // One call of the sync (lib/sync-transport.ts), and the server's clock read off its answer.
 export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => Promise<T>): Promise<T> {
@@ -51,7 +53,7 @@ export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => P
 }
 
 /** Nothing was ever heard of the server. */
-export const neverSynced = (r: Recs) => !r.cursor && !Object.keys(r.confirmed).length
+export const neverSynced = (r: Recs) => !r.met && !r.cursor && !Object.keys(r.confirmed).length
 
 /** Where the copy stands with the account that is signed in, on this server. A phone that lost which server it is paired
     with goes by the last one. */
@@ -87,9 +89,8 @@ export function recsOf(ctx: Ctx, uid: string): Recs | null {
     all of it is read again, and all this device has is weighed by its time, as after a server was put back. */
 export function atAddress(r: Recs, server: string): Recs {
   if (r.server === server) return r
-  const { before: _, ...rest } = r
-  const next: Recs = { ...rest, server, cursor: 0, start: null, read: 0 }
-  allAgain(next, { sure: false })
+  const next: Recs = { ...r, server, cursor: 0, start: null, read: 0 }
+  allAgain(next)
   return next
 }
 
@@ -126,8 +127,6 @@ export function noteEditsOf(ctx: Ctx, r: Recs, prev: State, S: State) {
 export function standOn(ctx: Ctx, doc: ServerDoc, put: () => void, pending: Recs['pending'] = {}) {
   const r = loadRecs(ctx)
   Object.assign(r, doc.at, { pending })
-  delete r.before
-  delete r.days
   // Everything was reset while the sign-in was not decided: all is read again, for what that is to take.
   if (r.reset) r.cursor = 0
   excuse(ctx, null)
@@ -161,8 +160,6 @@ export function deletedOf(ctx: Ctx): Deleted {
     if (kind === 'workout') out.workouts[id] = t.at
     if (kind === 'weigh_in') out.weighIns[id] = t.at
   }
-  // Until the server has told which readings those days had.
-  for (const { d, at } of Object.values(r.days ?? {})) out.bodyweight[d] = Math.max(at, out.bodyweight[d] ?? 0)
   return out
 }
 

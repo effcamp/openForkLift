@@ -41,27 +41,10 @@ export interface Times {
 export interface Confirmed extends Times {
   /** The server has it and this copy does not: this version of the app could not read it (lib/saved-data.ts). */
   unread?: true
-  /** Its times are the latest they can be, not what the server said: from a version of the app that did not note them
-      (store/profile/old-recs.ts). An edit never goes out with them, or it would win over a later one; once everything was
-      read they are gone. */
-  guess?: true
-}
-/** A day of weigh-ins that was deleted, or written anew, here while a day was one record (store/profile/fixed-ids.ts): the
-    server's readings of it that were last edited when the day `was` go as well, at `at`, as they come in. */
-export interface GoneDay {
-  d: string
-  /** Null where that version of the day was sent and never answered. It is that of the reading with the time `t` then. */
-  was: number | null
-  t?: number
-  /** `was` is the latest it can be (Confirmed.guess). */
-  guess?: true
-  at: number
 }
 export interface Marks {
   confirmed: Record<string, Confirmed>
   pending: Record<string, Times>
-  /** Until everything was read once. */
-  days?: Record<string, GoneDay>
 }
 
 /** A record as `sync.exchange` answers it. */
@@ -75,8 +58,6 @@ export interface TimedRecord {
   movedAt: number | null
   /** Set on this device: there is no reading its data (lib/saved-data.ts checkRecords). */
   unread?: boolean
-  /** Of a kept copy (store/profile/kept.ts): Confirmed.guess. */
-  guess?: boolean
 }
 /** A record as it is sent. */
 export interface Edit {
@@ -120,13 +101,6 @@ export function sameData(a: unknown, b: unknown): boolean {
 
 /** The last there is to say of a record. */
 export const timesOf = ({ confirmed, pending }: Marks, key: string): Times | undefined => pending[key] ?? confirmed[key]
-/** The same for an edit of one half of it, its place or what is in it: the other half goes with its time, or with 0 where
-    that is a guess. The server's then stands. */
-export function halvesOf(marks: Marks, key: string): Times | undefined {
-  const t = timesOf(marks, key)
-  return t && !marks.pending[key] && marks.confirmed[key]?.guess ? unsure(t) : t
-}
-const unsure = (t: Times): Times => ({ ...timesIn(t), at: 0, ...(t.ord == null ? {} : { movedAt: 0 }) })
 /** The times an edit of it has to be later than. */
 function lastOf({ confirmed, pending }: Marks, key: string): { at: number; movedAt: number } {
   const [c, p] = [confirmed[key], pending[key]]
@@ -134,7 +108,7 @@ function lastOf({ confirmed, pending }: Marks, key: string): { at: number; moved
 }
 /** Whether what waits was edited here, what is in it and not only its place, on what was `confirmed` of it. */
 export const wasEdited = (t: Times | undefined, was: Confirmed | undefined): boolean =>
-  !!t?.at && (was?.guess ? t.at !== was.at : isLater(t.at, was?.at))
+  !!t?.at && isLater(t.at, was?.at)
 /** Whether what is here of `r` was made here, by an edit or by a backup that `r` did not know of (`brought`). */
 const wasMade = ({ confirmed, pending }: Marks, key: string, r: TimedRecord): boolean =>
   !!pending[key]?.brought ||
@@ -223,14 +197,14 @@ export function noteEdits(prev: Doc, S: Doc, marks: Marks, now: number): void {
 
 /** The times of a record that is deleted `now`. */
 export const deletion = (marks: Marks, key: string, now: number): Times => ({
-  ...timesIn(halvesOf(marks, key)),
+  ...timesIn(timesOf(marks, key)),
   at: onTop(now, lastOf(marks, key).at),
   deleted: true
 })
 
 /** The times of a record that was `before` and is `l` now; null when neither it nor its place was edited. */
 function editOf(marks: Marks, key: string, before: Local | undefined, l: Local, now: number): Times | null {
-  const last = halvesOf(marks, key)
+  const last = timesOf(marks, key)
   const top = lastOf(marks, key)
   const edited = !before || !!last?.deleted || !sameData(before.data, l.data)
   // Known to nobody, and not edited now either: not this edit's to tell.
@@ -250,12 +224,12 @@ export const timesIn = (t: Times | undefined): Times => ({
 })
 
 /** Every record of a copy that nothing is known of, as one nobody edited: it is written where the server has none, and
-    never over what it has. A setting at its default was never chosen, and does not go. */
-export function noteUnknown(S: Doc, marks: Marks, defaults: Doc): void {
+    never over what it has. A setting at its default was never chosen, and does not go. `brought`: as in Times. */
+export function noteUnknown(S: Doc, marks: Marks, defaults: Doc, brought?: number): void {
   const next = { ...marks.pending }
   for (const [key, l] of recordsIn(S, marks)) {
     if (timesOf(marks, key) || (l.kind === 'setting' && sameData(l.data, defaults[l.id]))) continue
-    next[key] = { at: 0, ...(l.ord === null ? {} : { ord: l.ord, movedAt: 0 }) }
+    next[key] = { at: 0, ...(l.ord === null ? {} : { ord: l.ord, movedAt: 0 }), ...broughtIn({ at: 0, brought }) }
   }
   marks.pending = next
 }
@@ -330,8 +304,7 @@ export function takeRecords<S extends object>(S: S, marks: Marks, records: Timed
     const { edited, theirs, waits } = weigh(next.pending[key], r)
     next.confirmed[key] = {
       ...theirs,
-      ...(r.unread && !l ? { unread: true as const } : {}),
-      ...(r.guess ? { guess: true as const } : {})
+      ...(r.unread && !l ? { unread: true as const } : {})
     }
     if (waits) next.pending[key] = waits
     else drop(next.pending, key)
@@ -364,20 +337,12 @@ function inOrder(S: Doc, marks: Marks, records: TimedRecord[]): Doc {
   return out
 }
 
-/** The server was put back to an earlier backup: all this device has waits again, as the edits they were. Not `sure` that
-    it was: a time that is a guess goes as 0, and so only where the server has nothing. */
-export function allAgain(marks: Marks, { sure = true } = {}): void {
-  const next = { ...marks.pending }
-  for (const [key, t] of Object.entries(marks.confirmed)) {
-    if (t.unread || isUnit(key)) continue
-    const p = next[key]
-    if (!p) next[key] = { ...(t.guess && !sure ? unsure(t) : timesIn(t)), ...broughtIn(t) }
-    // Half of an edit from before that: it is all there is of it now.
-    else if (t.guess && sure)
-      next[key] = { ...p, at: p.at || t.at, ...(p.ord == null ? {} : { movedAt: p.movedAt || t.movedAt }) }
-  }
-  marks.pending = next
+/** The server was put back to an earlier backup: all this device has waits again, as the edits they were. */
+export function allAgain(marks: Marks): void {
+  const again = Object.entries(marks.confirmed).filter(([key, t]) => !t.unread && !isUnit(key) && !marks.pending[key])
+  const times = again.map(([key, t]) => [key, { ...timesIn(t), ...broughtIn(t) }])
+  marks.pending = { ...marks.pending, ...(Object.fromEntries(times) as Marks['pending']) }
 }
 
 /** How many records wait to be sent. */
-export const countWaiting = ({ pending, days }: Marks) => Object.keys({ ...pending, ...days }).length
+export const countWaiting = ({ pending }: Marks) => Object.keys(pending).length

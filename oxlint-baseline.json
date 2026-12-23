@@ -2018,12 +2018,8 @@
   "src/packages/core/workout-date.ts": {
    "typescript(prefer-nullish-coalescing)": 5
   },
-  "src/packages/db/body.ts": {
-   "typescript(prefer-nullish-coalescing)": 1
-  },
   "src/packages/db/index.ts": {
-   "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/packages/db/records.ts": {
    "typescript(no-dynamic-delete)": 1,
@@ -2036,22 +2032,18 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/packages/db/sync.ts": {
-   "typescript(no-non-null-assertion)": 6,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 2
-  },
-  "src/packages/db/test/body.test.ts": {
-   "typescript(no-non-null-assertion)": 2
+   "typescript(no-non-null-assertion)": 5,
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "src/packages/db/test/db.test.ts": {
-   "typescript(no-non-null-assertion)": 4,
+   "typescript(no-non-null-assertion)": 3,
    "typescript(no-unsafe-return)": 2
   },
   "src/packages/db/test/server-store.test.ts": {
    "typescript(no-non-null-assertion)": 4
   },
   "src/packages/db/test/sync.test.ts": {
-   "typescript(no-non-null-assertion)": 34,
+   "typescript(no-non-null-assertion)": 7,
    "typescript(require-array-sort-compare)": 2
   },
   "src/packages/db/test/training.test.ts": {
