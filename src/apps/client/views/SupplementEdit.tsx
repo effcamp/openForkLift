@@ -334,7 +334,7 @@ export default function SupplementEdit() {
       const now = f ?? opened
       return now && { ...now, ingredients: now.ingredients.map(r => (r.key === key ? { ...r, ...p } : r)) }
     })
-  useUnsaved(!!edited && !sameForm(edited, opened))
+  useUnsaved(!sameForm(form, opened))
   const { lines, problem } = linesOf(form)
 
   const { save, busy } = useSave({
