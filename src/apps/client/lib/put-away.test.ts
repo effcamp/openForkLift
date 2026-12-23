@@ -113,6 +113,33 @@ it('without a connection it is kept, and what was there before cannot be undone 
   expect(last()).toMatchObject({ title: 'Rolled oats', text: 'Already in your pantry', buttons: [] })
 })
 
+it('with too many lookups it is kept, says why, and is looked up later; what needs no lookup goes past it', async () => {
+  const { procedures } = p
+  let busy = true
+  fakeServer({
+    ...procedures,
+    'food.pantry.put': (w: { barcode: string }) => {
+      if (busy && w.barcode !== OATS)
+        throw Object.assign(new Error('busy'), { status: 429, code: 'provider_rate_limited' })
+      return procedures['food.pantry.put'](w)
+    }
+  })
+  const why = 'Too many lookups in the last minute. It is kept, and looked up soon.'
+  scan(SKYR)
+  await says(SKYR, why)
+  scan(OATS)
+  await says('Rolled oats', 'Mill & Co · In your pantry')
+  scan(NOBODY)
+  await says(NOBODY, why)
+  expect(last()?.tally).toBe('3 put away')
+  await flushPantry()
+  expect(p.has()).toEqual(['Rolled oats'])
+  expect(usePantryWaiting.getState().waiting).toHaveLength(2)
+  busy = false
+  await flushPantry()
+  expect(p.has()).toEqual([NOBODY, 'Skyr', 'Rolled oats'])
+})
+
 it('Undo leaves alone what was there before, when the phone never got to read the list', async () => {
   await pantry.put({ barcode: OATS })
   queryClient.clear()

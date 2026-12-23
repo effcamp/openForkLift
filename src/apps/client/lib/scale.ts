@@ -2,8 +2,8 @@
 // yours and the unit it shows itself. The Android app only.
 //
 // The scale and its settings are this phone's own and never in S, which syncs: another phone has another
-// Bluetooth. The file stays out of Android's backups too (backup_rules.xml). What the scale measured is
-// not kept at all.
+// Bluetooth. The file stays out of Android's backups too (backup_rules.xml). What the scale measured
+// goes into the log (lib/scale-saves.ts), and that syncs.
 import * as z from 'zod/mini'
 import type { ScalePerson } from '@forklift/core/scale'
 import type { WeightUnit } from '@forklift/core/model'

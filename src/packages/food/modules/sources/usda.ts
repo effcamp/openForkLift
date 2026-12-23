@@ -241,7 +241,7 @@ export function usdaAdapter(): FoodSourceAdapter {
     license: LICENSES.usda,
     async search(query, opts = {}) {
       if (!c.USDA_API_KEY) throw new ProviderError('USDA FoodData Central', 'not_configured', 'USDA_API_KEY is not set')
-      throttle.take()
+      await throttle.take()
       const u = new URL(`${c.USDA_BASE_URL}/foods/search`)
       u.searchParams.set('query', query)
       u.searchParams.set('pageSize', String(Math.min(opts.pageSize ?? 20, 50)))

@@ -65,6 +65,8 @@ export async function putInPantry(db: Db, userId: string, input: z.infer<typeof 
   }
   const r = await lookupBarcode(db, userId, input.barcode ?? '', input.format)
   if (r.status === 'invalid') throw new HttpError(400, 'invalid_barcode', 'That barcode is not a valid EAN/UPC code')
+  // not looked up: the phone keeps it and sends it again, so it does not stay a barcode nobody knows
+  if (r.status === 'not_found' && r.busy) throw new HttpError(429, 'provider_rate_limited', 'Too many lookups in the last minute, try again in a minute')
   if (r.status === 'not_found') return { was: await add(db, userId, null, r.barcode), barcode: r.barcode, food: null }
   const barcode = normalizeBarcode(input.barcode ?? '', input.format)?.canonical ?? null
   // put away before anybody knew it: that one gets its food

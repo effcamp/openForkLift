@@ -78,7 +78,7 @@ function LookupNote({ state, code, retry }: { state: State; code: string | null;
   )
 }
 
-// No product has this code: add it from its label or by hand, or look it up by name.
+// No product has this code, or nobody could be asked: add it from its label or by hand, or look it up by name.
 function NotFound({
   r,
   newPath,
@@ -104,11 +104,17 @@ function NotFound({
   return (
     <EmptyState
       icon="barcode"
-      title={t('No product has the barcode {0} yet.', r.barcode)}
-      text={
+      title={
         r.providerErrors.length
-          ? t('Open Food Facts could not be reached, so it may still know it. Try again, or add it from its label.')
-          : t('Add it from its label, and the next scan finds it.')
+          ? t('{0} could not be looked up.', r.barcode)
+          : t('No product has the barcode {0} yet.', r.barcode)
+      }
+      text={
+        r.busy
+          ? t('Too many lookups in the last minute. Try again in a minute, or add it from its label.')
+          : r.providerErrors.length
+            ? t('Open Food Facts could not be reached, so it may still know it. Try again, or add it from its label.')
+            : t('Add it from its label, and the next scan finds it.')
       }
     >
       <div className="food-bc-acts">
