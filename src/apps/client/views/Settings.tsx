@@ -2396,7 +2396,7 @@ const EFFORT_ROWS = [
   ['4+', '≤6', 'Easy, warm-up territory']
 ]
 // RIR 2 / RPE 8: the row a working set usually lands on — the anchor the others are read
-// against. Not where the stepper starts; + walks up from the bottom of the scale.
+// against. Not where the picker's + starts: that is past its list, at RIR 4 / RPE 6.
 const EFFORT_TYPICAL = 2
 
 // Settings → Sound (#306): every end-of-rest sound, each played as it is picked so you hear it

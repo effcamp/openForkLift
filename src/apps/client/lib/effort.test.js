@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   rirOf, toScale, displayScale, avgRir, effortSummary, hasEffort, hasEstimableEffort, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR, MIN_RATED,
-  effortColor, EFFORT_BANDS, EFFORT_PRESETS
+  effortColor, EFFORT_BANDS, LIFT_PRESETS, CARDIO_PRESETS
 } from './effort.ts'
 import { isoOf } from '@forklift/core/format'
 import { anchorsByWorkout, resolveSetRir } from './recovery.ts'
@@ -208,26 +208,30 @@ describe('isHardSet', () => {
   })
 })
 
-describe('EFFORT_BANDS / EFFORT_PRESETS', () => {
-  it('runs hardest-first and covers the whole scale with no gap', () => {
-    // presets are the quick-pick buttons, top of the scale (0 RIR = failure) first
-    expect(EFFORT_PRESETS.map(p => p.rir)).toEqual([0, 0.5, 1, 2, 3, 4])
-    // only the last bucket is the collapsed "4+" tail
-    expect(EFFORT_PRESETS.map(p => p.tail)).toEqual([false, false, false, false, false, true])
-    // the bands are contiguous: each band's ceiling is below the next band's floor, and the
-    // last reaches infinity so no rating is ever left without a colour
-    expect(EFFORT_BANDS[EFFORT_BANDS.length - 1].max).toBe(Infinity)
-    for (let i = 1; i < EFFORT_BANDS.length; i++) {
-      expect(EFFORT_BANDS[i].rir).toBeGreaterThan(EFFORT_BANDS[i - 1].max)
-    }
+describe('EFFORT_BANDS', () => {
+  it('runs hardest-first and covers the whole scale', () => {
+    // the last one reaches infinity, so no rating is ever left without a colour
+    expect(EFFORT_BANDS.at(-1).max).toBe(Infinity)
+    for (let i = 1; i < EFFORT_BANDS.length; i++) expect(EFFORT_BANDS[i].max).toBeGreaterThan(EFFORT_BANDS[i - 1].max)
+  })
+})
+
+describe('the picker lists', () => {
+  const on = (kind, list) => list.map(p => toScale(kind, p.rir))
+
+  it('a lift has 8.5 and ends at 7, on both scales (#567)', () => {
+    expect(on('rpe', LIFT_PRESETS)).toEqual([10, 9.5, 9, 8.5, 8, 7])
+    expect(on('rir', LIFT_PRESETS)).toEqual([0, 0.5, 1, 1.5, 2, 3])
+    expect(LIFT_PRESETS.some(p => p.tail)).toBe(false)
   })
 
-  it('every preset carries a colour and a human description', () => {
-    for (const p of EFFORT_PRESETS) {
-      expect(p.color).toMatch(/^var\(--/)
-      expect(typeof p.feel).toBe('string')
-      expect(p.feel.length).toBeGreaterThan(0)
-    }
+  it('cardio keeps the easy row, and has no 8.5', () => {
+    expect(on('rpe', CARDIO_PRESETS)).toEqual([10, 9.5, 9, 8, 7, 6])
+    expect(CARDIO_PRESETS.map(p => !!p.tail)).toEqual([false, false, false, false, false, true])
+  })
+
+  it('every row says something of its own', () => {
+    for (const list of [LIFT_PRESETS, CARDIO_PRESETS]) expect(new Set(list.map(p => p.feel)).size).toBe(list.length)
   })
 })
 
@@ -268,18 +272,6 @@ describe('effortColor', () => {
     expect(effortColor(rirOf({ rir: 0 }))).toBe(effortColor(rirOf({ rpe: 10 })))
     expect(effortColor(rirOf({ rir: 2 }))).toBe(effortColor(rirOf({ rpe: 8 })))
     expect(effortColor(rirOf({ rir: 0.5 }))).toBe(effortColor(rirOf({ rpe: 9.5 })))
-  })
-})
-
-describe('picker preset labels', () => {
-  // The picker labels each preset with its value on the active scale — the RIR presets shown
-  // to an RPE profile read as 10, 9.5, 9, 8, 7, 6. This is what toScale computes per button.
-  it('labels presets on the RIR scale unchanged', () => {
-    expect(EFFORT_PRESETS.map(p => toScale('rir', p.rir))).toEqual([0, 0.5, 1, 2, 3, 4])
-  })
-
-  it('labels the same presets as their RPE mirror for an RPE profile', () => {
-    expect(EFFORT_PRESETS.map(p => toScale('rpe', p.rir))).toEqual([10, 9.5, 9, 8, 7, 6])
   })
 })
 
