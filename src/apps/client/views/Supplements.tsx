@@ -41,14 +41,7 @@ import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { useSave } from '../lib/use-save.ts'
 import { useSettled } from '../lib/use-settled.ts'
-import {
-  DOUBLE_TAP_MS,
-  TakeButton,
-  addsText,
-  takenTime,
-  doseText,
-  takeWithToast
-} from '../components/FoodSupplements.tsx'
+import { TakeButton, addsText, takenTime, doseText, takeWithToast, useStill } from '../components/FoodSupplements.tsx'
 import { startLabel } from '../components/FoodScan.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
@@ -585,27 +578,6 @@ function History({ date }: { date: string }) {
       )}
     </>
   )
-}
-
-/**
- * What the lists show, still while a double tap lasts: a dose taken or taken back changes its button and
- * moves rows, and the second tap would land on the other button, or on another supplement's. `hold`
- * answers when they move again: until then a button that was tapped is not to be used.
- */
-function useStill<T>(now: T): [T, () => Promise<void>] {
-  const [held, setHeld] = useState<{ value: T } | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const waiting = useRef<(() => void)[]>([])
-  const hold = () => {
-    setHeld(h => h ?? { value: now })
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      setHeld(null)
-      for (const go of waiting.current.splice(0)) go()
-    }, DOUBLE_TAP_MS)
-    return new Promise<void>(r => waiting.current.push(r))
-  }
-  return [held ? held.value : now, hold]
 }
 
 function UndoButton({ intake, hold }: { intake: Intake; hold: () => Promise<void> }) {

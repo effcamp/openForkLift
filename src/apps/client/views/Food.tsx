@@ -452,7 +452,7 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
       <Meals key={date} day={day} date={date} before={before} planned={planned} />
       <div style={{ height: 18 }} />
       {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
-      <SupplementsToday date={date} />
+      <SupplementsToday key={'supps ' + date} date={date} />
       {date === today && S.showFits !== false && (
         <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />
       )}

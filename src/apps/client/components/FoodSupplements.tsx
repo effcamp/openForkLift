@@ -1,13 +1,14 @@
 // The day's supplements on the diary day (nutrition's Today card): the doses the stack's schedule
-// has due, by time of day, each taken with one tap, a time's open doses all at once, and what was
-// taken without a time. What was taken says what it adds to the day (#363). The stack
-// itself is on its own screen (views/Supplements.tsx).
+// has due, by time of day, each taken with one tap, a time's open doses all at once. What was taken,
+// for its time or without one, moves below them, so the next one to take is on top (#546); it says
+// what it adds to the day (#363). The stack itself is on its own screen (views/Supplements.tsx).
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { takeDose, takeDoses, untake, useIntakes, useStack } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtClock, fmtClockTime, fmtNum } from '@forklift/core/format'
-import { doseCount, dosesByTime, dueDoses, extraIntakes, intakeOf, type Dose } from '../lib/supplements.ts'
+import { doseCount, dosesByTime, extraIntakes, intakeOf, nextFirst, type Dose } from '../lib/supplements.ts'
 import { energyText, macroLabel, measureText } from '../lib/food-labels.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
 import { useSave } from '../lib/use-save.ts'
@@ -83,6 +84,61 @@ export function TakeButton({ take, hold }: { take: () => Promise<Intake>; hold?:
   )
 }
 
+/**
+ * What the lists show, still while a double tap lasts: a dose taken or taken back changes its button and
+ * moves rows, and the second tap would land on the other button, or on another supplement's. `hold`
+ * answers when they move again: until then a button that was tapped is not to be used.
+ */
+export function useStill<T>(now: T): [T, () => Promise<void>] {
+  const [held, setHeld] = useState<{ value: T } | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const waiting = useRef<(() => void)[]>([])
+  const hold = () => {
+    setHeld(h => h ?? { value: now })
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      setHeld(null)
+      for (const go of waiting.current.splice(0)) go()
+    }, DOUBLE_TAP_MS)
+    return new Promise<void>(r => waiting.current.push(r))
+  }
+  return [held ? held.value : now, hold]
+}
+
+/** A finger on its way when the rows move lands where another supplement is by then: too soon to be meant for it. */
+export const MOVED_MS = 350
+
+/** Drops a tap that comes right after the rows changed places. `order` names them from the top; empty before there are any. */
+function useTapAfterMove(order: string): (e: MouseEvent) => void {
+  const last = useRef(order)
+  const movedAt = useRef(-Infinity)
+  useLayoutEffect(() => {
+    if (last.current && last.current !== order) movedAt.current = performance.now()
+    last.current = order
+  }, [order])
+  return e => {
+    if (performance.now() - movedAt.current < MOVED_MS) e.stopPropagation()
+  }
+}
+
+/** "Take all (2)": a time's open doses, once however fast it is tapped. */
+function TakeAllButton({ doses, date, hold }: { doses: Dose[]; date: string; hold: () => Promise<void> }) {
+  const takeAll = async () => {
+    try {
+      const n = await takeDoses(doses, date)
+      toast(t('{0} supplements taken', fmtNum(n)))
+    } catch (e) {
+      toast((e as Error).message)
+    }
+  }
+  const { save, busy } = useSave({ mutationFn: () => Promise.all([takeAll(), hold()]) })
+  return (
+    <Button size="xs" variant="plain" disabled={busy} onClick={() => save()}>
+      {t('Take all ({0})', fmtNum(doses.length))}
+    </Button>
+  )
+}
+
 const Taken = () => (
   <span className="food-taken">
     <Icon name="check" />
@@ -103,28 +159,47 @@ function ExtraRow({ i }: { i: Intake }) {
   )
 }
 
-function DoseRow({ d, date, intake }: { d: Dose; date: string; intake?: Intake }) {
+/** A dose still to take; its time is above it. */
+function OpenRow({ d, date, hold }: { d: Dose; date: string; hold: () => Promise<void> }) {
   return (
     <div className="lrow food-dose">
       <span className="lrow-m">
         <span className="lrow-t">{d.item.supplement.name}</span>
-        <span className="lrow-s">{doseText(intake?.servings ?? d.servings, d.item.supplement)}</span>
-        {intake && <span className="lrow-s">{addsText(intake)}</span>}
+        <span className="lrow-s">{doseText(d.servings, d.item.supplement)}</span>
       </span>
-      {d.taken || intake ? <Taken /> : <TakeButton take={() => takeDose(d.item, date, d.time, d.servings)} />}
+      <TakeButton take={() => takeDose(d.item, date, d.time, d.servings)} hold={hold} />
     </div>
   )
 }
 
+/** A dose taken, with the time it was due. */
+function TakenRow({ d, intake }: { d: Dose; intake?: Intake }) {
+  return (
+    <div className="lrow food-dose">
+      <span className="lrow-m">
+        <span className="lrow-t">{d.item.supplement.name}</span>
+        <span className="lrow-s">
+          {`${fmtClockTime(d.time)} · ${doseText(intake?.servings ?? d.servings, d.item.supplement)}`}
+        </span>
+        {intake && <span className="lrow-s">{addsText(intake)}</span>}
+      </span>
+      <Taken />
+    </div>
+  )
+}
+
+/** Give it the day as its key: what it holds still is that day's. */
 export function SupplementsToday({ date }: { date: string }) {
   const nav = useNavigate()
-  const items = useStack(date).data
-  const intakes = useIntakes(date).data ?? []
+  const stack = useStack(date).data
+  const taken = useIntakes(date).data
+  const [{ items, intakes }, hold] = useStill({ items: stack, intakes: taken ?? [] })
+  const day = nextFirst(items ?? [], intakes)
+  const dropTap = useTapAfterMove(day.open.map(d => d.item.id + d.time).join())
   if (!items) return null
   const open = () => nav(`/food/supplements?date=${date}`)
 
-  const doses = dueDoses(items)
-  const extra = extraIntakes(intakes, doses)
+  const extra = extraIntakes(intakes, [...day.open, ...day.taken])
   if (!items.length && !extra.length)
     return (
       <button type="button" className="card lrow tap food-supp-empty" onClick={open}>
@@ -137,16 +212,9 @@ export function SupplementsToday({ date }: { date: string }) {
       </button>
     )
 
-  const groups = dosesByTime(doses)
+  const groups = dosesByTime(day.open)
+  const done = day.taken.length + extra.length > 0
   const count = doseCount(items)
-  const takeAll = async (list: Dose[]) => {
-    try {
-      const n = await takeDoses(list, date)
-      toast(t('{0} supplements taken', fmtNum(n)))
-    } catch (e) {
-      toast((e as Error).message)
-    }
-  }
   return (
     <section className="sect food-meal food-supps" aria-label={t('Supplements')}>
       <div className="food-meal-h">
@@ -158,31 +226,35 @@ export function SupplementsToday({ date }: { date: string }) {
           <Icon name="chevronRight" />
         </button>
       </div>
-      {!groups.length && !extra.length && (
-        <div className="muted small food-note">{t('Nothing scheduled for this day.')}</div>
-      )}
-      {groups.map(g => (
-        <div key={g.time} className="food-dose-group">
+      {!groups.length && !done && <div className="muted small food-note">{t('Nothing scheduled for this day.')}</div>}
+      <div onClickCapture={dropTap}>
+        {groups.map(g => (
+          <div key={g.time} className="food-dose-group">
+            <div className="food-dose-h">
+              <span className="muted small">{fmtClockTime(g.time)}</span>
+              {g.doses.length > 1 && <TakeAllButton doses={g.doses} date={date} hold={hold} />}
+            </div>
+            <div className="sect-b">
+              {g.doses.map(d => (
+                <OpenRow key={d.item.id + d.time} d={d} date={date} hold={hold} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {done && (
+        <div className="food-dose-group">
           <div className="food-dose-h">
-            <span className="muted small">{fmtClockTime(g.time)}</span>
-            {g.open.length > 1 && (
-              <Button size="xs" variant="plain" onClick={() => takeAll(g.open)}>
-                {t('Take all ({0})', fmtNum(g.open.length))}
-              </Button>
-            )}
+            <span className="muted small">{t('Taken')}</span>
           </div>
           <div className="sect-b">
-            {g.doses.map(d => (
-              <DoseRow key={d.item.id + d.time} d={d} date={date} intake={intakeOf(d, intakes)} />
+            {day.taken.map(d => (
+              <TakenRow key={d.item.id + d.time} d={d} intake={intakeOf(d, intakes)} />
+            ))}
+            {extra.map(i => (
+              <ExtraRow key={i.id} i={i} />
             ))}
           </div>
-        </div>
-      ))}
-      {extra.length > 0 && (
-        <div className="sect-b food-dose-group">
-          {extra.map(i => (
-            <ExtraRow key={i.id} i={i} />
-          ))}
         </div>
       )}
     </section>

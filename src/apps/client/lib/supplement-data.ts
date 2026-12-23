@@ -112,7 +112,7 @@ export async function takeDose(
     throw e
   }
 }
-/** Every dose on the list, one after the other, then the day is read once. */
+/** Every dose on the list, one after the other, then the day is read once. One taken a moment ago is no reason to stop. */
 export async function takeDoses(
   list: { item: StackItem; time: string; servings: number }[],
   date: string
@@ -120,7 +120,11 @@ export async function takeDoses(
   let n = 0
   try {
     for (const d of list) {
-      await take({ supplementId: d.item.supplementId }, date, d.time, d.servings)
+      try {
+        await take({ supplementId: d.item.supplementId }, date, d.time, d.servings)
+      } catch (e) {
+        if ((e as { code?: string }).code !== 'already_taken') throw e
+      }
       n++
     }
   } finally {
