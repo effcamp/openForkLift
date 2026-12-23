@@ -103,7 +103,8 @@ function merged({ key, k, c, r, d, n, elsewhere }, { gone, read }) {
 }
 
 function replaced({ key, k, c, r, d, n, elsewhere, came }, { read, own }) {
-  if (!k && (came || (elsewhere && !d))) return { left: wrongOn(key, r, [c, n, undefined]) } // made there meanwhile
+  // Made there meanwhile. What was here as the question came is replaced all the same.
+  if (!k && (came || (elsewhere && !d))) return { left: wrongOn(key, r, [c, n, undefined]), edit: c && !r && !came && { is: undefined, firm: false } }
   const left = wrongOn(key, r, elsewhere ? [k, c, n] : [k])
   // Another reading of a day, that this device did not know of, is not the one that was replaced here.
   const unseen = key.startsWith('weigh-in') && read !== 'yes' && !same(c, d)

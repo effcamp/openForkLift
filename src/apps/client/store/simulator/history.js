@@ -35,7 +35,10 @@ export function createHistory(first) {
     const i = was && key !== 'unit' ? sameText(key, was, looks.get(by)?.get(key)) : shownFrom(key, was)
     if (was || i < 1 || !looks.has(by)) return i
     const own = of(key).findLast(e => e.by === by && e.t === undefined)?.i ?? 0
-    return (looks.get(by).get(key) ?? 0) > own || (!own && of(key)[0].t !== undefined) ? i : own
+    const had = looks.get(by).get(key) ?? 0
+    if (had <= own && (own || of(key)[0].t === undefined)) return own
+    // Of several deletions the one it knew before, or the first since then, as with a text (sameText).
+    return of(key)[had].i > 0 && of(key)[had].t === undefined ? had : (of(key).find(e => e.i > had && e.t === undefined)?.i ?? i)
   }
   // A backup brings back what was there before, so more than one edit can have left this text. It is the one that was shown
   // before, or else the first since then that it can be: what is not known to be later has to stay open.
@@ -113,7 +116,10 @@ export function createHistory(first) {
       return e?.by === by && !e.forgotten
     },
     /** Whether `mine` was left by an edit of `by` that is later than the one that left `theirs`. */
-    isAhead: (by, key, mine, theirs) => of(key)[shownFrom(key, mine)]?.by === by && shownFrom(key, mine) > shownFrom(key, theirs),
+    isAhead(by, key, mine, theirs) {
+      const i = shownOn(by, key, mine)
+      return i > 0 && of(key)[i].by === by && i > shownFrom(key, theirs)
+    },
     /** Whether somebody deleted this, and no edit is surely later. */
     mayBeGone: key => mayStand(key, of(key)).some(e => e.i > 0 && e.t === undefined),
     /** The records that others than `by` edited since then; `unsure`: by a clock that was changed. */
@@ -137,6 +143,7 @@ export function createHistory(first) {
         if (![was, ...devices].some(shows => may.some(e => stands(key, e, shows.get(key))))) continue
         const before = is.get(key) && key !== 'unit' ? sameText(key, is.get(key)) : shownFrom(key, is.get(key), at)
         const there = [before, ...saved.map(([by, shows]) => shownOn(by, key, shows.get(key)))]
+        if (key === 'unit') for (const e of edits) if (e.i > before) e.lost = true
         for (const e of edits) if (e.i > 0 && !there.some(i => i === e.i || (i > e.i && after(key, edits[i], e)))) e.firm = false
       }
     },
@@ -209,9 +216,10 @@ export function createHistory(first) {
       const on = go(s.convert ? converted(n, from, s.t) : n, s.t, rest)
       return sure ? on : [...on, ...go(n, from, rest)]
     }
-    // A switch of only the label that was lost with a server put back: told again of the one before it, that converts by it.
-    const back = later.filter(s => !s.firm && !s.convert && s.t !== unit).map(s => converted(e.n, s.t, unit))
     const out = go(e.n, e.unit, later)
+    // A switch of only the label that a server put back had lost: around those before it, that are made again, one conversion
+    // too many or too few.
+    const back = all.some(s => s.lost && !s.convert) ? out.flatMap(n => [converted(n, 'kg', 'lb'), converted(n, 'lb', 'kg')]) : []
     // The unit at the end is not the one of the last switch: that is said of the unit.
     return out.length ? [...out, ...back] : [e.n, converted(e.n, 'kg', 'lb'), converted(e.n, 'lb', 'kg')]
   }
