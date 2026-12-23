@@ -120,10 +120,12 @@ async function callOnce(ctx: Ctx, tok: Session): Promise<boolean | null> {
   const more = take(ctx, r, { unit, edits }, a)
   if (more !== 'switch') return more
   // The last switch of the unit is one that the server does not have: it is made again before anything else.
-  const { at, putBackTo } = await timed(ctx, () => askForUnit(r.unit!, r))
+  // Where a backup held on to the unit there was, a switch of only the label that it did not know of is undone as one.
+  const convert = r.unit!.convert && !(r.unit!.kept && a.unit?.convert === false)
+  const { at, putBackTo } = await timed(ctx, () => askForUnit({ ...r.unit!, convert }, r))
   if (!isCurrent(ctx, tok)) return null
   // Put back once more, it switched nothing, and says so in the next answer as well.
-  if (putBackTo === null && r.unit && at < r.unit.at) r.unit = { ...r.unit, at }
+  if (r.unit) r.unit = { ...r.unit, convert, at: putBackTo === null ? Math.min(at, r.unit.at) : r.unit.at }
   save(ctx)
   return true
 }
@@ -141,11 +143,13 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   // 1. While the profile is in another unit, nothing was written.
   const weighed = !a.unit || a.unit.unit === sent.unit
   if (weighed) confirm(r, sent.edits, new Set(refused.keys()))
-  countBack(r, then, sent.edits, a.written)
+  if (r.back && !r.back.all) r.back = { n: r.back.n + a.written, all: false }
   // 2. Before any record of the answer is taken: those are older than what was lost.
   if (a.putBackTo !== null) {
+    const here = weighed ? sent.edits.map(e => keyOf(e.kind, e.id)).filter(key => !r.pending[key]) : []
     allAgain(r)
-    r.back ??= 0
+    for (const key of here) drop(r.pending, key) // it has those from this very call
+    r.back = { n: r.back ? here.length : 0, all: false } // some were on their way back already
   }
   // 3.
   if (a.unit && r.unit && a.unit.at < r.unit.at) {
@@ -156,6 +160,9 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   // 4 and 5.
   const was = ctx.get().S
   let S = a.unit && a.unit.unit !== (was.unit || 'kg') ? inUnit(ctx, r, was, a.unit) : was
+  // An app of before v0.70 writes how it switched after the unit itself. Heard of in between, it seemed to convert.
+  const onlyLabel = !!a.unit && S === was && a.unit.at === r.unit?.at && r.unit.convert && !a.unit.convert
+  if (onlyLabel) S = { ...convertStateUnit(was, was.unit === 'lb' ? 'kg' : 'lb'), unit: was.unit }
   if (a.unit) r.unit = { unit: a.unit.unit, convert: a.unit.convert, at: a.unit.at }
   const records = readableRecords(ctx, a.records)
   const taken = takeRecords(S, r, records, then)
@@ -166,9 +173,13 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   // 7.
   const moved = r.cursor !== a.cursor || r.start !== a.start || r.read !== a.read
   Object.assign(r, { cursor: a.cursor, start: a.start, read: a.read })
-  if (!a.more) delete r.before
+  if (!a.more) {
+    delete r.before
+    // What the server has as well waits no longer.
+    if (r.back && !r.back.all) r.back = { n: r.back.n + Object.keys(r.pending).length, all: true }
+  }
   if (S !== was) {
-    excuse(ctx, a.unit && a.unit.unit !== (was.unit || 'kg') ? null : records.map(x => keyOf(x.kind, x.id)))
+    excuse(ctx, onlyLabel || (a.unit && a.unit.unit !== (was.unit || 'kg')) ? null : records.map(x => keyOf(x.kind, x.id)))
     put(ctx, r, S)
   }
   reached(ctx)
@@ -254,17 +265,11 @@ async function countAgainstServer(ctx: Ctx, tok: Session): Promise<boolean> {
 
 // ---------------------------------------------------------------- what is said of it
 
-// How much of what is written goes back to a server that was put back: all that was sent, but the edits made since.
-function countBack(r: Recs, then: Pick<Recs, 'confirmed' | 'pending'>, sent: Edit[], written: number) {
-  if (r.back === undefined) return
-  const own = sent.filter(e => e.at > (then.confirmed[keyOf(e.kind, e.id)]?.at ?? 0)).length
-  r.back += Math.max(0, written - own)
-}
-
-// Everything the server lost is there again: said once, also when the app was closed in between.
+// Everything the server lost is there again: said once, also when the app was closed in between. What was edited here before
+// it was noticed went with the call that noticed it, and is not in the number.
 function tellPutBack(ctx: Ctx, r: Recs) {
-  const n = r.back
-  if (n === undefined) return
+  if (!r.back) return
+  const { n } = r.back
   delete r.back
   save(ctx)
   const told = MOBILE

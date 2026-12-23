@@ -38,8 +38,11 @@ export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => P
   const res = await call()
   const off = clockOffset(res?.now, sent, Date.now(), ctx.clockSkew)
   if (off !== null && off !== ctx.clockSkew) {
+    // A clock that was set: the next start goes by it, also without a connection.
+    const wasSet = Math.abs(off - ctx.clockSkew) > 10_000
     ctx.clockSkew = off
-    saveLater(ctx)
+    if (wasSet) save(ctx)
+    else saveLater(ctx)
   }
   return res
 }
@@ -94,14 +97,16 @@ export function noteChange(ctx: Ctx, prev: State, S: State) {
   if (r) noteEditsOf(ctx, r, prev, S)
 }
 
-/** `S` in another unit than `prev` (a backup, a kept copy) chooses that for the profile: the server is told as of a switch
-    it does not know of, and converts what it has (exchange.ts). So only what differs apart from that was edited. */
+/** `S` in another unit than `prev` (a backup, a kept copy), or one that chose its unit later (switchedBy), chooses that for
+    the profile: the server is told as of a switch it does not know of, and converts what it has (exchange.ts). So only
+    what differs apart from that was edited. */
 export function noteEditsOf(ctx: Ctx, r: Recs, prev: State, S: State) {
   const unit = S.unit || 'kg'
-  if (unit !== (prev.unit || 'kg')) {
+  const kept = unit === (prev.unit || 'kg')
+  if (!kept || (S.unitSet?.at || 0) > (prev.unitSet?.at || 0)) {
     excuse(ctx, null) // converted is not edited
     const at = onTop(S.unitSet?.at || serverNow(ctx), r.unit?.at)
-    r.unit = { unit, convert: S.unitSet?.convert !== false, at }
+    r.unit = { unit, convert: S.unitSet?.convert !== false, at, ...(kept ? { kept: true as const } : {}) }
   }
   noteEdits(inUnitOf(prev, S), S, r, serverNow(ctx))
 }
@@ -127,7 +132,7 @@ export function noteReplaced(ctx: Ctx, was: Record<string, Times>) {
   const next = { ...r.pending }
   for (const [key, t] of Object.entries(was)) {
     if (next[key]) {
-      next[key] = { ...next[key], at: onTop(next[key].at, t.at) }
+      next[key] = { ...next[key], at: onTop(Math.max(now, next[key].at), t.at) }
       continue
     }
     const { deleted: _, ...last } = timesIn(timesOf(r, key) ?? t)

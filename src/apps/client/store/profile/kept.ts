@@ -1,4 +1,4 @@
-import { allAgain, drop, isUnit, noteEdits, recordsIn, takeRecords, timesOf, type TimedRecord } from '../../lib/edit-list.ts'
+import { allAgain, drop, isUnit, keyOf, noteEdits, recordsIn, takeRecords, timesOf, type TimedRecord } from '../../lib/edit-list.ts'
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { inNewDays } from '../../lib/new-days.ts'
 import { readSave } from '../../lib/save-file.ts'
@@ -14,7 +14,7 @@ import { excuse } from './save-check.ts'
 import { save, saveNow } from './save.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
-import { checked } from './set-aside.ts'
+import { LATER, checked, keepLost } from './set-aside.ts'
 import {
   type LeaveResult,
   type Recs,
@@ -124,7 +124,7 @@ function joinKept(ctx: Ctx, { state: S, sync }: Copy, prev: Copy): Copy {
     noteEdits(inUnitOf(prev.state, state), state, r, serverNow(ctx))
     return { state, sync: r }
   }
-  const joined = joinCopies({ state: prev.state, sync: prev.sync }, { state: S, sync })
+  const joined = joinCopies(ctx, { state: prev.state, sync: prev.sync }, { state: S, sync })
   // What one of the two had confirmed, a server put back since may have lost, and neither can tell. It takes what it has
   // for the same edit.
   allAgain(joined.sync)
@@ -133,16 +133,23 @@ function joinKept(ctx: Ctx, { state: S, sync }: Copy, prev: Copy): Copy {
 
 type Synced = { state: State; sync: Recs }
 /** Two copies of one account that each stood with its server, joined: of each record the later edit, with its times, so that
-    the server weighs what waits in either. In the unit that was switched to last, and read whole again. */
-function joinCopies(a: Synced, b: Synced): Synced {
+    the server weighs what waits in either. In the unit that was switched to last, and read whole again. What waited in one
+    and loses to the other is kept aside. */
+function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const lead = (b.sync.unit?.at ?? 0) > (a.sync.unit?.at ?? 0) ? b : a
   const unit = lead.sync.unit ?? { unit: lead.state.unit || 'kg', convert: true, at: 0 }
   const [mine, theirs] = [a, b].map(x => inUnitOf(x.state, { unit: unit.unit, unitSet: unit })) as [State, State]
   const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
-  const { S } = takeRecords(mine, r, recordsOf({ state: theirs, sync: b.sync }), { confirmed: {}, pending: {} })
+  allAgain(r) // so that each is weighed by its time
+  const others = recordsOf({ state: theirs, sync: b.sync })
+  const { S, lost } = takeRecords(mine, r, others, a.sync)
   const pending = { ...r.pending }
+  // What was confirmed waits only where the other copy has it older: a server put back since had lost it.
+  for (const key of Object.keys(pending)) if (!a.sync.pending[key] && !timesOf(b.sync, key)) drop(pending, key)
   for (const [key, t] of Object.entries(b.sync.pending)) {
     const now = timesOf(r, key)!
+    if (now.at !== t.at && !t.deleted && t.at > (b.sync.confirmed[key]?.at ?? 0))
+      lost.push({ key, data: others.find(x => keyOf(x.kind, x.id) === key)?.data })
     if (now.at !== t.at && now.movedAt !== t.movedAt) continue // later in the other
     pending[key] = now
     const was = b.sync.confirmed[key]
@@ -150,6 +157,7 @@ function joinCopies(a: Synced, b: Synced): Synced {
     else drop(r.confirmed, key)
   }
   r.pending = pending
+  if (lost.length) keepLost(ctx, lost, LATER)
   const state = asState(Object.assign(clone(DEF), S))
   state.active = theirs.active ?? mine.active ?? null
   state._ts = Math.max(Number(a.state._ts) || 0, Number(b.state._ts) || 0)
@@ -259,7 +267,7 @@ async function goOn(ctx: Ctx, tok: Session, key: string, kept: Stash, { state, s
   while (ctx.syncing) await ctx.syncing
   if (!isCurrent(ctx, tok) || ctx.sandbox) return false
   if (ctx.device.stashes[key] !== kept) return true // added back meanwhile, or thrown away in Settings
-  const joined = joinCopies({ state, sync }, { state: ctx.get().S, sync: loadRecs(ctx) })
+  const joined = joinCopies(ctx, { state, sync }, { state: ctx.get().S, sync: loadRecs(ctx) })
   // An older version did not note which start of the server it had heard of, so this one cannot say what it lost since.
   if (!sync.start) allAgain(joined.sync)
   excuse(ctx, null)

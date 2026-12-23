@@ -204,10 +204,12 @@ export interface Recs extends Marks {
   /** What the last answer said to send along, for the server to tell when it was put back to an earlier backup. */
   start: string | null
   read: number
-  /** The last switch of the unit this device heard of, or made with a backup or a reset and the server is to hear of. */
-  unit: UnitSwitch | null
-  /** The server was put back: how many records went back there so far, until all of them have and it is said. */
-  back?: number
+  /** The last switch of the unit this device heard of, or made with a backup or a reset and the server is to hear of
+      (`kept`: that one held on to the unit there was here). */
+  unit: (UnitSwitch & { kept?: true }) | null
+  /** The server was put back: how many records go back there, until all of them have and it is said. `all`: all that it has
+      was read since, so that is their number. */
+  back?: { n: number; all: boolean }
   /** What an earlier version of the app knew instead of all this, until everything was read once (old-recs.ts). */
   before?: unknown
 }

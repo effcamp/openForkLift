@@ -39,13 +39,15 @@ export function readableRecords(ctx: Ctx, got: TimedRecord[]): TimedRecord[] {
 export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: string) {
   const all = lost.map(({ key, data }) => ({ key, data, why, lost: true, gone: true }))
   if (!setAside(all, 'lost', ctx.get().user?.id || '')) return
-  saveUnsaved()
+  const kept = saveUnsaved()
   ctx.set({ asideRev: ctx.get().asideRev + 1 })
-  say(() =>
-    why === LATER
+  say(() => {
+    if (!kept)
+      return t('A change made here was replaced, and there is no room to keep it. Save it now in Settings, Data & backup.')
+    return why === LATER
       ? t('A later change from elsewhere replaced one made here. Yours is kept in Settings, Data & backup.')
       : t('The server could not take a change made here. It is kept in Settings, Data & backup.')
-  )
+  })
 }
 export const LATER = 'a later change elsewhere'
 

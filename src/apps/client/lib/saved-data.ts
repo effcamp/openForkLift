@@ -326,7 +326,7 @@ function mend(schema: Schema, value: unknown): Mended {
 
 /** A record that did not fit, or a whole list or map when that was not one. */
 export interface Broken {
-  /** The record's key in the sync (lib/record-sync.ts keyOf); for a whole field, what its keys start with. */
+  /** The record's key in the sync (lib/edit-list.ts); for a whole field, what its keys start with. */
   key: string
   /** The whole list or map. */
   whole?: boolean

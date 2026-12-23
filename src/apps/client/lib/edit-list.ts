@@ -278,7 +278,7 @@ function inOrder(S: Doc, marks: Marks, records: TimedRecord[]): Doc {
       const id = ids[i]!
       return { data, id, ord: placeIn(marks, keyOf(kind, id)) ?? Infinity }
     })
-    const sorted = rows.toSorted((a, b) => (a.ord === b.ord ? (a.id < b.id ? -1 : 1) : a.ord - b.ord))
+    const sorted = [...rows].sort((a, b) => (a.ord === b.ord ? (a.id < b.id ? -1 : 1) : a.ord - b.ord))
     if (sorted.some((x, i) => x !== rows[i])) out = { ...out, [field]: sorted.map(x => x.data) }
   }
   return out

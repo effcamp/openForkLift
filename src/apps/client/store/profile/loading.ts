@@ -3,6 +3,7 @@
 import { drop, keyOf, noteUnknown, recordsIn, type Confirmed } from '../../lib/edit-list.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { inNewDays } from '../../lib/new-days.ts'
+import { listIds } from '../../lib/profile-records.ts'
 import { checkProfile, type Broken } from '../../lib/saved-data.ts'
 import { SAVE_KEY, readSaveFile } from '../../lib/save-file.ts'
 import { setAside, setAsideText } from '../../lib/set-aside.ts'
@@ -126,7 +127,8 @@ export function standing(
   if (now) return { sync: { ...now }, unsent: [] }
   const old = fits(oldRecsShape, sync) as OldRecs | null
   if (!old || (!old.cursor && !Object.keys(old.known).length && !old.inflight)) return { sync: null, unsent: [] }
-  const damaged = (key: string) => broken.some(b => (whole(b) ? key.startsWith(whole(b)!) : b.key === key))
+  const inDoubt = [...broken.flatMap(b => whole(b) ?? []), ...strays(S, old, broken)]
+  const damaged = (key: string) => broken.some(b => b.key === key) || inDoubt.some(of => key.startsWith(of))
   const changed = Math.min(Number(S._ts) || Infinity, Date.now()) + (Number(skew) || 0)
   const batch = old.inflight?.filter(c => !c.deleted).map(c => ({ key: keyOf(c.kind, c.id), data: c.data })) ?? []
   return {
@@ -137,6 +139,16 @@ export function standing(
 // What of a copy a broken piece leaves in doubt as a whole: the list or map it was, or the list a row is of that lost its
 // name and goes by its place ('#3'), since which record that was cannot be told.
 const whole = (b: Broken) => (b.whole ? b.key : /^\w+:#\d+$/.exec(b.key) ? b.key.replace(/#\d+$/, '') : null)
+
+/** The lists with a row that may have lost its name though it still goes by one: the sync knew nothing of it, and it is
+    broken, or a workout that goes by its day, as only the oldest do. */
+function strays(S: Record<string, unknown>, { known, edits, inflight }: OldRecs, broken: Broken[]): string[] {
+  const heard = new Set([...Object.keys({ ...known, ...edits }), ...(inflight ?? []).map(c => keyOf(c.kind, c.id))])
+  const rows = Array.isArray(S.workouts) ? (S.workouts as ({ id?: unknown } | null)[]) : []
+  const byDay = listIds(rows).flatMap((id, i) => (rows[i]?.id ? [] : keyOf('workout', id)))
+  const lost = broken.filter(b => b.lost && !b.whole).map(b => b.key)
+  return [...byDay, ...lost].filter(key => !heard.has(key)).map(key => key.slice(0, key.indexOf(':') + 1))
+}
 
 function keepUnsent(unsent: Broke[], owner: string): number {
   const lost = unsent.map(c => ({ ...c, why: 'not sent', lost: true, gone: true }))

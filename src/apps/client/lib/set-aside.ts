@@ -1,8 +1,9 @@
-/* What could not be read when it was loaded (lib/saved-data.ts), kept as it was until the person
-   saves it as a file or removes it (Settings, components/SetAside.tsx), so that going on without a
-   broken piece never loses it without a word. It stays on this device: never synced, never read
-   back into the profile. A sign-out leaves it, as it leaves the copies kept aside (the store's
-   keepAside): it may be the only one there is. It is listed again for the same account only.
+/* What could not be read when it was loaded (lib/saved-data.ts), and what was edited here and lost to
+   a later edit elsewhere (store/profile/exchange.ts), kept as it was until the person saves it as a
+   file or removes it (Settings, components/SetAside.tsx), so that going on without it never loses it
+   without a word. It stays on this device: never synced, never read back into the profile. A
+   sign-out leaves it, as it leaves the copies kept aside (the store's keepAside): it may be the only
+   one there is. It is listed again for the same account only.
 
    Pieces (a workout, a setting) go in one list. A saved copy that is not JSON at all goes under a
    key of its own as the plain text it was: as JSON in the list it would grow by its escapes, and
@@ -57,7 +58,6 @@ export function hashOf(data: unknown): string {
   if (data && typeof data === 'object') hashes.set(data, out)
   return out
 }
-
 
 const KEY = 'gym_set_aside'
 const TEXT = 'gym_unread_copy:' // + when it was set aside, then whose: gym_unread_copy:1765771200000:u1

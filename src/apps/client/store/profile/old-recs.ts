@@ -75,7 +75,7 @@ export function inTwoLists(
     read: heard?.read ?? 0,
     unit: unitChosen(S, old),
     ...marks,
-    ...(old.back ? { back: 0 } : {}),
+    ...(old.back ? { back: { n: 0, all: false } } : {}),
     before: old
   }
 
