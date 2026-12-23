@@ -101,12 +101,21 @@ export function opened(raw: Raw): Start {
     pairing: raw.pairing?.base ? { base: raw.pairing.base } : null,
     logoutOwed: !!raw.logoutOwed,
     lastSynced: Number(raw.lastSynced) || 0,
-    skew: Number(raw.skew) || 0,
+    skew: skewOf(raw),
     taken: fits(takenShape, raw.taken) ?? []
   }
   for (const { owner: whose, key, why, data } of fits(latelyShape, raw.lately) ?? [])
     setAside([{ key, why, data, lost: true, gone: true }], 'lost', whose)
   return { save, aside: aside + kept.aside + (raw.aside ?? 0), moved: isOldThere(), undone }
+}
+
+/** How far this clock is from the server's, as far as is known. A copy from before v1.0 does not have the times of its records,
+    only that of its last change. With a clock that was put back since, a deletion made now would be earlier than what it
+    deletes, and lose. So until the server is heard, now is no earlier than that last change. */
+function skewOf(raw: Raw): number {
+  const skew = Number(raw.skew) || 0
+  const last = raw.knows ? 0 : Number((raw.S as Partial<State> | null | undefined)?._ts) || 0
+  return Math.max(skew, last - Date.now())
 }
 
 function openedCopy(raw: Raw, owner: string) {
@@ -120,8 +129,8 @@ function openedCopy(raw: Raw, owner: string) {
   if (sync && raw.knows !== declaredNow()) sync.cursor = 0
   const aside = broken.length ? setAside(broken, 'device', owner) : 0
   const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))), doc)
-  const skew = Number(raw.skew) || 0
-  return { S: inNewDays(S), sync: sync && mended(S, sync, broken, brought ? Date.now() + skew : 0), aside, undone }
+  const now = Date.now() + skewOf(raw)
+  return { S: inNewDays(S), sync: sync && mended(S, sync, broken, brought ? now : 0), aside, undone }
 }
 
 /** Where a copy stands with the server, in step with what of the copy was mended (`broken`): that is no edit, and what was

@@ -85,6 +85,10 @@ export const PUT_RIGHT = {
     {"seed":162,"other":"browser","page":1000,"skew":[3600000,0],"steps":[{"wait":200,"by":"phone","do":"session ends","n":16}],"backups":true,"old":{"release":"v0.69.0","state":"waiting","got":false,"link":"down"}},
   'and so did what was deleted while it had':
     {"seed":76,"other":"browser","page":1000,"skew":[0,0],"steps":[{"wait":20000,"by":"phone","do":"session ends","n":23},{"n":26,"wait":60000,"by":"phone","do":"edit","what":"delete workout","x":90,"y":22,"kg":42.5}],"backups":true,"old":{"release":"v0.69.0","state":"waiting","got":true,"link":"down"}},
+  'a clock that was put back, and a copy from before v0.70: what a reset deleted before the server was heard came back':
+    {"seed":1040,"other":"phone","page":5,"skew":[-3600000,3600000],"steps":[{"wait":20000,"by":"phone","do":"reset","n":19}],"backups":true,"old":{"release":"v0.69.0","state":"waiting","got":false,"link":"down"}},
+  'and so did what a backup replaced':
+    {"seed":2174,"other":"browser","page":1000,"skew":[-3600000,3600000],"steps":[{"wait":20000,"by":"phone","do":"import","x":73,"answer":"replace","later":true,"n":7}],"backups":true,"old":{"release":"v0.69.0","state":"waiting","got":false,"link":"down"}},
   'the note of a day of weigh-ins that v0.71 deleted, and a backup or a reset then took away, was written again at each start':
     {"seed":1843,"other":"browser","page":1000,"skew":[0,0],"steps":[{"wait":60000,"by":"phone","do":"import","x":51,"answer":"replace","later":true,"n":18},{"n":22,"wait":2000,"by":"phone","do":"restart"}],"backups":true,"old":{"release":"v0.71.4-weigh-ins","state":"waiting","got":true,"link":"down"}},
   'and the same after a reset':
