@@ -132,7 +132,7 @@ const throttle = new ProviderThrottle('NIH DSLD', 30, 60_000)
 export async function dsldSearch(query: string, size = 10, signal?: AbortSignal): Promise<{ id: string; brand: string; name: string; offMarket: boolean }[]> {
   const c = config()
   if (!c.DSLD_ENABLED) throw new ProviderError('NIH DSLD', 'not_configured', 'DSLD is disabled')
-  throttle.take()
+  await throttle.take()
   const u = new URL(`${c.DSLD_BASE_URL}/search-filter`)
   u.searchParams.set('q', query)
   u.searchParams.set('size', String(Math.min(size, 25)))
@@ -145,7 +145,7 @@ export async function dsldSearch(query: string, size = 10, signal?: AbortSignal)
 export async function dsldLabel(id: string, signal?: AbortSignal): Promise<NormalizedSupplement | null> {
   const c = config()
   if (!/^\d+$/.test(id)) return null
-  throttle.take()
+  await throttle.take()
   const r = await fetchJson('NIH DSLD', `${c.DSLD_BASE_URL}/label/${id}`, { signal, timeoutMs: c.OFF_TIMEOUT_MS * 2 })
   return r.status === 404 ? null : normalizeDsldLabel(r.data)
 }

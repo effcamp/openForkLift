@@ -165,7 +165,7 @@ export const ops = {
     limit('barcode', user.id, LIMITS.externalLookup)
     const r = await lookupBarcode(db, user.id, code, format)
     if (r.status === 'found') return { status: r.status, origin: r.origin, provider: r.provider ?? null, food: foodDto(r.food) }
-    if (r.status === 'not_found') return { status: r.status, barcode: r.barcode, providerErrors: r.providerErrors }
+    if (r.status === 'not_found') return { status: r.status, barcode: r.barcode, providerErrors: r.providerErrors, ...(r.busy ? { busy: r.busy } : {}) }
     return { status: r.status }
   },
   'foods.details': async ({ db, user }: OpCtx, { id }: In<'foods.details'>) => foodDetails(db, user.id, id),

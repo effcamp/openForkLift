@@ -61,9 +61,10 @@ export const pantryFood = (barcode: string): Food | null => foodOf(rowsNow(), { 
 
 // ---------------------------------------------------------------------- sending --
 
-/** What became of a write. `waits`: no answer yet, it is sent again by itself. */
+/** What became of a write. Not `done`: it waits and is sent again by itself. `busy`: the server had too many lookups. */
 export type Outcome =
-  { done: true; was: 'new' | 'home' | 'usedUp' | null; food: Food | null; barcode: string | null } | { done: false }
+  | { done: true; was: 'new' | 'home' | 'usedUp' | null; food: Food | null; barcode: string | null }
+  | { done: false; busy?: true }
 
 async function send(w: PantryWrite, signal: AbortSignal): Promise<Extract<Outcome, { done: true }>> {
   const how = { ...ALONE, signal }
@@ -96,10 +97,12 @@ function settle(w: PantryWrite, { whose }: Turn, food?: Food | null) {
   void queryClient.invalidateQueries(list.pathFilter())
 }
 
+// why the last write did not arrive: what waits behind it waits for the same
+let busy = false
 function waits(w: PantryWrite): Outcome {
   setWaiting(waiting().map(x => (x.id === w.id ? { ...x, waits: true } : x)))
   schedule()
-  return { done: false }
+  return busy ? { done: false, busy } : { done: false }
 }
 
 /** One write, to its end. Throws only what the server will never take. */
@@ -109,6 +112,7 @@ async function attempt(w: PantryWrite): Promise<Outcome> {
   if (!turn || isBehind(waiting(), w)) return waits(w)
   try {
     const r = await send(w, turn.signal)
+    busy = false
     settle(w, turn, r.food)
     return r
   } catch (e) {
@@ -116,6 +120,7 @@ async function attempt(w: PantryWrite): Promise<Outcome> {
       settle(w, turn)
       throw e
     }
+    busy = (e as { status?: number }).status === 429
     return waits(w)
   }
 }

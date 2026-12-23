@@ -58,9 +58,13 @@ Misspelt matches are looked for only when the exact ones don't fill the page.
 ## Open Food Facts
 
 - **Live**: barcode lookups (after the local catalogue misses) and explicit "Search Open Food Facts".
-  Requests send `OFF_USER_AGENT` (set a contact address), stay below 100 product reads and 10 searches per
-  minute (enforced client side), time out after `OFF_TIMEOUT_MS`, and misses are cached for 10 minutes.
-  Found products are stored in the catalogue with their attribution.
+  Requests send `OFF_USER_AGENT` (set a contact address), time out after `OFF_TIMEOUT_MS`, and misses are
+  cached for 10 minutes. Found products are stored in the catalogue with their attribution.
+- **Limits**: their [API page](https://openfoodfacts.github.io/openfoodfacts-server/api/) allows 15 product reads
+  and 10 searches a minute per IP address (read on 2026-12-23), and may ban an address that asks for more.
+  That address is the server's, so everyone on it shares the limit. The server counts (`ProviderThrottle`): a request
+  too many waits up to 6 seconds for its turn, and past that the app says so. What is being put away in the pantry waits
+  on the phone and is sent again. The count starts anew when the server restarts.
 - **A country's products on your server**: set `OFF_COUNTRY=canada` (any country, in English) in the
   server's `.env`. The API then reads Open Food Facts' daily CSV export in the background when it
   starts, and again when the last import is over 30 days old. It downloads about 1.6 GB, keeps only that
