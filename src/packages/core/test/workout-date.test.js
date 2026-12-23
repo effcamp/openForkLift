@@ -214,12 +214,6 @@ describe('moveWorkout', () => {
     expect(out.map(x => x.id)).toEqual(['a', 'c', 'b'])
     expect(moveWorkout(list(), { id: 'c' }, '2026-01-05', '21:00').map(x => x.id)).toEqual(['a', 'b', 'c'])
   })
-  it('stamps the moved workout with the time of the move, and only that one', () => {
-    const list = [w('a', '2026-01-01', '18:00', 60), w('b', '2026-01-05', '18:00', 60)]
-    const out = moveWorkout(list, list[1], '2025-12-20', '07:00', 4242)
-    expect(out.find(x => x.id === 'b')._ts).toBe(4242)
-    expect(out.find(x => x.id === 'a')).not.toHaveProperty('_ts')
-  })
   it('returns null when the workout is not there', () => {
     expect(moveWorkout(list(), { id: 'zz' }, '2026-01-03', '07:00')).toBe(null)
     expect(moveWorkout(undefined, { id: 'a' }, '2026-01-03', '07:00')).toBe(null)
@@ -246,11 +240,11 @@ describe('setWorkoutDuration', () => {
     expect(durationMinOf({ start: 1000, end: 1000 })).toBe(1)
     expect(durationMinOf({ start: 1000 })).toBe(1)
   })
-  it('moves the end, keeps the start, the day, the order and the badges, and stamps the edit', () => {
+  it('moves the end, keeps the start, the day, the order and the badges', () => {
     const list = [w('a', '2026-01-01', '18:00', 300, [entry('bench', 100)], ['bench']), w('b', '2026-01-05', '18:00', 60)]
     const out = setWorkoutDuration(list, list[0], 75, 4242)
     expect(out.map(x => x.id)).toEqual(['a', 'b'])
-    expect(out[0]).toEqual({ ...list[0], end: list[0].start + 75 * 60000, _ts: 4242 })
+    expect(out[0]).toEqual({ ...list[0], end: list[0].start + 75 * 60000 })
     expect(out[1]).toBe(list[1])
     expect(list[0].end - list[0].start).toBe(300 * 60000)   // the input is left alone
   })

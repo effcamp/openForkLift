@@ -3,7 +3,6 @@ import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabe
 import { lastEntryFor } from '../history.ts'
 import { nextPrescription } from '../progression.ts'
 import { buildCompletedWorkout } from '../finish-workout.ts'
-import { mergeStates, STAMPED_MAPS } from '../sync-merge.ts'
 
 // 0160 is a cable row in the catalogue; the numbers are what matters here.
 const EX = '0160'
@@ -101,12 +100,4 @@ describe('gym split (#988)', () => {
     expect(onlyPlace(S, EX, '')).toBe(S)
   })
 
-  it('syncs per exercise, the newer choice winning, on both sides', () => {
-    expect(STAMPED_MAPS).toContain('exGym')
-    const local = { _ts: 2, exGym: { [EX]: { split: true, _ts: 20 }, a: { split: false, _ts: 1 } } }
-    const remote = { _ts: 3, exGym: { [EX]: { split: false, _ts: 10 }, a: { split: true, _ts: 5 } } }
-    const m = mergeStates(local, remote)
-    expect(m.exGym[EX].split).toBe(true)
-    expect(m.exGym.a.split).toBe(true)
-  })
 })

@@ -5,10 +5,10 @@
 // photos filed under a day as they are. The next weights (exWeights) stay too: they are where
 // your routines stand, not a record of the past.
 //
-// It is an ordinary change through the store, so stampDeletions (core/sync-merge.ts) records every
-// workout it removed and the other devices drop them on their next sync; the Undo puts the very same
-// records back, which stamps them as added back.
-// The same key core/sync-merge.ts names a workout by.
+// It is an ordinary change through the store, so every workout it removed is noted as
+// deleted and the other devices drop them on their next sync; the Undo puts the very same records
+// back, as an edit of its own.
+// The same key the sync names a workout by (packages/db/records.ts).
 import type { Workout } from '@forklift/core/model'
 
 const workoutKey = (w: Partial<Workout>): string => w.id ?? `${String(w.d)}|${String(w.start)}`

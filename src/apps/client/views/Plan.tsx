@@ -32,7 +32,6 @@ import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
 import { queueOf, queueView } from '@forklift/core/queue'
 import { deriveSessionName } from '../lib/session-merge.ts'
 import { programmeById, programmeChip } from '@forklift/core/programmes'
-import { markUndone, undoMarks } from '@forklift/core/sync-merge'
 import {
   scheduleModeOf,
   queueRecovery,
@@ -77,12 +76,11 @@ type Update = (fn: (s: State) => void) => void
 // A weekday's routines; an older profile may hold one id as a string.
 const weekDay = (S: State, d: number) => S.week?.[d]
 /** What deleting a routine took with it, for its Undo (core/routines.ts routineSnapshot). */
-type RoutineSnap = RoutineSnapshot & { marks?: unknown }
+type RoutineSnap = RoutineSnapshot
 /** The loop, its round and the day plan around a change to them, for its Undo. */
 interface LoopChange {
   snap: { rotation: Rotation | null; queue: Queue | null; dayPlan: Record<string, string> }
   mark: string
-  marks: unknown
 }
 /** What taking a routine out of the loop changed, for its Undo. */
 interface TakeOut extends LoopChange {
@@ -103,7 +101,7 @@ const favsThenFolders = (routines: Routine[]): RoutineGroup[] => [
 ]
 
 /* Undo for Plan's two removals (v1.3.11). Both go through the store's normal update, so sync
-   sees an ordinary edit (a routine put back clears its own removal stamp, core/sync-merge.ts). */
+   sees an ordinary edit. */
 
 /** Deletes a routine with an Undo toast in place of a confirm: the toast puts it back exactly,
  *  list place, weekdays, reschedules and loop included (core/routines.ts routineSnapshot). */
@@ -111,13 +109,9 @@ export function deleteRoutineWithUndo(id: string) {
   const st = useStore.getState()
   const snap: RoutineSnap | null = routineSnapshot(st.S, id)
   if (!snap) return false
-  const before = st.S
   editGymRecords((s: State) => {
     deleteRoutine(s, id)
   })
-  // What the removal moved (weekdays, reschedules, the loop), for the Undo to mark as put back:
-  // a change another device made to one of them before it saw the removal then still wins.
-  snap.marks = undoMarks(before, useStore.getState().S)
   useUI
     .getState()
     .toast(t('“{0}” gone.', snap.routine.name), { action: t('Undo'), onAction: () => undoDeleteRoutine(snap) })
@@ -127,7 +121,6 @@ export function undoDeleteRoutine(snap: RoutineSnap) {
   let ok = false
   editGymRecords((s: State) => {
     ok = restoreRoutine(s, snap)
-    if (ok && snap.marks) markUndone(s, snap.marks)
   })
   // False when a sync brought it back first (another device's Undo, or its later edit).
   if (!ok) useUI.getState().toast(t('It’s already back.'))
@@ -166,17 +159,15 @@ function changeLoop(change: () => void): LoopChange {
   })
   change()
   const after = useStore.getState().S
-  return { snap, mark: loopMark(after), marks: undoMarks(before, after) }
+  return { snap, mark: loopMark(after) }
 }
 /** Puts the loop back as it was, unless something else changed it since: then false, and nothing done. */
-function putLoopBack(s: State, { snap, mark, marks }: LoopChange) {
+function putLoopBack(s: State, { snap, mark }: LoopChange) {
   if (loopMark(s) !== mark) return false
   s.rotation = snap.rotation
   s.queue = snap.queue
   const pins = Object.entries(snap.dayPlan).filter(([iso]) => s.dayPlan?.[iso] == null)
   if (pins.length) s.dayPlan = { ...(s.dayPlan || {}), ...Object.fromEntries(pins) }
-  // Put back exactly: a reorder another device made before it saw the change still wins.
-  if (marks) markUndone(s, marks)
   return true
 }
 

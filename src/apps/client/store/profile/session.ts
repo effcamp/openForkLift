@@ -45,8 +45,6 @@ export function newSession(ctx: Ctx) {
   stopTimer(ctx.pushTm)
   ctx.pushTm = null
   ctx.pushPending = false
-  ctx.forceNext = false
-  ctx.importRead = null
   ctx.lastCheck = 0
 }
 

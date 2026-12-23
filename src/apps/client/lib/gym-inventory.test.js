@@ -8,7 +8,6 @@ import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, s
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from '@forklift/core/plates'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from '@forklift/core/dumbbells'
 import { barTypeWeight } from '@forklift/core/bar'
-import { mergeStates, stampChange } from '@forklift/core/sync-merge'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id
@@ -179,22 +178,6 @@ describe('older apps', () => {
     expect(gym(old, 'home').dumbbells.kg.weights).toEqual([5, 10, 15, 20])
   })
 
-  it('the merge with an older copy keeps every gym’s lists', () => {
-    const mine = migrated()
-    switchGym(mine, 'big', 2000)
-    mine.plates = { kg: { 25: 2, _ts: 2001 } }
-    syncGymInventory(mine, migrated(), 2002)
-    stampChange(migrated(), mine, 2003)
-    // an older app renamed the home gym meanwhile; its copy of the entry carries the fields it read
-    const theirs = migrated()
-    theirs.equipProfiles[0] = { ...theirs.equipProfiles[0], name: 'Garage', _ts: 2500, _f: { name: 2500 } }
-    theirs._ts = 2500
-    const merged = mergeStates(mine, theirs)
-    expect(gym(merged, 'home').name).toBe('Garage')
-    expect(gym(merged, 'big').plates.kg).toEqual({ 25: 2, _ts: 2001 })
-    for (const k of INV_KEYS) expect(k in gym(merged, 'home'), k).toBe(true)
-    expect(merged.invGym).toBe('big')
-  })
 })
 
 describe('mid-workout', () => {
@@ -257,7 +240,7 @@ describe('through the store', () => {
     update(s => { switchGym(s, 'big') })
     S = useStore.getState().S
     expect(S.plates.kg[20]).toBe(2)
-    expect(S.equipProfiles.find(p => p.id === 'big')._f.plates).toBeGreaterThan(0)
+    expect(S.equipProfiles.find(p => p.id === 'big').plates.kg[20]).toBe(2)
     update(s => { switchGym(s, 'home') })
     expect(useStore.getState().S.plates.kg[20]).toBe(1)
     expect(loadKindFor(useStore.getState().S, BENCH)).toBe('pairs')

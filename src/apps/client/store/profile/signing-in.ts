@@ -2,7 +2,7 @@ import type { AskDeviceData } from './types.ts'
 import { connect, normalizeServerUrl } from '../../lib/remote.ts'
 import { trpcClient } from '../../lib/trpc.ts'
 import { asideOldFood } from '../../lib/food-waiting.ts'
-import { noteAdopt } from './adoption.ts'
+import { adoptOwed, noteAdopt } from './adoption.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
@@ -152,7 +152,9 @@ export async function afterConnect(ctx: Ctx, user: unknown, url: string, ask?: A
   setPairedBase(ctx, normalizeServerUrl(url))
   setSync(ctx, { server: ctx.device.pairing?.base ?? null })
   await ctx.get().refreshConfig() // what this server offers (guest mode, tokens) — see boot()
-  await ctx.get().adoptProfile(ask)
+  // The check of every half minute goes on with a sign-in too (resumeAdoption). Where it was through before that answer, this
+  // copy is the account's already: asked about again, it would be taken for a guest's.
+  if (adoptOwed(ctx)) await ctx.get().adoptProfile(ask)
   tellKeptElsewhere(ctx)
   await saveNow(ctx) // this account's copy is saved before anything else can happen
   // Paired from the first-launch screen: the permission steps come next. From Settings later

@@ -3,7 +3,6 @@
 // the save (save.ts): `device`, `recs` and the server's clock.
 import { NO_DEVICE } from './save.ts'
 import type { State } from '@forklift/core/model'
-import type { Times } from '../../lib/edit-list.ts'
 import type {
   Lately,
   AdoptResult,
@@ -11,7 +10,6 @@ import type {
   Device,
   Recs,
   Save,
-  ServerDoc,
   Session,
   StoreState,
   Timer,
@@ -47,11 +45,6 @@ export interface Ctx {
   configFetch: Promise<Config | null> | null
   /** A change made before boot's pull: pushed once boot is through. */
   pushPending: boolean
-  /** The next sync replaces the server's copy outright (reset). */
-  forceNext: boolean
-  /** What importConflict last read. The import goes by it, so that what another device wrote while its question was
-   *  open is taken in, not wiped. `sent`: what this device sent meanwhile, which the backup does replace. */
-  importRead: { uid: string | undefined; doc: ServerDoc; sent: Record<string, Times> } | null
   lastCheck: number
   /** A push failed for lack of network: the next one that lands says so. */
   offlineChanges: boolean
@@ -112,8 +105,6 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   switching: null,
   configFetch: null,
   pushPending: false,
-  forceNext: false,
-  importRead: null,
   lastCheck: 0,
   offlineChanges: false,
   toldTooLarge: false,

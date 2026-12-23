@@ -8,7 +8,7 @@
 //
 //   S.journalFolders = { '<id>': { name, filter: { kinds, exId, from, to, q, media }, _ts }, … }
 //     A folder is a saved filter, not a box: a note is never filed, it turns up in every folder
-//     whose filter it matches. Cleared with a stamped empty entry, like every STAMPED_MAPS map.
+//     whose filter it matches. Cleared with an empty entry (`{ _ts }`).
 //
 //   S.gymNotes = { '<gymId>|<exId>': { text, _ts }, '<gymId>|*': { text, _ts }, … }
 //     A note pinned at one gym (an equipment profile, lib/gym-inventory.ts): "seat 4, pad 2" is only

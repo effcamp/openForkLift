@@ -234,57 +234,54 @@ it('only the label switched there while an answer is on its way: what that bring
   expect(a.S.active.entries[0].sets[0].w).toBe(70)
 })
 
-describe('a backup in the other unit put in place, or a reset', () => {
-  it('after only the label was switched: a device that was away keeps the numbers', async () => {
-    b.link = 'down'
-    await a.update(S => { S.workouts.push(workout('w3', 80, 'new', '2026-12-03')) })
-    await a.push()
-    const backup = JSON.parse(JSON.stringify(a.S))
-    later()
+// A backup and a reset leave the unit as it is: what a backup in the other one holds is converted.
+describe('a backup in the other unit, or a reset', () => {
+  const copy = () => JSON.parse(JSON.stringify(a.S))
+  const logs = async w => { b.link = 'down'; await b.update(S => { S.workouts.push(workout('w3', w, 'new', '2026-12-03')) }); later() }
+
+  it('put in place after only the label was switched: the weights of the backup are what they were', async () => {
+    const backup = copy()
     await a.setUnit('lb', { convert: false })
-    await a.push()
+    await b.pull()
     later()
+    await logs(80)
     await a.on(s => { s.importBackup(backup) })
     await a.push()
     const doc = await settle()
-    expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 60, 80])
+    expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(60), 80])
   })
 
   it.each([
     ['a backup', async backup => { await a.on(s => { s.importBackup(backup) }) }],
     ['a reset', async () => { await a.on(s => s.resetEverything()) }]
-  ])('%s: what the other device logged in the old unit since is converted', async (_, replace) => {
-    const backup = JSON.parse(JSON.stringify(a.S))
+  ])('%s: what the other device logs in the unit there is stays as it is', async (_, replace) => {
+    const backup = copy()
     await a.setUnit('lb')
     await b.pull()
     later()
-    b.link = 'down'
-    await b.update(S => { S.workouts.push(workout('w3', 220.5, 'new', '2026-12-03')) })
-    later()
     await replace(backup)
+    later()
+    await logs(220.5)
     await a.push()
     const doc = await settle()
-    expect([doc.unit, weightOf(doc, 'w3')]).toEqual(['kg', 100])
+    expect([doc.unit, weightOf(doc, 'w3')]).toEqual(['lb', 220.5])
+    expect(history.every((S, i) => !i || S.unit === 'lb')).toBe(true) // it was switched once
   })
-})
 
-describe('a backup or a reset that keeps the unit, after a switch the other device does not know of', () => {
-  const copy = () => JSON.parse(JSON.stringify(a.S))
-  const logs = async w => { b.link = 'down'; await b.update(S => { S.workouts.push(workout('w3', w, 'new', '2026-12-03')) }); later() }
-
-  it('a reset: what the other device logged in the unit before is converted', async () => {
+  it('a reset after a switch that the other device does not know of: what that logged since is converted', async () => {
     await a.setUnit('lb')
     await b.pull()
     later()
     await a.setUnit('kg')
-    await logs(220.5)
     await a.on(s => s.resetEverything())
+    later()
+    await logs(220.5)
     await a.push()
     const doc = await settle()
     expect([doc.unit, weightOf(doc, 'w3')]).toEqual(['kg', 100])
   })
 
-  it.each([[undefined], [{ at: 1000, convert: false }], [{ at: 1000, convert: true }]])('a backup last switched as %j: that too', async unitSet => {
+  it.each([[undefined], [{ at: 1000, convert: false }], [{ at: 1000, convert: true }]])('a backup last switched as %j, after a switch that the other device does not know of', async unitSet => {
     await logs(100)
     await a.setUnit('lb')
     later()
@@ -292,29 +289,36 @@ describe('a backup or a reset that keeps the unit, after a switch the other devi
     await a.push()
     const doc = await settle()
     expect([doc.unit, ...['w1', 'w3'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(100)])
+    expect(a.S.unitSet).toMatchObject({ convert: true })
   })
 
-  it.each([[false], [true]])('a backup in the other unit merged in, last switched there with the numbers converted: %j', async convert => {
-    const backup = { ...copy(), unit: 'lb', unitSet: { at: 1000, convert }, workouts: [workout('w9', 200, 'old', '2026-11-01')] }
+  it.each([[false], [true]])('one merged in, last switched there with the numbers converted: %j', async convert => {
+    const backup = { ...copy(), unit: 'lb', unitSet: { at: 1000, convert }, workouts: [workout('w9', LB(90), 'old', '2026-11-01')] }
     await logs(100)
-    await a.on(async s => { s.importBackup(backup, { mergeWith: await s.importConflict(backup) }) })
+    await a.on(async s => { s.importBackup(backup, { merge: true, asked: await s.importConflict(backup) }) })
     await a.push()
     const doc = await settle()
-    expect([doc.unit, ...['w1', 'w3', 'w9'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(100), 200])
+    expect([doc.unit, ...['w1', 'w3', 'w9'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 100, 90])
   })
 
-  it.each([
-    ['put in place', 'up', false], ['put in place', 'down', false], ['merged in', 'up', true],
-  ])('only the label switched there, and a backup %s here before that was known (%s): its numbers stay', async (_, link, merge) => {
-    const backup = copy()
+  it.each([[false], [true]])('switched there before, and one brought in here that has asked first (merged in: %j)', async merge => {
+    const backup = { ...copy(), workouts: [...copy().workouts, workout('w9', 90)] }
     await b.setUnit('lb', { convert: false })
     later()
-    a.link = link
-    const mergeWith = merge ? await a.on(s => s.importConflict({ ...backup, workouts: [] })) : null
-    await a.on(s => { s.importBackup(backup, { mergeWith }) })
-    await a.push().catch(() => {})
+    await a.on(async s => { s.importBackup(backup, { merge, asked: await s.importConflict(backup) }) })
+    await a.push()
     const doc = await settle()
-    expect([doc.unit, ...['w1', 'w2'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 60])
+    expect([doc.unit, ...['w1', 'w9'].map(id => weightOf(doc, id))]).toEqual(['lb', merge ? 100 : LB(100), LB(90)])
+  })
+
+  it('switched there, and one put in place here without a connection: it goes over with everything else', async () => {
+    const backup = copy()
+    await b.setUnit('lb')
+    later()
+    a.link = 'down'
+    await a.on(async s => { s.importBackup(backup, { asked: await s.importConflict(backup) }) })
+    const doc = await settle()
+    expect([doc.unit, ...['w1', 'w2'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(60)])
   })
 
   it.each([['a reset', true], ['a backup', false]])('%s after an edit there of what it does not know was changed: the later one stays', async (_, reset) => {
@@ -331,45 +335,21 @@ describe('a backup or a reset that keeps the unit, after a switch the other devi
     expect((await settle()).restSec).toBe(rest)
   })
 
-  it.each([[false], [true]])('a backup that was last switched with only the label: the workout under way is converted (merged in: %j)', async merge => {
+  it.each([[false], [true]])('the workout under way stays as it is (merged in: %j)', async merge => {
     await a.update(S => { S.active = { id: 'now', start: 1, entries: [{ id: 'bench', sets: [{ w: 100, r: 5 }] }] } })
-    const backup = { ...copy(), active: null, unit: 'lb', unitSet: { at: 1000, convert: false }, workouts: [workout('w9', 200)] }
-    const mergeWith = merge ? await a.on(s => s.importConflict(backup)) : null
-    await a.on(s => { s.importBackup(backup, { mergeWith }) })
-    expect(a.S.active.entries[0].sets[0].w).toBe(LB(100))
+    const backup = { ...copy(), active: null, unit: 'lb', unitSet: { at: 1000, convert: false }, workouts: [workout('w9', LB(90))] }
+    await a.on(async s => { s.importBackup(backup, { merge, asked: await s.importConflict(backup) }) })
+    expect(a.S.active.entries[0].sets[0].w).toBe(100)
+    expect(weightOf(a.S, 'w9')).toBe(90)
   })
 
-  it('such a backup merged in with nobody signed in: what is here is converted', async () => {
-    const backup = { ...copy(), unit: 'lb', unitSet: { at: 1000, convert: false }, workouts: [workout('w9', 200)] }
+  it('one merged in with nobody signed in', async () => {
+    const backup = { ...copy(), unit: 'lb', unitSet: { at: 1000, convert: false }, workouts: [workout('w9', LB(90))] }
     await a.on(async s => {
       a.useStore.setState({ user: null })
-      s.importBackup(backup, { mergeWith: await s.importConflict(backup) })
+      s.importBackup(backup, { merge: true, asked: await s.importConflict(backup) })
     })
-    expect(['w1', 'w9'].map(id => weightOf(a.S, id))).toEqual([LB(100), 200])
-  })
-
-  it('switched there, and a backup put in place here before that was known: the unit of the backup', async () => {
-    const backup = copy()
-    await b.setUnit('lb')
-    later()
-    await logs(220.5)
-    await a.on(s => { s.importBackup(backup) })
-    await a.push()
-    const doc = await settle()
-    expect([doc.unit, ...['w1', 'w3'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 100])
-  })
-
-  it('switched here too before it, without a connection: the unit of the backup', async () => {
-    const backup = copy()
-    a.link = 'down'
-    await b.setUnit('lb')
-    later()
-    // No push is tried between the two.
-    await a.on(s => { s.importBackup({ ...backup, unit: 'lb' }) })
-    later()
-    await a.on(s => { s.importBackup(backup) })
-    const doc = await settle()
-    expect([doc.unit, ...['w1', 'w2'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 60])
+    expect(['w1', 'w9'].map(id => weightOf(a.S, id))).toEqual([100, 90])
   })
 })
 
@@ -406,28 +386,20 @@ describe('a backup exercise with a plan of its own', () => {
     expect(b.S.active.entries[0].target).toEqual(slot(100, 70))
   })
 
-  it('a backup file in the other unit: what it is merged with and the running workout go over to its unit', async () => {
-    const file = JSON.parse(JSON.stringify(a.S))
-    await a.setUnit('lb')
-    later()
-    await a.update(S => { routine('r1', LB(100), LB(70))(S); S.active = { id: 'run', d: '2026-12-03', start: 5, entries: [{ id: 'bench', sets: [], target: slot(LB(100), LB(70)) }] } })
-    await a.push()
-    later()
-    const held = server.doc()
-    await a.on(s => { s.importBackup(file, { mergeWith: { state: held, doc: { state: held, at: server.inStep('me') } } }) })
-    expect([a.S.unit, plans(a.S)]).toEqual(['kg', [['r1', 100, 70]]])
-    expect(a.S.active.entries[0].target).toEqual(slot(100, 70))
-  })
-
   // The units of the exercises were left behind when only the running workout was converted.
-  it('a backup file in the other unit: a backup shown in a unit of its own is converted exactly in the running workout', async () => {
-    const file = JSON.parse(JSON.stringify(a.S))
-    await a.setUnit('lb')
-    later()
-    await a.update(S => { S.exUnit = { press: { unit: 'lb', _ts: clock } }; S.active = { id: 'run', d: '2026-12-03', start: 5, entries: [{ id: 'bench', sets: [], target: slot(LB(100), 45) }] } })
+  it('a backup file in the other unit: its plans and its running workout go over exactly', async () => {
+    await a.update(S => {
+      routine('r1', 100, 70)(S)
+      S.exUnit = { press: { unit: 'lb', _ts: clock } }
+      S.active = { id: 'run', d: '2026-12-03', start: 5, entries: [{ id: 'bench', sets: [], target: slot(100, 45) }] }
+    })
+    const file = JSON.parse(JSON.stringify(convertStateUnit(a.S, 'lb')))
+    const was = [plans(a.S), a.S.active.entries[0].target]
+    await a.update(S => { S.active = null; S.routines = [] })
     later()
     await a.on(s => { s.importBackup(file) })
-    expect(a.S.active.entries[0].target).toEqual(slot(100, 20.4117))
+    const near = v => JSON.parse(JSON.stringify(v), (_, x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x))
+    expect(near([plans(a.S), a.S.active.entries[0].target])).toEqual(near(was))
   })
 })
 

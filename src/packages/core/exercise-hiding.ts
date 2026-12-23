@@ -2,7 +2,7 @@
 // suggestions. Nothing is deleted, history and routines read exercises by id (EXIDX), and
 // anything hidden comes back with Unhide.
 //
-// Two stamped maps of the profile (sync-merge.ts STAMPED_MAPS, one synced record per key):
+// Two maps of the profile, one synced record per key (packages/db/records.ts):
 //   S.exHidden    = { [exerciseId]: { hidden: true | false | null, _ts } }  one exercise
 //   S.exHideRules = { [ruleKey]: { hidden: true | null, _ts } }             a whole filter
 // A rule ("every yoga exercise") is one record however many exercises it covers: hiding most of

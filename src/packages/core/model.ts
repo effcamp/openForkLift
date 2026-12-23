@@ -458,13 +458,14 @@ export interface State {
   hints?: Record<string, boolean | undefined>
   /** The rest between a rest-pause set's bursts, in seconds. */
   restPauseSec?: number
-  /** When this device last changed the copy (store/profile/saving.ts persist), on the stamps' clock. */
+  /** When this device last changed the copy (store/profile/saving.ts persist), by its clock. */
   _ts?: Millis
   /** The server write this copy came from (store/profile/owed.ts writeSync). */
   _wid?: string
   /** The last unit switch: when, and whether it converted the stored weights (Settings → unit). */
   unitSet?: { at?: Millis; convert?: boolean }
-  /** Reset everything: when, and the names of every entry it wiped (sync-merge.ts). */
+  /** What a "Reset everything" of a version before the lists took, and when; only Health Connect reads it now
+      (lib/health-connect.ts deletedIn). */
   resetAt?: Millis
   resetIds?: Record<string, string[]>
   /** Structural balance: the table shown (lib/structuralBalanceTemplates.ts). */

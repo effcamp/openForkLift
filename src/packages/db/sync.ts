@@ -558,8 +558,10 @@ export async function exchange(db: Db, asked: Exchange): Promise<Exchanged> {
       refused,
       unit,
       start,
-      // The last switch counts as read too: it is told here, also while its record is still pages away.
+      // The last switch counts as read too: it is told here, also while its record is still pages away. So does all there is
+      // while more is to come: what was edited since the page it was on is not in this one.
       read: Math.max(
+        more ? await lastSeq(sql) : 0,
         putBack ? 0 : (heard?.read ?? 0),
         cursor,
         unit?.seq ?? 0,
@@ -650,11 +652,17 @@ export async function noteStart(db: Db): Promise<void> {
   const id = `${Date.now()}-${randomBytes(6).toString('hex')}`
   await db.$client.begin(async sql => {
     await lockProfile(sql)
-    const last = KINDS.map(k => sql`select max(seq) as seq from ${sql(TABLE_NAMES[k])}`).reduce(
-      (a, b) => sql`${a} union all ${b}`
-    )
-    await sql`insert into core.server_starts (id, cursor) select ${id}, coalesce(max(seq), 0) from (${last}) lasts`
+    await sql`insert into core.server_starts (id, cursor) values (${id}, ${await lastSeq(sql)})`
   })
+}
+
+/** How far the records go. */
+async function lastSeq(sql: TransactionSql): Promise<number> {
+  const last = KINDS.map(k => sql`select max(seq) as seq from ${sql(TABLE_NAMES[k])}`).reduce(
+    (a, b) => sql`${a} union all ${b}`
+  )
+  const [r] = await sql<{ seq: string }[]>`select coalesce(max(seq), 0) as seq from (${last}) lasts`
+  return Number(r?.seq ?? 0)
 }
 
 /** What a device last heard: the server's start, and the highest `seq` it has seen of that server. */

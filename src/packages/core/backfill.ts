@@ -4,7 +4,6 @@
 import { bestWeightForEntry } from './history.ts'
 import { isOff, isSkipped } from './cut-sets.ts'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
-import { mergeWorkoutMedia, stampWorkout } from './sync-merge.ts'
 import type { Backfill, Entry, State, Workout } from './model.ts'
 import { instantAt, isClock, isDay } from './time.ts'
 
@@ -81,34 +80,34 @@ export function insertChronological<W extends Pick<Workout, 'd' | 'start'>>(work
   return [...workouts.slice(0, i), w, ...workouts.slice(i)]
 }
 
+// The photos and videos of `from` that `to` lacks, after its own. They are carried as they are: readers normalise and cap
+// (media-refs.ts workoutMediaOf).
+function carryMedia(to: Workout, from: Workout): void {
+  const listOf = (w: Workout) => (Array.isArray(w.media) ? (w.media as ({ hash?: unknown } | null)[]) : [])
+  const have = new Set(listOf(to).map(m => m?.hash))
+  const more = listOf(from).filter((m, i, all) => {
+    const hash = m?.hash
+    return typeof hash === 'string' && !have.has(hash) && all.findIndex(x => x?.hash === hash) === i
+  })
+  if (more.length) to.media = [...listOf(to), ...structuredClone(more)] as Workout['media']
+}
+
 // The history after a backfilled session is filed: the workout it replaces (if any) is gone
 // and the new one sits in date order. Returns a new array; the caller stores it.
 //
 // Replacing re-logs that day's sets, not its photos and videos or its session note: those move
-// onto the new record (the media after any it has; the note ahead of one written now), stamped
-// like any other edit of a saved workout, so the progress photo or the "felt the knee" of a day
+// onto the new record (the media after any it has; the note ahead of one written now), so the progress photo or the "felt the knee" of a day
 // logged again is not dropped with the old sets. `w` is changed in place when they do.
-export function completeBackfill(
-  workouts: readonly Workout[],
-  active: Active,
-  w: Workout,
-  now: number = Date.now()
-): Workout[] {
+export function completeBackfill(workouts: readonly Workout[], active: Active, w: Workout): Workout[] {
   const replaceId = active.backfill?.replaceId
   if (!replaceId) return insertChronological(workouts, w)
   const replaced = workouts.find(x => x.id === replaceId)
-  const had = Array.isArray(w.media) ? w.media.length : 0
-  let carried = false
   if (replaced) {
-    mergeWorkoutMedia(w, replaced)
+    carryMedia(w, replaced)
     const old = (replaced.note || '').trim(),
       fresh = (w.note || '').trim()
-    if (old && old !== fresh) {
-      w.note = fresh && !fresh.includes(old) ? `${old}\n${fresh}` : fresh || old
-      carried = w.note !== fresh
-    }
+    if (old && old !== fresh) w.note = fresh && !fresh.includes(old) ? `${old}\n${fresh}` : fresh || old
   }
-  if (carried || (Array.isArray(w.media) ? w.media.length : 0) > had) stampWorkout(w, now)
   return insertChronological(
     workouts.filter(x => x.id !== replaceId),
     w

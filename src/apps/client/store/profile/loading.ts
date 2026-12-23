@@ -76,7 +76,10 @@ const fits = <S extends z.core.$ZodType>(shape: S, v: unknown) =>
 
 /** A save as this version of the app reads it. */
 export function opened(raw: Raw): Start {
-  const owner = typeof raw.owner === 'string' ? raw.owner : ''
+  const user = fits(userShape, raw.user)
+  // A phone moved over from its old files without the owner in them, that could not ask who is signed in: it says so only
+  // once it could. With no owner, what was synced meanwhile would count as another one's.
+  const owner = (typeof raw.owner === 'string' && raw.owner) || user?.id || ''
   const kept = wholeStashes(raw.stashes ?? {}, owner)
   const { S, sync, aside } = openedCopy(raw, owner)
   const save: Save = {
@@ -84,7 +87,7 @@ export function opened(raw: Raw): Start {
     v: 2,
     S,
     sync,
-    user: fits(userShape, raw.user),
+    user,
     owner,
     ownerName: raw.ownerName || '',
     guest: !!raw.guest,

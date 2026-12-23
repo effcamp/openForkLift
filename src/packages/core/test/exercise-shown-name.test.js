@@ -5,7 +5,6 @@ import { registerExerciseAliases, shownNameOf } from '../exercise-aliases.ts'
 import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from '../i18n.ts'
 import { exerciseNameText } from '../format.ts'
 import { CATALOGUE } from '../exercises.ts'
-import { stampEdits, mergeStates, sinceReset } from '../sync-merge.ts'
 
 afterEach(() => registerExerciseAliases({}))
 const ex = CATALOGUE.find(e => e.id === '1162')
@@ -28,14 +27,4 @@ it('works for a custom exercise’s own other names too', () => {
   const c = { id: 'c1', n: 'My press', aliases: ['Viking'], custom: true }
   registerExerciseAliases({}, { c1: 'Viking' })
   expect(exerciseNameFor(c)).toBe('Viking')
-})
-
-it('syncs one exercise at a time, keeps a pick put back, and a reset clears it', () => {
-  const before = { _ts: 1, exShownName: { a: 'A1' } }
-  const phone = { _ts: 2, exShownName: { a: null } }
-  const laptop = { _ts: 3, exShownName: { a: 'A1', b: 'B1' } }
-  stampEdits(before, phone, 20)
-  stampEdits(before, laptop, 30)
-  for (const [l, r] of [[phone, laptop], [laptop, phone]]) expect(mergeStates(l, r).exShownName).toEqual({ a: null, b: 'B1' })
-  expect(sinceReset(phone, 100).exShownName).toEqual({})
 })

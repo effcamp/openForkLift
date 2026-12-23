@@ -3,7 +3,6 @@ import {
   kindOfName, kindOfEntry, kindOfSport, cardioWeekTotals, goalValue, cardioGoalsOf, withCardioGoals, readGoal,
   shownUnit, toShown, fromShown, suggestedShown, unitsOf,
 } from './cardio-goals.ts'
-import { stampChange, mergeStates } from '@forklift/core/sync-merge'
 
 const done = (o) => ({ ...o, done: true })
 
@@ -154,18 +153,5 @@ describe('units on screen', () => {
     expect(suggestedShown('any', 'min')).toBe(150)
     expect(suggestedShown('swim', 'm')).toBe(1000)
     expect(suggestedShown('run', 'mi')).toBe(6)
-  })
-})
-
-describe('two devices', () => {
-  const clone = o => JSON.parse(JSON.stringify(o))
-  const edit = (S, fn, wall) => { const next = clone(S); fn(next); next._ts = stampChange(S, next, wall); return next }
-  const base = { _ts: 1000, unit: 'kg', cardioGoal: 150, workouts: [], routines: [] }
-  it('an older app changing the minutes keeps the goals the new one added', () => {
-    const phone = edit(base, s => { withCardioGoals(s, [...cardioGoalsOf(s), { kind: 'swim', unit: 'km', v: 2 }]) }, 3000)
-    const old = edit(base, s => { s.cardioGoal = 300 }, 5000)
-    for (const [a, b] of [[phone, old], [old, phone]]) {
-      expect(cardioGoalsOf(mergeStates(a, b))).toEqual([{ kind: 'any', unit: 'min', v: 300 }, { kind: 'swim', unit: 'km', v: 2 }])
-    }
   })
 })

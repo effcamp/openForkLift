@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { accessoryRest, compoundRest, defaultRest, warmupRest, warmupRestChoice } from '@forklift/core/rest-defaults'
 import { isCompoundEx, isMainLift, liftKindOf, withLiftKind } from '@forklift/core/lift-kind'
 import { warmupSource } from '@forklift/core/warmup-ramp'
-import { mergeStates, STAMPED_MAPS } from '@forklift/core/sync-merge'
 import { checkProfile } from './saved-data.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { upcomingSets } from './live-activity.ts'
@@ -94,16 +93,9 @@ describe('main lift or accessory', () => {
     expect(warmupSource(S({ warmupAuto: 'compounds' }), { id: SQUAT, mode: 'reps' }).kind).toBe('auto')
   })
 
-  it('syncs per exercise, the later choice winning, and passes the check on load', () => {
-    expect(STAMPED_MAPS).toContain('liftKind')
+  it('syncs per exercise, and passes the check on load', () => {
     expect(ENTRY_MAPS).toContain('liftKind')
-    const a = S({ _ts: 100, liftKind: withLiftKind({}, SQUAT, 'accessory', 50) })
-    const b = S({
-      _ts: 200,
-      liftKind: { ...withLiftKind({}, SQUAT, 'main', 10), ...withLiftKind({}, CURL, 'main', 10) }
-    })
-    const merged = mergeStates(a, b)
-    expect([liftKindOf(merged, SQUAT), liftKindOf(merged, CURL)]).toEqual(['accessory', 'main'])
+    const a = S({ liftKind: withLiftKind({}, SQUAT, 'accessory', 50) })
     expect(checkProfile(a).state).toBe(a)
   })
 })

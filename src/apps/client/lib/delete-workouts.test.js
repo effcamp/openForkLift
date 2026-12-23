@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from './delete-workouts.ts'
-import { stampDeletions } from '@forklift/core/sync-merge'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -24,17 +23,13 @@ describe('delete workouts only', () => {
     const keep = base(); delete keep.workouts
     for (const k of Object.keys(keep)) expect(S[k]).toEqual(keep[k])
   })
-  it('records each removal for the sync, and Undo marks them added back', () => {
-    const prev = base(), S = structuredClone(prev)
+  it('Undo puts back what was removed, once', () => {
+    const S = base()
     const removed = deleteWorkoutsOnly(S, { before: '2026-10-06' })
     expect(S.workouts.map(w => w.d)).toEqual(['2026-11-01'])
-    stampDeletions(prev, S, 100)
-    expect(Object.keys(S.deleted.workouts).sort()).toEqual(['a', 'b'])
     const after = structuredClone(S)
     expect(restoreWorkouts(after, removed)).toBe(2)
     expect(after.workouts.map(w => w.d)).toEqual(['2026-10-01', '2026-10-05', '2026-11-01'])
-    stampDeletions(S, after, 200)
-    expect(after.deleted.workouts).toEqual({ a: -200, b: -200 })
     expect(restoreWorkouts(after, removed)).toBe(0)
   })
   it('the sheet says what stays, runs and recovery sessions included (QA2 1.4.5)', () => {

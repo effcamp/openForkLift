@@ -1,5 +1,6 @@
 import {
   allAgain,
+  broughtIn,
   drop,
   isUnit,
   keyOf,
@@ -134,6 +135,8 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const unit = lead.sync.unit ?? { unit: lead.state.unit || 'kg', convert: true, at: 0 }
   const [mine, theirs] = [a, b].map(x => inUnitOf(x.state, { unit: unit.unit, unitSet: unit })) as [State, State]
   const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
+  const reset = Math.max(a.sync.reset ?? 0, b.sync.reset ?? 0)
+  if (reset) r.reset = reset
   allAgain(r) // so that each is weighed by its time
   // A time that is a guess is weighed against nothing but another guess: an edit is later, and whichever of two confirmed
   // versions the later is, the server will say.
@@ -176,7 +179,7 @@ function joinWaiting(r: Recs, a: Recs, b: Recs): string[] {
     const was = b.confirmed[key]
     if (now.at !== t.at && !t.deleted && wasEdited(t, was)) lost.push(key)
     if (now.at !== t.at && now.movedAt !== t.movedAt) continue // later in the other
-    pending[key] = now
+    pending[key] = { ...now, ...broughtIn(t) }
     if (was) r.confirmed[key] = was
     else drop(r.confirmed, key)
   }
@@ -258,7 +261,7 @@ export async function applyStash(ctx: Ctx) {
     if (sync && sync.owner === now.owner) {
       if (!(await goOn(ctx, tok, key, e, { state, sync: atAddress(sync, now.server) }))) return
     } else if (ctx.device.stashes[key] === e) {
-      addTo(ctx, state, { own: !e.adopt })
+      addTo(ctx, state, { own: !e.adopt, now: true })
       dropStashes(ctx, [key])
       added = true
     }

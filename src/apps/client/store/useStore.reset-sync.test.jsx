@@ -38,8 +38,8 @@ afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user:
 describe('Reset everything', () => {
   it('empties the server, what this copy held and what it never pulled', async () => {
     const srv = await inStep(PROFILE)
-    srv.write({ ...srv.doc(), workouts: [...PROFILE.workouts, workout('w-elsewhere', 70)] })   // another device's
-    await useStore.getState().resetEverything()
+    srv.write({ ...srv.doc(), workouts: [...PROFILE.workouts, workout('w-elsewhere', 70)] }, Date.now() - 1000)   // another device's
+    useStore.getState().resetEverything()
     await useStore.getState().pushState()
     empty(srv.doc())
     empty(useStore.getState().S)

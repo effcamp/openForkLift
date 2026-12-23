@@ -278,7 +278,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Offline-first local store | Zustand store in localStorage, mirrored to a file on the phone | `gym/frontend/src/store/useStore.ts`, `lib/mobile.ts` | rewrite | Keep the idea; data model splits per service and needs an outbox for nutrition/health |
-| Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | `lib/sync-merge.ts`, `gym/api/sync-stamps.js` | rewrite | Decided 2026-12-13: move to per-record sync with an outbox, same as nutrition |
+| Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | gone (was `lib/sync-merge.ts`, `gym/api/sync-stamps.js`) | rewrite | Decided 2026-12-13: move to per-record sync with an outbox, same as nutrition. Done with #502: edits are written down as they are made, and nothing merges two profiles field by field any more (docs/design/SYNC.md) |
 | Queued writes with idempotency keys | Nutrition's offline queue, duplicates dropped | `nut/src/lib/client` | keep | The pattern for every module's outbox |
 | Offline banner, connection states | Shows when working offline | `components/SyncBanner.tsx` | keep | Small |
 | Phone-only mode (no server) | gym: local store; nutrition: embedded server on PGlite | `nut/local/`, `nut/mobile/…/OnServerPlugin.java` | cut | We always have the NAS; the outbox covers offline. PGlite-in-app is heavy. Nutrition's `local/` and the shell deleted in #110; the gym's "Use on this device" and the ForkLift Offline flavour went after 0.1.0 |

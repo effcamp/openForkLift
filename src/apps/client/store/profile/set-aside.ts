@@ -61,6 +61,10 @@ export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: 
       )
     if (why === LATER)
       return t('A later change from elsewhere replaced one made here. Yours is kept in Settings, Data & backup.')
+    if (why === BACKUP_VERSION)
+      return t(
+        'Some of the backup was another version of what is here. That version is kept in Settings, Data & backup.'
+      )
     return why === OTHER_VERSION
       ? t(
           'Your profile and this device had different versions of something. The one not used is kept in Settings, Data & backup.'
@@ -70,6 +74,7 @@ export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: 
 }
 export const LATER = 'a later change elsewhere'
 export const OTHER_VERSION = 'there was another version'
+export const BACKUP_VERSION = 'a backup had another version'
 
 /** A tap on the notification or the widget with no place in the copy. True once what is kept of it is on disk for sure:
     until a look a minute later the phone's queue has it too, and a kill in between loses nothing. */

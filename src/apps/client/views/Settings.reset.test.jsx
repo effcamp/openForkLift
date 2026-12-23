@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => {
       mut(next)
       state.S = next
     },
-    replaceState: state.replaceState, resetEverything: state.resetEverything, setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
+    copyOwner: () => state.owner, resetEverything: state.resetEverything, setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
   })
   return state
@@ -62,8 +62,7 @@ beforeEach(() => {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
     workouts: [], routines: [], exWeights: {},
   }
-  mocks.user = null
-  mocks.replaceState.mockClear()
+  mocks.user = mocks.owner = null
   mocks.resetEverything.mockClear()
   mocks.confirmSheet.mockClear()
   mocks.api.mockClear()
@@ -95,6 +94,12 @@ describe('Settings — reset everything', () => {
     // the store's reset: the empty copy, stamped (useStore resetEverything)
     expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All data reset')
+  })
+
+  it('of an account whose session has ended: says that the server follows with the next sign-in', async () => {
+    mocks.owner = 'u1'
+    await mount()
+    expect(openDialog().message).toBe('Deletes your plan, workouts, body weight, photos and videos on this device, and from your profile on your server once you sign in again. This cannot be undone. Everything under Food stays.')
   })
 
   it('signed in: says the wipe reaches the server and every device', () => {

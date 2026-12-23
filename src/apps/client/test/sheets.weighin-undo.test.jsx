@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { mergeStates } from '@forklift/core/sync-merge'
 import { bwSheet, weighInsSheet } from '../sheets.tsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -61,21 +60,6 @@ describe('deleting a weigh-in can be undone (#756)', () => {
     expect(useUI.getState().toastAction?.label).toBe('Undo')
     act(() => { useUI.getState().runToastAction() })
     expect(days()).toContain('2026-09-03')
-  })
-
-  // The removal is on record (S.deleted) the moment it happens, and a device that synced it must
-  // not take the weigh-in away again after the Undo.
-  it('survives a merge with a copy that only saw the removal', () => {
-    bwSheet()
-    const log = mountTopSheet()
-    act(() => { log.querySelector('button[aria-label^="Delete weigh-in, "]').click() })
-    const server = clone(useStore.getState().S)
-    expect(server.deleted.bodyweight['2026-09-13']).toBeGreaterThan(0)
-    act(() => { useUI.getState().runToastAction() })
-    const local = useStore.getState().S
-    expect(local.deleted.bodyweight['2026-09-13']).toBeLessThan(0)
-    expect(mergeStates(local, server).bodyweight.map(b => b.d)).toContain('2026-09-13')
-    expect(mergeStates(server, local).bodyweight.map(b => b.d)).toContain('2026-09-13')
   })
 
   it('does not overwrite a weigh-in logged for that day since', () => {

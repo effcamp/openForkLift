@@ -19,7 +19,7 @@ import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRec
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
 import { MOBILE, isAndroid, readJsonFile, saveJsonFile } from './mobile.ts'
-import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.ts'
+import { healthRecords, planSync, writtenIds, goneIds, deletedIn, type Deleted } from './health-connect.ts'
 import { isOn } from '@forklift/core/modules'
 import { exerciseNameFor } from '@forklift/core/i18n'
 import { EXIDX } from '@forklift/core/exercises'
@@ -320,7 +320,7 @@ async function syncOnce(S: State, h: HealthFile): Promise<HealthFile> {
   const plan = planSync(
     healthRecords(S, { nameOf, speedUnit: speedUnitOf(S), kcal: allowed.kcal, segments: true }),
     h.written,
-    goneIds(S)
+    goneIds(S, deletedNow(S))
   )
   const nothing =
     !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length
@@ -394,10 +394,19 @@ export async function disableHealth({ removeWritten = false }: { removeWritten?:
 // Back in the foreground: a change synced from another device while the phone was away, or a
 // permission the user granted again in Health Connect's own settings, is picked up then.
 let started = false
-export function initHealthSync(getState: GetState, apply: Apply | null = null): void {
+// What was deleted of the profile as the sync knows it (store/profile/records.ts deletedOf), given at launch.
+let deletedRef: (() => Deleted) | null = null
+const deletedNow = (S: Partial<State>) => deletedIn(S, deletedRef?.())
+
+export function initHealthSync(
+  getState: GetState,
+  apply: Apply | null = null,
+  getDeleted: (() => Deleted) | null = null
+): void {
   if (!MOBILE || started) return
   started = true
   applyRef = apply
+  deletedRef = getDeleted
   import('@capacitor/app')
     .then(({ App }) => {
       void App.addListener('appStateChange', ({ isActive }) => {
@@ -631,7 +640,7 @@ async function readHeartRates(r: ReadPass) {
       const res = await p.HC.readHeartRate({ from: start, to: end + 5 * 60e3 })
       tried[w.id] = now
       const samples = Array.isArray(res?.samples) ? res.samples : []
-      if (samples.length) r.apply(s => mergeHeartRate(s, w.id, samples, src, now))
+      if (samples.length) r.apply(s => mergeHeartRate(s, w.id, samples, src))
     } catch (e) {
       r.fail(e)
       break
@@ -664,9 +673,9 @@ async function readWeighIns(r: ReadPass) {
     const before = { ...seen }
     if (records.length)
       r.apply(
-        probe => mergeWeighIns(probe, records, { src, seen }).length > 0,
+        probe => mergeWeighIns(probe, records, { src, seen, deleted: deletedNow(probe) }).length > 0,
         s => {
-          mergeWeighIns(s, records, { src, seen: { ...before } })
+          mergeWeighIns(s, records, { src, seen: { ...before }, deleted: deletedNow(s) })
         }
       )
     for (const [d, v] of Object.entries(seen)) if (now - Number(v?.t) > SEEN_KEEP_MS) delete seen[d]

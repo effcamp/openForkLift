@@ -1,7 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
 import { normalizeAliases, registerExerciseAliases } from '../exercise-aliases.ts'
 import { CATALOGUE, searchExercises, searchScore } from '../exercises.ts'
-import { stampEdits, mergeStates, sinceReset } from '../sync-merge.ts'
 
 afterEach(() => registerExerciseAliases({}))
 it('normalizes bounded text without accepting malformed imported values', () => {
@@ -27,17 +26,4 @@ it('finds custom aliases without changing the primary name or identity', () => {
   const ex = { id: 'c1', n: 'My press', aliases: ['Viking lift'], custom: true }
   expect(searchExercises([ex], 'Viking lift')).toEqual([ex])
   expect(searchScore(ex, 'Viking lift')).toBeGreaterThan(0)
-})
-it('merges different exercise edits and preserves an explicit clear against stale devices', () => {
-  const before = { _ts: 1, exAliases: { a: ['Old'] } }
-  const a = { _ts: 2, exAliases: { a: [] } }
-  const b = { _ts: 3, exAliases: { a: ['Old'], b: ['Row'] } }
-  stampEdits(before, a, 20)
-  stampEdits(before, b, 30)
-  for (const [left, right] of [[a, b], [b, a]]) {
-    const merged = mergeStates(left, right)
-    expect(merged.exAliases).toEqual({ a: [], b: ['Row'] })
-    expect(JSON.parse(JSON.stringify(merged)).exAliases).toEqual(merged.exAliases)
-  }
-  expect(sinceReset(a, 100).exAliases).toEqual({})
 })

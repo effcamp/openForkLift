@@ -248,6 +248,16 @@ describe('what the server answers', () => {
   })
 })
 
+it('what a backup brought is still known as that when a server put back gets it again', () => {
+  const S = doc()
+  const m = inStep(S)
+  m.confirmed['workout:w1'] = { at: 0, ord: 0, movedAt: 0, brought: 30 }
+  allAgain(m)
+  expect(m.pending['workout:w1']).toMatchObject({ at: 0, brought: 30 })
+  const { lost } = takeRecords(S, m, [rec({ kind: 'workout', id: 'w1', at: 20, deleted: true, data: null })], m)
+  expect(lost.map(l => l.key)).toEqual(['workout:w1'])
+})
+
 it('a server put back gets all of it again, each with the time it had; what waited stays as it is', () => {
   const S = doc()
   const m = inStep(S)

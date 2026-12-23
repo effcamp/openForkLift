@@ -13,6 +13,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { meet } from './utils/two-devices.js'
 import { putSave, savedCopy } from './utils/saved.ts'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
@@ -111,11 +112,11 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
 
   // Last: it saves a change.
   it('keeps all of it through the next save, a sync with a server and a backup', async () => {
-    const { mergeStates } = await import('@forklift/core/sync-merge')
     act(() => useStore.getState().update(s => { s.restSec = 90 }))
     const saved = savedCopy()
     const server = { ...clone(DEF), _ts: 1, workouts: [{ id: 'new1', d: '2026-10-01', start: 1, end: 2, entries: [] }] }
-    for (const S of [saved, mergeStates(saved, server), mergeStates(server, saved), JSON.parse(JSON.stringify(saved))]) {
+    const synced = meet({}, [20, S => Object.assign(S, clone(saved))], [30, S => Object.assign(S, clone(server))])
+    for (const S of [saved, synced, JSON.parse(JSON.stringify(saved))]) {
       expect(S.workouts.map(w => w.id)).toEqual(expect.arrayContaining(['old1', 'old2']))
       const old1 = S.workouts.find(w => w.id === 'old1')
       expect(old1.entries[0].sets).toEqual(V1_STATE.workouts[0].entries[0].sets)

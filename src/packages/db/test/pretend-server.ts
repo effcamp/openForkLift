@@ -230,6 +230,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       unit: recs.size ? unitSwitch() : null,
       start,
       read: Math.max(
+        all.length > limit ? lastSeq() : 0,
         putBack ? 0 : (heard?.read ?? 0),
         cursor,
         recs.size ? unitSwitch().seq : 0,
@@ -307,9 +308,10 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     return { start, putBackTo: lost ? (began ?? 0) : null }
   }
 
+  const lastSeq = () => Math.max(0, ...[...recs.values()].map(r => r.seq))
   /** `noteStart`: the server starts, with all it has. */
   function noteStart(): void {
-    starts.push({ id: String(++started).padStart(6, '0'), cursor: Math.max(0, ...[...recs.values()].map(r => r.seq)) })
+    starts.push({ id: String(++started).padStart(6, '0'), cursor: lastSeq() })
   }
 
   function restore(b: Backup): void {

@@ -2,8 +2,8 @@
 
 /* QA, v1.3.9: importing a backup replaced the server copy outright, and a workout another device
    had synced meanwhile was gone. The import stays a deliberate replace, but the server is asked
-   first: what it holds that the backup does not is said in the confirm, with the choice to merge
-   it in (views/Settings.tsx doImport). */
+   first: what it holds that the backup does not is said in the confirm, with the choice to add the
+   backup to it instead (components/backup-restore.ts). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', async () => {
@@ -40,29 +40,50 @@ afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user:
 describe('importing a backup over a profile that moved on', () => {
   it('names the workouts on the server that the backup lacks', async () => {
     await movedOn()
-    expect(await useStore.getState().importConflict(BACKUP)).toMatchObject({ workouts: 1 })
+    expect(await useStore.getState().importConflict(BACKUP)).toMatchObject({ workouts: 1, account: true, heard: true })
   })
 
-  it('nothing to say when the backup has everything, when signed out, or when the server cannot be asked', async () => {
+  it('names none when the backup has everything, and says when the server could not be asked', async () => {
     const srv = recordServer(api, clone(BACKUP))
     srv.markInStep(uid)
     await reopen()
     signedIn(clone(DEF))
-    expect(await useStore.getState().importConflict(BACKUP)).toBeNull()
+    expect(await useStore.getState().importConflict(BACKUP)).toMatchObject({ workouts: 0, heard: true })
     srv.failing = new TypeError('Failed to fetch')
-    expect(await useStore.getState().importConflict(BACKUP)).toBeNull()
+    expect(await useStore.getState().importConflict(BACKUP)).toMatchObject({ workouts: 0, account: true, heard: false })
     srv.failing = null
     useStore.setState({ user: null })
-    expect(await useStore.getState().importConflict({ ...BACKUP, workouts: [] })).toBeNull()
+    expect(await useStore.getState().importConflict({ ...BACKUP, workouts: [] })).toMatchObject({ workouts: 0, account: false, heard: false })
   })
 
-  it('"Merge them in" keeps the backup\'s settings and every workout of both', async () => {
+  // A server that does not answer held the question up for as long as the request did.
+  it('asks after ten seconds without the server, and what comes in later stays', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const srv = await movedOn()
+      const answer = api.getMockImplementation()
+      let go
+      api.mockImplementationOnce(async (...a) => { await new Promise(r => { go = r }); return answer(...a) })
+      const asking = useStore.getState().importConflict({ ...BACKUP, workouts: [workout('w2')] })
+      await vi.advanceTimersByTimeAsync(10_000)
+      const asked = await asking
+      expect(asked).toMatchObject({ workouts: 1, heard: false })
+      go()
+      await vi.advanceTimersByTimeAsync(10)
+      expect(ids(useStore.getState().S.workouts)).toContain('elsewhere')
+      useStore.getState().importBackup({ ...BACKUP, workouts: [workout('w2')] }, { asked })
+      await useStore.getState().pushState()
+      expect(ids(srv.doc().workouts).sort()).toEqual(['elsewhere', 'w2'])
+    } finally { vi.useRealTimers() }
+  })
+
+  it('"Merge them in" adds what only the backup has, and leaves the settings and the rest alone', async () => {
     const srv = await movedOn()
     const c = await useStore.getState().importConflict(BACKUP)
-    useStore.getState().importBackup(BACKUP, { mergeWith: c })
+    useStore.getState().importBackup(BACKUP, { merge: true, asked: c })
     await useStore.getState().pushState()
     expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2', 'elsewhere'])
-    expect(srv.doc().restSec).toBe(120)
+    expect(srv.doc().restSec).toBe(60)
   })
 
   // Review of 771184c9: a workout logged here and not yet sent was neither counted nor merged.
@@ -70,8 +91,8 @@ describe('importing a backup over a profile that moved on', () => {
     const srv = await movedOn()
     useStore.getState().update(s => { s.workouts.push(workout('unsent', '2026-09-27')) })
     const c = await useStore.getState().importConflict(BACKUP)
-    expect(c).toMatchObject({ workouts: 2, local: true })   // 'elsewhere' on the server, 'unsent' here
-    useStore.getState().importBackup(BACKUP, { mergeWith: c })
+    expect(c).toMatchObject({ workouts: 2, account: true, heard: true })   // 'elsewhere' on the server, 'unsent' here
+    useStore.getState().importBackup(BACKUP, { merge: true, asked: c })
     await useStore.getState().pushState()
     expect(ids(srv.doc().workouts).sort()).toEqual(['elsewhere', 'unsent', 'w1', 'w2'])
   })
@@ -105,7 +126,7 @@ describe('a backup imported while a workout is running', () => {
     await movedOn()
     useStore.setState({ S: { ...useStore.getState().S, active: clone(running) } })
     const c = await useStore.getState().importConflict(BACKUP)
-    useStore.getState().importBackup(BACKUP, { mergeWith: c })
+    useStore.getState().importBackup(BACKUP, { merge: true, asked: c })
     expect(useStore.getState().S.active).toEqual(running)
   })
   it('"Replace anyway" and the plain import keep it too', async () => {
@@ -118,14 +139,15 @@ describe('a backup imported while a workout is running', () => {
     useStore.getState().importBackup({ ...BACKUP, active: null })
     expect(useStore.getState().S.active).toEqual(running)
   })
-  it('in the backup\'s unit when the backup is in another one', async () => {
+  it('in its own unit, also when the backup is in another one: that is converted', async () => {
     signedIn({ ...clone(DEF), _ts: 200, unit: 'kg', workouts: [workout('w1')], active: clone(running) })
     useStore.setState({ user: null })
-    useStore.getState().importBackup({ ...BACKUP, unit: 'lb' })
+    const lifted = { ...workout('w1'), entries: [{ id: 'bench', sets: [{ w: 220.5, r: 5, done: true }] }] }
+    useStore.getState().importBackup({ ...BACKUP, unit: 'lb', workouts: [lifted] })
     const S = useStore.getState().S
-    expect(S.unit).toBe('lb')
-    expect(S.active.start).toBe(1000)
-    expect(S.active.entries[0].sets[0].w).not.toBe(100)
+    expect(S.unit).toBe('kg')
+    expect(S.active).toEqual(running)
+    expect(S.workouts[0].entries[0].sets[0].w).toBe(100)
   })
   it('a backup taken mid-workout still brings its session when none runs here', async () => {
     signedIn({ ...clone(DEF), _ts: 200, workouts: [workout('w1')] })
@@ -143,17 +165,19 @@ describe('importing a backup with no account (local mode, a guest)', () => {
   it('names the workouts on this device that the backup lacks, without asking a server', async () => {
     local()
     const c = await useStore.getState().importConflict(BACKUP)
-    expect(c).toMatchObject({ workouts: 1, device: true })
+    expect(c).toMatchObject({ workouts: 1, account: false })
     expect(api).not.toHaveBeenCalled()
   })
 
-  it('"Merge them in" keeps the backup\'s settings and every workout of both', async () => {
+  it('"Merge them in" keeps every workout of both, and what was set here', async () => {
     local()
+    useStore.getState().update(s => { s.restSec = 75 })
     const c = await useStore.getState().importConflict(BACKUP)
-    useStore.getState().importBackup(BACKUP, { mergeWith: c })
+    useStore.getState().importBackup({ ...BACKUP, timerFlash: true }, { merge: true, asked: c })
     const S = useStore.getState().S
     expect(ids(S.workouts).sort()).toEqual(['since', 'w1', 'w2'])
-    expect(S.restSec).toBe(120)
+    expect(S.restSec).toBe(75)
+    expect(S.timerFlash).toBe(false) // how this app is set stays
     expect(api).not.toHaveBeenCalled()
   })
 
