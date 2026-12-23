@@ -99,9 +99,13 @@ export function createHistory(first) {
     },
     /** Whether this unit was chosen before, at the same time. */
     hadSwitch: unit => shownFrom('unit', unit) > 0,
-    /** `by` was started again without room for its last save, and shows `is`: of its own edits it knows no others. */
+    /** `by` was started again without room for its last save, and shows `is`: of its own edits it knows no others, and what is
+        not there may be from before it was. */
     forget(by, is) {
-      for (const [key, edits] of records) for (const e of edits) if (e.by === by) e.forgotten = is.get(key)?.t !== e.t
+      for (const [key, edits] of records) {
+        for (const e of edits) if (e.by === by) e.forgotten = is.get(key)?.t !== e.t
+        if (!is.has(key)) looks.get(by)?.set(key, 0)
+      }
     },
     /** Whether the edit that left this is one of `by`, which it still knew of when it was started last. */
     isOf(by, key, was) {
