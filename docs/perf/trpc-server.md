@@ -21,7 +21,7 @@ VM (p50 / p95, ms):
 | REST `GET /api/gym/sync?since=0` | 0.30 / 0.55 | 0.29 / 0.62 |
 | tRPC `system.config` | | 0.25 / 0.40 |
 | tRPC `auth.me` | | 0.18 / 0.35 |
-| tRPC `sync.pull` | | 0.50 / 0.70 |
+| tRPC `sync.pull` (gone since #502) | | 0.50 / 0.70 |
 
 The REST routes are unchanged. A tRPC call costs about 0.1 to 0.2 ms more than its REST route
 (tRPC's Fetch Request/Response layer and the Zod input check), well under a millisecond.

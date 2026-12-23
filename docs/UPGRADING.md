@@ -3,6 +3,16 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
+## After 1.2.1: a server from before 0.1.0 has to start 1.2.1 once
+
+Newer versions no longer take in what a server kept before the profile was in the database: openGym's and ForkLift's own
+profile file (`data/state-<id>.json`), and the weigh-ins, measurements and day notes that the food part had for itself. Start
+1.2.1 once on the way (`FORKLIFT_VERSION=1.2.1` in `.env`, then `docker compose up -d`), and the newer version after it. Servers that ran any
+version since 0.1.0 have nothing to do.
+
+A server that skipped it loses nothing: the file stays where it is, the api's log says so, and the food part's tables stay while anything is in them.
+The profile file can also be brought in by hand as a backup, in the app under Settings, Data & backup.
+
 ## The release with readable health data: a longer first start
 
 Only with a lot of Health Connect data on the server: the new version adds a column to `health.records` when it

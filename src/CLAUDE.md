@@ -76,7 +76,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Sync.** The server keeps the profile as records in Postgres (docs/ARCHITECTURE.md, `packages/db`);
   a device syncs with one call, `sync.exchange`: its edits go in, and what was written since its cursor comes back
   (docs/design/SYNC.md, `store/profile/exchange.ts`). The app's calls are in `lib/sync-transport.ts`, with `sync.switchUnit` for kg
-  and lb, which only the server switches. `sync.push` and `sync.pull` stay for older apps until step 9 of #502.
+  and lb, which only the server switches.
   An edit waits in `pending` from the moment it is made, and `update()` puts it there: change the profile through it
   (screens: `editGymRecords()`), never by setting `S`. A backup and a reset are such edits too (`store/profile/backups.ts`); only a sign-in puts a copy in place with what is known of it (`standOn` in `store/profile/records.ts`). A record that is missing is no deletion. In tests every save is checked, and one with a
   change that is noted nowhere fails (`store/profile/save-check.ts`). A new

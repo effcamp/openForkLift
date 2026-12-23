@@ -32,6 +32,9 @@ the line it added to `breaking.ts`. Several breaking changes between two release
 | **What the app reads** | a new field | a field removed or possibly missing now, another type, one more possible value |
 | **Stored records** (the profile) | a new field | as for what the app reads: the server passes records on as they are |
 
+A call that is removed breaks nobody when no app with the current number makes it: `NOBODY_CALLS` in
+`scripts/contract.mjs` names those, each with how that is known (`sync.pull` and `sync.push`, #502).
+
 ## What it can't see
 
 Note these by hand with `pnpm contract --breaking "<what changed>"`:
