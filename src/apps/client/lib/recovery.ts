@@ -479,13 +479,14 @@ export function resolveSetRir(
   return estimateSetRir({ w: loadKg, r: row?.r }, anchor, 'kg')
 }
 
-// The weeks the chronic side is averaged over, for a session at `at`: the ones the log covers,
-// counted from its first workout, at least one and at most the whole window. Weeks before the
-// first workout are unknown, not weeks without training. It hangs on the session's own time and
-// not on `now`, so it stays put while resting.
+// The weeks the chronic side is averaged over, for a session at `at`: the ones begun since the
+// log's first workout, at least one and at most the whole window. Weeks before the first workout
+// are unknown, not weeks without training. Begun, not elapsed: the sum has the session at both
+// ends, so with one leg day a week the second would be divided by barely one week and read as a
+// deload. It hangs on the session's own time and not on `now`, so it stays put while resting.
 function chronicWeeks(at: number, logStart: number): number {
-  const week = FATIGUE_ACUTE_WINDOW_MS
-  return Math.min(FATIGUE_CHRONIC_WINDOW_MS, Math.max(week, at - logStart)) / week
+  const begun = Math.ceil((at - logStart) / FATIGUE_ACUTE_WINDOW_MS)
+  return Math.min(FATIGUE_CHRONIC_WINDOW_MS / FATIGUE_ACUTE_WINDOW_MS, Math.max(1, begun))
 }
 
 // Build normalised stimuli in workout order. Each session is scored from its own
@@ -495,8 +496,8 @@ function chronicWeeks(at: number, logStart: number): number {
 // reproduces phase-1 values. A log younger than the chronic window is averaged over the weeks
 // it covers (chronicWeeks). Stimuli stay non-negative and every window is
 // causal, so rest still never increases fatigue and out-of-scan imports stay
-// irrelevant once the log covers the chronic window - but deleting a mid-history workout can
-// now re-score later sessions through their anchors and gains (adaptation is history-dependent
+// irrelevant, unless one is the log's first workout and makes it cover more weeks - but
+// deleting a mid-history workout can now re-score later sessions through their anchors and gains (adaptation is history-dependent
 // by design).
 // Deleting the latest session still never increases anything: earlier windows end
 // before it.
@@ -518,8 +519,9 @@ function fatigueStimuli(
   const pool = log.filter(item => item.timestamp > poolCutoff)
   // Looked up in the whole log, not in the pool: after a long break the pool would forget that
   // the weeks before were logged. A workout without any stimulus (nothing done) starts no log.
-  const logStart = log.find(item => Object.values(sessionEffSets(item.workout, undefined, opts)).some(v => v > 0))
-    ?.timestamp
+  const logStart = log.find(item =>
+    Object.values(sessionEffSets(item.workout, undefined, opts)).some(v => v > 0)
+  )?.timestamp
   const scored = pool.filter(item => item.timestamp > scanCutoff)
   const byWorkout = anchorsByWorkout(
     pool.map(item => item.workout),
@@ -625,7 +627,7 @@ function fatigueValue(events: Stimulus[], now: number, slug: string): number {
  * Stimuli accumulate chronologically with a per-muscle half-life (24h arms/small,
  * 30h torso, 48h legs/lower-back), decayed to `now`, and normalised with the saturation curve
  * 1 - exp(-v). Every window is causal, so rest never increases fatigue and out-of-window
- * imports stay irrelevant once the log covers 28 days; deleting the latest session never
+ * imports stay irrelevant, unless one makes a young log cover more weeks; deleting the latest session never
  * increases anything, while deleting mid-history may re-score later sessions through their
  * anchors and gains.
  * The result always contains every drawable muscle slug.

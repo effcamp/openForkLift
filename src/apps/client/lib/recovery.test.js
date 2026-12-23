@@ -473,14 +473,21 @@ describe('a log shorter than the chronic window', () => {
     expect(fatigue(build(week))).toBeCloseTo(1 - Math.exp(-raw), 12)
   })
 
-  it('averages over the weeks since the first workout, up to four', () => {
-    for (const days of [7, 10, 14, 21, 27]) {
+  it('averages over the weeks begun since the first workout, up to four', () => {
+    for (const [days, weeks, weeksBefore] of [[7, 1, 1], [8, 2, 1], [14, 2, 2], [15, 3, 2], [21, 3, 3], [22, 4, 3], [28, 4, 4]]) {
       const list = [{ at: NOW - days * DAY, sets: 8 }, { at: NOW - 3 * DAY, sets: 8 }, { at: NOW, sets: 8 }]
-      const weeksAt = at => Math.max(1, (at - list[0].at) / (7 * DAY))
-      expect(fatigue(build(list))).toBeCloseTo(reference(list, weeksAt), 12)
-      // Dividing by four whatever the log covers read all of these as a jump in training.
-      expect(fatigue(build(list))).toBeLessThan(reference(list, () => 4))
+      const weeksAt = at => at === NOW ? weeks : at === list[0].at ? 1 : weeksBefore
+      expect(fatigue(build(list)), `${days} days`).toBeCloseTo(reference(list, weeksAt), 12)
+      // Dividing by four whatever the log covers read these as a jump in training.
+      if (days <= 21) expect(fatigue(build(list))).toBeLessThan(reference(list, () => 4))
     }
+  })
+
+  it('reads the same day every week as constant training from the start', () => {
+    // An hour later each week, so a session never sees the one of a week before in its own week.
+    const weekly = n => Array.from({ length: n }, (_, i) => session(NOW - (n - 1 - i) * (7 * DAY + HOUR)))
+    const settled = fatigue(weekly(12))
+    for (let n = 2; n < 12; n += 1) expect(Math.abs(fatigue(weekly(n)) - settled), `${n} weeks`).toBeLessThan(0.02)
   })
 
   it('changes nothing with 28 days of log or more before the sessions that count', () => {
@@ -499,17 +506,16 @@ describe('a log shorter than the chronic window', () => {
     }
   })
 
-  it('reads one session exactly 28 days into the log as before, and a day earlier not', () => {
+  it('reads a session as before from the fourth week of the log on', () => {
     const at = days => fatigue([doneWorkoutAt(OTHER.id, NOW - days * DAY), session(NOW)])
     const before = 1 - Math.exp(-gainOf(8, 8, 4))
-    expect(at(28)).toBeCloseTo(before, 12)
-    expect(at(200)).toBeCloseTo(before, 12)
-    expect(at(27)).toBeLessThan(before - 1e-6)
+    for (const days of [22, 28, 60, 200]) expect(at(days)).toBeCloseTo(before, 12)
+    expect(at(21)).toBeLessThan(before - 1e-6)
   })
 
   it('still gives a muscle that is new in the log its higher gain', () => {
     const others = [-20, -13, -6].map(days => doneWorkoutAt(OTHER.id, NOW + days * DAY, 8))
-    expect(fatigue([...others, session(NOW)])).toBeCloseTo(1 - Math.exp(-gainOf(8, 8, 20 / 7)), 12)
+    expect(fatigue([...others, session(NOW)])).toBeCloseTo(1 - Math.exp(-gainOf(8, 8, 3)), 12)
     expect(fatigue([...others, session(NOW)])).toBeGreaterThan(fatigue([session(NOW)]))
   })
 
