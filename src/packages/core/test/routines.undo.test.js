@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { effectiveRoutineIds } from '../history.ts'
 import { queueOf, queueView } from '../queue.ts'
+import { refillAfter } from '../rotation.ts'
 import { deleteRoutine, restoreRoutine, routineSnapshot } from '../routines.ts'
 
 const state = () => ({
@@ -198,5 +199,62 @@ describe('deleting the last routine still to do in a round of the loop', () => {
     restoreRoutine(S, snap)
     expect(S.queue.since).toBe(since)
     expect(S.queue.ids).toContain('pull')
+  })
+
+  // Left over from #524: the running part is remembered by its place in the loop, which the delete moved.
+  describe('a routine before the running part', () => {
+    const train = (S, id, d) => {
+      const w = { id: 'w-' + d, d, start: S.queue.since + 1, name: id, routineIds: [id], entries: [] }
+      S.workouts.push(w)
+      return refillAfter(S, w, d, w.start + 1)
+    }
+    it.each([
+      ['once', ['push', 'rest', 'pull', 'rest', 'legs', 'rest'], 2],
+      ['twice', ['push', 'rest', 'push', 'rest', 'pull', 'rest', 'legs', 'rest'], 4],
+    ])('the loop goes on after the part that runs now: %s', (_, sequence, at) => {
+      const S = loop(sequence, ['pull'], [], at)
+      const before = structuredClone(S)
+      const snap = routineSnapshot(S, 'push')
+      deleteRoutine(S, 'push', '2026-12-02')
+      expect(queueOf(S)).toMatchObject({ ids: ['pull'], startsOn: '2026-12-01' })
+      const undone = structuredClone(S)
+      expect(train(S, 'pull', '2026-12-02')).toBe(true)
+      expect(queueOf(S)).toMatchObject({ ids: ['legs'], startsOn: '2026-12-04' })
+      restoreRoutine(undone, snap)
+      expect(undone).toEqual(before)
+      expect(train(undone, 'pull', '2026-12-02')).toBe(true)
+      expect(queueOf(undone).ids).toEqual(['legs'])
+    })
+
+    it('Undo keeps the start of a loop that is not running', () => {
+      const S = { ...loop(['push', 'rest', 'pull'], [], [], 0), queue: null }
+      const before = structuredClone(S)
+      const snap = routineSnapshot(S, 'push')
+      deleteRoutine(S, 'push', '2026-12-02')
+      restoreRoutine(S, snap)
+      expect(S).toEqual(before)
+    })
+
+    it('Undo after the loop went on keeps the part it is at', () => {
+      const S = loop(['push', 'rest', 'pull', 'rest', 'legs', 'rest'], ['pull'], [], 2)
+      const snap = routineSnapshot(S, 'push')
+      deleteRoutine(S, 'push', '2026-12-02')
+      train(S, 'pull', '2026-12-02')
+      restoreRoutine(S, snap)
+      expect(train(S, 'legs', '2026-12-04')).toBe(true)
+      expect(queueOf(S).ids).toEqual(['push'])
+    })
+
+    it('and in the running part as well', () => {
+      const S = loop(['push', 'rest', 'push', 'pull', 'rest', 'legs'], ['push', 'pull'], [], 2)
+      const before = structuredClone(S)
+      const snap = routineSnapshot(S, 'push')
+      deleteRoutine(S, 'push', '2026-12-02')
+      const undone = structuredClone(S)
+      restoreRoutine(undone, snap)
+      expect(undone).toEqual(before)
+      expect(train(S, 'pull', '2026-12-02')).toBe(true)
+      expect(queueOf(S).ids).toEqual(['legs'])
+    })
   })
 })

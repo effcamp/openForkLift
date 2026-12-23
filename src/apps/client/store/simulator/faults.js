@@ -8,6 +8,10 @@ function but(server, asked, one, how) {
   return server.exchange({ ...asked, edits: asked.edits.filter(x => x !== e) })
 }
 
+// With a good connection, unless a step says otherwise.
+const backups = (steps, more) => ({ seed: 0, other: 'phone', page: 1000, skew: [0, 0], backups: true, steps: steps.map((s, i) => ({ n: i + 1, wait: 5000, by: 'phone', x: 0, y: 0, kg: 100, ...s })), ...more })
+const change = f => text => { const S = JSON.parse(text); f(S); return JSON.stringify(S) }
+
 /** By name: what is broken. `kind`: what the simulator has to say of it; `run`: where, if not in the first runs. */
 export const FAULTS = {
   'an edit is taken for confirmed and dropped': {
@@ -60,5 +64,40 @@ export const FAULTS = {
         { n: 3, wait: 1000, by: 'other', do: 'restart' },
       ],
     },
+  },
+  '"Merge them in" replaces': {
+    kind: 'gone',
+    answer: a => (a === 'merge' ? 'replace' : a),
+    run: backups([{ do: 'import', answer: 'merge' }]),
+  },
+  '"Replace anyway" merges': {
+    kind: 'came back',
+    answer: a => (a === 'replace' ? 'merge' : a),
+    run: backups([{ do: 'import', answer: 'replace' }]),
+  },
+  'an import leaves out a workout of its backup': {
+    kind: 'gone',
+    file: change(S => { S.workouts.pop() }),
+    run: backups([{ do: 'export' }, { do: 'edit', what: 'add workout' }, { do: 'import', x: 2, answer: 'replace' }]),
+  },
+  'an import takes the numbers of its backup for the other unit': {
+    kind: 'weight',
+    file: change(S => { S.unit = S.unit === 'lb' ? 'kg' : 'lb' }),
+    run: backups([{ do: 'import', answer: 'merge' }]),
+  },
+  'an import does not say how many workouts it deletes': {
+    kind: 'untrue',
+    says: () => '',
+    run: backups([{ do: 'import', answer: 'replace' }]),
+  },
+  'a reset leaves something': {
+    kind: 'came back',
+    reset: edit => edit(S => { S.exNotes = { bench: 'first note' } }),
+    run: backups([{ do: 'reset' }]),
+  },
+  '"Add them" adds nothing': {
+    kind: 'gone',
+    answer: a => (a === 'add' ? 'keep' : a),
+    run: backups([], { guest: { by: 'phone', answer: 'add', edits: [{ what: 'add workout', x: 0, y: 0, kg: 100 }] } }),
   },
 }

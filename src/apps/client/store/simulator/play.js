@@ -4,10 +4,11 @@
 
    A run is a list of steps written out before it starts, so that a seed gives the same run every time, and a list
    that fails can be cut down to the few steps that matter. */
-import { EDITS, PROFILE, converted, copyOf, edit, inStep, leave, openApp, routineOrder, saysUnsaved, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
+import { EDITS, PROFILE, answerIt, asOther, asked, converted, copyOf, discard, edit, exportFile, importFile, inStep, keptOn, leave, openApp, resetAll, routineOrder, saysUnsaved, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
+import { added, imported, shownIn, untrue, wiped } from './backups.js'
 import { createHistory, near } from './history.js'
 import { newerDevice } from './newer.js'
-import { START, createWorld, fill, randomFrom, used } from './world.js'
+import { OTHER, START, createWorld, fill, randomFrom, used } from './world.js'
 
 const HOUR = 3_600_000
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -77,6 +78,50 @@ export function writeRunBeside(seed) {
   return { ...run, newer: true, steps: steps.map((s, i) => ({ ...s, n: i + 1 })) }
 }
 
+/** Files that are there from the start: a backup in each unit, with some of what the profile has, otherwise, and something of
+    its own. `import` takes one of these, or one that was exported before in the same run. */
+const FILES = [['kg', 1], ['lb', 2]].map(([unit, i]) => {
+  const [a, b] = [`file ${i} a`, `file ${i} b`]
+  const set = w => [{ id: 'bench', sets: [{ w: unit === 'lb' ? 2 * w : w, r: 5, done: true }] }]
+  return JSON.stringify({
+    ...PROFILE, unit, restSec: 100 + i,
+    workouts: [{ ...PROFILE.workouts[0], entries: set(70), note: a }, { ...PROFILE.workouts[1], entries: set(80), id: 'w-' + b, note: b }],
+    routines: [{ id: 'r-' + b, name: b, ex: [{ id: 'bench', sets: 3, reps: 5, weight: unit === 'lb' ? 120 : 60 }] }, { ...PROFILE.routines[1], name: a, ex: [{ id: 'bench', sets: 3, reps: 5, weight: unit === 'lb' ? 110 : 55 }] }],
+    bodyweight: [{ d: '2026-12-02', w: unit === 'lb' ? 180 : 82, t: 2, ins: [{ id: 'f', at: `00:1${i}`, w: unit === 'lb' ? 180 : 82, t: 2 }] }],
+    exNotes: { squat: a },
+  })
+})
+/** What a phone may have been left as by an earlier version (store/old-saves). */
+export const OLD = { releases: ['v0.65.1', 'v0.69.0'], states: ['waiting', 'stoppedWriting', 'stoppedMoving', 'signedOut'] }
+
+/** The run of a seed, in which backups are made and imported, everything is reset, and people sign in in every way there is. In
+    three of ten the phone starts with the save of an earlier version, and in three of ten one of the devices was used without an
+    account until then. Again a run of its own. */
+export function writeRunWithBackups(seed) {
+  const run = writeRun(seed)
+  const random = randomFrom(seed + 2_000_000)
+  const rnd = n => Math.floor(random() * n)
+  const pick = list => list[rnd(list.length)]
+  const steps = [...run.steps]
+  const some = (n, make) => { for (; n > 0; n--) steps.splice(rnd(steps.length + 1), 0, { wait: pick([200, 2000, 20_000, 60_000]), by: pick(['phone', 'other']), ...make() }) }
+  // `later`: the question stays open until this device does the next thing.
+  some(rnd(3), () => ({ do: 'export' }))
+  some(rnd(3), () => ({ do: 'import', x: rnd(100), answer: pick(['replace', 'merge']), later: !rnd(3) }))
+  some(rnd(5) < 2 ? 1 + rnd(2) : 0, () => ({ do: 'reset' }))
+  some(rnd(5) < 2 ? 1 + rnd(2) : 0, () => ({ do: 'session ends' }))
+  some(rnd(5) < 2 ? 1 + rnd(3) : 0, () => ({ do: 'sign in' }))
+  some(rnd(5) < 1 ? 1 : 0, () => ({ do: 'other account' }))
+  const before = rnd(10)
+  const kinds = Object.keys(EDITS).filter(what => !RUNNING.includes(what))
+  return {
+    ...run,
+    backups: true,
+    steps: steps.map((s, i) => ({ ...s, n: i + 1 })),
+    ...(before < 3 ? { old: { release: pick(OLD.releases), state: pick(OLD.states), got: !rnd(2), link: pick(['up', 'down']) } } : {}),
+    ...(before > 6 ? { guest: { by: pick(['phone', 'other']), answer: pick(['add', 'keep']), later: !rnd(3), edits: Array.from({ length: 2 + rnd(5) }, () => ({ what: pick(kinds), x: rnd(100), y: rnd(100), kg: 40 + 2.5 * rnd(60) })) } } : {}),
+  }
+}
+
 // ---------------------------------------------------------------- playing it
 
 /** Plays a run, and answers { problems, log, judged }: what is wrong at the end, what happened, and how much could
@@ -85,22 +130,21 @@ export function writeRunBeside(seed) {
 export async function play(run, { fault = {}, trace = false } = {}) {
   const w = createWorld({ page: run.page })
   Object.assign(w.fault, fault)
-  w.server.writeProfile(PROFILE, w.clock - HOUR)
+  const save = run.old && (await import(`../old-saves/${run.old.release}.json`)).default
+  if (save) {
+    w.clock = save.phones[run.old.state].clock + 60_000
+    w.server.restore(save.before)
+  } else w.server.writeProfile(PROFILE, w.clock - HOUR)
   const devices = [w.device('phone', { phone: true, skew: run.skew[0] }), w.device('other', { phone: run.other === 'phone', skew: run.skew[1] })]
-  const game = { w, devices, log: [], problems: [], switches: 0, switchedTo: { kg: 0, lb: 0 }, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true, past: new Set() } }
+  const game = { w, devices, log: [], problems: [], switches: 0, switchedTo: { kg: 0, lb: 0 }, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(w.server.profile()), sure: true, past: new Set() }, files: [...FILES] }
   w.switchUnit = (d, to, convert, at) => switched(game, d, to, convert, at)
   if (run.newer) game.newer = newerDevice(w)
   if (trace) w.trace = text => game.log.push(`       [${(w.clock - START) / 1000} s] ${text}`)
-  for (const d of devices) {
-    d.unsaved = []
-    await start(game, d)
-    await inside(d, signIn)
-    await w.idle()
-    await w.pass(3000)
-  }
+  await begin(game, run, save)
   game.newer?.sync()
   game.backup = w.server.snapshot()
-  if (!devices.every(d => usable(d.process))) return { problems: [{ kind: 'start', text: 'a device could not sign in' }], log: [] }
+  // One that starts from an old save may have no connection.
+  if (!devices.every(d => usable(d.process) || asked(d.process) || (save && d === devices[0]))) return { problems: [{ kind: 'start', text: 'a device could not sign in' }], log: [] }
   look(game)
   try {
     for (const s of run.steps) await take(game, s)
@@ -110,8 +154,51 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   }
   for (const d of devices) w.kill(d)
   return { problems: game.problems, log: game.log, judged: { ...game.history.judged, order: game.order.sure, switches: game.switches } }
+}
 
-  function inside(d, run) { return w.inside(d.process, () => run(d.process)) }
+// Every device is opened and signed in, on what the run says was on it before.
+async function begin(game, run, save) {
+  const { w, devices } = game
+  if (run.backups) {
+    w.other.writeProfile(OTHERS, w.clock - HOUR)
+    for (const d of devices) Object.assign(d, { backups: true, answer: 'add' })
+  }
+  if (save) leftBy(game, devices[0], save, run)
+  for (const d of devices) {
+    d.unsaved = []
+    await start(game, d)
+    if (run.guest && w.devices[run.guest.by] === d) useWithoutAccount(game, d, run.guest)
+    if (d !== devices[0] || !save || run.old.state === 'signedOut') w.inside(d.process, () => signIn(d.process))
+    await w.idle()
+    await w.pass(3000)
+    if (d.answer && !run.guest?.later) await answerQuestion(game, d)
+  }
+}
+
+// The profile of the other account: nothing of it may get into this one, nor the other way round.
+const OTHERS = { ...PROFILE, restSec: 777, workouts: PROFILE.workouts.map(one => ({ ...one, note: 'not mine' })), routines: PROFILE.routines.map(one => ({ ...one, name: 'not mine' })), exNotes: { bench: 'not mine' } }
+
+// The phone as an earlier version left it. What waited on it was edited there, whether or not the server had some of it.
+function leftBy(game, d, { server, phones }, { old, skew }) {
+  const { w } = game
+  const was = w.server.profile()
+  for (const [name, all] of Object.entries(phones[old.state])) if (name !== 'clock') for (const [k, v] of Object.entries(all)) d[name].set(k, v)
+  // Signed out, all of it is in the copy that was kept.
+  const is = JSON.parse(phones.waiting.files['DATA/forklift-save.json']).S
+  if (old.got) w.server.restore(server)
+  noteEdit(game, d.name, [was, is], { at: w.clock - 90_000, timed: true })
+  d.session = old.state !== 'signedOut'
+  d.link = old.state === 'signedOut' ? 'up' : old.link
+  d.clockKnown = !skew[0]
+  game.log.push(`     phone: has the save of ${old.release} (${old.state}), with edits that ${old.got ? 'some of the server has' : 'the server has not'}${d.link === 'down' ? ', and no connection' : ''}`)
+}
+
+// Before anybody signs in here. What of it counts, the question at the sign-in decides.
+function useWithoutAccount(game, d, { answer, edits }) {
+  d.answer = answer
+  const p = d.process
+  game.w.inside(p, () => edits.forEach(({ what, ...s }, i) => edit(p, S => { EDITS[what](S, args({ ...s, by: d.name + ' alone', n: 1100 + i }, Date.now())) })))
+  game.log.push(`     ${d.name}: was used without an account: ${describe(shown(copyOf(p)), new Map())}`)
 }
 
 const said = ms => (ms < 60_000 ? ms / 1000 + ' s' : ms / 60_000 + ' min')
@@ -127,12 +214,15 @@ async function take(game, s) {
     d.link = 'up'
     await w.tell(d, 'online')
   }
+  for (const d of game.devices) noticed(game, d)
+  if (w.devices[s.by]) await answerQuestion(game, w.devices[s.by])
   const d = w.devices[s.by]
   const say = text => game.log.push(`${String(s.n).padStart(3)}. after ${said(s.wait)}, ${s.by}: ${text}`)
   await (d ? STEPS[s.do](game, d, s, say) : (s.by === 'newer' ? newer : (SERVER[s.do] ?? assistant))(game, s, say))
   await w.idle()
   game.newer?.sync()
   look(game)
+  for (const one of game.devices) noticed(game, one)
   if (!d) return
   saved(d)
   await reopen(game, d, 'is stopped in the middle of that, and opened again')
@@ -208,6 +298,87 @@ function noteEdit(game, by, [was, is], how) {
   return made
 }
 
+// ---------------------------------------------------------------- backups, resets and sign-ins (backups.js has the rules)
+
+const wrongIn = (game, what, wrong) => game.problems.push(...wrong.map(p => ({ ...p, text: `${what} ${p.text}` })))
+const byServer = (game, unit) => shownIn(game.w.server.profile(), unit)
+
+// The question of an import has come: what the server has now is what it was asked about.
+function noticed(game, d) {
+  const { importing: q, process: p } = d
+  if (!q || q.server) return
+  if (p !== q.p || (!p.app.question && !p.app.reading)) { d.importing = null; return } // the app was closed, or could not read it
+  if (!p.app.question) return
+  q.server = game.w.server.profile()
+  if (q.read !== 'yes') return
+  const [backup, here, there] = [q.backup, copyOf(p), q.server].map(S => shownIn(S, 'kg'))
+  wrongIn(game, `the question of an import on the ${d.name}`, untrue(game.w.fault.says?.() ?? p.app.question.says, { backup, here, asked: there }))
+}
+
+// Somebody answers what the app asks, an import or a sign-in.
+async function answerQuestion(game, d) {
+  const p = d.process
+  if (p.dead || !asked(p)) return
+  const { w } = game
+  const was = copyOf(p)
+  const how = { at: w.clock, by: d.name, timed: d.clockKnown }
+  const faulty = w.fault.answer ?? (a => a)
+  const say = text => game.log.push(`     ${d.name}: ${text}`)
+  if (p.app.question.add) {
+    say(`answers "${d.answer === 'add' ? 'Add them' : 'Keep profile as is'}"`)
+    const profile = w.server.profile()
+    const unit = profile.unit ?? 'kg'
+    const [here, server] = [shownIn(was, unit), byServer(game, unit)]
+    if (d.answer === 'add') {
+      // It goes into the profile as that is: the switches it has been through are none of this copy's.
+      d.unsaved.push(...game.history.put(added({ here, server }), { was: shown(profile).get('unit'), is: shown(profile).get('unit') }, how))
+      if (routineOrder(was).length) game.order.sure = false
+    } else d.keeps = shown(was)
+    w.inside(p, () => answerIt(p, faulty(d.answer)))
+    await w.idle()
+    return
+  }
+  const q = d.importing
+  d.importing = null
+  // It came late: this device was signed out meanwhile, or is on its way.
+  if (!signedIn(p) || p.app.away) { p.app.question = null; return }
+  const now = w.server.profile()
+  const answer = w.inside(p, () => {
+    const { question } = p.app
+    const answer = question[q.answer] ? q.answer : 'replace'
+    answerIt(p, faulty(answer))
+    return answer
+  })
+  const is = copyOf(p)
+  const unit = is.unit ?? 'kg'
+  const [backup, here, first, there, after] = [q.backup, was, q.first, q.server, is].map(S => shownIn(S, unit, d.name))
+  const { edits, wrong } = imported(answer, { backup, here, is: after, first, asked: there, now: byServer(game, unit), read: q.read, own: (key, r) => game.history.isOf(d.name, key, r), gone: game.history.mayBeGone })
+  wrongIn(game, `the import on the ${d.name} (${answer})`, wrong)
+  if (![q.backup, was, q.server, now].some(S => (S.unit ?? 'kg') === unit)) game.problems.push({ kind: 'unit', text: `the import on the ${d.name} left ${unit}` })
+  say(`answers "${answer}": ${describe(after, here) || 'nothing changes here'}`)
+  putInPlace(game, d, was, is, edits, how)
+  // Whoever sees that discards it, and the run goes on.
+  if (wrong.some(p => p.kind === 'runs again')) {
+    w.inside(p, () => discard(p))
+    d.unsaved.push(...noteEdit(game, d.name, [is, copyOf(p)], { timed: d.clockKnown }), { order: false })
+  }
+  // In the order of the backup, where this device knew of all that is in the profile.
+  const orders = [q.first, q.server, now].map(S => String(routineOrder(S)))
+  if (answer === 'merge' || q.read !== 'yes' || String(routineOrder(is)) !== String(routineOrder(q.backup)) || new Set(orders).size > 1) game.order.sure = false
+  await w.idle()
+}
+
+// A whole copy was put in place by a button: `edits` is what that has to mean for each record.
+function putInPlace(game, d, was, is, edits, how) {
+  const { order, history } = game
+  const unit = { was: shown(was).get('unit'), is: shown(is).get('unit') }
+  d.unsaved.push(...history.put(edits, unit, how), { order: true })
+  d.chose = { at: unit.is.mark, unit: unit.is.t }
+  if (String(routineOrder(was)) !== String(order.ids) || String(routineOrder(game.w.server.profile())) !== String(order.ids)) order.sure = false
+  Object.assign(order, { ids: routineOrder(is), by: d.name })
+  order.past.add(String(routineOrder(was)))
+}
+
 const args = (s, now) => ({ name: s.by + ' ' + s.n, n: s.n, kg: s.kg, x: s.x, y: s.y, now })
 
 // What the screen shows after a unit switch was asked for, and what the app says of it. `was`: the copy before; `link`: the
@@ -257,7 +428,7 @@ const STEPS = {
     const to = was.unit === 'lb' ? 'kg' : 'lb'
     const there = game.switchedTo[to]
     const { link } = d
-    const ready = link === 'up' && !d.wire.length
+    const ready = link === 'up' && d.session && !d.wire.length
     say(`asks for ${to}, ${s.convert ? 'converting the numbers' : 'keeping the numbers'}${s.after ? `; ${s.after === 'lost' ? 'the connection goes' : 'the app is stopped'} once the server has done it` : ''}`)
     d.afterSwitch = s.after ?? null
     w.inside(p, () => switchUnit(p, to, s.convert))
@@ -292,6 +463,62 @@ const STEPS = {
     say(`${d.wire[i].what} number ${i + 1} on its way ${s.lost ? 'is lost' : 'arrives'}`)
     await w.carry(d, i, s.lost)
   },
+  export(game, d, _s, say) {
+    if (!usable(d.process)) return
+    game.files.push(exportFile(d.process))
+    say(`exports a backup, file ${game.files.length}: ${[...shown(copyOf(d.process)).values()].map(r => r.t).join(', ')}`)
+  },
+  // Up to the question. That is answered at once, or before the next thing this device does (`later`).
+  async import(game, d, s, say) {
+    const p = d.process
+    if (!usable(p) || p.app.reading) return
+    const { w } = game
+    const text = game.files[s.x % game.files.length]
+    const { link } = d
+    say(`imports file ${1 + (s.x % game.files.length)}, in ${JSON.parse(text).unit}`)
+    d.importing = { p, answer: s.answer, backup: JSON.parse(text), first: w.server.profile(), server: null, read: (d.session && { up: 'yes', slow: 'maybe' }[link]) || 'no' }
+    w.inside(p, () => importFile(p, w.fault.file?.(text) ?? text))
+    await w.idle()
+    if (p.dead) return
+    noticed(game, d)
+    if (link !== 'slow' && !asked(p) && !saysUnsaved(p)) game.problems.push({ kind: 'crash', text: `step ${s.n}: an import asks nothing${p.app.failed ? ': ' + p.app.failed : ''}` })
+    if (!s.later) await answerQuestion(game, d)
+  },
+  async reset(game, d, _s, say) {
+    const p = d.process
+    if (!usable(p)) return
+    const { w } = game
+    const was = copyOf(p)
+    say('resets everything')
+    w.inside(p, () => resetAll(p))
+    w.inside(p, () => w.fault.reset?.(change => edit(p, change)))
+    const is = copyOf(p)
+    const unit = is.unit ?? 'kg'
+    const [here, after, fresh] = [was, is, p.app.DEF].map(S => shownIn(S, unit, d.name))
+    const { edits, wrong } = wiped({ here, is: after, server: byServer(game, unit), others: game.history.lastOf(), fresh })
+    wrongIn(game, `the reset on the ${d.name}`, wrong)
+    putInPlace(game, d, was, is, edits, { at: w.clock, by: d.name, timed: d.clockKnown })
+    await w.idle()
+  },
+  'session ends'(_game, d, _s, say) {
+    if (!d.session) return
+    d.session = false
+    say('its sign-in is over')
+  },
+  // Somebody else signs in on it, and out again.
+  async 'other account'(game, d, _s, say) {
+    const p = d.process
+    if (!mustSignIn(p)) return
+    const { w } = game
+    say('another account signs in')
+    w.inside(p, () => signIn(p, OTHER))
+    await w.idle()
+    if (p.dead || !asOther(p) || d.link !== 'up') return
+    await w.pass(3000)
+    const parts = unlike(copyOf(p), OTHERS, p.app.DEF)
+    if (parts.length) game.problems.push({ kind: 'came back', text: `the other account does not see its own ${parts.join(', ')} on the ${d.name}` })
+    await otherLeaves(game, d)
+  },
   stop({ w }, d, s, say) {
     say(`will be stopped at write ${s.at + 1} from now`)
     w.stopIn(d, s.at)
@@ -311,9 +538,18 @@ const STEPS = {
     d.clockKnown = false
     say(`its clock is set ${s.skew ? said(Math.abs(s.skew)) + (s.skew > 0 ? ' ahead' : ' behind') : 'right'}`)
   },
-  async leave({ w }, d, _s, say) {
+  async leave(game, d, _s, say) {
+    const { w } = game
     if (!usable(d.process)) return
     say('signs out')
+    // A browser may be shared: with nothing to send it keeps nothing, also when it could not ask whether the server still has
+    // it all (docs/design/SYNC.md, "A server put back"). What only it had then is gone.
+    if (game.lost && !d.phone && !(d.link === 'up' && d.session) && !d.process.app.state().unsyncedChanges().owed) {
+      const others = game.devices.filter(o => o !== d && signedIn(o.process) && !saysUnsaved(o.process) && !o.process.app.leaving)
+      const own = shown(copyOf(d.process))
+      game.history.notePutBack(own, shown(w.server.profile()), [], { at: -Infinity, saved: others.map(o => [o.name, shown(copyOf(o.process))]) })
+      game.order.sure = false
+    }
     w.inside(d.process, () => leave(d.process))
     await w.idle()
   },
@@ -323,6 +559,14 @@ const STEPS = {
     w.inside(d.process, () => signIn(d.process))
     await w.idle()
   },
+}
+
+async function otherLeaves({ w, log }, d) {
+  const p = d.process
+  if (p.dead || !asOther(p) || p.app.away || !p.app.state().ready) return
+  log.push(`     ${d.name}: the other account signs out`)
+  w.inside(p, () => leave(p))
+  await w.idle()
 }
 
 // What happens to the server itself.
@@ -353,6 +597,7 @@ const SERVER = {
     const sure = there.filter(d => !saysUnsaved(d.process) && !d.process.app.leaving)
     game.history.notePutBack(was, shown(server.profile()), copies(there).map(([, shows]) => shows), { at: game.backup.at ?? -Infinity, saved: copies(sure), byTime: !!game.newer })
     game.order.sure = false
+    game.lost = true
   },
 }
 
@@ -361,6 +606,9 @@ function switched(game, d, to, convert, madeAt) {
   const { server, clock } = game.w
   const was = server.profile()
   const from = was.unit ?? 'kg'
+  // One that an import or a reset chose converts, whatever the app asks for (backups.js), unless it takes back one that changed only the label.
+  const chose = madeAt !== undefined && d.chose?.unit === to && Math.abs(madeAt - d.chose.at) < 1000
+  const means = convert || (chose && server.unitSwitch().convert)
   const answer = server.switchUnit(to, convert, madeAt)
   // One asked for again after a later switch (a device that heard of the one before it as the server was put back) does nothing.
   if (from === to || server.profile().unit !== to) return answer
@@ -369,8 +617,8 @@ function switched(game, d, to, convert, madeAt) {
   const is = shown(server.profile())
   const should = new Map([...shown(was)].map(([key, r]) => [key, r.n !== undefined && convert ? { ...r, n: converted(r.n, from, to) } : r]))
   should.set('unit', { ...is.get('unit'), t: to })
-  compare(game, { n: 0, what: 'unit switch' }, should, is)
-  game.history.note(shown(was), should, { at: clock, by: 'server', timed: true, convert })
+  if (means === convert) compare(game, { n: 0, what: 'unit switch' }, should, is)
+  game.history.note(shown(was), should, { at: clock, by: 'server', timed: true, convert: means })
   game.log.push(`     server: switches to ${to} for the ${d.name}`)
   return answer
 }
@@ -419,6 +667,9 @@ async function calm(game) {
     const heard = devices.map(d => d.answers)
     for (const d of devices) {
       await reopen(game, d, 'is opened again')
+      noticed(game, d)
+      await answerQuestion(game, d)
+      await otherLeaves(game, d)
       if (mustSignIn(d.process)) { w.inside(d.process, () => signIn(d.process)); await w.idle() }
       await w.tell(d, 'visibilitychange')
       await w.pass(5000)
@@ -444,8 +695,23 @@ async function settle(game) {
   // Once more after another start of the apps: from what they had saved. What that puts right is late, and not lost.
   for (const d of devices) w.kill(d)
   const second = (await calm(game)) ? judge(game) : [{ kind: 'never in step', text: 'the devices do not get in step, also when they are started again' }]
+  if (devices[0].backups) problems.push(...(await aside(game)))
   if (second.length) problems.push(...second)
   else if (first.length) problems.push({ kind: 'late', was: [...new Set(first.map(p => p.kind))], text: 'until the apps are started again: ' + first.map(p => p.text).join('; ') })
+}
+
+// What is not in the profile, and has to be somewhere else: the other account's, and what "Keep profile as is" kept.
+async function aside({ w, devices }) {
+  const problems = []
+  const parts = unlike(w.other.profile(), OTHERS, {})
+  if (parts.length) problems.push({ kind: 'came back', text: `the other account has another ${parts.join(', ')}` })
+  for (const d of devices) {
+    if (!d.keeps) continue
+    const kept = (await keptOn(d.process)).map(k => shown(k.state))
+    const gone = [...d.keeps].filter(([key, r]) => key !== 'unit' && key !== 'rest time' && !kept.some(k => k.get(key)?.t === r.t)).map(([key]) => key)
+    if (gone.length) problems.push({ kind: 'not kept', text: `${gone.join(', ')} of the ${d.name}, from before the sign-in, is not kept on it` })
+  }
+  return problems
 }
 
 // What is wrong now: the three things that have to hold.
@@ -456,7 +722,8 @@ function judge({ w, devices, history, order, newer: third }) {
   const { DEF } = devices[0].process.app
   for (const [x, y, who] of [[a, doc, 'the phone and the server'], [b, doc, 'the other device and the server'], [a, b, 'the phone and the other device']]) {
     const parts = unlike(x, y, DEF)
-    if (parts.length) problems.push({ kind: 'not the same', text: `${who} do not have the same ${parts.join(', ')}` })
+    // By itself no number is wrong with it, only what a later merge would go by.
+    if (parts.length) problems.push({ kind: String(parts) === 'unitSet' ? 'last switch' : 'not the same', text: `${who} do not have the same ${parts.join(', ')}` })
   }
   if (third) {
     const parts = unlike(third.doc(), doc, DEF)
@@ -466,7 +733,9 @@ function judge({ w, devices, history, order, newer: third }) {
   problems.push(...history.wrong(shown(doc), { skip: key => key.startsWith(running) }))
   for (const d of devices) problems.push(...history.wrong(shown(copyOf(d.process), d.name), { skip: key => key !== `${running} of the ${d.name}` && key.startsWith(running) })
     .filter(p => !problems.some(q => q.text === p.text)))
-  if (order.sure && !problems.length && String(routineOrder(doc)) !== String(order.ids))
+  // Of the routines whose being there is open, the place is as well.
+  const [is, should] = [routineOrder(doc), order.ids].map((ids, _i, both) => String(ids.filter(id => both.every(all => all.includes(id)))))
+  if (order.sure && !problems.length && is !== should)
     problems.push({ kind: 'order', text: `the routines are in the order ${routineOrder(doc).join(' ')}, and should be ${order.ids.join(' ')}` })
   return problems
 }
@@ -475,7 +744,7 @@ function judge({ w, devices, history, order, newer: third }) {
 
 /** The kinds of problem, the worst first. `gone`: a record that nobody deleted, a workout for one; `late`: all is well
     after another start of the apps, and not before. */
-export const KINDS = ['start', 'crash', 'gone', 'came back', 'edit lost', 'unit', 'weight', 'never in step', 'not the same', 'order', 'late']
+export const KINDS = ['start', 'crash', 'gone', 'came back', 'edit lost', 'unit', 'weight', 'untrue', 'runs again', 'not kept', 'never in step', 'not the same', 'last switch', 'order', 'late']
 export const worst = problems => problems.toSorted((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))[0]
 
 /** The fewest steps of a run that still end in its worst kind of problem, and by the same cause (`causeOf`: a known
@@ -485,11 +754,12 @@ async function shorten(run, problems, again, causeOf, ms) {
   const until = performance.now() + ms
   let { steps } = run
   const cause = await causeOf(run, problems)
-  async function fails(some) {
-    const shorter = { ...run, steps: some }
+  async function fails(some, without) {
+    const shorter = { ...run, steps: some, ...(without && { [without]: undefined }) }
     const got = (await again(shorter)).problems
     return got.some(p => p.kind === kind) && (await causeOf(shorter, got)) === cause
   }
+  for (const first of ['old', 'guest']) if (run[first] && (await fails(steps, first))) run = { ...run, [first]: undefined }
   // Ever smaller pieces of the list are left out, from its end; the smallest are single steps.
   for (let size = Math.ceil(steps.length / 2); size >= 1; size = size > 1 ? Math.ceil(size / 2) : 0) {
     for (let from = steps.length - size; from > -size; from -= size) {

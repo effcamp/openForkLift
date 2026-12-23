@@ -4,7 +4,7 @@ import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { queueDone, queueOf, queueRemaining } from './queue.ts'
-import { passAfterRemoval, refillIfComplete } from './rotation.ts'
+import { passAfterRemoval, placesBefore, refillIfComplete, startWith } from './rotation.ts'
 import { ownExerciseRest } from './supersetFlow.ts'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows, hasFixedRows } from './warmup-ramp.ts'
 import { isRungRow } from './warmup-snap.ts'
@@ -19,9 +19,10 @@ export interface RoutineSnapshot {
   dayPlan: Record<string, string>
   seqAt: number
   queueAt: number
-  /** The round of the loop as it stood, and where the loop was, for when the removal starts the next one. */
+  /** The round of the loop as it stood, for when the removal starts the next one. */
   queue?: State['queue']
-  at?: number
+  /** Where the running part of the loop started. */
+  at?: number | undefined
 }
 /** One setting a session would change in its routine slot (routineChangesFromEntry). */
 export type SlotChange =
@@ -67,6 +68,7 @@ export function copyRoutine<R extends Pick<Routine, 'id' | 'name'>>(routine: R, 
  */
 export function deleteRoutine(s: State, id: string, today: string = todayISO()): Record<string, string> {
   const round = queueRemaining(s, today).length > 0 ? queueOf(s) : null
+  const before = placesBefore(s, id)
   s.routines = s.routines.filter(r => r.id !== id)
   const week = s.week || {}
   Object.keys(week).forEach(d => {
@@ -84,6 +86,7 @@ export function deleteRoutine(s: State, id: string, today: string = todayISO()):
       delete plan[iso]
     }
   })
+  if (before && s.rotation?.at) s.rotation = { ...s.rotation, at: s.rotation.at - before }
   if (round) {
     passAfterRemoval(s, round, today)
     refillIfComplete(s, today)
@@ -116,8 +119,17 @@ export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
   })
   const seqAt = Array.isArray(S.rotation?.sequence) ? S.rotation.sequence.indexOf(id) : -1
   const queueAt = queueOfState(S)?.ids.indexOf(id) ?? -1
-  const round = queueAt < 0 ? {} : { queue: structuredClone(S.queue), at: S.rotation?.at }
-  return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, seqAt, queueAt, ...round }
+  const round = queueAt < 0 ? {} : { queue: structuredClone(S.queue) }
+  return {
+    routine: structuredClone(S.routines[index]!),
+    index,
+    week,
+    dayPlan,
+    seqAt,
+    queueAt,
+    at: S.rotation?.at,
+    ...round
+  }
 }
 
 const putBack = (list: string[], at: number, id: string): string[] => {
@@ -151,6 +163,9 @@ export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefine
   if (snap.seqAt >= 0 && Array.isArray(s.rotation?.sequence)) {
     s.rotation = { ...s.rotation, sequence: putBack(s.rotation.sequence, snap.seqAt, id) }
   }
+  // Back in front of the running part of the loop, it moves that part down again (deleteRoutine).
+  const at = s.rotation?.at
+  if (s.rotation && at != null) s.rotation = { ...s.rotation, at: startWith(s, id, at, snap.at) }
   restoreRound(s, snap)
   return true
 }
