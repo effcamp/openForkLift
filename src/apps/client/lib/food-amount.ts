@@ -6,6 +6,7 @@
 // a new food starts at 3.5 oz or 8 fl oz; the server takes every one of these units.
 import { t } from '@forklift/core/i18n'
 import { foodPrefs } from '@forklift/core/food-prefs'
+import { VOLUME_UNITS } from '@forklift/core/water'
 import type { NutrientMap, NutritionBasis, Food, EntrySnapshot } from '@forklift/contract/food/types'
 
 export interface UnitOption {
@@ -14,14 +15,7 @@ export interface UnitOption {
 }
 
 const MASS: Record<string, number> = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 }
-const VOL: Record<string, number> = {
-  ml: 1,
-  l: 1000,
-  fl_oz: 29.5735295625,
-  cup: 236.5882365,
-  tbsp: 14.78676478125,
-  tsp: 4.92892159375
-}
+const VOL: Record<string, number> = VOLUME_UNITS
 
 /** Whether amounts are offered in imperial units: the person's setting, unless a caller says. */
 const imperialNow = (): boolean => foodPrefs().unitSystem === 'imperial'

@@ -14,7 +14,7 @@ import { dayTargetsResolver } from '../account/dayTargets'
 import { dueOn } from '../supplements/due'
 import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
-import { DRINKS_SLOT, waterMl } from '../diary/service'
+import { DRINKS_SLOT, waterMl } from '@forklift/core/water'
 import { addDays, eachDay, isoWeek } from '@forklift/core/time'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */

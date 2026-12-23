@@ -2,12 +2,10 @@
 // diary entry in the day's Drinks slot, logged from a preset: water and sparkling water are zero
 // across the board, the others carry typical values per 100 ml (rounded from USDA reference data)
 // and are logged as estimates, so a product from the catalogue is always the more exact choice.
-// What counts toward the water goal is the server's to work out (every drink without alcohol, and
-// what was drunk with a meal): the day says `drinks.ml`.
+// What counts toward the water goal (every drink without alcohol, and what was drunk with a meal) is
+// in core/water.ts: the day says `drinks.ml`, with what waits to be sent in it (lib/food-outbox.ts).
+import { DRINKS_SLOT } from '@forklift/core/water'
 import type { NewEntry, NutrientMap } from '@forklift/contract/food/types'
-
-/** The diary's slot for drinks: always there, never one of the meals. */
-export const DRINKS_SLOT = 'drinks'
 
 export type DrinkId =
   'water' | 'sparkling' | 'tea' | 'coffee' | 'soda' | 'diet' | 'juice' | 'energy' | 'beer' | 'wine' | 'spirits'
