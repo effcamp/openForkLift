@@ -38,4 +38,58 @@ describe('a kept running workout and a unit switch elsewhere', () => {
     expect(after.unit).toBe('lb')
     expect(after.active.entries[0].sets[0].w).toBeCloseTo(220.5, 0)
   })
+
+  const bench = w => [{ id: '0025', sets: [{ w, r: 5, done: true }] }]
+  const lifts = S => [S.unit, S.active?.entries[0].sets[0].w, S.workouts[0].entries[0].sets[0].w]
+  const history = w => [{ id: 'w1', d: '2026-10-01', start: 1, end: 2, entries: bench(w) }]
+  async function signedInAt(server, change) {
+    server.markInStep('u1')
+    await reopen({ user: { id: 'u1', name: 'x' } })
+    useStore.setState({ ready: true })
+    useStore.getState().update(change)
+  }
+  const signInAgain = async () => {
+    useStore.getState().setUser({ id: 'u1', name: 'x' }, { adopt: true })
+    useStore.setState({ ready: true })
+    await useStore.getState().adoptProfile(async () => true)
+    for (let i = 0; i < 3; i++) await useStore.getState().pushState()
+  }
+
+  // Found by the simulator (run 209180).
+  it('keeps its numbers where only the label was switched, also on a server put back to before that', async () => {
+    const server = recordServer(api, { ...clone(DEF), unit: 'kg', workouts: history(80) })
+    const backup = server.backup()
+    server.switchUnit('lb', false)
+    await signedInAt(server, S => { S.active = { ...clone(active), entries: bench(60) } })
+    await useStore.getState().pushState()
+    expect(await useStore.getState().signOut()).toEqual({ owed: false })
+    server.putBack(backup)
+    await signInAgain()
+    expect(lifts(useStore.getState().S)).toEqual(['kg', 60, 80])
+    server.switchUnit('lb', false) // another device tells it of the switch again
+    await useStore.getState().pullState()
+    expect(lifts(useStore.getState().S)).toEqual(['lb', 60, 80])
+  })
+
+  it('the same in a copy that is kept a second time, joined with the first', async () => {
+    const server = recordServer(api, { ...clone(DEF), unit: 'kg', workouts: history(80) })
+    const [S, sync] = [{ ...server.doc(), active: { ...clone(active), entries: bench(60) }, restSec: 77 }, server.inStep('u1')]
+    sync.pending = { 'setting:restSec': { at: Date.now() - 60_000 } }
+    server.switchUnit('lb', false)
+    const kept = { server: location.origin, uid: 'u1', name: 'x', at: 1, state: S, sync }
+    server.markInStep('u1')
+    await reopen({ user: { id: 'u1', name: 'x' }, stashes: { [location.origin + '|u1']: kept } })
+    useStore.setState({ ready: true })
+    useStore.getState().update(s => { s.restSec = 78 })
+    const answer = api.getMockImplementation()
+    api.mockImplementation(async () => { throw new TypeError('no connection') })
+    await useStore.getState().signOut({ force: true })
+    const both = await useStore.getState().keptState(location.origin, 'u1')
+    expect(lifts(both)).toEqual(['lb', 60, 80])
+    expect(both.unitSet).toEqual(server.doc().unitSet)
+    api.mockImplementation(answer)
+    await signInAgain()
+    expect(lifts(useStore.getState().S)).toEqual(['lb', 60, 80])
+    expect(server.doc().restSec).toBe(78)
+  })
 })

@@ -22,10 +22,20 @@ export function createHistory(first) {
     if (!records.has(key)) records.set(key, [{ i: 0, at: -Infinity, by: 'start', t: undefined, before: null, firm: true, timed: true, unit: 'kg', knows: [] }])
     return records.get(key)
   }
-  // The last edit that left what is shown.
-  const shownFrom = (key, was) => {
+  // The last edit that left what is shown; `until`: of those there were by then.
+  const shownFrom = (key, was, until = Infinity) => {
     const same = key === 'unit' ? e => e.mark === was?.mark : e => e.t === was?.t
-    return of(key).findLast(same)?.i ?? -1
+    return of(key).findLast(e => same(e) && e.at <= until)?.i ?? -1
+  }
+  // For each device, the last edit of every record that it has shown.
+  const looks = new Map()
+  // The same of a device. Where it shows nothing, that is by a deletion it knows of only if it had the record before, or
+  // deleted it itself: one it has not heard of looks the same.
+  const shownOn = (by, key, was) => {
+    const i = shownFrom(key, was)
+    if (was || i < 1 || !looks.has(by)) return i
+    const own = of(key).findLast(e => e.by === by && e.t === undefined)?.i ?? 0
+    return (looks.get(by).get(key) ?? 0) > own || (!own && of(key)[0].t !== undefined) ? i : own
   }
   /** Whether `f` is surely the later edit of the two: made on what `e` left, on the same device, or by the clock. */
   function after(key, f, e) {
@@ -42,6 +52,11 @@ export function createHistory(first) {
 
   return {
     judged,
+    /** What the device `by` shows now. */
+    look(by, is) {
+      if (!looks.has(by)) looks.set(by, new Map())
+      for (const [key, was] of is) looks.get(by).set(key, shownFrom(key, was))
+    },
     /** What a screen showed before and after an edit by `by`; `how`: whether the time of it can be told, and more. */
     note(before, after, how) {
       const made = []
@@ -50,24 +65,24 @@ export function createHistory(first) {
         const [was, is] = [before.get(key), after.get(key)]
         if (key === 'unit' ? was.mark === is.mark && was.t === is.t : was?.t === is?.t) continue
         const list = of(key)
-        const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, saw: shownFrom(key, was), unit: before.get('unit').t, knows }
+        const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, saw: shownOn(how.by, key, was), unit: before.get('unit').t, knows }
         list.push(e)
         made.push(e)
       }
       return made
     },
     /** The server showed `was`, and is put back to an older copy that shows `is`; `devices`: what the signed-in ones
-        show. An edit that nobody has now, or had and changed since, may be gone for good. Not one that nobody had
+        show, `saved`: of them those that saved it, by name. An edit that nobody has now, or had and changed since, may be gone for good. Not one that nobody had
         before that either: that one was lost already, or is kept somewhere to come back.
+        `at`: when that copy was made: it shows no edit made since, also where it looks like one.
         `byTime`: among them is one that knows when each reading was deleted. What the older copy brought back is then
         deleted again, also when an edit since was made on it. */
-    notePutBack(was, is, devices, { saved = devices, byTime = false } = {}) {
-      const kept = [is, ...saved]
+    notePutBack(was, is, devices, { at, saved, byTime = false }) {
       for (const [key, edits] of records) {
         if (byTime && key.startsWith('weigh-in')) for (const e of edits) for (const t of times(e.before)) if (!times(e.t).includes(t)) deletedBefore.add(`${key} ${t}`)
         const may = mayStand(key, edits)
         if (![was, ...devices].some(shows => may.some(e => stands(key, e, shows.get(key))))) continue
-        const there = kept.map(shows => shownFrom(key, shows.get(key)))
+        const there = [shownFrom(key, is.get(key), at), ...saved.map(([by, shows]) => shownOn(by, key, shows.get(key)))]
         for (const e of edits) if (e.i > 0 && !there.some(i => i === e.i || (i > e.i && after(key, edits[i], e)))) e.firm = false
       }
     },
@@ -86,7 +101,7 @@ export function createHistory(first) {
           const numbers = right.map(e => numbersOf(e, is.get('unit').t))
           // Two weigh-ins of one day show no one weight.
           const two = got?.n === undefined && !right.some(e => e.t === got?.t)
-          if (got && !two && !right.some((e, i) => e.n === undefined || numbers[i].some(n => near(n, got.n))))
+          if (got && !two && !right.some((e, i) => e.n === undefined || numbers[i].some(n => near(n, got.n, 0.03))))
             out.push({ kind: 'weight', key, text: `${key} says ${got.n} ${is.get('unit').t}, and should say ${numbers.flat().map(n => Math.round(n * 10) / 10).join(' or ')}` })
           continue
         }
@@ -138,6 +153,8 @@ export function createHistory(first) {
 }
 const times = t => t?.split('+') ?? []
 /** Whether weight `b` is the one it should be, `a`, but for the rounding of unit switches. That grows with the weight: switched
-    to lb three times, with only the label back in between, 50 kg is 534.5 lb, and 535.8 without rounding. */
-export const near = (a, b) => Math.abs(a - b) < Math.max(0.8, Math.abs(a) / 100)
+    to lb three times, with only the label back in between, 50 kg is 534.5 lb, and 535.8 without rounding. `part`: how much
+    of it that may be, more after many switches (65 lb was 66 after five, by way of 13.5 kg). One switch too many or too
+    few makes 2.2 times of it. */
+export const near = (a, b, part = 0.01) => Math.abs(a - b) < Math.max(0.8, Math.abs(a) * part)
 const said = t => (t === undefined ? 'not there' : `"${t}"`)

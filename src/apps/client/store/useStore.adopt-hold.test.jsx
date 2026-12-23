@@ -68,7 +68,7 @@ function installFetch() {
   globalThis.fetch = window.fetch = vi.fn(answer)
 }
 // The server: sign-in answers, and the owner's records (record-server.test-helper.js) behind
-// /api/gym/sync. `posts` are the batches of changes devices sent.
+// the one sync call. `posts` are the edits of each call that had some.
 function serverWith(doc) {
   const records = vi.fn()
   const srv = recordServer(records, doc)
@@ -76,7 +76,7 @@ function serverWith(doc) {
     if (path === '/api/me') return json(200, { user: USER })
     if (path === '/api/config') return json(200, { invite_only: false, allow_guest: true })
     if (path === '/api/login/device') return json(200, { token: 'TOKEN', user: USER })
-    if (path.startsWith('/api/gym/sync')) return json(200, await records(path, { method, body: init.body }))
+    if (path === '/api/gym/exchange') return json(200, await records(path, { method, body: init.body }))
     return json(404, { error: 'not found' })
   }
   return srv

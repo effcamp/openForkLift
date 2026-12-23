@@ -335,19 +335,20 @@ export function patchProfile(
 /** New places for a list's items, so that the places run in the list's order: an item keeps the
     place it has (`known`) while that is after the one before it, and every other item gets one
     between its neighbours. Returns only the items whose place changes. Places are numbers, so an
-    item can always go between two others without moving them. */
+    item can always go between two others without moving them. Two of one place, as two devices that
+    log at once give, are in order by their ids (joinProfile): nobody moved them. */
 export function placeList(ids: string[], known: (id: string) => number | null | undefined): Map<string, number> {
   const out = new Map<string, number>()
-  let last = -Infinity
-  for (let i = 0; i < ids.length; i++) {
-    const k = known(ids[i]!)
-    if (k != null && k > last) {
-      last = k
+  let [last, before] = [-Infinity, '']
+  for (const [i, id] of ids.entries()) {
+    const k = known(id)
+    if (k != null && (k > last || (k === last && before < id))) {
+      ;[last, before] = [k, id]
       continue
     }
     let next: number | undefined
-    for (let j = i + 1; j < ids.length; j++) {
-      const kj = known(ids[j]!)
+    for (const later of ids.slice(i + 1)) {
+      const kj = known(later)
       if (kj != null && kj > last) {
         next = kj
         break
@@ -355,8 +356,8 @@ export function placeList(ids: string[], known: (id: string) => number | null | 
     }
     const o =
       last === -Infinity ? (next === undefined ? i : next - 1) : next === undefined ? last + 1 : (last + next) / 2
-    out.set(ids[i]!, o)
-    last = o
+    out.set(id, o)
+    ;[last, before] = [o, id]
   }
   return out
 }

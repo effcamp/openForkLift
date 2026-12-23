@@ -1,5 +1,5 @@
-import { type Change, type Edits, type Known } from '../../lib/record-sync.ts'
-import { type Heard } from '../../lib/put-back.ts'
+import { type Marks } from '../../lib/edit-list.ts'
+import { type UnitSwitch } from '../../lib/sync-transport.ts'
 import type { listSetAside } from '../../lib/set-aside.ts'
 import { type State, type Workout } from '@forklift/core/model'
 import { type Doc, type LocalExtras } from '@forklift/core/sync-merge'
@@ -72,8 +72,8 @@ export type AskDeviceData = (extras: LocalExtras) => unknown
 export interface ImportConflict {
   workouts: number
   state: Doc
-  rev: number | null
-  known?: Known
+  /** What the check read of the server, for the import to go by. */
+  doc?: ServerDoc
   local?: boolean
   device?: boolean
 }
@@ -126,7 +126,7 @@ export interface StoreState {
   resetEverything: () => Promise<void>
   importConflict: (backup: Partial<State> | null | undefined) => Promise<ImportConflict | null>
   importBackup: (backup: Partial<State>, opts?: { mergeWith?: ImportConflict | null }) => void
-  replaceState: (S: State, push?: boolean, opts?: { known?: Known }) => void
+  replaceState: (S: State, push?: boolean, opts?: { doc?: ServerDoc | null }) => void
   autoBackupNow: () => void
   isGuest: () => boolean
   setGuest: (v: boolean) => void
@@ -181,32 +181,48 @@ export interface Device {
 
 /** All a restart has to know (save.ts). */
 export interface Save extends Device {
-  v: 1
+  /** 1: up to v0.69, with what the sync knew in another form (old-recs.ts). */
+  v: 2
   S: State
   sync: Recs | null
   user: User | null
   /** When this device and the server last held the same copy. */
   lastSynced: number
-  /** The server's clock minus this device's, and the server's clock in its last answer. */
+  /** The server's clock minus this device's. */
   skew: number
-  heard: number
   /** The taps of the workout's notification and the widget that are in `S` (lib/waiting-taps.ts), the newest TAKEN_MAX. */
   taken: string[]
+  /** Phone: what an edit that lost was, kept in the storage as well, which a phone writes a moment after it is told
+      (set-aside.ts). A start puts it there again. */
+  lately?: Lately[]
 }
 
-/** Per-record sync, for this account on this server. */
-export interface Recs {
+export interface Lately {
+  at: number
+  owner: string
+  key: string
+  why: string
+  data?: unknown
+}
+
+/** Where a copy stands with the server, for this account on this server: `confirmed`, what the server said of each record,
+    and `pending`, what was edited here and is not confirmed (lib/edit-list.ts). */
+export interface Recs extends Marks {
   owner: string | null
   server: string
+  /** Up to where this device has read; 0: everything is to be read. */
   cursor: number
-  known: Known
-  inflight: Change[] | null
-  /** When what the server has not settled was edited here; missing in a kept copy of an older version. */
-  edits?: Edits
-  /** What this device last heard of the server, to tell when it was put back to an earlier backup. */
-  heard?: Heard
-  /** It was put back: the records this device is sending back, until that is done and said. */
-  back?: string[]
+  /** What the last answer said to send along, for the server to tell when it was put back to an earlier backup. */
+  start: string | null
+  read: number
+  /** The last switch of the unit this device heard of, or made with a backup or a reset and the server is to hear of
+      (`kept`: that one held on to the unit there was here). */
+  unit: (UnitSwitch & { kept?: true }) | null
+  /** The server was put back: how many records go back there, until all of them have and it is said. `all`: all that it has
+      was read since, so that is their number. */
+  back?: { n: number; all: boolean }
+  /** What an earlier version of the app knew instead of all this, until everything was read once (old-recs.ts). */
+  before?: unknown
 }
 
 /** A copy kept aside for an account. */
@@ -228,13 +244,10 @@ export interface AdoptMark {
   pre?: Record<string, string[]>
 }
 
-/** The server's whole profile (serverDoc). `take` makes it what this device agrees with the server about: in one go
-    with the copy made of it, or a restart in between would count what that copy lacks as deleted. */
+/** The server's whole profile (serverDoc): null when it has none, and where a copy of it stands with the server. */
 export interface ServerDoc {
   state: Doc | null
-  rev: number
-  known: Known
-  take: () => void
+  at: Pick<Recs, 'confirmed' | 'cursor' | 'start' | 'read' | 'unit'>
 }
 
 export type Timer = ReturnType<typeof setTimeout>

@@ -13,12 +13,12 @@ export const flush = async () => { for (let i = 0; i < 60; i++) await Promise.re
 export async function twoDevices(wire, clock, profile) {
   let whole, active
   const server = recordServer({ mockImplementation: f => { whole = f } }, { ...clone(DEF), unit: 'kg', ...profile })
-  // What the server held after each batch it got.
+  // What the server held after each call that changed it.
   const history = []
   const reach = async (path, opts) => {
-    const post = opts?.method === 'POST'
+    const before = server.cursor()
     const a = { ...await whole(path, opts), now: clock() }
-    if (post) history.push(server.doc())
+    if (server.cursor() !== before) history.push(server.doc())
     return a
   }
   wire.answer = (path, opts) => active.answer(path, opts)

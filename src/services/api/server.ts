@@ -2720,7 +2720,7 @@ const ops = {
       throw new HttpError(400, 'since must be a whole number', { code: 'since-invalid' })
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000)
       throw new HttpError(400, 'limit must be 1 to 5000', { code: 'limit-invalid' })
-    // `now`: the server's clock, which each device corrects its own by (lib/record-sync.ts
+    // `now`: the server's clock, which each device corrects its own by (lib/sync-transport.ts
     // clockOffset), so a phone whose clock is off does not decide a conflict (#92).
     const page = await r.mod.changesSince(r.db, since, limit)
     return { ...page, ...(await r.mod.serverStart(r.db, heardIn(input))), now: Date.now() }

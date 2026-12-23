@@ -13,8 +13,8 @@
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
-import { hashOf } from '../lib/record-sync.ts'
-import { openPhone, savedIn, savedRecs } from '../test/utils/saved.ts'
+import { hashOf } from '../lib/set-aside.ts'
+import { openPhone, savedIn } from '../test/utils/saved.ts'
 import { trpcHttpOverRest } from '../test/utils/trpc.ts'
 
 const h = vi.hoisted(() => {
@@ -63,7 +63,7 @@ function installFetch() {
 }
 const refusing = () => json(401, { error: 'not signed in' })
 // The paired server: sign-in answers, and the owner's records (record-server.test-helper.js)
-// behind /api/gym/sync, starting from `doc` over the defaults. `posts` are the batches devices sent.
+// behind the one sync call, starting from `doc` over the defaults. `posts` are the edits of each call that had some.
 const serverDoc = doc => ({ ...clone(DEF), ...clone(doc) })
 function serverWith(doc) {
   const records = vi.fn()
@@ -72,7 +72,7 @@ function serverWith(doc) {
     if (path === '/api/me') return json(200, { user: USER })
     if (path === '/api/config') return json(200, { invite_only: false, allow_guest: true })
     if (path === '/api/login/device') return json(200, { token: 'TOKEN-NEW', user: USER })
-    if (path.startsWith('/api/gym/sync')) return json(200, await records(path, { method, body: init.body }))
+    if (['/api/gym/exchange', '/api/gym/unit'].includes(path)) return json(200, await records(path, { method, body: init.body }))
     if (path === '/api/logout') return json(200, { ok: true })
     return json(404, { error: 'not found' })
   }
@@ -115,10 +115,9 @@ function pairedPhone({ localStorage: withLocal = true, mirror, synced = true } =
 }
 /** What an earlier version had saved in the storage of a sync that is in step with `doc`. */
 function knowsOf(doc, more = {}) {
-  recordServer(vi.fn(), serverDoc(doc)).markInStep(USER.id, BASE)
+  const knew = recordServer(vi.fn(), serverDoc(doc)).inStepBefore(USER.id, BASE)
   localStorage.setItem('gym_state_wid', 'w')
-  localStorage.setItem('gym_records', JSON.stringify({ ...savedRecs(), wid: 'w', ...more }))
-  localStorage.removeItem('forklift.save')
+  localStorage.setItem('gym_records', JSON.stringify({ ...knew, wid: 'w', ...more }))
 }
 // What an earlier version left on a phone after the boot 401: the account, but a pairing file
 // that says local, and no marker or dirty flag (the fake pushes into index.html cleared them).
@@ -186,7 +185,7 @@ describe('boot when the server refuses the pairing token', () => {
     await useStore.getState().pushState()
 
     expect(localCalls()).toHaveLength(0)
-    expect(serverCalls()).toEqual([expect.objectContaining({ url: BASE + '/api/gym/sync', method: 'POST', auth: 'Bearer TOKEN-OLD' })])
+    expect(serverCalls()).toEqual([expect.objectContaining({ url: BASE + '/api/gym/exchange', method: 'POST', auth: 'Bearer TOKEN-OLD' })])
     expect(useStore.getState().unsyncedChanges().owed).toBe(true)
     expect(useStore.getState().sync).toMatchObject({ status: 'auth', pending: true, lastSynced: 0 })
     expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 1 })
@@ -257,7 +256,7 @@ describe('no room for the save any more (#453)', () => {
     const write = mut => { const doc = srv.doc(); mut(doc); srv.write(doc, Date.now()) }
     let useStore = await freshStore()
     await useStore.getState().boot()
-    h.server = (path, method, init) => (method === 'POST' && path.startsWith('/api/gym/sync') ? refusing() : srv.handle(path, method, init))
+    h.server = (path, method, init) => (path === '/api/gym/exchange' && JSON.parse(init.body).edits.length ? refusing() : srv.handle(path, method, init))
     useStore.getState().update(first)
     write(there)
     h.refuse.add('forklift-save.json')
@@ -290,7 +289,7 @@ describe('no room for the save any more (#453)', () => {
 
   it('what was edited before and since is sent after a restart, and what another device added stays', async () => {
     expect(await restartWithoutRoom({ first: named(0, 'before'), there: added('theirs', '2026-09-11'), since: added('since', '2026-09-12') }))
-      .toEqual([['w1', 'before'], ['theirs', undefined], ['since', undefined]])
+      .toEqual([['w1', 'before'], ['since', undefined], ['theirs', undefined]]) // both the second one: by name
   })
 
   it('what was only pulled then is no edit made here: a later one from elsewhere stays', async () => {
@@ -920,7 +919,7 @@ describe('a check-in from before in the phone\'s file', () => {
   const file = { ...clone(DEF), ...SERVER_STATE, _ts: 3000, dayForm: { '2026-09-10': day, '2026-09-11': { energy: 1, stress: 5, _ts: 2 } } }
   const want = { '2026-09-10': now, '2026-09-11': { energy: 1, calm: 1, _ts: 2 } }
 
-  it.each([['with', true], ['without', false]])('is turned round as it is taken, %s what the sync knew beside it: only the unsent day goes out', async (_, beside) => {
+  it.each([['with', true], ['without', false]])('is turned round as it is taken, %s what the sync knew beside it: only the unsent day is written there', async (_, beside) => {
     pairedPhone({ mirror: file, localStorage: beside })
     // The server has migrated the first day; the second was never sent.
     const srv = serverWith({ ...SERVER_STATE, dayForm: { '2026-09-10': now } })
@@ -936,8 +935,9 @@ describe('a check-in from before in the phone\'s file', () => {
     await useStore.getState().pushState()
     expect(useStore.getState().S.dayForm).toEqual(want)
     expect(srv.doc().dayForm).toEqual(want)
-    expect(srv.sent().filter(c => c.kind === 'day_form').map(c => [c.id, c.data, ...(beside ? [c.at] : [])]))
-      .toEqual([['2026-09-11', want['2026-09-11'], ...(beside ? [2500] : [])]])
+    const sent = srv.sent().filter(c => c.kind === 'day_form')
+    // Without what the sync knew, both go, over nothing that is there.
+    expect(sent.map(c => [c.id, c.data, c.at])).toEqual(beside ? [['2026-09-11', want['2026-09-11'], 2500]] : Object.entries(want).map(([d, day]) => [d, day, 0]))
   })
 })
 
@@ -1046,13 +1046,13 @@ describe('an edit made before the start has read which server this phone is pair
     h.files.delete('DATA/opengym-remote.json')
     const useStore = await freshStore()
     await useStore.getState().boot()
-    const known = () => { const { server, cursor, known } = save().sync; return { server, cursor, known } }
+    const known = () => { const { server, cursor, confirmed } = save().sync; return { server, cursor, confirmed } }
     const before = known()
     useStore.getState().unsyncedChanges() // as the screens ask
     useStore.getState().update(S => { S.restSec = 45 })
     await useStore.getState().saveNow()
     expect(known()).toEqual(before)
-    expect(Object.keys(save().sync.edits)).toEqual(['setting:restSec'])
+    expect(Object.keys(save().sync.pending)).toEqual(['setting:restSec'])
     expect(before.server).toBe(BASE)
   })
 })
@@ -1198,4 +1198,22 @@ describe('a file newer than storage with a broken record in it', { timeout: 3000
     expect(S.unit).toBe('lb')
     expect(S.workouts[1]).toEqual({ ...S.workouts[0], id: 'w2', d: '2026-09-11' })
   })
+})
+
+it('stopped right after an edit lost to a later one: what it was is in the file as well, the storage may not be on disk yet', async () => {
+  pairedPhone()
+  const srv = serverWith(SERVER_STATE)
+  let useStore = await freshStore()
+  await useStore.getState().boot()
+  await sleep(100)
+  useStore.getState().update(s => { s.workouts[0].note = 'mine' })
+  const doc = srv.doc()
+  doc.workouts[0].note = 'theirs'
+  srv.write(doc, Date.now() + 5000)
+  await useStore.getState().pushState()
+  await sleep(100)
+  expect(save().S.workouts[0].note).toBe('theirs')
+  localStorage.removeItem('gym_set_aside')
+  useStore = await freshStore()
+  expect(useStore.getState().setAsideList().pieces.map(p => [p.key, p.data.note])).toEqual([['workout:w1', 'mine']])
 })

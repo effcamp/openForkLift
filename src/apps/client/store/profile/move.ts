@@ -11,10 +11,11 @@ import { parseAs } from '../../lib/stored.ts'
 import { type Ctx } from './context.ts'
 import { hasData } from './defaults.ts'
 import { mendFile } from './move-mend.ts'
+import type { OldRecs } from './old-recs.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { save, saveNow } from './save.ts'
-import { adoptShape, recsShape, userShape } from './shapes.ts'
-import { type AdoptMark, type Recs, type Save, type Stashes, type User } from './types.ts'
+import { adoptShape, oldRecsShape, userShape } from './shapes.ts'
+import { type AdoptMark, type Save, type Stashes, type User } from './types.ts'
 import { type State } from '@forklift/core/model'
 import { keptHashes } from '@forklift/core/media-refs'
 
@@ -39,11 +40,18 @@ const KEYS = {
   stashes: 'gym_stash',
   logoutOwed: 'gym_logout_owed',
   lastSynced: 'gym_synced_at',
-  skew: 'gym_clock_offset',
-  heard: 'gym_clock_heard'
+  skew: 'gym_clock_offset'
 }
 // Nothing reads the last ones any more.
-const ALL_KEYS = [COPY, ...Object.values(KEYS), 'gym_dirty', 'gym_sync', 'gym_state_wids', 'gym_state_owner']
+const ALL_KEYS = [
+  COPY,
+  ...Object.values(KEYS),
+  'gym_dirty',
+  'gym_sync',
+  'gym_state_wids',
+  'gym_state_owner',
+  'gym_clock_heard'
+]
 const STATE = 'opengym-state.json'
 const OWNER = 'opengym-state-owner.json'
 const STASHES = 'opengym-stash.json'
@@ -75,7 +83,6 @@ export function oldFromStorage(): Raw | null {
     logoutOwed: get(KEYS.logoutOwed) === '1',
     lastSynced: Number(get(KEYS.lastSynced)) || 0,
     skew: Number(get(KEYS.skew)) || 0,
-    heard: Number(get(KEYS.heard)) || 0,
     old: true
   }
   // One that cannot be read moves, where there is no room for two of it.
@@ -179,7 +186,7 @@ function namedFor(raw: Raw, who: string, file: Partial<State>, of: Doc | null): 
   if (file._ts !== here?._ts && setAsideText(JSON.stringify(file), who)) aside(raw, 1)
   return null
 }
-const recsIn = (v: unknown) => parseAs(recsShape, JSON.stringify(v ?? null)) as Recs | null
+const recsIn = (v: unknown) => parseAs(oldRecsShape, JSON.stringify(v ?? null)) as OldRecs | null
 
 /** The file with what cannot be read in it taken from the storage; null where there is nothing to mend, or nothing to
     mend it with (loading.ts does what it can then). */

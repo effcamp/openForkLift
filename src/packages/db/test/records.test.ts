@@ -136,6 +136,9 @@ test('placeList: items keep their places while they run in order; the rest go be
   assert.deepEqual([...placeList(['x', 'a', 'b'], at({ a: 0, b: 1 }))], [['x', -1]])
   assert.deepEqual([...placeList(['a', 'x', 'b'], at({ a: 0, b: 1 }))], [['x', 0.5]])
   assert.deepEqual([...placeList(['a', 'b', 'x'], at({ a: 0, b: 1 }))], [['x', 2]])
+  // two of one place: in the order of their ids they stay, the other way round one was moved
+  assert.deepEqual([...placeList(['a', 'b', 'c'], at({ a: 1, b: 1, c: 2 }))], [])
+  assert.deepEqual([...placeList(['b', 'a', 'c'], at({ a: 1, b: 1, c: 2 }))], [['a', 1.5]])
   assert.deepEqual(
     [...placeList(['x', 'y'], at({}))],
     [

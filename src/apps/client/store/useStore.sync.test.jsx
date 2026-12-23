@@ -31,6 +31,7 @@ const ids = list => list.map(x => x.id)
 async function inStep(server, S = server.doc()) {
   signedIn({ ...clone(DEF), ...clone(S) })
   await useStore.getState().pullState()
+  server.posts.length = 0
 }
 
 beforeEach(() => {
@@ -185,7 +186,7 @@ describe('ordering', () => {
     vi.useFakeTimers()
     const server = recordServer(api, { ...clone(DEF), routines: [routine('r')] })
     await inStep(server)
-    const pulls = () => server.pulls.length
+    const pulls = () => server.calls.length
     const visible = () => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
       document.dispatchEvent(new Event('visibilitychange'))

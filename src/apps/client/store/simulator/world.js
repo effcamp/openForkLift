@@ -50,8 +50,8 @@ export function createWorld({ page = 1000 } = {}) {
     /** The simulator's own test breaks something on purpose here (faults.js). */
     fault: {},
     /** What the server does when an app asks it to switch the unit (play.js, which has to know of it). */
-    switchUnit: (_d, to, convert) => w.server.switchUnit(to, convert),
-    /** Told of each push and pull that reaches the server, when a run is played again to be read. */
+    switchUnit: (_d, to, convert, at) => w.server.switchUnit(to, convert, at),
+    /** Told of each call of the sync that reaches the server, when a run is played again to be read. */
     trace: null,
 
     device(name, { phone, skew = 0 }) {
@@ -140,32 +140,30 @@ export function createWorld({ page = 1000 } = {}) {
 // ---------------------------------------------------------------- the server, as a device reaches it
 
 const secondsOf = at => (at > START - 1e9 ? `at ${(at - START) / 1000} s` : 'at no known time')
-const recordText = r => `${r.kind} ${r.id}${r.version ? ' version ' + r.version : ''} ${r.deleted ? 'deleted' : JSON.stringify(r.data).slice(0, 160)}${r.ord == null ? '' : ' place ' + r.ord}${r.unit ? ' ' + r.unit : ''}`
+const recordText = r => `${r.kind} ${r.id} ${r.deleted ? 'deleted' : JSON.stringify(r.data).slice(0, 160)}${r.ord == null ? '' : ' place ' + r.ord}`
 
 // What the device last heard of the server, in its question: services/api/server.ts heardIn.
 const heardIn = o => (o.start != null && o.read != null ? { start: o.start, read: Number(o.read) } : undefined)
 
-function pushed(d, { changes: all, ...asked }) {
-  const { server, clock } = world
-  const { putBackTo } = server.serverStart(heardIn(asked))
-  const changes = putBackTo === null ? all : [] // as services/api: such a push writes nothing
-  const push = world.fault.push ?? ((s, _d, c) => s.applyChanges(c))
-  const results = push(server, d, changes)
-  world.trace?.(putBackTo !== null ? `${d.name} sends, and is told the server was put back`
-    : `${d.name} sends ${changes.map((c, i) => `${recordText(c)}, made on ${c.baseVersion}, ${secondsOf(c.at)}: ${results[i].status}`).join('; ')}`)
-  return { results, cursor: server.cursor(), ...server.serverStart(), putBackTo, now: clock }
-}
-function pulled(d, asked) {
-  const { server, clock } = world
-  const got = server.changesSince(Number(asked.since) || 0, world.page)
-  if (got.records.length) world.trace?.(`${d.name} gets ${got.records.map(recordText).join('; ')}`)
-  return { ...(world.fault.pull?.(server, d, got) ?? got), ...server.serverStart(heardIn(asked)), now: clock }
+function exchanged(d, { unit, since, edits, ...asked }) {
+  const { server, clock, page: limit } = world
+  const heard = heardIn(asked)
+  const exchange = world.fault.exchange ?? ((s, o) => s.exchange(o))
+  const a = exchange(server, { unit, since, limit, edits, heard })
+  if (edits.length) {
+    const refused = new Map(a.refused.map(r => [r.kind + ':' + r.id, r.error]))
+    const how = e => refused.get(e.kind + ':' + e.id) ?? (a.records.some(r => r.kind === e.kind && r.id === e.id) ? 'lost' : 'taken')
+    world.trace?.(`${d.name} sends in ${unit} ${edits.map(e => `${recordText(e)}, ${secondsOf(e.at)}${e.movedAt ? ', placed ' + secondsOf(e.movedAt) : ''}: ${how(e)}`).join('; ')}`)
+  }
+  if (a.putBackTo !== null) world.trace?.(`${d.name} is told the server was put back`)
+  if (a.records.length) world.trace?.(`${d.name} gets in ${a.unit?.unit} ${a.records.map(recordText).join('; ')}`)
+  return { ...a, now: clock }
 }
 
-function switched(d, { unit, convert, ...asked }) {
+function switched(d, { unit, convert, at, ...asked }) {
   const { server, clock } = world
   const was = server.serverStart(heardIn(asked))
-  const is = was.putBackTo === null ? world.switchUnit(d, unit, convert) : server.unitSwitch()
+  const is = was.putBackTo === null ? world.switchUnit(d, unit, convert, at) : server.unitSwitch()
   world.trace?.(`${d.name} asks for ${unit}, ${convert ? 'converted' : 'only the label'}${was.putBackTo === null ? '' : ', and is told the server was put back'}`)
   const then = d.afterSwitch
   d.afterSwitch = null
@@ -184,7 +182,7 @@ const ROUTES = {
 const SIGNED_IN = {
   '/api/me': () => ({ user: USER }),
   '/api/gym/unit': (d, _asked, body) => switched(d, body),
-  '/api/gym/sync': (d, asked, body) => (body ? pushed(d, body) : pulled(d, asked)),
+  '/api/gym/exchange': (d, _asked, body) => exchanged(d, body),
 }
 function answer(d, path, opts) {
   const { pathname, searchParams } = new URL(path, 'http://x')

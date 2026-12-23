@@ -229,7 +229,7 @@ test('meals start collapsed, open on a tap, and start open with the setting off'
   const toggle = async () => {
     await openApp(page, '/#/settings/food', setting)
     const sent = page.waitForResponse(
-      r => r.url().includes('sync.push') && r.ok() && !!r.request().postData()?.includes('foldMeals')
+      r => r.url().includes('sync.exchange') && r.ok() && !!r.request().postData()?.includes('foldMeals')
     )
     await setting.click()
     await sent

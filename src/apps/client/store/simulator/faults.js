@@ -1,32 +1,29 @@
 /* Faults put in on purpose, to see that the simulator finds them: a net that never fails says nothing. They sit
    between the app and the server, or under the app, so they hold for any inside of the sync. */
 
-const recordOf = (server, c) => server.recs.get(c.kind + ':' + c.id)
+// One edit of the call, or none, dealt with apart from the rest, as `how` does; the answer of the rest is that of the call.
+function but(server, asked, one, how) {
+  const e = asked.edits.find(one)
+  if (e) how(server, e)
+  return server.exchange({ ...asked, edits: asked.edits.filter(x => x !== e) })
+}
 
 /** By name: what is broken. `kind`: what the simulator has to say of it; `run`: where, if not in the first runs. */
 export const FAULTS = {
-  'an edit is answered with "ok" and dropped': {
+  'an edit is taken for confirmed and dropped': {
     kind: 'edit lost',
-    push(server, _d, changes) {
-      return changes.flatMap((c, i) => {
-        if (i || c.deleted) return server.applyChanges([c])
-        const was = server.snapshot()
-        const results = server.applyChanges([c])
-        server.restore(was)
-        return results
-      })
-    },
+    exchange: (server, asked) => but(server, asked, e => !e.deleted && e.at > 0, () => {}),
   },
   'an older edit wins': {
     kind: 'edit lost',
-    push: (server, _d, changes) => changes.flatMap(c => server.applyChanges([{ ...c, baseVersion: recordOf(server, c)?.version ?? 0 }])),
+    exchange: (server, asked) => but(server, asked, e => e.at > 0 && server.recs.get(e.kind + ':' + e.id)?.at > e.at, (s, e) => s.write(e, s.recs.get(e.kind + ':' + e.id))),
   },
   'a record that is missing from what was sent is taken for a deletion': {
     kind: 'gone',
-    push(server, _d, changes) {
-      const missing = [...server.recs.values()].find(r => r.kind === 'workout' && !r.deleted && !changes.some(c => c.id === r.id))
-      if (missing) server.write({ kind: missing.kind, id: missing.id, at: missing.at ?? 0, deleted: true }, missing)
-      return server.applyChanges(changes)
+    exchange(server, asked) {
+      const missing = asked.edits.length && [...server.recs.values()].find(r => r.kind === 'workout' && !r.deleted && !asked.edits.some(e => e.id === r.id))
+      if (missing) server.write({ kind: missing.kind, id: missing.id, at: (missing.at ?? 0) + 1, deleted: true }, missing)
+      return server.exchange(asked)
     },
   },
   'an edit takes something else with it': {
@@ -35,15 +32,21 @@ export const FAULTS = {
   },
   'a deletion comes back': {
     kind: 'came back',
-    push: (server, _d, changes) => changes.flatMap(c => (c.deleted ? [{ opId: c.opId, status: 'ok', version: c.baseVersion, seq: server.cursor() }] : server.applyChanges([c]))),
+    exchange: (server, asked) => but(server, asked, e => e.deleted, () => {}),
   },
   'a weight comes with the wrong unit': {
     kind: 'weight',
-    pull: (_server, _d, got) => ({ ...got, records: got.records.map(r => ({ ...r, unit: 'kg' })) }),
+    exchange(server, asked) {
+      const a = server.exchange(asked)
+      return a.unit ? { ...a, unit: { ...a.unit, unit: 'kg' } } : a
+    },
   },
   'the order of a list is not told': {
-    kind: 'never in step',
-    pull: (_server, _d, got) => ({ ...got, records: got.records.map(r => ({ ...r, ord: null })) }),
+    kind: 'not the same',
+    exchange(server, asked) {
+      const a = server.exchange(asked)
+      return { ...a, records: a.records.map(r => ({ ...r, ord: null, movedAt: null })) }
+    },
   },
   'without a connection, a save says it is done and is not': {
     kind: 'edit lost',

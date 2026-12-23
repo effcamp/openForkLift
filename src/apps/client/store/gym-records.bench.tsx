@@ -16,7 +16,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 import { DEF, useStore } from './useStore.ts'
 import { splitProfile } from '../lib/profile-records.ts'
-import type { Change, SyncedRecord } from '../lib/record-sync.ts'
+import type { Edit, TimedRecord } from '../lib/edit-list.ts'
 import { addDays, instantAt, today } from '@forklift/core/time'
 import type { State } from '@forklift/core/model'
 import History from '../views/History.tsx'
@@ -60,9 +60,11 @@ function profile(): State {
 
 // The server, over tRPC or REST, whichever the app asks.
 let seq = 0
-const records = new Map<string, SyncedRecord>()
-const put = (r: Pick<SyncedRecord, 'kind' | 'id' | 'data'> & Partial<SyncedRecord>) =>
-  records.set(r.kind + ':' + r.id, { version: 1, ord: null, deleted: false, ...r, seq: ++seq })
+type Stored = TimedRecord & { version: number; seq: number }
+type Change = Edit & { opId: string } // what the app sent before the one call
+const records = new Map<string, Stored>()
+const put = (r: Pick<Stored, 'kind' | 'id' | 'data'> & Partial<Stored>) =>
+  records.set(r.kind + ':' + r.id, { version: 1, at: 0, movedAt: null, ord: null, deleted: false, ...r, seq: ++seq })
 function pull(since: number) {
   const left = [...records.values()].filter(r => r.seq > since).sort((a, b) => a.seq - b.seq)
   const page = left.slice(0, 1000)
@@ -76,14 +78,24 @@ function push(changes: Change[]) {
   })
   return { now: Date.now(), results, cursor: seq }
 }
+/** The one call. */
+function exchange({ since, edits }: { since: number; edits: Edit[] }) {
+  const news = pull(since)
+  for (const e of edits) put({ ...e, data: e.data, deleted: !!e.deleted })
+  const unit = { unit: 'kg', convert: true, at: 0 }
+  const said = { written: edits.length, refused: [], unit, start: null, read: seq, putBackTo: null }
+  return { ...news, ...said, cursor: news.more ? news.cursor : seq }
+}
 function answer(address: string, init?: RequestInit): Response {
   const url = new URL(address, 'http://localhost')
   const trpc = url.pathname.includes('/api/trpc/')
-  const body = init?.body ? (JSON.parse(init.body as string) as { changes: Change[] }) : null
+  const body = init?.body
+    ? (JSON.parse(init.body as string) as { changes: Change[]; since: number; edits: Edit[] })
+    : null
   const since = trpc
     ? (JSON.parse(url.searchParams.get('input') ?? '{}') as { since?: number }).since
     : Number(url.searchParams.get('since'))
-  const data = body ? push(body.changes) : pull(since ?? 0)
+  const data = body?.edits ? exchange(body) : body ? push(body.changes) : pull(since ?? 0)
   return new Response(JSON.stringify(trpc ? { result: { data } } : data))
 }
 

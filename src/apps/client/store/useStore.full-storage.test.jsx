@@ -13,7 +13,7 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { twoDevices } from './two-devices.test-helper.js'
-import { SAVE, putOldSave, saved, savedRecs } from '../test/utils/saved.ts'
+import { SAVE, putOldSave, saved } from '../test/utils/saved.ts'
 
 const workout = (id, note, d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [], note })
 const shown = S => S.workouts.map(w => [w.id, w.note])
@@ -36,13 +36,6 @@ beforeEach(async () => {
 afterEach(() => { refuse = () => false; dev.close(); vi.restoreAllMocks() })
 
 const note = (id, text) => S => { S.workouts.find(w => w.id === id).note = text }
-/** Pulls arrive, pushes do not. */
-const pullsOnly = async run => {
-  const whole = wire.answer
-  wire.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return whole(path, opts) }
-  await run()
-  wire.answer = whole
-}
 const edit = async (d, mut) => { clock += 60_000; await d.update(mut) }
 /** No room for the copy of device a while `run` runs. */
 const noRoom = async run => {
@@ -69,7 +62,7 @@ describe('an edit saved while there was room, and not sent', () => {
 
   it('survives a sync the copy of which cannot be saved, and a restart', async () => {
     await noRoom(async () => {
-      await pullsOnly(() => a.pull())
+      await a.pull()
       expect(shown(a.S)).toEqual([['w1', 'mine'], ['w2', 'other'], ['w3', 'theirs']])
       await a.restart()
     })
@@ -79,7 +72,7 @@ describe('an edit saved while there was room, and not sent', () => {
   })
 
   it('so does one made after the restart, and both keep their times', async () => {
-    await noRoom(() => pullsOnly(() => a.pull()))
+    await noRoom(() => a.pull())
     await a.restart()
     await edit(b, note('w1', 'later'))
     await b.push()
@@ -179,7 +172,7 @@ it('what could not be saved is, as soon as there is room, and is sent after a re
 describe('an edit the time of which was not saved', () => {
   beforeEach(async () => {
     a.link = 'down'
-    const before = await a.on(() => savedRecs())
+    const before = server.inStepBefore('me')
     await edit(a, note('w1', 'mine'))
     await a.on(() => putOldSave({ ...saved(), sync: before }))
     await a.restart()

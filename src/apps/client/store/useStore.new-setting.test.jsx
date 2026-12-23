@@ -77,7 +77,7 @@ describe('a setting that came with an update', () => {
   it('switched off here stays off through a restart and a sync', async () => {
     const server = await updated()
     await useStore.getState().pullState()
-    expect(server.doc().showWater).toBe(true)
+    expect(server.doc().showWater).toBeUndefined() // nobody chose it: that is not sent
     useStore.getState().update(S => {
       S.showWater = false
     })

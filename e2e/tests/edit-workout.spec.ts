@@ -3,7 +3,7 @@
 // hear each other: both end with the edit made last, whichever of them was the one without a connection.
 // Runs against the whole dev stack.
 import { expect, test, type Page } from '@playwright/test'
-import { device, makeOwner, onDevice, onServer, put, workoutsOnServer } from '../device.ts'
+import { device, makeOwner, onDevice, onServer, put, workoutIn, workoutsOnServer } from '../device.ts'
 import { openApp } from '../open-app.ts'
 
 const DAY = '2026-06-10'
@@ -116,7 +116,7 @@ test('the same workout corrected on two devices ends as the last edit on both', 
   // It edits twice, and the other one in between: the first is still waiting to be sent, and loses. The
   // second is the last of all (#440).
   await a.offline()
-  const notSent = a.page.waitForEvent('requestfailed', r => r.url().includes('sync.push'))
+  const notSent = a.page.waitForEvent('requestfailed', r => !!workoutIn(r, name))
   await edit(a.page, name, '3')
   await notSent
   await edit(b.page, name, '4')

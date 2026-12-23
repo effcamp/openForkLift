@@ -61,7 +61,7 @@ export function writeRun(seed) {
   }
 }
 
-/** The run of a seed, with a device of the next version beside it: it edits, syncs with the one call (sync.exchange,
+/** The run of a seed, with a third device beside it: it edits, syncs with the one call (sync.exchange,
     newer.js) and has the server switch the unit (sync.switchUnit), one to three times. A run of its own: those of
     `writeRun` stay what they were. */
 export function writeRunBeside(seed) {
@@ -87,8 +87,8 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   Object.assign(w.fault, fault)
   w.server.writeProfile(PROFILE, w.clock - HOUR)
   const devices = [w.device('phone', { phone: true, skew: run.skew[0] }), w.device('other', { phone: run.other === 'phone', skew: run.skew[1] })]
-  const game = { w, devices, log: [], problems: [], switches: 0, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true, past: new Set() } }
-  w.switchUnit = (d, to, convert) => switched(game, d, to, convert)
+  const game = { w, devices, log: [], problems: [], switches: 0, switchedTo: { kg: 0, lb: 0 }, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(PROFILE), sure: true, past: new Set() } }
+  w.switchUnit = (d, to, convert, at) => switched(game, d, to, convert, at)
   if (run.newer) game.newer = newerDevice(w)
   if (trace) w.trace = text => game.log.push(`       [${(w.clock - START) / 1000} s] ${text}`)
   for (const d of devices) {
@@ -101,6 +101,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   game.newer?.sync()
   game.backup = w.server.snapshot()
   if (!devices.every(d => usable(d.process))) return { problems: [{ kind: 'start', text: 'a device could not sign in' }], log: [] }
+  look(game)
   try {
     for (const s of run.steps) await take(game, s)
     await settle(game)
@@ -131,9 +132,16 @@ async function take(game, s) {
   await (d ? STEPS[s.do](game, d, s, say) : (s.by === 'newer' ? newer : (SERVER[s.do] ?? assistant))(game, s, say))
   await w.idle()
   game.newer?.sync()
+  look(game)
   if (!d) return
   saved(d)
   await reopen(game, d, 'is stopped in the middle of that, and opened again')
+}
+
+// What each device shows after a step is what it knows of.
+function look({ devices, newer: third, history }) {
+  for (const d of devices) if (signedIn(d.process)) history.look(d.name, shown(copyOf(d.process)))
+  if (third) history.look('newer', shown(third.doc()))
 }
 
 async function start({ w, problems }, d) {
@@ -192,8 +200,8 @@ function noteEdit(game, by, [was, is], how) {
   const { order } = game
   const upToDate = String(ids) === String(order.ids)
   if (String(ids) !== String(next) || made.some(e => e.t !== undefined && next.some(id => after.get('routine ' + id) && e.t === after.get('routine ' + id).t))) {
-    // The same order as before may be the one from before, with other places: only the newer device weighs those.
-    if (!upToDate || (game.newer && order.past.has(String(ids)) && by !== order.by)) order.sure = false
+    // The same order as before may be the one from before, with other places, and it is those that are weighed.
+    if (!upToDate || (order.past.has(String(ids)) && by !== order.by)) order.sure = false
     if (upToDate) Object.assign(order, { ids: next, by })
     if (String(ids) !== String(next)) order.past.add(String(ids))
   }
@@ -203,7 +211,8 @@ function noteEdit(game, by, [was, is], how) {
 const args = (s, now) => ({ name: s.by + ' ' + s.n, n: s.n, kg: s.kg, x: s.x, y: s.y, now })
 
 // What the screen shows after a unit switch was asked for, and what the app says of it. `was`: the copy before; `link`: the
-// connection it had; `ready`: a good one, with nothing on its way; `there`: how often the server had switched by then.
+// connection it had; `ready`: a good one, with nothing on its way; `there`: how often the server had switched to
+// that unit by then (to the other one it may switch as well: a put back server is told of the last switch it lost).
 function judgeSwitch(game, d, s, { was, to, link, ready, there }) {
   const { w, problems } = game
   const p = d.process
@@ -212,7 +221,7 @@ function judgeSwitch(game, d, s, { was, to, link, ready, there }) {
   if (['down', 'deaf'].includes(link)) compare(game, { ...s, what: 'unit switch without a connection' }, shown(was, d.name), shown(copyOf(p), d.name))
   if (ready && !s.after && switched !== 'done') wrong(`was not done, with a connection: ${switched}`)
   if (switched === 'done' && (copyOf(p).unit !== to || w.server.profile().unit !== to)) wrong(`is said to be done, and left ${copyOf(p).unit}, and ${w.server.profile().unit} on the server`)
-  if (['offline', 'refused'].includes(switched) && game.switches !== there) wrong(`is said not to be done (${switched}), and the server did it`)
+  if (['offline', 'refused'].includes(switched) && game.switchedTo[to] !== there) wrong(`is said not to be done (${switched}), and the server did it`)
 }
 
 const STEPS = {
@@ -246,7 +255,7 @@ const STEPS = {
     const { w } = game
     const was = copyOf(p)
     const to = was.unit === 'lb' ? 'kg' : 'lb'
-    const there = game.switches
+    const there = game.switchedTo[to]
     const { link } = d
     const ready = link === 'up' && !d.wire.length
     say(`asks for ${to}, ${s.convert ? 'converting the numbers' : 'keeping the numbers'}${s.after ? `; ${s.after === 'lost' ? 'the connection goes' : 'the app is stopped'} once the server has done it` : ''}`)
@@ -338,23 +347,25 @@ const SERVER = {
     const was = shown(server.profile())
     server.putBack(old ? { ...game.backup, starts: [] } : game.backup)
     const there = game.devices.filter(d => signedIn(d.process))
-    const copies = list => list.map(d => shown(copyOf(d.process))).concat(game.newer ? [shown(game.newer.doc())] : [])
+    const copies = list => list.map(d => [d.name, shown(copyOf(d.process))]).concat(game.newer ? [['newer', shown(game.newer.doc())]] : [])
     // What a device could not save is gone if the app stops before it has sent it back. One that is signing out was told
     // that the server has it all, and lets go of its copy.
     const sure = there.filter(d => !saysUnsaved(d.process) && !d.process.app.leaving)
-    game.history.notePutBack(was, shown(server.profile()), copies(there), { saved: copies(sure), byTime: !!game.newer })
+    game.history.notePutBack(was, shown(server.profile()), copies(there).map(([, shows]) => shows), { at: game.backup.at ?? -Infinity, saved: copies(sure), byTime: !!game.newer })
     game.order.sure = false
   },
 }
 
 // The server switches the unit for an app that asked, now: what that has to do to its numbers is worked out here.
-function switched(game, d, to, convert) {
+function switched(game, d, to, convert, madeAt) {
   const { server, clock } = game.w
   const was = server.profile()
   const from = was.unit ?? 'kg'
-  const answer = server.switchUnit(to, convert)
-  if (from === to) return answer
+  const answer = server.switchUnit(to, convert, madeAt)
+  // One asked for again after a later switch (a device that heard of the one before it as the server was put back) does nothing.
+  if (from === to || server.profile().unit !== to) return answer
   game.switches++
+  game.switchedTo[to]++
   const is = shown(server.profile())
   const should = new Map([...shown(was)].map(([key, r]) => [key, r.n !== undefined && convert ? { ...r, n: converted(r.n, from, to) } : r]))
   should.set('unit', { ...is.get('unit'), t: to })
@@ -370,7 +381,7 @@ const ASSISTANT = { device: { name: 'assistant', skew: 0 }, dead: false }
 // What only the device it runs on knows of.
 const RUNNING = ['start workout', 'log a set', 'finish workout']
 
-// The device that syncs with the one call (newer.js).
+// The third device (newer.js).
 function newer(game, s, say) {
   const d = game.newer
   if (s.do === 'link') {

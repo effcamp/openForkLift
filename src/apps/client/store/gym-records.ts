@@ -1,7 +1,7 @@
 /* The gym records (workouts, routines, weigh-ins, measurements) as TanStack Query queries. This
    device holds the truth, not the server: the records live in the profile store (useStore.ts),
    which saves every change on the device first and hands it to the per-record sync
-   (lib/record-sync.ts), connected or not. Query sits in front of that store and keeps no copy of
+   (lib/edit-list.ts), connected or not. Query sits in front of that store and keeps no copy of
    its own:
 
    - A query's data is the store's own list, the same object, put into the cache the moment the

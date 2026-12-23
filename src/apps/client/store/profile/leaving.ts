@@ -10,6 +10,7 @@ import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
 import { owedResult, withActive, withCopy } from './kept.ts'
 import { dropOld } from './move.ts'
+import { owes } from './owed.ts'
 import { NO_DEVICE, save, saveNow, tellPhone, write } from './save.ts'
 import { register } from './saving.ts'
 import { newSession } from './session.ts'
@@ -23,24 +24,18 @@ export function askLogout() {
   return trpcClient.auth.logout.mutate(undefined, ALONE)
 }
 
-// Before a sign-out decides anything: the pull on its way has landed, every push asked
-// for — including one queued behind the push in flight — has run, and with nothing left to send the server was asked once more. Then the photos and videos
-// still waiting get one more try (lib/media-owed.ts, at most a minute): they are owed exactly
-// like a change is. False when the server could not say whether it still has what it once confirmed.
+// Before a sign-out decides anything: a sync asked for now has ended, and what was edited meanwhile has gone too. Also with
+// nothing to send: a server put back to an earlier backup may have lost what it once confirmed, and only asking it tells
+// (#502). Then the photos and videos still waiting get one more try (lib/media-owed.ts, at most a minute): they are owed
+// exactly like a change is. False when the server could not say whether it still has what it once confirmed.
 export async function settle(ctx: Ctx): Promise<boolean> {
-  if (ctx.pulling) await ctx.pulling
-  await ctx.get().pushState() // never throws — an owed copy stays owed when it does not land
-  while (ctx.pushing) await ctx.pushing
-  const sure = await askOnceMore(ctx)
+  while (ctx.syncing) await ctx.syncing
+  // Never throws: an owed copy stays owed when it does not land.
+  for (let i = 0; i < 5; i++) {
+    await ctx.get().pushState()
+    if (ctx.get().sync.lastError || !owes(ctx)) break
+  }
   await settleMedia(ctx.get().S)
-  return sure
-}
-
-async function askOnceMore(ctx: Ctx): Promise<boolean> {
-  // With nothing owed the copy goes, and a server put back to an earlier backup may have lost what it once
-  // confirmed: only asking it tells (#502). What is owed keeps the copy anyway.
-  if (ctx.get().unsyncedChanges().owed) return true
-  await ctx.get().pullState()
   return !ctx.get().sync.lastError
 }
 
@@ -56,7 +51,7 @@ function whatIsNeeded(ctx: Ctx, owed: boolean, sure: boolean): Stashes {
 function signedOut(ctx: Ctx, stashes: Stashes, unpair: boolean): Save {
   return {
     ...NO_DEVICE,
-    v: 1,
+    v: 2,
     S: freshState(),
     sync: null,
     user: null,
@@ -67,7 +62,6 @@ function signedOut(ctx: Ctx, stashes: Stashes, unpair: boolean): Save {
     old: ctx.device.old,
     lastSynced: 0,
     skew: ctx.clockSkew,
-    heard: ctx.heard,
     taken: ctx.taken
   }
 }
@@ -91,7 +85,7 @@ async function saveSignedOut(ctx: Ctx, out: Save): Promise<boolean> {
 /** The same in memory. */
 export async function clearLocalSession(
   ctx: Ctx,
-  { S, sync, user, lastSynced, skew: _, heard: _h, taken: _t, v: _v, ...device }: Save
+  { S, sync, user, lastSynced, skew: _, taken: _t, lately: _l, v: _v, ...device }: Save
 ) {
   const hadMedia = keptHashes(ctx.get().S).size > 0
   ctx.leaving = null

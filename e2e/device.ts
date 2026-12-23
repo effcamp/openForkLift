@@ -81,28 +81,24 @@ export async function workoutsOnServer(page: Page, name: string): Promise<Kept[]
   return out
 }
 
+/** An edit as the app sends it (`sync.exchange`): of a record, made at that time. */
 interface Sent {
-  opId: string
   kind: string
-  ord?: number | null
+  id: string
+  at: number
   data?: Data
 }
-const changesOf = (r: Request): Sent[] =>
-  /sync\.push/.test(r.url()) ? ((r.postDataJSON() as { changes?: Sent[] } | null)?.changes ?? []) : []
-export const opIds = (r: Request): string[] => changesOf(r).map(c => c.opId)
+const editsOf = (r: Request): Sent[] =>
+  /sync\.exchange/.test(r.url()) ? ((r.postDataJSON() as { edits?: Sent[] } | null)?.edits ?? []) : []
+/** Which edits a request sends. One sent again has the time it had, so it has the same name here. */
+export const editIds = (r: Request): string[] => editsOf(r).map(e => `${e.kind}:${e.id}@${e.at}`)
 
-/** This page's change of the workout of this name in a push, if it has one. */
+/** This page's edit of the workout of this name in a request, if it has one. */
 export const workoutIn = (r: Request, name: string): Sent | undefined =>
-  changesOf(r).find(c => c.kind === 'workout' && c.data?.name === name)
+  editsOf(r).find(e => e.kind === 'workout' && e.data?.name === name)
 
-/** The pushes that sent the workout of this name, without the ones that only gave it another place in the list: when
- *  two devices log at once, both workouts get the same place, and whichever device sees that first moves one of them.
- *  The other device can be another test's. Sent again at the place it had, it counts. */
-export function sendsOf(pushes: Request[], name: string): Request[] {
-  const sent = pushes.filter(r => workoutIn(r, name))
-  const place = (r: Request | undefined) => r && workoutIn(r, name)?.ord
-  return sent.filter((r, i) => i === 0 || place(r) === place(sent[i - 1]))
-}
+/** The requests that sent the workout of this name. */
+export const sendsOf = (requests: Request[], name: string): Request[] => requests.filter(r => workoutIn(r, name))
 
 const firstReps = (list: Data[]) => list.map(w => w.entries?.[0]?.sets[0]?.r ?? 0).sort((a, b) => a - b)
 

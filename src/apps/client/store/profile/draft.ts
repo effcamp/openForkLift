@@ -12,7 +12,7 @@ import { clone } from './defaults.ts'
 //
 // The history is copied a workout at a time, and each one that comes out as it went in is handed back as the
 // old state's own object too: correcting one workout of a thousand then leaves the others the objects they
-// were, for the sync as well, which reads the others' hashes and edits by them (lib/edit-times.ts).
+// were, for the sync as well, which then need not compare them (lib/edit-list.ts).
 export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
   const S = {} as Record<string, unknown>
   const old = prev as Record<string, unknown>

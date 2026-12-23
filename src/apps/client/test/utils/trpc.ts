@@ -62,8 +62,7 @@ const REST: Record<string, { path: string; method?: string }> = {
   'push.status': { path: '/api/push/status' },
   'push.subscribe': post('/api/push/subscribe'),
   'push.unsubscribe': post('/api/push/unsubscribe'),
-  'sync.pull': { path: '/api/gym/sync' },
-  'sync.push': post('/api/gym/sync'),
+  'sync.exchange': post('/api/gym/exchange'),
   'sync.switchUnit': post('/api/gym/unit')
 }
 const asQuery = (path: string, input: unknown) =>

@@ -1,9 +1,8 @@
-/* A device of the next version of the app (step 6b of #502), for the runs beside one: it keeps its copy as records with
-   the times of their edits and what of it is not confirmed yet, and syncs with the one call, `exchange`. It is all
-   that a device has to do (docs/design/SYNC.md, "The one call"), without storage or screens. It goes once the app
-   itself does this. */
+/* A device written from the rules of docs/design/SYNC.md ("The one call"), not from the app's code, for the runs beside
+   one: it keeps its copy as records with the times of their edits and what of it is not confirmed yet, and syncs with
+   the one call, `exchange`. It is all that a device has to do, without storage or screens. */
 import { convertStateUnit } from '@forklift/core/units'
-import { hashOf } from '../../lib/record-sync.ts'
+import { sameData } from '../../lib/edit-list.ts'
 import { LIST_KINDS, joinProfile, listIds, placeList, splitProfile } from '../../lib/profile-records.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -93,7 +92,7 @@ export function newerDevice(world) {
       const now = world.clock
       for (const [key, r] of next) {
         const was = recs.get(key)
-        const edited = !was || was.deleted || hashOf(was.data) !== hashOf(r.data)
+        const edited = !was || was.deleted || !sameData(was.data, r.data)
         const moved = r.ord !== null && r.ord !== was?.ord
         if (!edited && !moved) continue
         recs.set(key, { kind: r.kind, id: r.id, data: clone(r.data), deleted: false, ord: r.ord,

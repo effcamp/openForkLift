@@ -18,7 +18,7 @@
    The types at the end tie these schemas to types/model.ts instead. */
 import * as z from 'zod/mini'
 import { ENTRY_MAPS, LIST_KINDS, MAP_KINDS, listIds } from './profile-records.ts'
-import type { SyncedRecord } from './record-sync.ts'
+import type { TimedRecord } from './edit-list.ts'
 import type {
   CustomMeasurement,
   EquipProfile,
@@ -326,7 +326,7 @@ function mend(schema: Schema, value: unknown): Mended {
 
 /** A record that did not fit, or a whole list or map when that was not one. */
 export interface Broken {
-  /** The record's key in the sync (lib/record-sync.ts keyOf); for a whole field, what its keys start with. */
+  /** The record's key in the sync (lib/edit-list.ts); for a whole field, what its keys start with. */
   key: string
   /** The whole list or map. */
   whole?: boolean
@@ -424,7 +424,7 @@ const schemaOf = (kind: string, id: string): Schema | undefined => {
 }
 
 /** Records the server sent, each mended, or marked `unread` when there is no reading it. */
-export function checkRecords(records: SyncedRecord[]): { records: SyncedRecord[]; broken: Broken[] } {
+export function checkRecords(records: TimedRecord[]): { records: TimedRecord[]; broken: Broken[] } {
   const broken: Broken[] = []
   const out = records.map(r => {
     const schema = r.deleted ? undefined : schemaOf(r.kind, r.id)

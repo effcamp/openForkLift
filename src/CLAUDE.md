@@ -74,10 +74,12 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `useMutation` that takes one tap at a time, with no busy state beside it. Tests answer calls with
   `test/utils/trpc.ts` or `food-server.ts`.
 - **Sync.** The server keeps the profile as records in Postgres (docs/ARCHITECTURE.md, `packages/db`);
-  a device pushes the records it changed and pulls those written since its cursor, the only sync
-  there is (`/api/data` and the state files are gone). The app's three calls are in
-  `lib/sync-transport.ts`: `sync.push`, `sync.pull`, and `sync.switchUnit` for kg and lb, which only the server switches.
-  `sync.exchange` does push and pull in one and will take their place (#502; docs/design/SYNC.md, "The one call"). A new
+  a device syncs with one call, `sync.exchange`: its edits go in, and what was written since its cursor comes back
+  (docs/design/SYNC.md, `store/profile/exchange.ts`). The app's calls are in `lib/sync-transport.ts`, with `sync.switchUnit` for kg
+  and lb, which only the server switches. `sync.push` and `sync.pull` stay for older apps until step 9 of #502.
+  An edit waits in `pending` from the moment it is made, and `update()` puts it there: change the profile through it
+  (screens: `editGymRecords()`), never by setting `S`. Putting a whole copy in place (a backup, a reset, a sign-in) goes through `standOn` in `store/profile/records.ts`. A record that is missing is no deletion. In tests every save is checked, and one with a
+  change that is noted nowhere fails (`store/profile/save-check.ts`). A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`services/api/records.ts` `cachedProfile`); the API tokens and the MCP
@@ -93,9 +95,9 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   helper that takes the whole profile still gets `S`, and so does the workout being logged
   (`S.active`).
 - **Data from outside the running app is checked** (`lib/saved-data.ts`, Zod Mini): the
-  save, a kept copy, a backup and the records a pull brings. What fits passes
+  save, a kept copy, a backup and the records the sync brings. What fits passes
   as the same object; a broken record is mended or left out, its original kept for Settings, Data &
-  backup (`lib/set-aside.ts`), and never sent as a deletion (`unread` in `lib/record-sync.ts`). A new
+  backup (`lib/set-aside.ts`), and never sent as a deletion. A new
   list or map of the profile gets its shape there; a small JSON key of its own in localStorage is read
   with `lib/stored.ts`. Import `zod/mini`, never `zod` or an API schema, in the app: all of Zod is 98 KB gzipped.
 - **Sign-in.** One owner and one password (docs/ARCHITECTURE.md): a browser gets a session
