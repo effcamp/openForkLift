@@ -32,16 +32,31 @@ export function createHistory(first) {
   // The same of a device. Where it shows nothing, that is by a deletion it knows of only if it had the record before, or
   // deleted it itself: one it has not heard of looks the same.
   const shownOn = (by, key, was) => {
-    const i = shownFrom(key, was)
+    const i = was && key !== 'unit' ? sameText(key, was, looks.get(by)?.get(key)) : shownFrom(key, was)
     if (was || i < 1 || !looks.has(by)) return i
     const own = of(key).findLast(e => e.by === by && e.t === undefined)?.i ?? 0
     return (looks.get(by).get(key) ?? 0) > own || (!own && of(key)[0].t !== undefined) ? i : own
+  }
+  // A backup brings back what was there before, so more than one edit can have left this text. It is the one that was shown
+  // before, or else the first since then that it can be: what is not known to be later has to stay open.
+  function sameText(key, was, last = -1) {
+    const all = of(key).filter(e => e.t === was.t).map(e => e.i)
+    return all.length < 2 ? (all[0] ?? -1) : all.includes(last) ? last : (all.find(i => i > last) ?? all.at(-1))
   }
   /** Whether `f` is surely the later edit of the two: made on what `e` left, on the same device, or by the clock. */
   function after(key, f, e) {
     if (f.i <= e.i) return false
     if (f.saw === e.i || f.by === e.by || (f.timed && e.timed && f.at - e.at >= SLACK)) return true
     return f.saw > e.i && after(key, of(key)[f.saw], e)
+  }
+
+  function add(key, was, is, how) {
+    const list = of(key)
+    const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, saw: shownOn(how.by, key, was) }
+    list.push(e)
+    // It shows this one from here on, also where another left the same text.
+    if (is && looks.has(how.by)) looks.get(how.by).set(key, e.i)
+    return e
   }
 
   // Which switches of the unit a copy has been through: the one it shows, and those that one was made after.
@@ -55,7 +70,7 @@ export function createHistory(first) {
     /** What the device `by` shows now. */
     look(by, is) {
       if (!looks.has(by)) looks.set(by, new Map())
-      for (const [key, was] of is) looks.get(by).set(key, shownFrom(key, was))
+      for (const [key, was] of is) looks.get(by).set(key, shownOn(by, key, was))
     },
     /** What a screen showed before and after an edit by `by`; `how`: whether the time of it can be told, and more. */
     note(before, after, how) {
@@ -64,13 +79,28 @@ export function createHistory(first) {
       for (const key of new Set([...before.keys(), ...after.keys()])) {
         const [was, is] = [before.get(key), after.get(key)]
         if (key === 'unit' ? was.mark === is.mark && was.t === is.t : was?.t === is?.t) continue
-        const list = of(key)
-        const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, saw: shownOn(how.by, key, was), unit: before.get('unit').t, knows }
-        list.push(e)
-        made.push(e)
+        made.push(add(key, was, is, { unit: before.get('unit').t, knows, ...how }))
       }
       return made
     },
+    /** The edits of a copy put in place as a whole: { key, was, is, firm }, in the unit that this left, `unit`: { was, is } as
+        shown. That is a switch as well, which converts all it meets. */
+    put(edits, unit, how) {
+      const knows = switchesIn(unit.was)
+      const made = []
+      if (unit.was.mark !== unit.is.mark || unit.was.t !== unit.is.t) {
+        made.push(add('unit', unit.was, unit.is, { ...how, unit: unit.was.t, knows, convert: true }))
+        knows.unshift(made[0].i)
+      }
+      for (const { key, was, is, firm } of edits) made.push(add(key, was, is, { ...how, firm, unit: unit.is.t, knows }))
+      return made
+    },
+    /** Whether the edit that left this is one of `by`. */
+    isOf: (by, key, was) => of(key)[shownFrom(key, was)]?.by === by,
+    /** Whether somebody deleted this, and no edit is surely later. */
+    mayBeGone: key => mayStand(key, of(key)).some(e => e.i > 0 && e.t === undefined),
+    /** The last edit that every record has, as it is shown; none for a deleted one. */
+    lastOf: () => new Map([...records].filter(([key, edits]) => key !== 'unit' && edits.at(-1).t !== undefined).map(([key, edits]) => [key, edits.at(-1)])),
     /** The server showed `was`, and is put back to an older copy that shows `is`; `devices`: what the signed-in ones
         show, `saved`: of them those that saved it, by name. An edit that nobody has now, or had and changed since, may be gone for good. Not one that nobody had
         before that either: that one was lost already, or is kept somewhere to come back.
@@ -82,7 +112,8 @@ export function createHistory(first) {
         if (byTime && key.startsWith('weigh-in')) for (const e of edits) for (const t of times(e.before)) if (!times(e.t).includes(t)) deletedBefore.add(`${key} ${t}`)
         const may = mayStand(key, edits)
         if (![was, ...devices].some(shows => may.some(e => stands(key, e, shows.get(key))))) continue
-        const there = [shownFrom(key, is.get(key), at), ...saved.map(([by, shows]) => shownOn(by, key, shows.get(key)))]
+        const before = is.get(key) && key !== 'unit' ? sameText(key, is.get(key)) : shownFrom(key, is.get(key), at)
+        const there = [before, ...saved.map(([by, shows]) => shownOn(by, key, shows.get(key)))]
         for (const e of edits) if (e.i > 0 && !there.some(i => i === e.i || (i > e.i && after(key, edits[i], e)))) e.firm = false
       }
     },

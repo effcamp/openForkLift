@@ -17,6 +17,8 @@ const real = { setTimeout, clearTimeout, setImmediate, Date, random: Math.random
 export const START = instantAt('2026-12-01', '12:00', 'UTC')
 export const USER = { id: 'me', name: 'Me' }
 export const BASE = 'https://gym.example.com'
+/** Another account, with a profile of its own: on a phone at another address, in a browser with another password. */
+export const OTHER = { user: { id: 'you', name: 'You' }, base: 'https://other.example.com', password: 'other password' }
 
 /** A random number generator of its own: the same seed gives the same numbers. */
 export function randomFrom(seed) {
@@ -38,6 +40,8 @@ const size = map => [...map].reduce((n, [k, v]) => n + k.length + v.length, 0)
 
 let world = null
 const here = () => running.getStore()
+/** The app that runs now. */
+export const thisApp = here
 const now = () => (here() ? world.clock + here().device.skew : world ? world.clock : real.Date.now())
 
 /** One world: a server and the devices the scenario names. */
@@ -45,6 +49,8 @@ export function createWorld({ page = 1000 } = {}) {
   const w = {
     clock: START,
     server: pretendServer({ now: () => w.clock }),
+    /** Where the other account is (OTHER). */
+    other: pretendServer({ now: () => w.clock }),
     devices: {},
     page,
     /** The simulator's own test breaks something on purpose here (faults.js). */
@@ -59,8 +65,8 @@ export function createWorld({ page = 1000 } = {}) {
         name, phone, skew,
         storage: new Map(), files: new Map(), secrets: new Map(),
         process: null,
-        /** Whether the server knows it as signed in. */
-        session: false,
+        /** Whether the server knows it as signed in, and as the other account. */
+        session: false, otherSession: false,
         /** How often it had an answer from the server. */
         answers: 0,
         /** 'up', 'down' (nothing arrives), 'deaf' (it arrives, the answer is lost), 'slow' (both wait on `wire`). */
@@ -145,8 +151,8 @@ const recordText = r => `${r.kind} ${r.id} ${r.deleted ? 'deleted' : JSON.string
 // What the device last heard of the server, in its question: services/api/server.ts heardIn.
 const heardIn = o => (o.start != null && o.read != null ? { start: o.start, read: Number(o.read) } : undefined)
 
-function exchanged(d, { unit, since, edits, ...asked }) {
-  const { server, clock, page: limit } = world
+function exchanged(d, { unit, since, edits, ...asked }, server = world.server) {
+  const { clock, page: limit } = world
   const heard = heardIn(asked)
   const exchange = world.fault.exchange ?? ((s, o) => s.exchange(o))
   const a = exchange(server, { unit, since, limit, edits, heard })
@@ -174,22 +180,36 @@ function switched(d, { unit, convert, at, ...asked }) {
 }
 
 const ROUTES = {
-  '/api/config': d => ({ signed_in: d.session }),
-  '/api/login/device': d => { d.session = true; return { token: 'token', user: USER } },
-  '/api/login/password': d => { d.session = true; return { user: USER } },
-  '/api/logout': d => { d.session = false; return { ok: true } },
+  '/api/config': (d, _body, other) => ({ signed_in: other ? d.otherSession : d.session }),
+  '/api/login/device': (_d, { base }) => ({ token: 'token', user: base === OTHER.base ? OTHER.user : USER }),
+  '/api/login/password': (_d, { password }) => ({ user: password === OTHER.password ? OTHER.user : USER }),
+  '/api/logout': (d, _body, other) => { d[other ? 'otherSession' : 'session'] = false; return { ok: true } },
+}
+// The session comes with the answer (a cookie, a token): one that is lost on its way leaves the old one. A browser has one at
+// a time, and a phone one with each server.
+function gotIn(d, path, { user }) {
+  if (!path.startsWith('/api/login/')) return
+  if (!d.phone) d.session = d.otherSession = false
+  d[user.id === OTHER.user.id ? 'otherSession' : 'session'] = true
 }
 const SIGNED_IN = {
   '/api/me': () => ({ user: USER }),
   '/api/gym/unit': (d, _asked, body) => switched(d, body),
   '/api/gym/exchange': (d, _asked, body) => exchanged(d, body),
 }
-function answer(d, path, opts) {
+const OTHERS = {
+  '/api/me': () => ({ user: OTHER.user }),
+  '/api/gym/exchange': (d, _asked, body) => exchanged(d, body, world.other),
+}
+function answer({ device: d, base }, path, opts) {
   const { pathname, searchParams } = new URL(path, 'http://x')
-  if (ROUTES[pathname]) return ROUTES[pathname](d)
-  if (!d.session) throw Object.assign(new Error('not signed in'), { status: 401 })
+  const other = d.phone ? base === OTHER.base : d.otherSession
+  const body = opts?.method === 'POST' ? JSON.parse(opts.body) : null
+  if (ROUTES[pathname]) return ROUTES[pathname](d, body ?? {}, other)
+  if (other && d.otherSession && OTHERS[pathname]) return OTHERS[pathname](d, null, body)
+  if (other || !d.session) throw Object.assign(new Error('not signed in'), { status: 401 })
   if (!SIGNED_IN[pathname]) throw Object.assign(new Error('not found'), { status: 404 })
-  return SIGNED_IN[pathname](d, Object.fromEntries(searchParams), opts?.method === 'POST' ? JSON.parse(opts.body) : null)
+  return SIGNED_IN[pathname](d, Object.fromEntries(searchParams), body)
 }
 
 /** A request of the app: lib/api.ts, as the test puts it in place. */
@@ -201,9 +221,10 @@ export async function request(path, opts) {
   const sent = world.clock
   const heard = () => { d.answers++; if (world.clock - sent <= 10_000) d.clockKnown = true }
   if (d.link !== 'slow') {
-    const a = JSON.parse(JSON.stringify(answer(d, path, opts)))
+    const a = JSON.parse(JSON.stringify(answer(p, path, opts)))
     if (d.link === 'deaf') throw offline()
     heard()
+    gotIn(d, path, a)
     return a
   }
   return new Promise((resolve, reject) => {
@@ -212,8 +233,8 @@ export async function request(path, opts) {
       // It gets there also when the app that sent it is gone by now.
       let tell
       try {
-        const a = JSON.parse(JSON.stringify(answer(d, path, opts)))
-        tell = () => resolve(a)
+        const a = JSON.parse(JSON.stringify(answer(p, path, opts)))
+        tell = () => { gotIn(d, path, a); resolve(a) }
       } catch (e) { tell = () => reject(e instanceof Error ? e : new Error(String(e))) }
       if (p.dead) return
       d.wire.push({ what: 'the answer', p, lose, arrive() {

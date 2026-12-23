@@ -30,10 +30,11 @@ From `src/apps/client`:
 | `pnpm sim:sync --runs 500 --from 3001` | Others: a number of runs and the first seed. `--jobs 2` on a busy machine |
 | `pnpm sim:sync --known` | Also tells the shortest run it met of each known failure |
 | `pnpm sim:sync --beside` | The same runs beside a third device (below) |
+| `pnpm sim:sync --backups` | The same runs with backups, resets and sign-ins in them (below) |
 | `VITE_SIM_RUNS=6000 pnpm exec vitest run store/sync-exchange.test.js` | Only devices written from the rules, in about 20 seconds. `VITE_SIM_FROM` for other seeds |
 | `pnpm sim:sync --run '{…}'` | One run again, with every call |
 
-**Run the long one before and after a change of the sync.** The quick size only catches what is plainly broken. The
+**Run the long one before and after a change of the sync**, and `--backups` as well when it is about imports, resets or signing in. The quick size only catches what is plainly broken. The
 long one ends with an error when there is a failure it does not know, or clearly more of a known one. It also says
 how much could be judged at all: for how many records more than one end was right (3.7% at first), and in how many runs
 the order of a list was sure (48%). It counts the unit switches too: those without a connection do not happen. A change that makes the first grow or the second shrink has put holes in the net.
@@ -53,6 +54,17 @@ rules wrong.
 - `store/sync-exchange.test.js` has two of them and an assistant, and no app. **No failure is known there and none is
   allowed.** What it leaves out is said in [SYNC.md](SYNC.md#the-one-call): a run has either a server put back or one switch that changes only the label.
 
+**Backups, resets and sign-ins**, `--backups`, happen in runs of their own as well, at any moment of what else goes on there:
+
+- A backup is exported, and imported later: that one, or one of two that are there from the start, in kg and in lb. The answer is "Merge them in" or "Replace anyway", at once or only after other things have happened.
+- Everything is reset. A sign-in ends, somebody signs in again, or as another account in between.
+- In three of ten the phone starts with the save of v0.65.1 or v0.69.0 (`store/old-saves`), in one of the states it was left in. In three of ten one device was used without an account before, and the question at its sign-in gets either answer.
+
+What an import, a reset and that question are supposed to do is written down in one place, at the top of `simulator/backups.js`. It is
+taken from what the app says to whoever taps the button. What the screen shows right after is held against it, and it counts as an edit
+of each record from then on. The quick size plays 20 of these runs. More
+is open in them than in the others: more than one end was right for 8.6% of the records, and the order of a list was sure in 23% of the runs.
+
 A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
 those again:
 
@@ -67,8 +79,9 @@ Then: rest time is "90", and should be "1018" (last edit: phone)
 
 ## Known failures
 
-`known-failures.js` lists what the simulator finds in the sync as it is: the cause, its issue, a short run that shows
-it, and how often it came up in the runs 1 to 3000. **There is none** since the app syncs with the one call.
+`known-failures.js` lists what the simulator finds in the sync as it is: the cause, its issue, the step of #502 that is to end it, a short run that shows
+it, and how often it came up in the runs 1 to 3000. **All of them are about imports, resets and signing in** (`--backups`). There is none in the other runs
+since the app syncs with the one call.
 
 - **The listed run ends well after your change.** The test fails and says so. `pnpm sim:sync --known` tells whether
   the cause is gone or only looks different now. Gone: take the entry out, so that it counts as new from then on.
@@ -78,8 +91,8 @@ it, and how often it came up in the runs 1 to 3000. **There is none** since the 
   run fails the test: look whether it is the same cause before adding the run.
 - **A failed run is recognised** by playing it without each thing the cause needs (without full storage, say) and
   seeing that it ends well. So a new fault that needs the same trouble hides behind a known one; the counts are there
-  to show that. A record that is gone though nobody deleted it is never taken for a known failure: no entry has `gone`
-  among its `kinds`, and none should.
+  to show that. In the runs without backups, a record that is gone though nobody deleted it is never taken for a known failure, and no entry
+  should say `gone` there. Some about resets and imports do: that is what is wrong with them.
 
 ## The parts
 
@@ -91,6 +104,7 @@ In `src/apps/client/store/`, with `sync-simulator.test.jsx`:
 | `simulator/world.js` | What an app runs in: storage, files, clock, timers and connection, one set for each device |
 | `simulator/play.js` | A run: written out from a seed, played, judged and shortened |
 | `simulator/history.js` | What every record has to be at the end |
+| `simulator/backups.js` | What an import, a reset and the question at a sign-in are supposed to do |
 | `simulator/newer.js` | A device that syncs with the one call, for `--beside` and `sync-exchange.test.js` |
 | `simulator/faults.js` | Faults put in on purpose. Each has to be found, or the simulator proves nothing |
 
@@ -101,14 +115,16 @@ test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that c
 
 ## What it does not see
 
-- A second tab of one browser taking over (`e2e/tests/one-tab.spec.ts` does), an import of a backup, a reset, food, and photos.
-- A record too large for a request, one that this version cannot read, and the tour. `store/useStore.edit-list.test.jsx` has those, and
-  the import and the reset.
-- What is logged while signed out. The question at a sign-in is always answered with "Add them".
+- A second tab of one browser taking over (`e2e/tests/one-tab.spec.ts` does), food, and photos.
+- A record too large for a request, one that this version cannot read, and the tour. `store/useStore.edit-list.test.jsx` has those.
+- An import of more than the 500 records that go in one request (#470, case 6): every profile here is small.
+- A backup from WebDAV or from the phone's own folder, and one with photos or food in it. The file is read by the app's own code, from there on.
 - An edit put back to how it was before it was sent, which the app takes for no edit. Every edit here leaves a text
   of its own.
-- The save of an earlier version: `store/old-saves.test.jsx` opens those that releases wrote, and `store/useStore.old-times.test.jsx` has
+- Most states of an earlier version's save: `store/old-saves.test.jsx` opens all that releases wrote, and `store/useStore.old-times.test.jsx` has
   what another device edited around the update.
+- A browser signed out while it cannot ask a server that was put back: what only that browser had is gone, and it is meant to be ([SYNC.md](SYNC.md), "A
+  server put back"). A phone keeps it.
 - A browser that loses writes it had confirmed, or clears its storage.
 - What nobody could decide, it accepts either way: an edit the app was stopped in, one made within 10 seconds of
   another device's, one made while the clock was being changed, and both weigh-ins when two devices log one day.

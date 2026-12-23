@@ -15,9 +15,9 @@ vi.mock('../lib/api.ts', async original => {
     ...(await original()),
     api: request,
     trpcFetch: trpcOverRest(request),
-    setRemoteAuth: () => {},
-    deviceSignIn: () => post('/api/login/device', {}),
-    passwordLogin: async () => (await post('/api/login/password', {})).user,
+    setRemoteAuth: base => { sim.thisApp().base = base },
+    deviceSignIn: base => post('/api/login/device', { base }),
+    passwordLogin: async password => (await post('/api/login/password', { password })).user,
   }
 })
 vi.mock('@capacitor/filesystem', () => ({
@@ -32,20 +32,20 @@ vi.mock('@capacitor/local-notifications', () => ({
 vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove() {} }) } }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: name => (name === 'SaveFile' ? sim.SaveFile : {}) }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast() {}, stopRest() {}, abandonWork() {} }) } }))
-vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
+vi.mock('../sheets.tsx', () => sim.sheets)
 // The built-in exercises are the same at every start, and slow to read.
 vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= await original().then(m => {
   const all = m.builtInCatalogue()
   return { ...m, builtInCatalogue: () => all, activeCatalogue: () => all }
 })))
 
-import { EDITS } from './simulator/app.js'
+import { EDITS, sheets } from './simulator/app.js'
 import { FAULTS } from './simulator/faults.js'
 import { KNOWN, causeOf, playKnown } from './simulator/known-failures.js'
 import * as game from './simulator/play.js'
-import { Filesystem, SaveFile, SecureStorage, installWorld, request } from './simulator/world.js'
+import { Filesystem, SaveFile, SecureStorage, installWorld, request, thisApp } from './simulator/world.js'
 
-Object.assign(sim, { request, Filesystem, SaveFile, SecureStorage })
+Object.assign(sim, { request, Filesystem, SaveFile, SecureStorage, sheets, thisApp })
 
 // Many runs in a test, and a busy machine now and then.
 vi.setConfig({ testTimeout: 60_000 })
@@ -57,7 +57,7 @@ afterAll(() => world.restore())
 const play = (run, how) => { world.fresh(); return game.play(run, how) }
 const cause = (run, problems) => causeOf(run, problems, play)
 
-const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT, VITE_SIM_KNOWN, VITE_SIM_BESIDE } = import.meta.env
+const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT, VITE_SIM_KNOWN, VITE_SIM_BESIDE, VITE_SIM_BACKUPS } = import.meta.env
 const QUICK = 40
 
 const from = Number(VITE_SIM_FROM)
@@ -80,7 +80,7 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
     let failed = 0
     // Three that fail say enough: when the sync is broken for good, all of them do.
     for (let seed = from; seed < from + count && failed < 3; seed++) {
-      const run = VITE_SIM_BESIDE ? game.writeRunBeside(seed) : game.writeRun(seed)
+      const run = (VITE_SIM_BESIDE ? game.writeRunBeside : VITE_SIM_BACKUPS ? game.writeRunWithBackups : game.writeRun)(seed)
       const first = await play(run)
       const wrong = first.problems.length > 0
       const known = wrong ? await cause(run, first.problems) : null
@@ -103,6 +103,17 @@ describe.skipIf(VITE_SIM_OUT || VITE_SIM_RUN)('two devices beside a third, which
       const run = game.writeRunBeside(seed)
       const { problems, log } = await play(run)
       expect(problems.length === 0 || (await cause(run, problems)), log.join('\n') + problems.map(p => p.text).join('; ')).toBeTruthy()
+    }
+  })
+})
+
+describe.skipIf(VITE_SIM_OUT || VITE_SIM_RUN)('two devices that import backups, reset everything, and sign in in every way', () => {
+  it('end up the same, with the last edit of everything', { timeout: 120_000 }, async () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = game.writeRunWithBackups(seed)
+      const { problems, log } = await play(run)
+      const fine = !problems.length || (await cause(run, problems))?.quick.includes(seed)
+      expect(fine, `Run ${seed}: ${problems.map(p => p.text).join('; ')}\n${log.join('\n')}`).toBeTruthy()
     }
   })
 })

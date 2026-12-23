@@ -2,11 +2,42 @@
    like. A later version of the sync that keeps its data in another way needs nothing changed here; one that gives
    a button another way in changes it in this file. */
 import { vi } from 'vitest'
+import { sameWorkout } from '@forklift/core/workout-date'
 import { addWeighIn, editWeighIn, readingsOf, removeWeighIn } from '@forklift/core/weigh-ins'
 import { isRecordField } from '../../lib/profile-records.ts'
-import { BASE } from './world.js'
+import { BASE, OTHER, USER, thisApp } from './world.js'
 
-const addThem = async () => true // the question at a sign-in: "Add them"
+// ---------------------------------------------------------------- the questions it asks
+
+const asks = answers => { thisApp().app.question = answers }
+/** The app's sheets (sheets.tsx), as the test puts them in place: a question waits in `p.app.question`, each of its answers
+    by name, until answerIt. A device that is given no `answer` says "Add them" at once. */
+export const sheets = {
+  askAddDeviceData: () => (thisApp().device.answer ? new Promise(resolve => asks({ add: () => resolve(true), keep: () => resolve(false) })) : Promise.resolve(true)),
+  menuSheet: ({ subtitle, items }) => asks({ says: subtitle, replace: items[0].onClick, merge: items[1].onClick }),
+  confirmSheet: ({ message, onConfirm }) => asks({ says: message, replace: onConfirm }),
+}
+/** Whether a question is open that somebody can answer. */
+export const asked = p => !!p.app?.question && !stopped(p)
+/** Answers it as `like`, or with "Replace" where there is nothing to merge. */
+export function answerIt(p, like) {
+  const { question } = p.app
+  p.app.question = null
+  question[question[like] ? like : 'replace']()
+}
+
+/** Settings, Export backup: the file. */
+export const exportFile = p => JSON.stringify(copyOf(p), null, 2)
+/** Settings, Import backup, up to its question. */
+export function importFile(p, text) {
+  p.app.reading = true
+  const file = { text: async () => text, slice: (a, b) => ({ arrayBuffer: async () => new TextEncoder().encode(text.slice(a, b)).buffer }) }
+  p.app.readBackupFile(file).then(p.app.confirmBackupImport).catch(e => { p.app.failed = e.message }).finally(() => { p.app.reading = false })
+}
+/** The workout that runs, discarded. */
+export const discard = p => { edit(p, S => { S.active = null }) }
+/** Settings, Reset everything, confirmed. */
+export const resetAll = p => { void p.app.state().resetEverything() }
 
 /** Starts the app in the process it is called in. `noStart`: the error it did not get past. */
 export async function openApp(p) {
@@ -14,19 +45,25 @@ export async function openApp(p) {
   vi.stubEnv('VITE_MOBILE', p.device.phone ? '1' : '')
   if (p.device.phone) await (await import('../profile/loading.ts')).loadSave() // as main.ts
   const { useStore, DEF } = await import('../useStore.ts')
-  p.app = { state: useStore.getState, DEF, away: false, noStart: null }
+  p.app = { state: useStore.getState, DEF, away: false, noStart: null, question: null, reading: false }
+  // With this start's own store, so not later on.
+  if (p.device.backups) {
+    p.app.confirmBackupImport = (await import('../../components/backup-restore.ts')).confirmBackupImport
+    p.app.readBackupFile = (await import('../../lib/backup-media.ts')).readBackupFile
+  }
   useStore.getState().boot().catch(e => { p.app.noStart = e.message })
 }
 
 export const copyOf = p => p.app.state().S
-export const signedIn = p => !!p.app.state().user
+export const signedIn = p => p.app.state().user?.id === USER.id
+export const asOther = p => p.app.state().user?.id === OTHER.user.id
 /** Whether it says that the last edits are not saved. */
 export const saysUnsaved = p => !!p.app && p.app.state().unsaved
 // A browser stops there, until there is room (components/NoRoom.tsx). A phone goes on.
 // The sign-in stays open.
 const stopped = p => !p.device.phone && saysUnsaved(p) && signedIn(p)
 /** Whether its screens are open to somebody: started, signed in, and no question on them. */
-export const usable = p => !!p.app && p.app.state().ready && signedIn(p) && !p.app.state().sync.held && !p.app.away && !stopped(p)
+export const usable = p => !!p.app && p.app.state().ready && signedIn(p) && !p.app.state().sync.held && !p.app.away && !p.app.question && !stopped(p)
 /** Whether it waits for a sign-in: nobody is signed in, or the server says that the sign-in is over. */
 export function mustSignIn(p) {
   const { ready, user, sync } = p.app.state()
@@ -52,16 +89,22 @@ export function leave(p) {
   p.app.away = p.app.leaving = true
   void back(p, p.device.phone ? s.disconnectServer({ force: true }) : s.signOut({ force: true }))
 }
-export function signIn(p) {
+/** `to`: as the other account. */
+export function signIn(p, to = { base: BASE, password: 'password' }) {
   const s = p.app.state()
   p.app.away = true
-  void back(p, p.device.phone ? s.connectToServer(BASE, 'password', addThem) : inBrowser(s))
+  void back(p, p.device.phone ? s.connectToServer(to.base, to.password, sheets.askAddDeviceData) : inBrowser(s, to.password))
 }
 // As components/PasswordAuth.tsx does.
-async function inBrowser(s) {
+async function inBrowser(s, password) {
   const { passwordLogin } = await import('../../lib/api.ts')
-  s.setUser(await passwordLogin('password'), { adopt: true })
-  await s.adoptProfile(addThem)
+  s.setUser(await passwordLogin(password), { adopt: true })
+  await s.adoptProfile(sheets.askAddDeviceData)
+}
+/** The copies kept on it for a later sign-in, or to save as a file (Settings, Changes kept for ...). */
+export async function keptOn(p) {
+  const s = p.app.state()
+  return Promise.all((await s.keptChanges()).map(async k => ({ ...k, state: await s.keptState(k.server, k.uid) })))
 }
 
 /** What the app itself says: that nothing here is still to be sent, and the server answers. */
@@ -84,10 +127,10 @@ export function shown(S, who) {
   for (const [id, text] of Object.entries(S.exNotes ?? {})) out.set('note ' + id, { t: text })
   out.set('rest time', { t: String(S.restSec) })
   out.set('unit', { t: S.unit ?? 'kg', mark: S.unitSet?.at ?? 0 })
-  if (who && S.active) out.set('running workout of the ' + who, noteAndWeight(S.active))
+  if (who && S.active) out.set('running workout of the ' + who, { ...noteAndWeight(S.active), id: S.active.id })
   return out
 }
-const noteAndWeight = w => ({ t: w.note, n: w.entries?.[0]?.sets?.[0]?.w })
+const noteAndWeight = w => ({ t: w.note ?? 'no note', n: w.entries?.[0]?.sets?.[0]?.w })
 // Two devices that weighed in on one day may each have left one for it. Of a day with two readings, also in one record, the
 // weight is that of the first, which need not be the one that was edited last.
 function addDay(out, b) {
@@ -118,7 +161,7 @@ export const EDITS = {
   'delete workout'(S, { x }) {
     const w = lately(S.workouts, x)
     if (!w) return false
-    S.workouts = S.workouts.filter(o => o !== w)
+    S.workouts = S.workouts.filter(o => !sameWorkout(o, w))
     return true
   },
   'add routine': (S, { name, kg }) => { S.routines.push({ id: 'r-' + name, name, ex: [{ id: 'bench', sets: 3, reps: 5, weight: typed(S, kg) }] }) },
