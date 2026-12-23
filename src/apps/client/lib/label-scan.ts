@@ -80,6 +80,19 @@ function dropLeft(): void {
   }
 }
 
+/**
+ * Runs what covers the app with another one (the scanner, and the gallery behind it), with what is typed at
+ * `to` kept should Android close the app meanwhile (resumeScan).
+ */
+export async function keepingTyped<T>(to: string, form: Typed, run: () => Promise<T>): Promise<T> {
+  if (MOBILE) noteLeft(to, form)
+  try {
+    return await run()
+  } finally {
+    dropLeft()
+  }
+}
+
 const CAMERA_FILE = /^JPEG_\d{8}_\d{6}_\d+\.jpg$/
 
 /**

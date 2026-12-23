@@ -137,7 +137,7 @@ export async function initBackButton(): Promise<() => void> {
       },
       closeSheet: id => useUI.getState().closeSheet(id),
       toast: msg => useUI.getState().toast(msg),
-      goBack: () => leave(() => window.history.back()),
+      goBack: () => leave(() => window.history.back(), true),
       goHome: () => leave(() => nav('/home', { replace: true })), // as the tab bar switches tabs
       exit: () => void App.exitApp()
     })

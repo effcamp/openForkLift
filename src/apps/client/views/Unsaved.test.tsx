@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 // Leaving a form with something typed in it asks first, from the back arrow, the tabs and Android's back
 // alike; a form that was only looked at, or is saved, is left at once.
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { ReactElement } from 'react'
 import { aFood, aRecipe } from '../test/utils/food-fixtures.ts'
 import { foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { leaveRecipe } from '../lib/recipe-draft.ts'
 import { leave } from '../lib/unsaved.ts'
+import FoodBarcode from './FoodBarcode.tsx'
 import FoodTargets from './FoodTargets.tsx'
 import OwnFood from './OwnFood.tsx'
 import RecipeEdit from './RecipeEdit.tsx'
@@ -78,6 +80,49 @@ it.each(FORMS)('%s: asks before what was typed is lost', async (_, at, route, Vi
   let went = false
   leave(() => (went = true))
   expect(went).toBe(true)
+})
+
+describe('a recipe that waits for the barcode or the label of an ingredient', () => {
+  const NEW = '/food/recipes/new'
+  const stew = { name: 'Stew', servings: 2, cooked: null, from: null, ings: [], unplaced: [] }
+  const ROUTES = { '/food/barcode': <FoodBarcode />, [FOOD]: <OwnFood />, [RECIPE]: <RecipeEdit /> }
+  const FINDS = ['/food/barcode', '/food/foods/new'].map(at => `${at}?for=${encodeURIComponent(NEW)}`)
+
+  it.each(FINDS)('%s: asks before a tab loses what changed, and goes back to it without', async at => {
+    leaveRecipe(NEW, stew, true)
+    await screen.open(at, ROUTES)
+    await screen.get('Recipe')
+    let went = 0
+    leave(() => went++)
+    await screen.until(() => expect(screen.sheet()).toContain('Leave without saving?'))
+    expect(went).toBe(0)
+    await screen.tap('Keep editing')
+    await screen.until(() => expect(screen.sheet()).toBeNull())
+    // Android's back is one step back as well
+    leave(() => went++, true)
+    expect(went).toBe(1)
+    await screen.tap('Recipe')
+    await screen.until(() => expect(screen.at()).toBe(NEW))
+    expect(screen.sheet()).toBeNull()
+    expect(await screen.value('Name')).toBe('Stew')
+  })
+
+  it.each(FINDS)('%s: a recipe only looked at is not asked about', async at => {
+    leaveRecipe(NEW, stew)
+    await screen.open(at, ROUTES)
+    await screen.get('Recipe')
+    let went = 0
+    leave(() => went++)
+    expect(went).toBe(1)
+  })
+
+  it('the form of the food itself still asks on the way back', async () => {
+    leaveRecipe(NEW, stew, true)
+    await screen.open(FINDS[1] ?? '', ROUTES)
+    await screen.type('Name', 'Curry paste')
+    await screen.tap('Recipe')
+    expect(screen.sheet()).toContain('Leave without saving?')
+  })
 })
 
 it('a form put back as it was, or saved, has nothing to lose', async () => {

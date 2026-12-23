@@ -2,6 +2,7 @@
 // button beside it, which changes nothing else in the form.
 import { t } from '@forklift/core/i18n'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
+import type { Typed } from '../lib/label-scan.ts'
 import { useBarcodeScan } from '../lib/use-barcode-scan.ts'
 import Icon from './Icon.tsx'
 import { TextField } from './ui.tsx'
@@ -10,15 +11,19 @@ import { TextField } from './ui.tsx'
 export function BarcodeField({
   id,
   value,
+  form,
   onChange
 }: {
   id: string
   value: string
+  /** all that is typed in the form, kept while the scanner is open */
+  form: Typed
   onChange: (digits: string) => void
 }) {
   // spelled out here, where the format is known: a UPC-E can look like an EAN-8
-  const { camera, busy, read } = useBarcodeScan((code, format) =>
-    onChange(canonicalBarcode(code, format) ?? digitsOnly(code))
+  const { camera, busy, read } = useBarcodeScan(
+    (code, format) => onChange(canonicalBarcode(code, format) ?? digitsOnly(code)),
+    form
   )
   return (
     <>

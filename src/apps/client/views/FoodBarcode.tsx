@@ -20,7 +20,7 @@ import { useBarcodeScan } from '../lib/use-barcode-scan.ts'
 import { ALONE, ONCE } from '../lib/food-queries.ts'
 import { mealClock } from '../lib/meal-clock.ts'
 import { forPantry, pantryPath } from '../lib/food-tabs.ts'
-import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
+import { addToDraft, backToRecipe, recipeFor, useWaitingRecipe } from '../lib/recipe-draft.ts'
 import { trpc } from '../lib/query.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
 import { putInPantry } from '../components/PantryActions.tsx'
@@ -187,6 +187,7 @@ export default function FoodBarcode() {
   const { code: raw } = useParams()
   const [params] = useSearchParams()
   const { date, mealParam, recipe, home, ctx, addPath, newPath, dayPath, back, from, action } = pathsOf(params)
+  useWaitingRecipe(recipe)
   const format = formatOf(params.get('format'))
   const day = useDiaryDay(date) // the meals to log into
   const [typed, setTyped] = useState('')

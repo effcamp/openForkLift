@@ -17,6 +17,7 @@ import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { ON_TARGET_KCAL, PROTEIN_GAP, candidatesOf, remaining, weekSoFar, whatFits } from '../lib/food-fits.ts'
 import { skipOn, toggleDay } from '../lib/food-plan.ts'
 import { shortNames } from '../lib/food-copy.ts'
+import { loggedText, shortName } from '../lib/food-name.ts'
 import { energyNum, energyText } from '../lib/food-labels.ts'
 import { foodUser } from '../lib/food-queries.ts'
 import { queryClient, trpc } from '../lib/query.ts'
@@ -55,7 +56,7 @@ export function WhatFits({
     try {
       const e = await diary.logLast(f, date, mealFor(meals, null, date, mealClock()))
       if (e)
-        toast(t('Logged {0}', f.name), {
+        toast(loggedText(shortName(f)), {
           action: t('Undo'),
           onAction: () => {
             diary.remove(e).catch(err => toast(errText(err)))
@@ -187,7 +188,7 @@ export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal
     setBusy(true)
     try {
       const made = await diary.logMeal(meal.id, date, p.slot)
-      toast(t('Logged {0}', meal.name), {
+      toast(loggedText(meal.name), {
         action: t('Undo'),
         onAction: () => {
           diary.removeMany(made).catch(e => toast(errText(e)))
