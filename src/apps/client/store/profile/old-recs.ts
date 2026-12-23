@@ -21,6 +21,13 @@ import type { Recs } from './types.ts'
 
 type Doc = Record<string, unknown>
 
+interface SentChange {
+  kind: Kind
+  id: string
+  at: number
+  data?: unknown
+  deleted?: boolean
+}
 export interface OldRecs {
   owner: string | null
   server: string
@@ -29,7 +36,7 @@ export interface OldRecs {
   known: Record<string, { v: number; h: string; o: number | null; unread?: boolean }>
   /** `h`: the hash of what the edit left, '' for a deletion. One the copy no longer matches says nothing of it. */
   edits?: Record<string, { at: number; h: string }>
-  inflight?: { kind: Kind; id: string; at: number; data?: unknown; deleted?: boolean }[] | null
+  inflight?: SentChange[] | null
   heard?: { start: string; read: number; at: number; sent?: Record<string, number> }
   back?: string[]
 }
@@ -83,17 +90,23 @@ export function inTwoLists(
   function editOf(key: string, l: Local): Times | null {
     const [k, e, c] = [known[key], edits[key], sent.get(key)]
     const h = hashOf(l.data)
-    const noted = e?.h === h ? e : undefined
+    const noted = e?.h === h ? e.at : undefined
     const moved = !!k && l.ord !== null && l.ord !== k.o
-    if (k?.h === h && !moved && !noted) return null
-    if (!k && !noted && l.kind === 'setting' && sameData(l.data, (DEF as Doc)[l.id])) return null
-    const same = !!c && !c.deleted && hashOf(c.data) === h
-    // Edited again since it was sent: later than what the server may have by now, or it would lose to its own older one.
-    const at = noted?.at ?? changed
-    const time = !c ? at : same ? Math.max(noted?.at ?? 0, c.at) : onTop(at, c.at)
+    const edited = k?.h !== h || noted !== undefined
+    if (!edited && !moved) return null
+    if (!k && noted === undefined && isDefault(l)) return null
+    const time = timeOf(noted, c, h)
     const was = marks.confirmed[key]
-    const place = l.ord === null ? {} : { ord: l.ord, movedAt: k && !moved ? (was?.movedAt ?? null) : time }
-    return { at: k?.h === h && !noted ? (was?.at ?? 0) : time, ...place }
+    const at = edited ? time : (was?.at ?? 0)
+    if (l.ord === null) return { at }
+    return { at, ord: l.ord, movedAt: k && !moved ? (was?.movedAt ?? null) : time }
+  }
+  /** When a record was last edited: `noted` then, `c` the change of it that has no answer yet, `h` as it is now. Edited again
+      since that was sent, it is later than what the server may have by now, or it would lose to its own older one. */
+  function timeOf(noted: number | undefined, c: SentChange | undefined, h: string): number {
+    if (!c) return noted ?? changed
+    const same = !c.deleted && hashOf(c.data) === h
+    return same ? Math.max(noted ?? 0, c.at) : onTop(noted ?? changed, c.at)
   }
   /** When a record this copy does not have was deleted here; null when nobody did that. */
   function deletedAt(key: string): number | null {
@@ -103,6 +116,8 @@ export function inTwoLists(
     return untimed && known[key] && !known[key].unread && !damaged(key) ? changed : null
   }
 }
+
+const isDefault = (l: Local) => l.kind === 'setting' && sameData(l.data, (DEF as Doc)[l.id])
 
 /** A backup or a reset has chosen this unit, and the server had not heard of it. */
 function unitChosen(S: Doc, { known, edits, inflight }: OldRecs): Recs['unit'] {

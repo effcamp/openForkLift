@@ -162,22 +162,27 @@ export function noteEdits(prev: Doc, S: Doc, marks: Marks, now: number): void {
   const is = recordsIn(S, marks, fields)
   const next = { ...marks.pending }
   for (const [key, l] of is) {
-    const [before, last] = [was.get(key), timesOf(marks, key)]
-    const edited = !before || !!last?.deleted || !sameData(before.data, l.data)
-    // Known to nobody, and not edited now either: not this edit's to tell.
-    if (!edited && !last) continue
-    const moved = l.ord !== null && l.ord !== placeIn(marks, key)
-    if (!edited && !moved) continue
-    next[key] = {
-      at: edited ? onTop(now, last?.at) : (last?.at ?? 0),
-      ...(l.ord === null ? {} : { ord: l.ord, movedAt: moved ? onTop(now, last?.movedAt) : (last?.movedAt ?? null) })
-    }
+    const t = editOf(marks, key, was.get(key), l, now)
+    if (t) next[key] = t
   }
   for (const key of was.keys()) {
     const last = timesOf(marks, key)
     if (!is.has(key) && !last?.deleted) next[key] = { ...timesIn(last), at: onTop(now, last?.at), deleted: true }
   }
   marks.pending = next
+}
+
+/** The times of a record that was `before` and is `l` now; null when neither it nor its place was edited. */
+function editOf(marks: Marks, key: string, before: Local | undefined, l: Local, now: number): Times | null {
+  const last = timesOf(marks, key)
+  const edited = !before || !!last?.deleted || !sameData(before.data, l.data)
+  // Known to nobody, and not edited now either: not this edit's to tell.
+  if (!edited && !last) return null
+  const moved = l.ord !== null && l.ord !== placeIn(marks, key)
+  if (!edited && !moved) return null
+  const at = edited ? onTop(now, last?.at) : (last?.at ?? 0)
+  if (l.ord === null) return { at }
+  return { at, ord: l.ord, movedAt: moved ? onTop(now, last?.movedAt) : (last?.movedAt ?? null) }
 }
 
 /** Only the times of an entry, as an edit that waits has them. */
@@ -203,8 +208,7 @@ export function toSend(S: Doc, { confirmed, pending }: Marks, max: number): { ed
   const keys = Object.keys(pending).slice(0, max)
   const here = recordsIn(S, { confirmed, pending }, fieldsOf(keys))
   const [edits, lost]: [Edit[], string[]] = [[], []]
-  for (const key of keys) {
-    const { at, ord, movedAt, deleted } = pending[key]!
+  for (const [key, { at, ord, movedAt, deleted }] of Object.entries(pending).slice(0, max)) {
     const place = ord == null ? {} : { ord, movedAt: movedAt ?? null }
     const l = here.get(key)
     if (deleted) edits.push({ kind: kindOf(key), id: idOf(key), at, deleted, ...place })
@@ -235,6 +239,17 @@ export interface Taken<S> {
   lost: { key: string; data: unknown }[]
 }
 
+/** What waits here (`mine`) against the server's record: what is in it by `at`, its place by `movedAt`. `edited`: what is in
+    it is later here; `waits`: what is still to be sent, with the later of each. */
+function weigh(mine: Times | undefined, r: TimedRecord) {
+  const edited = !!mine && isLater(mine.at, r.at)
+  const moved = !!mine && isLater(mine.movedAt, r.movedAt)
+  const theirs = timesIn({ ...r, deleted: r.deleted || undefined })
+  if (!mine || (!edited && !moved)) return { edited, theirs, waits: null }
+  const [content, place] = [edited ? mine : theirs, moved ? mine : theirs]
+  return { edited, theirs, waits: timesIn({ ...place, at: content.at, deleted: content.deleted }) }
+}
+
 /** The server's records taken into a copy, each unless what waits here is later: what is in it by `at`, its place by
     `movedAt`. `then`: both lists as they were when the answer came, so that an edit that lost is known as one. */
 export function takeRecords<S extends object>(S: S, marks: Marks, records: TimedRecord[], then: Marks): Taken<S> {
@@ -246,17 +261,9 @@ export function takeRecords<S extends object>(S: S, marks: Marks, records: Timed
     const key = keyOf(r.kind, r.id)
     if (isUnit(key)) continue
     const l = before.get(key)
-    const mine = next.pending[key]
-    const edited = !!mine && isLater(mine.at, r.at)
-    const moved = !!mine && isLater(mine.movedAt, r.movedAt)
-    const theirs = timesIn({ ...r, deleted: r.deleted || undefined })
+    const { edited, theirs, waits } = weigh(next.pending[key], r)
     next.confirmed[key] = r.unread && !l ? { ...theirs, unread: true } : theirs
-    if (edited || moved)
-      next.pending[key] = timesIn({
-        ...(moved ? mine : theirs),
-        at: edited ? mine.at : r.at,
-        deleted: (edited ? mine.deleted : r.deleted) || undefined
-      })
+    if (waits) next.pending[key] = waits
     else drop(next.pending, key)
     if (edited || r.unread) continue
     const same = !!l && !r.deleted && sameData(l.data, r.data)
@@ -278,7 +285,7 @@ function inOrder(S: Doc, marks: Marks, records: TimedRecord[]): Doc {
     if (!Array.isArray(list)) continue
     const ids = listIds(list)
     const rows = list.map((data: unknown, i) => {
-      const id = ids[i]!
+      const id = ids[i] ?? ''
       return { data, id, ord: placeIn(marks, keyOf(kind, id)) ?? Infinity }
     })
     const sorted = [...rows].sort((a, b) => (a.ord === b.ord ? (a.id < b.id ? -1 : 1) : a.ord - b.ord))

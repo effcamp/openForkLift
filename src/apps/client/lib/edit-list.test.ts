@@ -14,12 +14,13 @@ import {
 } from './edit-list.ts'
 import { hashOf } from './set-aside.ts'
 
+const [W1, W2] = [
+  { id: 'w1', d: '2026-12-01', entries: [] },
+  { id: 'w2', d: '2026-12-02', entries: [] }
+]
 const doc = () => ({
   unit: 'kg',
-  workouts: [
-    { id: 'w1', d: '2026-12-01', entries: [] },
-    { id: 'w2', d: '2026-12-02', entries: [] }
-  ],
+  workouts: [W1, W2],
   routines: [{ id: 'r1', name: 'Push' }],
   exWeights: { squat: { w: 100 } },
   active: { id: 'running' },
@@ -54,7 +55,7 @@ describe('what is edited here', () => {
     const m = inStep(S)
     const next = {
       ...S,
-      workouts: [{ id: 'w0', d: '2026-11-30', entries: [] }, { ...S.workouts[0]!, note: 'x' }, S.workouts[1]!],
+      workouts: [{ id: 'w0', d: '2026-11-30', entries: [] }, { ...W1, note: 'x' }, W2],
       routines: [],
       active: { id: 'other' }
     }
@@ -71,9 +72,9 @@ describe('what is edited here', () => {
     const m = inStep(S)
     const next = { ...S, routines: [{ id: 'r1', name: 'Pull' }] }
     noteEdits(S, next, m, 3) // the clock was put back
-    expect(m.pending['routine:r1']!.at).toBe(11)
+    expect(m.pending['routine:r1']?.at).toBe(11)
     noteEdits(next, S, m, 3)
-    expect(m.pending['routine:r1']!.at).toBe(12)
+    expect(m.pending['routine:r1']?.at).toBe(12)
   })
 
   it('in another order, only the place of what moved is edited', () => {
@@ -138,9 +139,9 @@ describe('what is sent', () => {
     const two = { ...one, routines: [{ id: 'r1', name: 'two' }] }
     noteEdits(one, two, m, 60)
     confirm(m, first, new Set(['map_entry:exWeights:squat']))
-    expect(m.confirmed['routine:r1']!.at).toBe(50)
-    expect(m.pending['routine:r1']!.at).toBe(60)
-    expect(m.pending['map_entry:exWeights:squat']!.at).toBe(50)
+    expect(m.confirmed['routine:r1']?.at).toBe(50)
+    expect(m.pending['routine:r1']?.at).toBe(60)
+    expect(m.pending['map_entry:exWeights:squat']?.at).toBe(50)
   })
 
   it('and is not there though nobody deleted it, says so and deletes nothing', () => {
@@ -169,7 +170,7 @@ describe('what the server answers', () => {
     expect(out.S.exWeights).toEqual({ squat: { w: 100 }, bench: { w: 80 } })
     expect(out.S.active).toEqual({ id: 'running' })
     expect(out.lost).toEqual([])
-    expect(m.confirmed['routine:r1']!.at).toBe(20)
+    expect(m.confirmed['routine:r1']?.at).toBe(20)
     expect(sent(out.S, m).map(e => [e.id, e.at])).toEqual([['r1', 50]])
   })
 
@@ -203,9 +204,9 @@ describe('what the server answers', () => {
     const m = inStep(S)
     const moved = { ...S, workouts: [...S.workouts].reverse() }
     noteEdits(S, moved, m, 50)
-    const key = Object.keys(m.pending)[0]!
+    const key = Object.keys(m.pending)[0] ?? ''
     const id = key.slice(key.indexOf(':') + 1)
-    const data = { ...S.workouts.find(w => w.id === id)!, note: 'theirs' }
+    const data = { ...(id === 'w1' ? W1 : W2), note: 'theirs' }
     const out = take(moved, m, [rec({ kind: 'workout', id, at: 60, data, ord: id === 'w1' ? 0 : 1, movedAt: 10 })])
     expect(out.S.workouts.find(w => w.id === id)).toEqual(data)
     expect(ids(out.S)).toEqual(ids(moved))

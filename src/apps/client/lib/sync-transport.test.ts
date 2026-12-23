@@ -53,7 +53,7 @@ describe('the sync over tRPC', () => {
   it('says nothing of what it heard before it heard anything', async () => {
     answer = () => json(200, { result: { data: said } })
     await exchange({ ...asked, start: null, read: 0 })
-    expect(sent[0]!.body).toEqual(asked)
+    expect(sent[0]?.body).toEqual(asked)
   })
 
   it('fails with the status the engine reads, and asks once', async () => {

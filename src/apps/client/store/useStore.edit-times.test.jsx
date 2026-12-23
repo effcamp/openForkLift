@@ -716,7 +716,7 @@ describe('any order', () => {
     const all = new Map()
     const shown = S => new Map([...S.workouts.map(w => [w.id, w.note]), ['rest', S.restSec]])
     let made = 2
-    const edited = async (mut, S, who) => {
+    const edited = async (mut, S) => {
       const was = shown(S())
       mut()
       await Promise.resolve() // saved
@@ -738,7 +738,7 @@ describe('any order', () => {
     for (let i = 0; i < 60; i++) {
       clock += 20_000 // an answer is so late that it says nothing of the clock (clockOffset)
       const act = rnd(restarts ? 13 : 12)
-      if (act < 3) await edited(() => store().update(S => change(S, 'here', i)), () => store().S, 'here')
+      if (act < 3) await edited(() => store().update(S => change(S, 'here', i)), () => store().S)
       else if (act === 3) void store().pushState()
       else if (act === 4) void store().pullState()
       else if (act < 10 && onWay.length) {
@@ -746,7 +746,7 @@ describe('any order', () => {
         if (rnd(6)) await m.go()
         else m.lose()
       } else if (act === 10 || act === 11) {
-        await edited(() => { const S = server.doc(); change(S, 'there', i); server.sendFrom(server.seen(), S, clock) }, () => server.doc(), 'there')
+        await edited(() => { const S = server.doc(); change(S, 'there', i); server.sendFrom(server.seen(), S, clock) }, () => server.doc())
       } else if (act === 12 && rnd(2)) {
         onWay.length = 0
         await restart()

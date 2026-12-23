@@ -78,7 +78,7 @@ async function rejoin(a: Adoption): Promise<AdoptResult> {
   releaseAdopt(ctx)
   const e = await syncOrSay(ctx)
   if (gone(a)) return STALE
-  if (e) throw e
+  if (e) throw e as Error
   await applyStash(ctx)
   return { adopted: true, added: false, merged: had }
 }

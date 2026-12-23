@@ -15,7 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest: vi.f
 
 import { convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
-import { putSave, savedRecs } from '../test/utils/saved.ts'
+import { putSave } from '../test/utils/saved.ts'
 
 const ME = { id: 'me', name: 'Olga' }
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })

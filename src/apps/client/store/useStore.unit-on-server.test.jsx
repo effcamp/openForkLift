@@ -16,7 +16,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 import { convertStateUnit, convertWeight } from '@forklift/core/units'
 import { hashOf } from '../lib/set-aside.ts'
 import { twoDevices } from './two-devices.test-helper.js'
-import { putSave, savedCopy, savedRecs } from '../test/utils/saved.ts'
+import { putSave, savedCopy } from '../test/utils/saved.ts'
 
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
 const LB = kg => convertWeight(kg, 'kg', 'lb')

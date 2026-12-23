@@ -26,8 +26,6 @@ import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
 import { inUnitOf } from '@forklift/core/sync-merge'
 
-type Doc = Record<string, unknown>
-
 export function serverNow(ctx: Pick<Ctx, 'clockSkew'>) {
   return Date.now() + ctx.clockSkew
 }
@@ -127,7 +125,7 @@ export function standOn(ctx: Ctx, doc: ServerDoc, put: () => void, pending: Recs
     or deleted. The server may have it by now. */
 export function noteReplaced(ctx: Ctx, was: Record<string, Times>) {
   const r = loadRecs(ctx)
-  const here = recordsIn(ctx.get().S as Doc, r)
+  const here = recordsIn(ctx.get().S, r)
   const now = serverNow(ctx)
   const next = { ...r.pending }
   for (const [key, t] of Object.entries(was)) {

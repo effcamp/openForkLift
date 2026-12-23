@@ -111,7 +111,7 @@ interface Copy {
 function readKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
   const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
-  const { sync } = standing(e.sync, e.state as Record<string, unknown>, broken, { skew: ctx.clockSkew })
+  const { sync } = standing(e.sync, e.state, broken, { skew: ctx.clockSkew })
   return { state: inNewDays(S), sync: sync && mended(S, sync, broken) }
 }
 
@@ -152,21 +152,9 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
   allAgain(r) // so that each is weighed by its time
   const others = recordsOf({ state: theirs, sync: b.sync })
+  const dataOf = (key: string) => others.find(x => keyOf(x.kind, x.id) === key)?.data
   const { S, lost } = takeRecords(mine, r, others, a.sync)
-  const pending = { ...r.pending }
-  // What was confirmed waits only where the other copy has it older: a server put back since had lost it.
-  for (const key of Object.keys(pending)) if (!a.sync.pending[key] && !timesOf(b.sync, key)) drop(pending, key)
-  for (const [key, t] of Object.entries(b.sync.pending)) {
-    const now = timesOf(r, key)!
-    if (now.at !== t.at && !t.deleted && t.at > (b.sync.confirmed[key]?.at ?? 0))
-      lost.push({ key, data: others.find(x => keyOf(x.kind, x.id) === key)?.data })
-    if (now.at !== t.at && now.movedAt !== t.movedAt) continue // later in the other
-    pending[key] = now
-    const was = b.sync.confirmed[key]
-    if (was) r.confirmed[key] = was
-    else drop(r.confirmed, key)
-  }
-  r.pending = pending
+  for (const key of joinWaiting(r, a.sync, b.sync)) lost.push({ key, data: dataOf(key) })
   if (lost.length) keepLost(ctx, lost, LATER)
   const state = asState(Object.assign(clone(DEF), S))
   state.active = theirs.active ?? mine.active ?? null
@@ -174,13 +162,31 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   return { state, sync: r }
 }
 
+/** What waits once the two are one (`r`): what waited in either and is the later there. Answers what waited in `b` and lost. */
+function joinWaiting(r: Recs, a: Recs, b: Recs): string[] {
+  const lost: string[] = []
+  const pending = { ...r.pending }
+  // What was confirmed waits only where the other copy has it older: a server put back since had lost it.
+  for (const key of Object.keys(pending)) if (!a.pending[key] && !timesOf(b, key)) drop(pending, key)
+  for (const [key, t] of Object.entries(b.pending)) {
+    const now = timesOf(r, key) ?? t
+    const was = b.confirmed[key]
+    if (now.at !== t.at && !t.deleted && t.at > (was?.at ?? 0)) lost.push(key)
+    if (now.at !== t.at && now.movedAt !== t.movedAt) continue // later in the other
+    pending[key] = now
+    if (was) r.confirmed[key] = was
+    else drop(r.confirmed, key)
+  }
+  r.pending = pending
+  return lost
+}
+
 /** All of a copy, as the server would answer it. */
 function recordsOf({ state, sync }: Synced): TimedRecord[] {
   const here = recordsIn(state, sync)
   return Object.keys({ ...sync.confirmed, ...sync.pending }).flatMap(key => {
-    const t = timesOf(sync, key)!
-    const l = here.get(key)
-    if (isUnit(key) || (!l && !t.deleted)) return []
+    const [t, l] = [timesOf(sync, key), here.get(key)]
+    if (!t || isUnit(key) || (!l && !t.deleted)) return []
     const [kind, id] = [key.slice(0, key.indexOf(':')) as TimedRecord['kind'], key.slice(key.indexOf(':') + 1)]
     return [{ kind, id, at: t.at, deleted: !!t.deleted, data: l?.data, ord: t.ord ?? null, movedAt: t.movedAt ?? null }]
   })

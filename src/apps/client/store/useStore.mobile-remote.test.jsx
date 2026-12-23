@@ -14,7 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
 import { hashOf } from '../lib/set-aside.ts'
-import { openPhone, savedIn, savedRecs } from '../test/utils/saved.ts'
+import { openPhone, savedIn } from '../test/utils/saved.ts'
 import { trpcHttpOverRest } from '../test/utils/trpc.ts'
 
 const h = vi.hoisted(() => {
@@ -936,8 +936,8 @@ describe('a check-in from before in the phone\'s file', () => {
     expect(useStore.getState().S.dayForm).toEqual(want)
     expect(srv.doc().dayForm).toEqual(want)
     const sent = srv.sent().filter(c => c.kind === 'day_form')
-    if (beside) expect(sent.map(c => [c.id, c.data, c.at])).toEqual([['2026-09-11', want['2026-09-11'], 2500]])
-    else expect(sent.map(c => c.at)).toEqual([0, 0]) // over nothing that is there
+    // Without what the sync knew, both go, over nothing that is there.
+    expect(sent.map(c => [c.id, c.data, c.at])).toEqual(beside ? [['2026-09-11', want['2026-09-11'], 2500]] : Object.entries(want).map(([d, day]) => [d, day, 0]))
   })
 })
 

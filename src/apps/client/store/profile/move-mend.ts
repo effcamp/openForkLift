@@ -53,6 +53,6 @@ function stillHere(here: State, file: State, broken: Broken[], marks: Marks) {
   const lists = broken.filter(b => b.whole || /^\w+:#\d+$/.test(b.key)).map(b => b.key.replace(/#\d+$/, ''))
   return [...mine]
     .filter(([key]) => named.has(key) || (!there.has(key) && lists.some(of => key.startsWith(of))))
-    .filter(([key, l]) => marks.confirmed[key] || !isDefault(l)) // never chosen here: what is left in the file says more
+    .filter(([key, l]) => !!marks.confirmed[key] || !isDefault(l)) // never chosen here: what is left in the file says more
     .map(([, l]) => l)
 }

@@ -118,11 +118,17 @@ async function callOnce(ctx: Ctx, tok: Session): Promise<boolean | null> {
   ctx.most = MOST
   ctx.lastCheck = Date.now()
   const more = take(ctx, r, { unit, edits }, a)
-  if (more !== 'switch') return more
+  return more === 'switch' ? switchAgain(ctx, tok, r, a.unit) : more
+}
+
+/** The switch this copy knows of (`r.unit`) made on the server, which has an older one (`there`). As callOnce answers. */
+async function switchAgain(ctx: Ctx, tok: Session, r: Recs, there: UnitSwitch | null): Promise<true | null> {
+  const mine = r.unit
+  if (!mine) return true
   // The last switch of the unit is one that the server does not have: it is made again before anything else.
   // Where a backup held on to the unit there was, a switch of only the label that it did not know of is undone as one.
-  const convert = r.unit!.convert && !(r.unit!.kept && a.unit?.convert === false)
-  const { at, putBackTo } = await timed(ctx, () => askForUnit({ ...r.unit!, convert }, r))
+  const convert = mine.convert && !(mine.kept && there?.convert === false)
+  const { at, putBackTo } = await timed(ctx, () => askForUnit({ ...mine, convert }, r))
   if (!isCurrent(ctx, tok)) return null
   // Put back once more, it switched nothing, and says so in the next answer as well.
   if (r.unit) r.unit = { ...r.unit, convert, at: putBackTo === null ? Math.min(at, r.unit.at) : r.unit.at }
@@ -140,58 +146,83 @@ interface Sent {
 function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   const then = { confirmed: r.confirmed, pending: r.pending }
   const refused = new Map(a.refused.map(e => [keyOf(e.kind, e.id), e.error]))
-  // 1. While the profile is in another unit, nothing was written.
+  // While the profile is in another unit, nothing was written.
   const weighed = !a.unit || a.unit.unit === sent.unit
+  // 1.
   if (weighed) confirm(r, sent.edits, new Set(refused.keys()))
-  if (r.back && !r.back.all) r.back = { n: r.back.n + a.written, all: false }
+  countBack(r, a.written)
   // 2. Before any record of the answer is taken: those are older than what was lost.
-  if (a.putBackTo !== null) {
-    const here = weighed ? sent.edits.map(e => keyOf(e.kind, e.id)).filter(key => !r.pending[key]) : []
-    allAgain(r)
-    for (const key of here) drop(r.pending, key) // it has those from this very call
-    r.back = { n: r.back ? here.length : 0, all: false } // some were on their way back already
-  }
-  // 3.
-  if (a.unit && r.unit && a.unit.at < r.unit.at) {
-    Object.assign(r, { cursor: 0, start: a.start, read: 0 })
-    save(ctx)
-    return 'switch'
-  }
-  // 4 and 5.
+  if (a.putBackTo !== null) sendAllBack(r, weighed ? sent.edits : [])
   const was = ctx.get().S
-  let S = a.unit && a.unit.unit !== (was.unit || 'kg') ? inUnit(ctx, r, was, a.unit) : was
-  // An app from before the one call writes how it switched after the unit itself. Heard of in between, it seemed to convert.
-  const onlyLabel = !!a.unit && S === was && a.unit.at === r.unit?.at && r.unit.convert && !a.unit.convert
-  if (onlyLabel) S = { ...convertStateUnit(was, was.unit === 'lb' ? 'kg' : 'lb'), unit: was.unit }
-  if (a.unit) r.unit = { unit: a.unit.unit, convert: a.unit.convert, at: a.unit.at }
+  let S = was
+  if (a.unit) {
+    // 3.
+    if (r.unit && a.unit.at < r.unit.at) {
+      Object.assign(r, { cursor: 0, start: a.start, read: 0 })
+      save(ctx)
+      return 'switch'
+    }
+    // 4.
+    S = followUnit(ctx, r, was, a.unit)
+    r.unit = { unit: a.unit.unit, convert: a.unit.convert, at: a.unit.at }
+  }
+  const switched = S !== was
+  // 5.
   const records = readableRecords(ctx, a.records)
   const taken = takeRecords(S, r, records, then)
   S = withSwitch(taken.S, records)
   if (taken.lost.length) keepLost(ctx, taken.lost, LATER)
   // 6.
   const again = refused.size > 0 && takeRefusals(ctx, r, { S, refused, sent, now: a.now ?? serverNow(ctx) })
-  // 7.
-  const moved = r.cursor !== a.cursor || r.start !== a.start || r.read !== a.read
-  Object.assign(r, { cursor: a.cursor, start: a.start, read: a.read })
-  if (!a.more) {
-    delete r.before
-    // What the server has as well waits no longer.
-    if (r.back && !r.back.all) r.back = { n: r.back.n + Object.keys(r.pending).length, all: true }
-  }
+  const moved = noteRead(r, a) // 7
   if (S !== was) {
-    excuse(
-      ctx,
-      onlyLabel || (a.unit && a.unit.unit !== (was.unit || 'kg')) ? null : records.map(x => keyOf(x.kind, x.id))
-    )
+    excuse(ctx, switched ? null : records.map(x => keyOf(x.kind, x.id)))
     put(ctx, r, S)
   }
   reached(ctx)
   if (S !== was || moved || sent.edits.length || a.putBackTo !== null) save(ctx)
   else saveLater(ctx) // every half minute there is nothing new: not worth a save
   // 8.
-  const asked = new Set(sent.edits.map(e => keyOf(e.kind, e.id)))
+  return a.more || waitsStill(r, sent.edits, !weighed || again || ctx.syncAgain)
+}
+
+/** Whether something waits that is worth another call at once: what was not in this one, or, `anew`, anything. */
+function waitsStill(r: Recs, sent: Edit[], anew: boolean): boolean {
+  const asked = new Set(sent.map(e => keyOf(e.kind, e.id)))
   const waits = Object.keys(r.pending)
-  return a.more || (waits.length > 0 && (!weighed || again || ctx.syncAgain || waits.some(key => !asked.has(key))))
+  return anew ? waits.length > 0 : waits.some(key => !asked.has(key))
+}
+
+/** So many more records are there again since the server was put back. `all`: no more can come. */
+function countBack(r: Recs, n: number, all = false) {
+  if (r.back && !r.back.all) r.back = { n: r.back.n + n, all }
+}
+
+/** The server was put back to a backup. `sent`: what it has from this very call. */
+function sendAllBack(r: Recs, sent: Edit[]) {
+  const here = sent.map(e => keyOf(e.kind, e.id)).filter(key => !r.pending[key])
+  allAgain(r)
+  for (const key of here) drop(r.pending, key)
+  r.back = { n: r.back ? here.length : 0, all: false } // some were on their way back already
+}
+
+/** Up to where the server was read. Whether that moved. */
+function noteRead(r: Recs, { cursor, start, read, more }: Answer): boolean {
+  const moved = r.cursor !== cursor || r.start !== start || r.read !== read
+  Object.assign(r, { cursor, start, read })
+  if (more) return moved
+  delete r.before
+  // What the server has as well waits no longer.
+  countBack(r, Object.keys(r.pending).length, true)
+  return moved
+}
+
+/** The copy as the last switch of the unit leaves it, the very same one when it has been through that. */
+function followUnit(ctx: Ctx, r: Recs, was: State, unit: UnitSwitch): State {
+  if (unit.unit !== (was.unit || 'kg')) return inUnit(ctx, r, was, unit)
+  // An app from before the one call writes how it switched after the unit itself. Heard of in between, it seemed to convert.
+  if (unit.at !== r.unit?.at || !r.unit.convert || unit.convert) return was
+  return { ...convertStateUnit(was, was.unit === 'lb' ? 'kg' : 'lb'), unit: was.unit }
 }
 
 /** The copy gone over to the unit of the profile, the running workout with it. Converted is not edited: every time stays. */
@@ -220,7 +251,7 @@ function put(ctx: Ctx, r: Recs, S: State) {
   const next = asState({ ...clone(DEF), ...S })
   const before = { ...next, queue: next.queue && clone(next.queue), rotation: next.rotation && clone(next.rotation) }
   const refill = refillIfComplete(next)
-  if (refill) next.edited = { ...(next.edited || {}), queue: Math.max(Date.now(), highestStamp(next) + 1) }
+  if (refill) next.edited = Object.assign({}, next.edited, { queue: Math.max(Date.now(), highestStamp(next) + 1) })
   persist(ctx, next, false, refill, false)
   if (refill) noteEdits(before, next, r, serverNow(ctx))
 }
@@ -243,7 +274,8 @@ function takeRefusals(
       if (e.at !== sentAt.get(key)) continue // edited since: that one is still to be weighed
       drop(pending, key)
       r.confirmed = { [key]: timesIn(e), ...r.confirmed } // or it would be new here, and go again on the next start
-      keepLost(ctx, here.has(key) ? [{ key, data: here.get(key)!.data }] : [], error)
+      const lost = here.get(key)
+      keepLost(ctx, lost ? [{ key, data: lost.data }] : [], error)
       continue
     }
     const was = r.confirmed[key]

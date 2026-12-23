@@ -27,18 +27,19 @@ export function checkSave(ctx: Ctx, S: State): void {
   const was = seen.get(ctx)
   const owner = r?.owner ?? ''
   seen.set(ctx, { S, owner, excused: new Set() })
-  if (!was?.excused || !r || !owner || was.owner !== owner || device.owner !== owner) return
+  const excused = was?.excused
+  if (!excused || !r || !owner || was.owner !== owner || device.owner !== owner) return
   if (ctx.adoptHold || ctx.leaving || (!r.cursor && !Object.keys(r.confirmed).length)) return
   const [before, now] = [recordsIn(was.S, r), recordsIn(S, r)]
   const unsaid = [...new Set([...before.keys(), ...now.keys()])].filter(
-    key => !r.pending[key] && !was.excused!.has(key) && !sameData(before.get(key)?.data, now.get(key)?.data)
+    key => !r.pending[key] && !excused.has(key) && !sameData(before.get(key)?.data, now.get(key)?.data)
   )
   for (const [kind, field] of Object.entries(LIST_KINDS)) {
     const order = (doc: State) => listIds((doc[field] as unknown[]) ?? []).map(id => kind + ':' + id)
     const both = (keys: string[], others: Set<string>) => keys.filter(key => others.has(key))
     const [a, b] = [order(was.S), order(S)]
     const [had, has] = [both(a, new Set(b)), both(b, new Set(a))]
-    const quiet = (key: string) => !r.pending[key] && !was.excused!.has(key)
+    const quiet = (key: string) => !r.pending[key] && !excused.has(key)
     if (has.every(quiet) && had.some((key, i) => key !== has[i])) unsaid.push('the order of ' + field)
   }
   if (unsaid.length) throw new Error('Changed, and noted nowhere as an edit: ' + unsaid.join(', '))

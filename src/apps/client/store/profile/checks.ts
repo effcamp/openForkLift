@@ -46,7 +46,10 @@ export async function checkRev(ctx: Ctx, force = false) {
     if (!ctx.adopting && adoptOwed(ctx)) void ctx.get().resumeAdoption()
     return
   }
-  if (ctx.syncing) return void (await ctx.syncing)
+  if (ctx.syncing) {
+    await ctx.syncing
+    return
+  }
   await ctx.get().pullState() // the call itself is the small check
   // What was kept here at a sign-out, when the start had no connection to add it back.
   if (!ctx.get().sync.lastError) await applyStash(ctx)
