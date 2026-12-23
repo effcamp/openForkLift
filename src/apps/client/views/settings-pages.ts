@@ -68,7 +68,7 @@ export const PAGES: Partial<Record<string, Page>> = {
     parent: 'integrations',
     mod: 'health'
   },
-  // The body scale over Bluetooth (views/ScaleSettings.tsx), a try-out.
+  // The body scale over Bluetooth (views/ScaleSettings.tsx).
   scale: { title: 'Your scale', icon: 'scale', tint: 'var(--teal)' }
 }
 

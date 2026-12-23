@@ -396,7 +396,8 @@ export async function disableHealth({ removeWritten = false }: { removeWritten?:
 let started = false
 // What was deleted of the profile as the sync knows it (store/profile/records.ts deletedOf), given at launch.
 let deletedRef: (() => Deleted) | null = null
-const deletedNow = (S: Partial<State>) => deletedIn(S, deletedRef?.())
+/** What was deleted of this profile, for whatever brings something in. */
+export const deletedNow = (S: Partial<State>): Deleted => deletedIn(S, deletedRef?.())
 
 export function initHealthSync(
   getState: GetState,
@@ -696,15 +697,16 @@ function moveBodyComp(r: ReadPass) {
     const old = bodyCompRecords(h.body)
     if (old.length)
       r.apply(
-        probe => addBodyComp(probe, old, { src, now }).length > 0,
+        probe => addBodyComp(probe, old, { src, now, deleted: deletedNow(probe) }).length > 0,
         s => {
-          addBodyComp(s, old, { src, now })
+          addBodyComp(s, old, { src, now, deleted: deletedNow(s) })
           dateBodyComp(s, now)
         }
       )
     // Only once the profile holds every one of them: a profile not loaded yet keeps the file's copy.
     const S = r.getState()
-    if (S && !addBodyComp(JSON.parse(JSON.stringify(S)) as State, old, { src, now }).length) h.body = undefined // seen as a change below; dropped when the file is written
+    if (S && !addBodyComp(JSON.parse(JSON.stringify(S)) as State, old, { src, now, deleted: deletedNow(S) }).length)
+      h.body = undefined // seen as a change below; dropped when the file is written
   }
   if (applyFn) r.apply(s => dateBodyComp(s, now) > 0)
 }
@@ -723,9 +725,9 @@ async function readBodyComp(r: ReadPass) {
     const records: unknown[] = Array.isArray(res?.records) ? res.records : []
     if (records.length)
       r.apply(
-        probe => addBodyComp(probe, records, { src, now }).length > 0,
+        probe => addBodyComp(probe, records, { src, now, deleted: deletedNow(probe) }).length > 0,
         s => {
-          addBodyComp(s, records, { src, now })
+          addBodyComp(s, records, { src, now, deleted: deletedNow(s) })
           dateBodyComp(s, now)
         }
       )

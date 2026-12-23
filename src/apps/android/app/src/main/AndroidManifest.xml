@@ -298,8 +298,16 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- Whether the Health Connect app is there, on Android 13 and lower. -->
+    <!-- openScale's history (OpenScalePlugin): openScale's own permission, one for each of its two published
+         builds, asked for when "Bring in openScale's history" is opened in Settings. It covers reading
+         and writing; ForkLift only reads. Without openScale on the phone nobody can give it. -->
+    <uses-permission android:name="com.health.openscale.READ_WRITE_DATA" />
+    <uses-permission android:name="com.health.openscale.oss.READ_WRITE_DATA" />
+
+    <!-- Whether the Health Connect app is there, on Android 13 and lower, and whether openScale is. -->
     <queries>
+        <package android:name="com.health.openscale" />
+        <package android:name="com.health.openscale.oss" />
         <package android:name="com.google.android.apps.healthdata" />
         <!-- "Take a photo" in a file picker opens the camera app: Capacitor's file chooser asks the
              package manager for one first, and since Android 11 that answer is empty without this. -->

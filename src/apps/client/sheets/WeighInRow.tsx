@@ -3,6 +3,7 @@ import { fmtClockTime, fmtDate, fmtNum } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import Icon from '../components/Icon.tsx'
 import { removeWeighIn, restoreWeighIn, type Reading } from '@forklift/core/weigh-ins'
+import { isOurs } from '@forklift/core/scale-log'
 import { bwSheet } from './BodyWeightSheet.tsx'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { ui } from './shared.ts'
@@ -63,7 +64,7 @@ export function WeighInRow({
         aria-label={t('Edit weigh-in') + ', ' + whenSaid}
       >
         {when}
-        {r.src && r.src !== 'import' && <Icon name="heart" className="bw-src" />}
+        {r.src && r.src !== 'import' && <Icon name={isOurs(r.src) ? 'scale' : 'heart'} className="bw-src" />}
       </button>
       <span className="row" style={{ gap: 12 }}>
         <b>

@@ -10,6 +10,7 @@ import {
   foldNutritionBody,
   weightsKg,
   bodyFatDays,
+  bodyDays,
   dayNoteText,
   loadProfile,
   changesSince
@@ -175,4 +176,13 @@ test("nutrition reads the scale's body fat by its day", async () => {
     { date: '2026-12-02', pct: 20.5 },
     { date: '2026-12-03', pct: 21.4 }
   ])
+  // Every kind goes by the day's first as well, and a body that is no list of values is passed over.
+  await db.$client`update gym.weigh_ins set data = jsonb_set(data, '{body,lean}', '61.5') where data -> 'body' ? 'fat'`
+  await db.$client`update gym.weigh_ins set data = data || '{"body":"x"}' where not data ? 'body'`
+  const all = await bodyDays(db, '2026-12-01', '2026-12-03', ['fat', 'lean'])
+  assert.deepEqual(
+    all.filter(r => r.kind === 'fat').map(r => r.value),
+    [22, 20.5, 21.4]
+  )
+  assert.ok(all.some(r => r.kind === 'lean' && r.value === 61.5))
 })

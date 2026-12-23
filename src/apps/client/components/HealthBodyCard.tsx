@@ -1,7 +1,6 @@
-// Body composition from the phone's health hub (lib/health-read.ts bodyCompSummary): the latest body
-// fat, lean mass, bone mass, body water and BMR a scale saved there, with the change over about a
-// month. Read on the phone (switch in Settings → Integrations → Health Connect) into the profile's
-// S.bodyComp, which syncs, so every device signed in to the account shows it. Read-only.
+// Body composition (lib/health-read.ts bodyCompSummary): the latest of each value a scale gave, with the
+// change over about a month. A scale of ours and openScale's history have them on their weigh-ins. What came
+// from the phone's health hub (switch in Settings → Integrations → Health Connect) is in S.bodyComp.
 import { bodyCompSummary, bodyCompLists, LB_PER_KG } from '../lib/health-read.ts'
 import { fmtDate, fmtNum, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
@@ -28,6 +27,14 @@ export function bodyCompValue(kind: string, v: number, unit: WeightUnit | undefi
   return { v: Math.round((lb ? v * LB_PER_KG : v) * 10) / 10, unit: lb ? 'lb' : 'kg' }
 }
 
+/** Where the values shown are from. What the hub does not have is on a weigh-in. */
+function origin(rows: readonly BodyCompRow[], bodyComp: Record<string, BodyCompRecord> | null | undefined): string {
+  const hub = Object.values(bodyComp ?? {}).filter(e => rows.some(r => e?.k === r.kind && e.t === r.t))
+  if (!hub.length) return t('From your scale')
+  if (rows.some(r => !hub.some(e => e.k === r.kind && e.t === r.t))) return t('From your scale and Health Connect')
+  return hub.some(e => e.src === 'ah') ? t('From Apple Health') : t('From Health Connect')
+}
+
 interface BodyCompRow {
   kind: string
   t: number
@@ -47,10 +54,10 @@ export default function HealthBodyCard({
 }) {
   const rows: BodyCompRow[] = bodyCompSummary(bodyCompLists(bodyComp, bodyweight))
   if (!rows.length) return null
-  const ios = Object.values(bodyComp ?? {}).some(e => e?.src === 'ah')
+  const from = origin(rows, bodyComp)
   return (
     <div className="card hc-body">
-      <div className="muted small">{ios ? t('From Apple Health') : t('From Health Connect')}</div>
+      <div className="muted small">{from}</div>
       <div className="hc-body-grid">
         {rows.map(r => {
           const now = bodyCompValue(r.kind, r.v, unit)
@@ -74,7 +81,9 @@ export default function HealthBodyCard({
         })}
       </div>
       <div className="small dim" style={{ marginTop: 10 }}>
-        {t('Straight from your scale, read-only. Change it where it was measured.')}
+        {from === t('From your scale')
+          ? t('Worked out by your scale. They belong to their weigh-in, and go when you delete it.')
+          : t('Straight from your scale, read-only. Change it where it was measured.')}
       </div>
     </div>
   )

@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 // The scale's store against a made-up plugin: what it asks of the phone and when, what of a weigh-in
-// is shown, and that nothing of it is kept. The Bluetooth side is ScaleSessionTest.java's.
+// is shown, and what is saved, asked or taken back. The Bluetooth side is ScaleSessionTest.java's.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ScaleEvents, ScaleState } from '../lib/scale.ts'
+import type { WeighInLog } from '@forklift/core/scale-log'
+import { addWeighIn, readingsOf, removeWeighIn, timeOf } from '@forklift/core/weigh-ins'
 import type * as Store from './useScale.ts'
 
 const m = vi.hoisted(() => ({
@@ -15,9 +17,19 @@ const m = vi.hoisted(() => ({
   state: { supported: true, permission: 'granted', bluetooth: true, where: 'off' } as ScaleState,
   /** What a tap on Android's question makes of the permission. */
   answer: 'granted' as ScaleState['permission'],
-  on: {} as Partial<ScaleEvents>
+  on: {} as Partial<ScaleEvents>,
+  log: {} as WeighInLog,
+  /** What goes wrong with a save: the edit itself, or the disk. */
+  broken: null as 'edit' | 'disk' | null
 }))
 vi.mock('../lib/platform-now.ts', () => ({ platformNow: () => (m.android ? 'android' : null) }))
+vi.mock('./useStore.ts', () => ({ useStore: { getState: () => ({ S: m.log }) } }))
+vi.mock('./gym-records.ts', () => ({
+  saveGymRecords: (edit: (log: WeighInLog) => void) => {
+    if (m.broken !== 'edit') edit(m.log)
+    return Promise.resolve(!m.broken)
+  }
+}))
 vi.mock('../lib/mobile.ts', () => ({
   MOBILE: true,
   readJsonFile: async () => m.file,
@@ -62,8 +74,7 @@ vi.mock('@capacitor/core', () => {
 const MINE = { address: '00:11:22:33:44:55', name: 'QN-Scale', kind: 'qn' }
 const WHO = { male: true, age: 40, heightCm: 180 }
 let s: typeof Store
-const context = (over: object = {}) =>
-  s.setScaleContext({ paused: false, unit: 'kg', person: WHO, weighIns: undefined, user: 'a', ...over })
+const context = (over: object = {}) => s.setScaleContext({ paused: false, person: WHO, user: 'a', ...over })
 const flush = () => vi.advanceTimersByTimeAsync(0)
 const start = async (file: unknown, over: object = {}) => {
   m.file = file
@@ -85,7 +96,9 @@ beforeEach(async () => {
     asked: [],
     listens: [],
     on: {},
-    answer: 'granted'
+    answer: 'granted',
+    log: { unit: 'kg', bodyweight: [{ d: '2026-03-01', w: 80 }] },
+    broken: null
   })
   m.state = { supported: true, permission: 'granted', bluetooth: true, where: 'off' }
   s = await import('./useScale.ts')
@@ -96,7 +109,7 @@ describe('the switch off', () => {
   it('asks nothing of the phone, whatever happens in the app', async () => {
     await start(null)
     context({ paused: true })
-    context({ unit: 'lb' })
+    context({ person: null })
     await flush()
     expect(m.asked).toEqual([])
     expect(m.on).toEqual({})
@@ -205,7 +218,7 @@ describe('the start of the app', () => {
 
   it('tells the plugin when the person changes, and not when nothing did', async () => {
     await start({ on: true, scale: MINE })
-    context({ person: { ...WHO }, weighIns: [] })
+    context({ person: { ...WHO } })
     await flush()
     expect(m.listens).toHaveLength(1)
     context({ person: null })
@@ -231,10 +244,8 @@ describe("the unit on the scale's own display", () => {
   const told = () => m.listens.map(l => (l as { display: string }).display)
 
   it('is kg for a scale chosen before the setting, whatever the app shows', async () => {
-    await start({ on: true, scale: MINE }, { unit: 'lb' })
-    context({ unit: 'kg' })
-    context({ unit: 'lb' })
-    await flush()
+    m.log.unit = 'lb'
+    await start({ on: true, scale: MINE })
     expect(told()).toEqual(['kg'])
   })
 
@@ -271,9 +282,13 @@ describe('the card', () => {
   })
 
   it('shows somebody else their weight and nothing worked out for the wrong body', () => {
-    context({ weighIns: [{ d: '2026-01-01', w: 60 }] })
+    m.log.bodyweight = [{ d: '2026-01-01', w: 40 }]
     m.on.reading?.({ kg: 80, ohm: 500, body })
-    expect(card()).toEqual({ is: 'reading', reading: { kg: 80, ohm: 0, mine: false, at: Date.now() } })
+    const before = { d: '2026-01-01', kg: 40 }
+    expect(card()).toEqual({
+      is: 'reading',
+      reading: { kg: 80, ohm: 0, mine: false, at: Date.now(), fate: 'asked', before }
+    })
     expect(s.useScale.getState().last).not.toHaveProperty('body')
   })
 
@@ -313,9 +328,8 @@ describe('the card', () => {
 
   it('stays away once put away, until the next person', () => {
     m.on.counting?.({ kg: 40 })
-    s.dismissScaleCard()
-    m.on.counting?.({ kg: 60 })
     m.on.reading?.({ kg: 80, ohm: 0 })
+    s.dismissScaleCard()
     m.on.reading?.({ kg: 80, ohm: 500 })
     expect(card()).toBeNull()
     expect(s.useScale.getState().last?.ohm).toBe(500)
@@ -326,5 +340,205 @@ describe('the card', () => {
     m.on.gone?.()
     m.on.reading?.({ kg: 80, ohm: 500 })
     expect(card()?.is).toBe('reading')
+  })
+})
+
+describe('the log', () => {
+  const NOW = Date.parse('2026-03-02T08:00:00Z')
+  const body = { fat: 20, water: 55, bmi: 24.7 }
+  const last = () => s.useScale.getState().last
+  const card = () => s.useScale.getState().card
+  const weights = () => (m.log.bodyweight ?? []).filter(b => b?.d === '2026-03-02').flatMap(b => b?.ins?.map(r => r?.w))
+  const step = (kg: number, ohm = 0) => {
+    m.on.counting?.({ kg: kg / 2 })
+    m.on.reading?.({ kg, ohm, ...(ohm ? { body } : {}) })
+  }
+  beforeEach(async () => {
+    vi.setSystemTime(NOW)
+    await start({ on: true, scale: MINE })
+  })
+
+  const bodies = () => (m.log.bodyweight ?? []).flatMap(b => readingsOf(b)).flatMap(r => Object.keys(r.body ?? {}))
+  const day = () => m.log.bodyweight?.filter(b => b?.d === '2026-03-02')
+
+  it('saves one near the last without a question, and takes it back', () => {
+    step(80.4, 500)
+    expect(last()).toMatchObject({ fate: 'saved', mine: true, body })
+    expect(weights()).toEqual([80.4])
+    expect(bodies()).toEqual(['fat', 'water', 'ohm'])
+    s.leaveReading()
+    expect(card()).toMatchObject({ reading: { fate: 'left' } })
+    expect(day()).toEqual([])
+    // No copy of it is to come through the health hub.
+    expect(m.log.weighInsGone).toEqual({ ['s' + NOW.toString(36)]: { t: NOW, kg: 80.4, _ts: NOW } })
+    s.keepReading()
+    expect(last()?.fate).toBe('saved')
+    expect(weights()).toEqual([80.4])
+    expect(m.log.weighInsGone).toEqual({})
+  })
+
+  it('has one to take back when it is stepped on again after a full phone', async () => {
+    m.broken = 'disk'
+    step(80.4, 500)
+    await flush()
+    expect(last()?.fate).toBe('failed')
+    m.on.gone?.()
+    m.broken = null
+    vi.setSystemTime(NOW + 60_000)
+    step(80.3, 500)
+    expect(last()?.fate).toBe('saved')
+    s.leaveReading()
+    expect(day()).toEqual([])
+    expect(Object.keys(m.log.weighInsGone ?? {})).toHaveLength(1)
+  })
+
+  it('takes the next one after it was deleted in the list, also when it had been typed before', () => {
+    addWeighIn(m.log, { d: '2026-03-02', at: timeOf(NOW), w: 80.4, id: 'typed' })
+    step(80.4, 500)
+    removeWeighIn(m.log, '2026-03-02', 'typed')
+    m.on.gone?.()
+    vi.setSystemTime(NOW + 60_000)
+    step(80.4, 500)
+    expect(last()?.fate).toBe('saved')
+    expect(weights()).toEqual([80.4])
+  })
+
+  it('asks nothing about a bag', () => {
+    const was = structuredClone(m.log)
+    step(12.5, 0)
+    expect(last()).toMatchObject({ fate: 'light', mine: false })
+    s.keepReading()
+    s.leaveReading()
+    expect(last()?.fate).toBe('light')
+    expect(m.log).toEqual(was)
+  })
+
+  it('takes the next one after an Undo, however alike it is', () => {
+    step(80.4, 500)
+    s.leaveReading()
+    m.on.gone?.()
+    vi.setSystemTime(NOW + 60_000)
+    step(80.4, 500)
+    expect(last()?.fate).toBe('saved')
+    expect(weights()).toEqual([80.4])
+  })
+
+  it('adds the resistance that comes late to the same weigh-in, and Undo takes both', () => {
+    step(80.4)
+    expect(bodies()).toEqual([])
+    vi.setSystemTime(NOW + 9000)
+    m.on.reading?.({ kg: 80.4, ohm: 500, body })
+    expect(weights()).toEqual([80.4])
+    expect(bodies()).toHaveLength(3)
+    expect(last()).toMatchObject({ at: NOW, ohm: 500, fate: 'saved' })
+    s.leaveReading()
+    expect(day()).toEqual([])
+  })
+
+  it('is one weigh-in when its weight settles a little with the resistance, also after an Undo', () => {
+    step(80.4)
+    m.on.reading?.({ kg: 80.75, ohm: 500, body })
+    expect(weights()).toEqual([80.8])
+    s.leaveReading()
+    expect(day()).toEqual([])
+    m.on.reading?.({ kg: 80.4, ohm: 501, body })
+    expect(last()?.fate).toBe('left')
+    expect(day()).toEqual([])
+  })
+
+  it('stays deleted when it was deleted in the list, also when its resistance comes after', () => {
+    step(80.4)
+    removeWeighIn(m.log, '2026-03-02', 's' + NOW.toString(36))
+    m.on.reading?.({ kg: 80.7, ohm: 500, body })
+    expect(last()?.fate).toBe('left')
+    expect(day()).toEqual([])
+    s.keepReading() // unless somebody asks for it
+    expect(last()?.fate).toBe('saved')
+    expect(weights()).toEqual([80.7])
+  })
+
+  it('is one weigh-in when somebody steps on twice', () => {
+    step(80.4, 500)
+    m.on.gone?.()
+    vi.setSystemTime(NOW + 60_000)
+    step(80.3, 500)
+    expect(weights()).toEqual([80.3])
+    s.leaveReading()
+    expect(weights()).toEqual([])
+  })
+
+  it('saves nothing of one far off before the answer, nor shows what it is worked out from', async () => {
+    const was = structuredClone(m.log)
+    step(60, 500)
+    expect(card()).toEqual({
+      is: 'reading',
+      reading: { kg: 60, ohm: 0, mine: false, at: NOW, fate: 'asked', before: { d: '2026-03-01', kg: 80 } }
+    })
+    m.on.reading?.({ kg: 60, ohm: 501, body })
+    expect(last()?.fate).toBe('asked')
+    await vi.advanceTimersByTimeAsync(s.READING_MS)
+    expect(card()?.is).toBe('reading') // a question stays longer
+    await vi.advanceTimersByTimeAsync(s.ASKED_MS)
+    expect(card()).toBeNull()
+    expect(m.log).toEqual(was)
+    // The settings page still has it.
+    s.keepReading()
+    expect(last()).toMatchObject({ fate: 'saved', mine: true, ohm: 501, body })
+    expect(card()).toBeNull()
+    expect(weights()).toEqual([60])
+  })
+
+  it('leaves it out after a No, without a trace, and asks the next one anew', () => {
+    const was = structuredClone(m.log)
+    step(60, 500)
+    s.leaveReading()
+    m.on.reading?.({ kg: 60, ohm: 502, body })
+    expect(last()).toMatchObject({ fate: 'left', mine: false, ohm: 0 })
+    m.on.gone?.()
+    step(60, 500)
+    expect(last()?.fate).toBe('asked')
+    expect(m.log).toEqual(was)
+  })
+
+  it('asks when there is no weigh-in to tell by', () => {
+    m.log.bodyweight = []
+    step(80, 500)
+    expect(last()).toMatchObject({ fate: 'asked', before: null })
+    expect(m.log.bodyweight).toEqual([])
+  })
+
+  it('tells by pounds where the profile is in pounds', () => {
+    m.log = { unit: 'lb', bodyweight: [{ d: '2026-03-01', w: 176.4 }] }
+    step(80.4, 500)
+    expect(last()).toMatchObject({ kg: 80.4, fate: 'saved' })
+    expect(weights()).toEqual([177.3])
+  })
+
+  it('shows the result even when the counting was put away', () => {
+    m.on.counting?.({ kg: 40 })
+    s.dismissScaleCard()
+    m.on.reading?.({ kg: 80, ohm: 0 })
+    expect(card()?.is).toBe('reading')
+    s.dismissScaleCard()
+    m.on.reading?.({ kg: 80, ohm: 500, body }) // only more of the same
+    expect(card()).toBeNull()
+    expect(last()).toMatchObject({ fate: 'saved', ohm: 500 })
+  })
+
+  it.each(['edit', 'disk'] as const)('says when it could not be saved (%s), and tries again', async broken => {
+    m.broken = broken
+    step(80, 500)
+    await flush()
+    expect(card()).toMatchObject({ reading: { fate: 'failed' } })
+    s.keepReading()
+    await flush()
+    expect(last()?.fate).toBe('failed')
+    m.broken = null
+    s.keepReading()
+    await flush()
+    expect(last()?.fate).toBe('saved')
+    expect(weights()).toEqual([80])
+    s.leaveReading()
+    expect(day()).toEqual([])
   })
 })

@@ -85,7 +85,11 @@ estimates: good for trends, not as exact amounts.
 - **Average heart rate** is the mean of the day's readings. A watch reads more often during sport, which pulls it
   up. `nightHeartRateBpm` is the mean from 01:00 to 05:00, which shows more than the watch's own resting heart rate,
   a rounded number that hardly moves. **Resting heart rate, HRV, blood oxygen** and other single readings are the day's mean.
-- **Weight, body fat** and the rest from a scale are the first of the day.
+- **Weight, body fat** and the rest from a scale come from ForkLift's own log where it has the day and the token may see
+  it: the weight with *Body weight* (the day's value as the app shows it), the rest with *Body measurements* as well (the
+  day's first). So a weigh-in that ForkLift read from the scale itself counts, though Health Connect never had it. `sources`
+  then says `io.github.effcamp.forklift`. Any other day, and for a token without those permissions, it is the first of
+  the day in Health Connect. `app` still puts another app first, and `records` and the export are Health Connect's alone.
 - **Workouts** count on the day they start. The same one from two apps is listed once.
 - `partial` marks days that are not whole: the first one there is, and those from the last upload on. Leave them out
   of averages.

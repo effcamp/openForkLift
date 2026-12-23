@@ -1,8 +1,8 @@
 # Reading a scale over Bluetooth
 
 *Settings → Your scale*, off by default, on Android 12 and later. ForkLift connects to the scale while somebody
-stands on it and shows the weight and everything that follows from it. A **try-out**: nothing is saved,
-synced or sent (PLAN.md, decision 25).
+stands on it, shows the weight and everything that follows from it, and saves it. It also brings in the history that
+openScale has (PLAN.md, decision 25).
 
 ## Who does what
 
@@ -11,6 +11,10 @@ synced or sent (PLAN.md, decision 25).
 | `ScaleCard.tsx`, `ScaleSettings.tsx` | `src/apps/client` | The card on every screen, the settings page |
 | `store/useScale.ts`, `lib/scale.ts` | | The switch, the card's life, which scale is yours and the unit on its display (`forklift-scale.json`, on this phone only) |
 | `packages/core/scale.ts` | | Whose body it is worked out for, and whether it can be you |
+| `packages/core/scale-log.ts`, `body-values.ts` | | Which weigh-ins are the same one, which source wins, what is kept in which unit, and Undo |
+| `lib/scale-saves.ts` | `src/apps/client` | The one way into the log: `saveWeighIn`, `importWeighIns`, `previewImport`, `undoWeighIns` |
+| `sheets/OpenScaleSheet.tsx`, `lib/openscale.ts` | | openScale's history: the steps on the screen, and its values as ours |
+| `OpenScalePlugin.java`, `OpenScaleRead.java` | `src/apps/android` | Reads openScale's own data on this phone |
 | `ScalePlugin.java` | `src/apps/android`, `scale/` | The page's calls, the permission, the app coming and going |
 | `ScaleSession.java` | | When to look, connect and stop. No Android in it |
 | `ScaleRadio.java` | | The seam to Bluetooth: `AndroidScaleRadio` on a phone, `FakeScaleRadio` in tests and the debug build |
@@ -49,6 +53,83 @@ the age is one more than openScale's: about 0.1 % of body fat and 5 kcal.
 **Somebody else.** A weight more than 4 kg from the last weigh-in, plus 0.15 kg for each day since, 10 kg at most, is
 not yours. Then only the weight is shown: the rest would be worked out with the wrong height and age. Two people of about
 the same weight look the same to a scale.
+
+## What is saved, and when
+
+- **Close to your last weigh-in**: saved at once. The card says *Saved* and has *Undo*.
+- **Far off, or no earlier weigh-in to tell by**: the card asks *Is this you?* and nothing is saved before the yes. The
+  question stays for two minutes; after that, and after a tap that puts the card away, it waits on the settings page.
+  No answer is no.
+- **After a No or an Undo** the card says *Not saved*, with a way back. An Undo counts as deleting it, so no copy of it comes
+  in through Health Connect. Of a No nothing is kept, not even that: it may be anybody's.
+- **Could not save it** means the phone had no room. The weigh-in is then only in memory, and *Try again* saves it.
+- Saved is on this phone, with or without a connection. It goes to the server like every other edit.
+- The resistance often comes some seconds after the weight. It is added to the weigh-in that is there, and one Undo takes
+  back both. Stepping on again within five minutes with about the same weight is the same weigh-in too.
+
+| Kept as | What | Unit |
+|---|---|---|
+| the reading's `w` | Weight | The profile's unit, one decimal, like every weigh-in |
+| `fat`, `muscle` | Body fat, muscle | % |
+| `water`, `lean`, `bone` | Body water, lean mass, bone mass | kg. The scale gives water in %: it is turned into kg of the weight measured |
+| `bmr` | Resting energy | kcal a day |
+| `visceral` | Visceral fat (only from openScale's history) | openScale's own number, no unit |
+| `ohm` | Resistance | Ω, as the scale sent it |
+
+BMI is not kept: it follows from weight and height. The names and what a body can have are in `body-values.ts`.
+
+## Which weigh-ins are the same one
+
+Two readings within **five minutes** of each other and **0.2 kg** are one weigh-in, whoever wrote them. Of two, the
+better source counts: a weight typed or corrected by hand, then our own scale, then openScale's history, then the health
+hub. So a copy that openScale Sync puts into Health Connect does not come in beside ours, before or after it, and
+its body values do not either. A weigh-in that is there already gets what it lacks.
+
+How the log remembers it. Each weigh-in is a record of its own (docs/design/SYNC.md), and all of it is on that record:
+
+- one of ours has its moment in its id: `s…` from the scale, `o…` from openScale, then the milliseconds in base 36. So the
+  same history brought in on two phones is the same records;
+- a reading that a scale gave has `seen: { t, kg }`, the moment and the kilograms measured. It stays when somebody corrects
+  the weight or the time, so that another copy is still known;
+- the values are in its `body`, so they go, move and come back with it. The health hub's own copy of such a value, in
+  `bodyComp`, goes when ours comes in;
+- a deleted one leaves its moment and weight in `weighInsGone`, so no copy of it comes back from anywhere. A history taken
+  back with Undo leaves nothing there and may come again.
+
+Typing a weight that the scale already gave corrects it: the typed weight counts, and the scale's values stay on it.
+
+What it can't tell:
+
+- a weigh-in **typed** in another time zone has only its minute, so openScale's copy of it is taken for another one;
+- one of the health hub that was corrected by hand before this existed has lost what was measured;
+- two phones that take in the same weigh-in before they have heard of each other, one from the scale and the other through
+  Health Connect, each keep theirs, and both show two. Delete one. On one phone this can't happen.
+
+## openScale's history
+
+openScale lets other apps read its data through a content provider, once the person allows it. ForkLift asks for
+the people in it and for one person's measurements, with their exact times and units, and puts them through the same rules.
+The screen shows how many are new, from when to when, and how many are here already, before anything is saved.
+
+- **Only reading.** openScale has one permission for reading and writing. ForkLift never writes: a test
+  (`android-permissions.test.js`) fails when the plugin so much as names a call that could.
+- It needs an openScale whose provider names each value (API 3); an older one is asked to be updated.
+- What ForkLift has no place for (a waist, a comment) stays in openScale, and the screen names it.
+- Entries without a weight are left out and counted.
+- All of it is saved, or none: when the phone has no room for it, nothing of it stays.
+
+## Who reads it on the server
+
+| Reader | What it takes |
+|---|---|
+| Food's check-in and *food and weight* | The day's weight, and the day's first body fat, from the weigh-ins and `bodyComp` (`packages/db/body.ts`) |
+| `tokenHealth.days` and `.day` | The same, with lean mass, bone, water and resting energy. Where the log has no such day, Health Connect's records |
+| `get_bodyweight` | The weigh-ins, without the scale's values |
+| `get_measurements` | The scale's values, a line a day, beside what was measured by hand |
+
+A token for body weight alone gets the weigh-ins without `body`, and one for body measurements alone nothing that is on a
+weigh-in: the values need both, since the weight follows from them. The one exception is the body fat in % in *food and
+weight*, which goes with body measurements as it always did; the masses there need both.
 
 ## The unit on the scale's own display
 

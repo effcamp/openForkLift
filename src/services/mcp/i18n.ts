@@ -20,7 +20,7 @@ const COPY: Record<string, Entry> = {
   tool_get_workout:
     'Get the full breakdown of one workout: every exercise, its mode (reps/time/cardio), the target, and per-set labels (e.g. "5 @ 60 kg", "1:30 · 20 kg"). Identify it by workout_id (from list_workouts) or by date. Use list_workouts first if you don\'t know either.',
   tool_get_bodyweight:
-    "Get the body-weight log: one entry per day, chronological, with the day's weight, current goal, deltas vs goal (signed positive = above goal), and a latest summary. A day can hold several weigh-ins: each entry lists them under `readings` with their local time (HH:MM, null when unknown), and the day's `weight` is the one the profile's daily-value setting picks (`daily_value`: first = morning, avg = average of the day, last). Useful for \"am I trending toward my weight goal?\" questions.",
+    "Get the body-weight log: one entry per day, chronological, with the day's weight, current goal, deltas vs goal (signed positive = above goal), and a latest summary. A day can hold several weigh-ins: each entry lists them under `readings` with their local time (HH:MM, null when unknown), and the day's `weight` is the one the profile's daily-value setting picks (`daily_value`: first = morning, avg = average of the day, last). A long log comes as its latest days, and `cut` says how to get the rest. What a scale measured besides the weight is in get_measurements. Useful for \"am I trending toward my weight goal?\" questions.",
   tool_estimate_1rm:
     'Estimate one-rep max using Epley, Brzycki or Lombardi formulas. If an exercise_id is given, returns the all-time best estimate for that exercise with the source set (weight × reps + date) and the trend across history. If no exercise_id is given, returns a PR table across all reps-mode exercises (sorted highest first). Refuses to guess above {cap} reps — above that, formulas diverge past 10% and "work capacity" is read instead of "maximal strength".',
   tool_muscle_balance:
@@ -76,7 +76,7 @@ const COPY: Record<string, Entry> = {
   source_routine_plan: "the routine's own target",
   muscle_names: {},
   tool_get_measurements:
-    "Get the body measurements logged on the Measurements screen: one entry per day, oldest first, with the fields measured that day (a field not measured is absent, never 0) and the day's note, plus `change` per field between its first and last reading in the window and the `latest` entry. Built-in fields use these keys: {keys}; `labels` names every field returned. A custom field is keyed `other:<id>`. `units` says what each value is in, always the stored unit: lengths in cm, masses in kg, body fat in %, blood pressure in mmHg, pulse in bpm, null for a custom field without a unit. Convert for the user if their profile shows inches or pounds.",
+    "Get the body measurements logged on the Measurements screen: one entry per day, oldest first, with the fields measured that day (a field not measured is absent, never 0) and the day's note, plus `change` per field between its first and last reading in the window and the `latest` entry. Built-in fields use these keys: {keys}; `labels` names every field returned. A custom field is keyed `other:<id>`. `units` says what each value is in, always the stored unit: lengths in cm, masses in kg, body fat in %, blood pressure in mmHg, pulse in bpm, null for a custom field without a unit. `scale` has what the user's scale worked out with their weigh-ins (body fat, water, muscle and so on), as one line a day under `columns`, a missing value left empty, with its own `change` over the days that are here: these are estimates from the body's electrical resistance, good for a trend over weeks and not for one day. A body fat among the entries was measured or typed by the user. Convert for the user if their profile shows inches or pounds.",
   arg_measurement_fields:
     'Only these fields, by key ("waist", "other:ab12") or by name ("Waist"). Defaults to every field with a reading in the window.',
   arg_from_balance:
@@ -86,7 +86,10 @@ const COPY: Record<string, Entry> = {
   balance_period_or_dates: 'give period or from/to, not both',
   balance_needs_window: 'muscle_balance needs period, or from and/or to',
   from_after_to: 'from ({from}) is after to ({to})',
-  no_measurements: 'no measurements logged in this window'
+  no_measurements: 'no measurements logged in this window',
+  cut_days: 'Only the latest {n} of {all} days are here. For the ones before, call again with to: "{to}".',
+  scale_needs_bodyweight:
+    'What the scale measured with a weigh-in belongs to the weigh-in: the user has to allow Body weight as well for it to be here.'
 }
 
 export type Params = Record<string, string | number | null | undefined>

@@ -39,6 +39,19 @@ describe('Android permissions', () => {
     expect(pretends('release')).toBe(false)
   })
 
+  // openScale has one permission for both, so only the code can promise that nothing there is changed.
+  it('only reads what openScale has', () => {
+    const xml = readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')
+    const java = readFileSync(new URL('main/java/io/github/effcamp/forklift/OpenScalePlugin.java', src), 'utf8')
+    for (const app of ['com.health.openscale', 'com.health.openscale.oss']) {
+      expect(xml).toContain(`<uses-permission android:name="${app}.READ_WRITE_DATA" />`)
+      expect(xml).toContain(`<package android:name="${app}" />`)
+      expect(java).toContain(`"${app}"`)
+    }
+    expect(java).toContain('getContentResolver().query(')
+    expect(java).not.toMatch(/\.(insert|bulkInsert|update|delete|call|applyBatch|openOutputStream|acquireContentProviderClient)\(/)
+  })
+
   it('keeps the camera', () => {
     expect(readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')).toContain('android.permission.CAMERA')
   })

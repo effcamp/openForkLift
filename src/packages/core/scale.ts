@@ -3,6 +3,7 @@
 import type { ISODate, WeightUnit } from './model.ts'
 import { daysBetween, isDay, today } from './time.ts'
 import { LB_PER_KG } from './units.ts'
+import { readingsOf } from './weigh-ins.ts'
 
 /** What the scale's formulas need to know about a person. */
 export interface ScalePerson {
@@ -44,23 +45,32 @@ const MOST_KG = 10
 /** How far a weight may be from a weigh-in of `days` ago and still be the same person's, in kg. */
 export const ownWeightRange = (days: number): number => Math.min(MOST_KG, DAY_KG + GROWS_KG * Math.max(0, days))
 
-/**
- * Whether the person on the scale can be the one whose weigh-ins these are: not when the weight is far
- * from the last one. Without any weigh-in there is nothing to tell by, and it counts as theirs.
- */
-export function ownWeight(
-  kg: number,
-  weighIns: readonly ({ d?: unknown; w?: unknown } | null | undefined)[] | null | undefined,
-  unit: WeightUnit | undefined,
-  day: ISODate = today()
-): boolean {
+/** The last weigh-in of the newest day with a weight, whatever order the days are in, in kg. */
+export function lastWeighIn(
+  weighIns: readonly ({ d?: unknown; w?: unknown; ins?: unknown } | null | undefined)[] | null | undefined,
+  unit: WeightUnit | undefined
+): { d: ISODate; kg: number } | null {
   let last: { d: string; w: number } | null = null
   for (const b of weighIns ?? []) {
-    const w = over0(b?.w)
+    // Not the day's value, which may be the morning's.
+    const w = over0(readingsOf(b).at(-1)?.w)
     if (w === null || typeof b?.d !== 'string' || !isDay(b.d)) continue
     if (!last || b.d >= last.d) last = { d: b.d, w }
   }
-  if (!last) return true
-  const lastKg = unit === 'lb' ? last.w / LB_PER_KG : last.w
-  return Math.abs(kg - lastKg) <= ownWeightRange(daysBetween(last.d, day))
+  return last && { d: last.d, kg: unit === 'lb' ? last.w / LB_PER_KG : last.w }
+}
+
+/** `own`: close to the last weigh-in. `other`: too far from it. `unknown`: there is none to tell by. */
+export type Whose = 'own' | 'other' | 'unknown'
+
+/** Whether the person on the scale can be the one whose weigh-ins these are. */
+export function whoseWeight(
+  kg: number,
+  weighIns: Parameters<typeof lastWeighIn>[0],
+  unit: WeightUnit | undefined,
+  day: ISODate = today()
+): Whose {
+  const last = lastWeighIn(weighIns, unit)
+  if (!last) return 'unknown'
+  return Math.abs(kg - last.kg) <= ownWeightRange(daysBetween(last.d, day)) ? 'own' : 'other'
 }

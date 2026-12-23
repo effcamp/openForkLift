@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ownWeight, ownWeightRange, scalePerson } from '../scale.ts'
+import { lastWeighIn, ownWeightRange, scalePerson, whoseWeight } from '../scale.ts'
 
 describe('who the values are worked out for', () => {
   it('takes height, year of birth and sex from the profile', () => {
@@ -23,8 +23,8 @@ describe('somebody else on the scale', () => {
   const day = '2026-03-10'
   it('is a weight far from the last weigh-in', () => {
     const log = [{ d: '2026-03-09', w: 80 }]
-    for (const kg of [76, 80, 84]) expect(ownWeight(kg, log, 'kg', day)).toBe(true)
-    for (const kg of [62, 75.5, 84.5, 100]) expect(ownWeight(kg, log, 'kg', day)).toBe(false)
+    for (const kg of [76, 80, 84]) expect(whoseWeight(kg, log, 'kg', day)).toBe('own')
+    for (const kg of [62, 75.5, 84.5, 100]) expect(whoseWeight(kg, log, 'kg', day)).toBe('other')
   })
 
   it('allows more the longer ago that was, up to a point', () => {
@@ -32,13 +32,13 @@ describe('somebody else on the scale', () => {
     expect(ownWeightRange(20)).toBe(7)
     expect(ownWeightRange(365)).toBe(10)
     expect(ownWeightRange(-3)).toBe(4)
-    expect(ownWeight(74, [{ d: '2026-02-01', w: 80 }], 'kg', day)).toBe(true)
-    expect(ownWeight(74, [{ d: '2026-03-08', w: 80 }], 'kg', day)).toBe(false)
+    expect(whoseWeight(74, [{ d: '2026-02-01', w: 80 }], 'kg', day)).toBe('own')
+    expect(whoseWeight(74, [{ d: '2026-03-08', w: 80 }], 'kg', day)).toBe('other')
   })
 
   it('reads pounds as pounds', () => {
-    expect(ownWeight(80, [{ d: day, w: 176.4 }], 'lb', day)).toBe(true)
-    expect(ownWeight(80, [{ d: day, w: 176.4 }], 'kg', day)).toBe(false)
+    expect(whoseWeight(80, [{ d: day, w: 176.4 }], 'lb', day)).toBe('own')
+    expect(whoseWeight(80, [{ d: day, w: 176.4 }], 'kg', day)).toBe('other')
   })
 
   it('goes by the newest day that has a weight, in whatever order they are', () => {
@@ -49,12 +49,22 @@ describe('somebody else on the scale', () => {
       null,
       { d: 'x', w: 40 }
     ]
-    expect(ownWeight(81, log, 'kg', day)).toBe(true)
-    expect(ownWeight(95, log, 'kg', day)).toBe(false)
+    expect(whoseWeight(81, log, 'kg', day)).toBe('own')
+    expect(whoseWeight(95, log, 'kg', day)).toBe('other')
+  })
+
+  it('goes by the last weigh-in of that day, not by its morning', () => {
+    const ins = [
+      { id: 'a', at: '06:24', w: 70 },
+      { id: 'b', at: '19:05', w: 80.4 }
+    ]
+    expect(lastWeighIn([{ d: day, w: 70, ins }], 'kg')).toEqual({ d: day, kg: 80.4 })
+    expect(whoseWeight(80.5, [{ d: day, w: 70, ins }], 'kg', day)).toBe('own')
   })
 
   it('cannot tell without a weigh-in', () => {
-    expect(ownWeight(62, [], 'kg', day)).toBe(true)
-    expect(ownWeight(62, undefined, undefined, day)).toBe(true)
+    expect(whoseWeight(62, [], 'kg', day)).toBe('unknown')
+    expect(whoseWeight(62, undefined, undefined, day)).toBe('unknown')
+    expect(lastWeighIn([], 'kg')).toBeNull()
   })
 })

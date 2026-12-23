@@ -1,6 +1,5 @@
 // Settings → Your scale: the switch, finding the scale once, and what it did. The Android app on
-// Android 12 and later only (settings-pages.ts). A try-out: what the scale measures is shown and not
-// kept (store/useScale.ts).
+// Android 12 and later only (settings-pages.ts). And openScale's history.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t } from '@forklift/core/i18n'
@@ -8,12 +7,14 @@ import { fmtAgo } from '@forklift/core/format'
 import type { ScaleWhere } from '../lib/scale.ts'
 import { openAppSettings } from '../lib/app-settings.ts'
 import { copyText } from '../lib/clipboard.ts'
+import { openScaleStatus } from '../lib/openscale.ts'
 import { useScalePerson } from '../lib/scale-person.ts'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
-import { scaleNote, ScaleValues, scaleWeight } from '../components/ScaleValues.tsx'
+import { ScaleFate, scaleNote, ScaleValues, scaleWeight } from '../components/ScaleValues.tsx'
 import { Button, Row, Section, Segmented, Switch } from '../components/ui.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { openScaleSheet } from '../sheets.tsx'
 import {
   allowScale,
   chooseScale,
@@ -45,9 +46,15 @@ export default function ScaleSettings() {
   return (
     <>
       <Section
-        footer={t(
-          'A try-out: ForkLift shows what your scale measures and saves nothing. For Renpho and other scales that call themselves “QN-Scale”. It listens only while ForkLift is on the screen, and not during a workout.'
-        )}
+        footer={
+          t(
+            'A weigh-in close to your last one is saved by itself. When it is far off, ForkLift asks first whether it is you.'
+          ) +
+          ' ' +
+          t(
+            'For Renpho and other scales that call themselves “QN-Scale”. It listens only while ForkLift is on the screen, and not during a workout.'
+          )
+        }
       >
         <Row
           icon="scale"
@@ -61,6 +68,7 @@ export default function ScaleSettings() {
       {on && supported && <InTheWay />}
       {on && supported && (scale ? <Mine /> : <Search />)}
       {on && <LastReading />}
+      <History />
       {on && <Details />}
     </>
   )
@@ -214,7 +222,7 @@ function LastReading() {
   const signedIn = useStore(s => !!s.user)
   const { missing } = useScalePerson()
   const nav = useNavigate()
-  const note = last && scaleNote(last, missing)
+  const note = last && scaleNote(last, missing, unit)
   // The food setup has all three, and needs the server; the other sheet has no height.
   const fillIn = () => (signedIn ? nav('/food/targets/setup') : aboutYouSheet())
   return (
@@ -233,7 +241,7 @@ function LastReading() {
         </Section>
       )}
       {last && (
-        <Section title={t('Last weigh-in')} footer={t('Try-out: nothing is saved. This is gone when ForkLift closes.')}>
+        <Section title={t('Last weigh-in')} footer={t('What it measured is in Stats, under Body measurements.')}>
           <div className="scale-last">
             <span className="row between">
               <b>
@@ -243,10 +251,31 @@ function LastReading() {
             </span>
             <ScaleValues reading={last} unit={unit} />
             {note && <span className="scale-note">{note}</span>}
+            <ScaleFate reading={last} />
           </div>
         </Section>
       )}
     </>
+  )
+}
+
+/** openScale's history, where openScale is on the phone. */
+function History() {
+  const [there, setThere] = useState(false)
+  useEffect(() => {
+    void openScaleStatus().then(s => setThere(s.there))
+  }, [])
+  if (!there) return null
+  return (
+    <Section footer={t('ForkLift only reads it: openScale keeps everything. You see what would come before it does.')}>
+      <Row
+        icon="download"
+        iconTint="var(--blue)"
+        title={t('Bring in openScale’s history')}
+        accessory="chevron"
+        onClick={openScaleSheet}
+      />
+    </Section>
   )
 }
 
