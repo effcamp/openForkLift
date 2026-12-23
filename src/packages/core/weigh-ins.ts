@@ -255,10 +255,6 @@ function putDays(S: WeighInState, days: Map<ISODate, readonly StoredReading[]>, 
 const storedOn = (S: WeighInState | null | undefined, d: ISODate): StoredReading[] =>
   readingRecords(list(S?.bodyweight).filter(b => b?.d === d)).map(r => r.data as StoredReading)
 
-/** One from before a day had several says no time. Beside another it needs one that every device and the server read alike,
-    whatever zone they are in. */
-const withClock = (r: StoredReading): StoredReading => (r.at === undefined ? { ...r, at: clockIn(r) } : r)
-
 /** Takes an id off the list of deleted ones: it is here again. */
 function isBack(S: WeighInState, id: string): void {
   if (!isMap(S.weighInsGone) || !Object.hasOwn(S.weighInsGone, id)) return
@@ -297,7 +293,7 @@ export function addWeighIn(
     delete next.src
     delete next.sid
   }
-  putDays(S, new Map([[d, [...had.filter(x => x !== same).map(withClock), next]]]), mode)
+  putDays(S, new Map([[d, [...had.filter(x => x !== same), next]]]), mode)
   isBack(S, next.id)
   return next
 }
@@ -397,7 +393,7 @@ export function editWeighIn(
   const others = had.filter(r => r !== it)
   // On another day at the minute of one that is typed there: that one is corrected, as in addWeighIn.
   const there = to === d ? others : storedOn(S, to).filter(r => r.src || !next.at || clockIn(r) !== next.at)
-  putDays(S, new Map([...(to === d ? [] : [[d, others] as const]), [to, [...there.map(withClock), next]]]), mode)
+  putDays(S, new Map([...(to === d ? [] : [[d, others] as const]), [to, [...there, next]]]), mode)
   return { d: to, id: old.id }
 }
 

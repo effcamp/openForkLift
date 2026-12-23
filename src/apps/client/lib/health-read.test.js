@@ -3,7 +3,7 @@
 // ForkLift always win, ForkLift's own records are never read back, nothing imported is written back.
 import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId } from './health-read.ts'
-import { editWeighIn, removeWeighIn } from '@forklift/core/weigh-ins'
+import { editWeighIn, readingsOf, removeWeighIn } from '@forklift/core/weigh-ins'
 import { healthRecords, planSync } from './health-connect.ts'
 import { logWeighIn } from '@forklift/core/bodyweight'
 
@@ -89,7 +89,7 @@ describe('mergeWeighIns', () => {
   it('keeps a weigh-in typed into ForkLift that day, the scale\'s joining it at its own time', () => {
     const S = { unit: 'kg', bodyweight: [{ d: '2026-10-15', w: 82, t: at(15, 6) }] }
     expect(mergeWeighIns(S, [rec(15, 8, 80)], { src: 'hc' })).toEqual(['2026-10-15'])
-    expect(S.bodyweight[0].ins.map(r => [r.id, r.at, r.w, r.src || null])).toEqual([['2026-10-15.0', '06:00', 82, null], ['2026-10-15.' + hubReadingId({ id: 'r158' }), '08:00', 80, 'hc']])
+    expect(readingsOf(S.bodyweight[0]).map(r => [r.id, r.at, r.w, r.src || null])).toEqual([['2026-10-15.0', '06:00', 82, null], ['2026-10-15.' + hubReadingId({ id: 'r158' }), '08:00', 80, 'hc']])
     expect(S.bodyweight[0].w).toBe(82)
     expect(S.bodyweight[0].src).toBeUndefined()
   })
@@ -167,13 +167,13 @@ describe('a typed weigh-in beats an imported one in a sync merge', () => {
   it('typing a weigh-in on an imported day adds a typed one beside it', () => {
     const S = { bodyweight: [{ d: '2026-10-15', w: 80, t: at(15, 7), src: 'hc' }] }
     logWeighIn(S, 81, at(15, 9))
-    expect(S.bodyweight[0].ins.map(r => [r.at, r.w, r.src || null])).toEqual([['07:00', 80, 'hc'], ['09:00', 81, null]])
+    expect(readingsOf(S.bodyweight[0]).map(r => [r.at, r.w, r.src || null])).toEqual([['07:00', 80, 'hc'], ['09:00', 81, null]])
     expect(S.bodyweight[0].src).toBeUndefined()
   })
 
   it('typing at the minute of an imported weigh-in adds it beside, never over it', () => {
     const S = { bodyweight: [{ d: '2026-10-15', w: 80, t: at(15, 7), src: 'hc' }] }
     logWeighIn(S, 81, at(15, 7))
-    expect(S.bodyweight[0].ins.map(r => [r.at, r.w, r.src || null])).toEqual([['07:00', 80, 'hc'], ['07:00', 81, null]])
+    expect(readingsOf(S.bodyweight[0]).map(r => [r.at, r.w, r.src || null])).toEqual([['07:00', 80, 'hc'], ['07:00', 81, null]])
   })
 })

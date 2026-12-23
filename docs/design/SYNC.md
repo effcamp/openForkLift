@@ -96,7 +96,7 @@ server and each phone come to the same one by themselves:
   reading, and a day that was deleted whole a note in `weighInsGone` by its name, since nothing of before said more to Health Connect. A day with a weight
   and no readings is a weigh-in. The rows as they were stay in `core.record_moves`, and nothing reads them. It is code and no SQL because the app runs the same.
 - **A weigh-in without a time** (only those of before) comes first on its day. What the moment of typing tells depends on the zone it is read
-  in, and every side has to come to one value. Beside another it gets a time when the app next edits the day.
+  in, and every side has to come to one value.
 - **The app** does it wherever a copy of then turns up: the save, a kept copy, the open question of a sign-in, a backup (`store/profile/fixed-ids.ts`). An
   edit of a day that waits becomes one of each of its readings. What was in a day that was deleted the lists do not say. So they
   remember the day (`days`), and what the server then tells of it, as it was last known here, is deleted.
