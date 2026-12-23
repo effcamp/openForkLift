@@ -14,7 +14,8 @@ import { activityStimuli } from '../lib/activities.ts'
 import type { State } from '@forklift/core/model'
 
 // The recovery hint on Home (lib/recovery-hint.ts): one short, kind line about what has rested
-// and what is still recovering. Put away for the day with the ×, off in Settings → Look & Home.
+// and what is still recovering, by the training alone: the daily check-in doesn't count here, so that no answer
+// brings advice. Put away for the day with the ×, off in Settings → Look & Home.
 
 export default function RecoveryHint({ S }: { S: State }) {
   const today = todayISO()

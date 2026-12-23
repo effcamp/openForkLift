@@ -227,7 +227,8 @@ const profile = {
       ex: [{ id: '0025', slot: 0, rows: [{ w: 80, r: 5, rest: 90 }] }],
       _ts: 1
     }
-  }
+  },
+  dayForm: { '2026-12-01': { sleep: 5, fresh: 1, sleepHours: 7.4, where: ['quads'], freshAt: 1, _ts: 1 } }
 } satisfies Every<State> & State
 
 // Whole fields that say their own unit, are kept once per unit, or are always kilograms.
@@ -254,7 +255,8 @@ const NO_WEIGHT = new Set(
   `r reps repsMin repsMax sets setsMax rowReps pyramid pyramidDraft count pct cut rounds dup rir rpe rpeTarget wp
    sec restSec restMin rest min every durationMin short shortMin pyramidRest nextRestSec warmupRestSec
    sideRestSec compoundRestSec restPauseSec m km speed incline level warmupSets deloadFactor cur at start end t _ts
-   pausedAt resetAt since cycle bump weekStart accV birthYear heightCm text`.split(/\s+/)
+   pausedAt resetAt since cycle bump weekStart accV birthYear heightCm text
+   sleep energy fresh calm sleepHours freshAt`.split(/\s+/)
 )
 // A photo's size in pixels is a `w` too.
 const PHOTO = /\b(media|avatar)\b/
@@ -284,7 +286,7 @@ describe('the unit switch over a full profile', () => {
   // A list or map that is declared without a line here would be switched without anyone having looked.
   it('has everything that is declared, or says here that there is no weight in it', () => {
     const none =
-      `dayNotes dayForm gymCards balanceOverrides loadKind exMerged exGym exMedia recoverySessions activities gymNotes
+      `dayNotes gymCards balanceOverrides loadKind exMerged exGym exMedia recoverySessions activities gymNotes
       journalFolders dayPhotos`.split(/\s+/)
     const many = Object.keys(SYNCED).filter(field => isMany(SYNCED[field]))
     expect(many.filter(field => !(field in profile) && !none.includes(field))).toEqual([])

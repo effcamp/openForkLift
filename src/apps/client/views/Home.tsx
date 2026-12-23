@@ -41,6 +41,7 @@ import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
 import { isOn } from '@forklift/core/modules'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
+import DailyCheckinCard from '../components/DailyCheckinCard.tsx'
 import DailyFormCard from '../components/DailyFormCard.tsx'
 import UpdateCard from '../components/UpdateCard.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
@@ -103,6 +104,8 @@ export default function Home() {
             id: 'today',
             node: <TodayCard S={S} weekOffset={weekOffset} setWeekOffset={setWeekOffset} />
           },
+          // The daily check-in, switched in Settings → Workout; it folds into one line once answered.
+          { id: 'howtoday', node: <DailyCheckinCard S={S} /> },
           // What has rested and what is still recovering, kindly (lib/recovery-hint.ts).
           { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
           // A deload week now or next, or a lighter week suggested (core/deload-cycle.ts).
@@ -124,7 +127,7 @@ export default function Home() {
               </div>
             )
           },
-          // Today's check-in and vitals, compact; the insights stay in Stats (#241).
+          // Last night's and today's vitals, compact; the insights stay in Stats (#241).
           {
             id: 'dailyform',
             node: on('health') && <DailyFormCard S={S} compact onOpen={() => void nav('/stats')} />

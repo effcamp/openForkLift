@@ -1,4 +1,5 @@
 import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
+import type { Nudge, Nudges } from './recovery-check-in.ts'
 import { fmtClock } from '@forklift/core/format'
 import { dateLocale } from '@forklift/core/i18n'
 
@@ -34,20 +35,26 @@ export const FATIGUE_RECOVERING_BELOW = 0.5
  * so the crossing time solves in closed form from the saturation curve.
  *
  * `value` is the current fatigue value from fatigueOf(), in [0, 1); `slug` the drawable muscle
- * (it owns the half-life). Null where already below the band.
+ * (it owns the half-life). Null where already below the band. `nudge` is what the daily check-in does to it
+ * (lib/recovery-check-in.ts), which wears off on the way.
  */
 export function fatigueRecoveryMs(
   value: unknown,
-  slug: string
+  slug: string,
+  nudge?: Nudge
 ): { toRecoveringMs: number | null; toReadyMs: number | null } {
   const v = Number(value)
   if (!Number.isFinite(v) || v <= FATIGUE_READY_BELOW) return { toRecoveringMs: null, toReadyMs: null }
   const halfLife = fatigueHalfLifeOf(slug)
   if (!(halfLife > 0)) return { toRecoveringMs: null, toReadyMs: null }
-  const v0 = -Math.log(1 - Math.min(v, 1 - 1e-9))
+  const v0 = -Math.log(1 - Math.min(nudge?.plain ?? v, 1 - 1e-9))
   const msFor = (target: number): number | null => {
     if (v <= target) return null
-    return Math.max(0, halfLife * Math.log2(v0 / -Math.log(1 - target)))
+    const rest = halfLife * Math.log2(v0 / -Math.log(1 - target))
+    // Sore never brings a muscle up into "fatigued", so it doesn't keep one there either.
+    if (!nudge || (nudge.byMs > 0 && target >= FATIGUE_RECOVERING_BELOW)) return Math.max(0, rest)
+    const nudged = (rest + nudge.byMs) / (1 + nudge.byMs / nudge.leftMs)
+    return Math.max(0, nudged < nudge.leftMs ? nudged : rest)
   }
   return { toRecoveringMs: msFor(FATIGUE_RECOVERING_BELOW), toReadyMs: msFor(FATIGUE_READY_BELOW) }
 }
@@ -80,12 +87,16 @@ export function fmtRecoveryIn(ms: number | null | undefined): string | null {
  * soonest first. Only muscles above the ready band; `fatigue` is fatigueOf()'s map, keyed by the
  * drawable muscles (since 1.4.5 the three delt heads and the lats on their own).
  *
- * `fatigue` holds the values by muscle slug, `now` is in ms.
+ * `fatigue` holds the values by muscle slug, `now` is in ms, `nudges` is the daily check-in's part (lib/recovery-check-in.ts).
  */
-export function recoveryEtas(fatigue: Readonly<Record<string, number>> | null | undefined, now: number): RecoveryEta[] {
+export function recoveryEtas(
+  fatigue: Readonly<Record<string, number>> | null | undefined,
+  now: number,
+  nudges: Nudges = {}
+): RecoveryEta[] {
   const out: RecoveryEta[] = []
   for (const [slug, value] of Object.entries(fatigue || {})) {
-    const { toReadyMs } = fatigueRecoveryMs(value, slug)
+    const { toReadyMs } = fatigueRecoveryMs(value, slug, nudges[slug])
     if (toReadyMs == null || !(toReadyMs > 0)) continue
     out.push({ slug, ms: toReadyMs, at: now + toReadyMs, state: fatigueStateOf(value) })
   }

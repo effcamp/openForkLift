@@ -3,14 +3,14 @@
 // usual), and what your check-ins and sleep say about how the workouts went (lib/form-insights.ts).
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
-// Home shows it too (#241), `compact`: today's verdict and vitals only, a tap opening Stats.
-import { useEffect, useMemo, useState } from 'react'
+// Home shows it too (#241), `compact`: the vitals only, a tap opening Stats. Today's check-in itself is a card of its own
+// there (components/DailyCheckinCard.tsx), and neither says what today's answers mean.
+import { useMemo } from 'react'
 import { t, tn } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
-import { MOBILE } from '../lib/mobile.ts'
-import { loadHealth, onHealthChange, type HealthFile } from '../lib/health-sync.ts'
+import { useHealthFile } from '../lib/use-health-file.ts'
 import { vitalsSummary } from '../lib/vitals.ts'
-import { formDays, formScore, isRough, offerCheckin, type DayForm } from '../lib/daily-form.ts'
+import { formDays, offerCheckin } from '../lib/daily-form.ts'
 import { useStore } from '../store/useStore.ts'
 import { Button } from './ui.tsx'
 import {
@@ -93,29 +93,6 @@ export function cachedPerformance(S: State): Performance[] {
   return perf
 }
 
-// The health store's file, read once and followed while the card is up (phone only).
-function useHealthFile(): HealthFile | null {
-  const [h, setH] = useState<HealthFile | null>(null)
-  useEffect(() => {
-    if (!MOBILE) return undefined
-    let gone = false
-    loadHealth()
-      .then(f => {
-        if (!gone) setH(f)
-        return undefined
-      })
-      .catch(() => {})
-    const off = onHealthChange(f => {
-      if (!gone) setH(f)
-    })
-    return () => {
-      gone = true
-      off()
-    }
-  }, [])
-  return h
-}
-
 // The one-time question that switches the check-in on.
 function OfferCard({ setOn }: { setOn: (v: boolean) => void }) {
   return (
@@ -124,9 +101,9 @@ function OfferCard({ setOn }: { setOn: (v: boolean) => void }) {
         icon="moon"
         tint="var(--indigo)"
         eyebrow={t('Daily form')}
-        title={t('Check in before workouts?')}
+        title={t('Check in once a day?')}
         sub={t(
-          'Four taps on sleep, energy, muscles and mind. On a rough day ForkLift offers to go lighter, and after a few weeks you see what your good days have in common.'
+          'Four taps on sleep, energy, muscles and mind, on Home or before a workout. After a few weeks you see what your good days have in common.'
         )}
       />
       <div className="card-head-indent row" style={{ gap: 8, marginTop: 10 }}>
@@ -139,13 +116,6 @@ function OfferCard({ setOn }: { setOn: (v: boolean) => void }) {
       </div>
     </div>
   )
-}
-
-// A take-it-easy day is one the check-in offered to go lighter on.
-function dayTitle(today: DayForm | undefined): string {
-  if (!today) return t('How your days and your workouts line up')
-  if (isRough(today)) return t('Today is a take-it-easy day')
-  return (formScore(today) ?? 0) >= 3.5 ? t('Today looks like a good one') : t('Today is a middling sort of day')
 }
 
 const hm = (m: number): string => {
@@ -227,8 +197,8 @@ function cardShows({
   compact: boolean
 }): 'none' | 'offer' | 'card' {
   if (!checkins && !anyVital && !on && !offer) return 'none'
-  // Home has nothing to say until there is a check-in or a vital; the offer is Stats' to make.
-  if (compact && !checkins && !anyVital) return 'none'
+  // Home shows the vitals only; the offer and what the check-ins say are Stats'.
+  if (compact && !anyVital) return 'none'
   return offer && !checkins && !anyVital ? 'offer' : 'card'
 }
 
@@ -270,6 +240,11 @@ function Findings({
   )
 }
 
+function recentLine(days: readonly { d: string }[], today: string): string | null {
+  const n = days.filter(d => d.d > addDays(today, -14)).length
+  return n ? tn('{0} check-in in the last two weeks', '{0} check-ins in the last two weeks', n) : null
+}
+
 export default function DailyFormCard({
   S,
   compact = false,
@@ -303,18 +278,12 @@ export default function DailyFormCard({
   /* oxlint-enable react-hooks/exhaustive-deps, react/memo-dependencies */
   const shows = cardShows({ checkins: days.length > 0, anyVital: !!anyVital, on: S.dailyForm === true, offer, compact })
   if (shows === 'none') return null
-  // Asked once, here and never on Start: switched on, the check-in opens before the next workout.
+  // Asked once, here and never on Start: switched on, the check-in is on Home and before the next workout.
   const setOn = (v: boolean) =>
     useStore.getState().update((s: State) => {
       s.dailyForm = v
     })
   if (shows === 'offer') return <OfferCard setOn={setOn} />
-
-  const recent = days.filter(d => d.d > addDays(today, -14))
-  const title = dayTitle(days.find(d => d.d === today))
-  const sub = recent.length
-    ? tn('{0} check-in in the last two weeks', '{0} check-ins in the last two weeks', recent.length)
-    : null
 
   const progress = !compact && !insights.length ? insightProgress(S, { vitals, perf }) : null
 
@@ -324,8 +293,8 @@ export default function DailyFormCard({
         icon="moon"
         tint="var(--indigo)"
         eyebrow={t('Daily form')}
-        title={title}
-        sub={sub}
+        title={compact ? t('Last night and today') : t('How your days and your workouts line up')}
+        sub={!compact && recentLine(days, today)}
         open={onOpen && { onClick: onOpen }}
         action={onOpen && <Icon name="chevronRight" className="chev" />}
       />
