@@ -257,7 +257,7 @@ export function addTo(
   // Its exercises' own units only say how to convert it.
   const copy = own ? { ...inUnitWith(from, S), exUnit: S.exUnit } : inUnitOf(from, { unit: S.unit })
   const { joined, news, back, differ, ...found } = compare(copy, S, r, { since, backup: !!backup })
-  const at = own ? onServer(Number(from._ts) || 0) : isNow || r.reset !== undefined ? now : 0 // what is older than a reset goes with it
+  const at = own ? onServer(Number(from._ts) || 0) : isOfNow(r, isNow) ? now : 0
   const here = recordsIn(S, NOTHING)
   const timeOf = (l: Local) => onServer(editedAt(from, l))
   /** When the account's version was edited. */
@@ -293,12 +293,16 @@ export function addTo(
       (own || l.kind !== 'setting') &&
       !isRounded(l)
   )
-  const replaced = over.filter(l => !timeOf(l) && !isKeptByApp(l)).flatMap(l => here.get(keyFor(l)) ?? [])
-  const lost = [...found.lost, ...[...out, ...replaced].map(l => ({ key: keyFor(l), data: l.data }))]
+  const replaced = over.filter(l => !timeOf(l) && !isKeptByApp(l)).map(l => here.get(keyFor(l)))
+  const aside = [...out, ...replaced].filter(l => !!l)
+  const lost = [...found.lost, ...aside.map(l => ({ key: keyFor(l), data: l.data }))]
   next.active = oneRunning(S, copy, lost)
   persist(ctx, next, false, true, false)
   if (lost.length) keepLost(ctx, lost, why)
 }
+
+/** Whether what only the other copy has is an edit of now. Also after a reset that is not through: what is older goes with it. */
+const isOfNow = (r: { reset?: number }, heard: boolean) => heard || r.reset !== undefined
 
 /** Notes what was taken from another copy: `news` with the time of all of it, what goes over a record here with its own. */
 function noteFrom(
