@@ -261,14 +261,17 @@ function isBack(S: WeighInState, id: string): void {
   S.weighInsGone = Object.fromEntries(Object.entries(S.weighInsGone).filter(([k]) => k !== id))
 }
 
-/** What a scale gave of the weigh-in that `typed` is: one and the same, of which the typed weight counts, and what the scale
-    said stays on it. */
-function fromScale(had: readonly StoredReading[], typed: Reading, unit: unknown): StoredReading | undefined {
-  const own = measured(typed, unit)
+/** The one of a day that `r` is a correction of: by its id, or for a typed one a typed one of that minute, or what a scale gave
+    of the same weigh-in. Of that the typed weight counts, and what the scale said stays on it. */
+function sameOf(had: readonly StoredReading[], r: Reading, unit: unknown): StoredReading | undefined {
+  const isTyped = (x: StoredReading): boolean => !x.src && !!r.at && clockIn(x) === r.at
+  const same = had.find(x => String(x.id) === r.id || (!r.src && isTyped(x)))
+  const own = r.src ? null : measured(r, unit)
+  if (same || !own) return same
   return had.find(x => {
     const was = x.src ? cleanReading(x) : null
     const seen = was && measured(was, unit)
-    return !!own && !!seen && sameWeighIn(seen, own)
+    return !!seen && sameWeighIn(seen, own)
   })
 }
 
@@ -298,8 +301,7 @@ export function addWeighIn(
     ...(body ? { body } : {})
   }
   const had = storedOn(S, d)
-  const isTyped = (x: StoredReading): boolean => !src && !x.src && !!tm && clockIn(x) === tm
-  const same = had.find(x => String(x.id) === r.id || isTyped(x)) ?? (src ? undefined : fromScale(had, r, S.unit))
+  const same = sameOf(had, r, S.unit)
   const next = same ? { ...same, ...r, id: String(same.id) } : r
   if (same && !src) {
     delete next.src

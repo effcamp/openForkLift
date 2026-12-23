@@ -53,6 +53,15 @@ describe('somebody else on the scale', () => {
     expect(whoseWeight(95, log, 'kg', day)).toBe('other')
   })
 
+  it('goes by the last weigh-in of that day, not by its morning', () => {
+    const ins = [
+      { id: 'a', at: '06:24', w: 70 },
+      { id: 'b', at: '19:05', w: 80.4 }
+    ]
+    expect(lastWeighIn([{ d: day, w: 70, ins }], 'kg')).toEqual({ d: day, kg: 80.4 })
+    expect(whoseWeight(80.5, [{ d: day, w: 70, ins }], 'kg', day)).toBe('own')
+  })
+
   it('cannot tell without a weigh-in', () => {
     expect(whoseWeight(62, [], 'kg', day)).toBe('unknown')
     expect(whoseWeight(62, undefined, undefined, day)).toBe('unknown')
