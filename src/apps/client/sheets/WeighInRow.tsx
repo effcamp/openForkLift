@@ -12,9 +12,8 @@ import { ui } from './shared.ts'
 // The full list asks first (`confirm`): it is months of history scrolled through on a phone, and a
 // stray tap on one of its trash buttons took a past weigh-in with nothing to bring it back. The log
 // sheet's three are the ones just typed, where taking back a typo in one tap is the point.
-// Either way the toast offers Undo (#756): the weigh-in comes back as it was, and the store
-// records it as added back (stampDeletions, or the reading stamped anew), so a device that synced
-// the removal keeps it too. `dayShown` false leaves the date out (it heads the day's group).
+// Either way the toast offers Undo (#756): the weigh-in comes back as it was, as an edit of
+// now, so a device that synced the removal gets it back too. `dayShown` false leaves the date out (it heads the day's group).
 export function WeighInRow({
   d,
   r,

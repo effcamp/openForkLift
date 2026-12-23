@@ -4,7 +4,7 @@
 //
 // Everything that names the exercise moves to the target:
 //   - every logged entry (with its sets, notes, set videos and the workout's records list), in
-//     every saved workout; each workout touched is stamped as edited, so a sync keeps this version
+//     every saved workout
 //   - routine slots (their sets, rest, warm-ups and progression come along) and their backups
 //   - a programme's per-exercise targets (`t` keys `exId` and `rid:exId`)
 //   - the kept working weight (the better of the two), the standing note (both, joined), the
@@ -18,12 +18,10 @@
 // target through the alias.
 //
 // `S.exMerged` records each merge, `{ [sourceId]: { into, _ts } }`, stamped per key like the other
-// settings maps (sync-merge.ts STAMPED_MAPS). It is how the merge stays a merge on every copy:
-// a workout another device logged against the source before it heard of the merge is moved over
-// when the two copies meet (sync-merge.ts mergeStates → applyExerciseMerges), and the MCP bridge
-// reads it the same way (src/services/mcp/state.ts). Undo clears the record (`into: null`, stamped) and puts
+// settings maps. It is how the merge stays a merge for a copy from before it: a backup's workouts
+// are moved over as they are added (applyExerciseMerges), and the MCP bridge reads what another
+// device logged against the source the same way (src/services/mcp/state.ts). Undo clears the record (`into: null`, stamped) and puts
 // everything back as it was.
-import { stampWorkout } from './sync-merge.ts'
 import { betterWeight, isCustomEx, EXIDX } from './exercises.ts'
 import { exerciseMuscleSnapshot } from './muscles.ts'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.ts'
@@ -196,13 +194,11 @@ function retarget(e: RawEntry, toId: string, toEx: RawEx | null): void {
 }
 
 /**
- * Every place in `S` that still names `fromId`, moved to `toId`. With `stamp`, each workout it
- * changes is stamped as edited at `now` (an edit made here, which a sync must keep); without, it
- * is a merged copy being brought in line (applyExerciseMerges). Returns the ids of the workouts
- * it changed. Mutates `S`.
+ * Every place in `S` that still names `fromId`, moved to `toId`. Returns the ids of the workouts it changed.
+ * Mutates `S`.
  */
-function redirect(S: Draft, fromId: string, toId: string, { stamp = false, now = Date.now() } = {}): unknown[] {
-  const changed = redirectWorkouts(S, fromId, toId, stamp, now)
+function redirect(S: Draft, fromId: string, toId: string): unknown[] {
+  const changed = redirectWorkouts(S, fromId, toId)
   for (const r of list<{ ex?: unknown } | null>(S.routines)) {
     if (!r || !routineHas(r, fromId)) continue
     r.ex = list<RawSlot | null>(r.ex).map(c => (c ? redirectSlot(c, fromId, toId) : c))
@@ -211,7 +207,7 @@ function redirect(S: Draft, fromId: string, toId: string, { stamp = false, now =
   return changed
 }
 
-function redirectWorkouts(S: Draft, fromId: string, toId: string, stamp: boolean, now: number): unknown[] {
+function redirectWorkouts(S: Draft, fromId: string, toId: string): unknown[] {
   const toEx = exOf(S, toId)
   const changed: unknown[] = []
   for (const w of list<RawWorkout | null>(S.workouts)) {
@@ -219,7 +215,6 @@ function redirectWorkouts(S: Draft, fromId: string, toId: string, stamp: boolean
     for (const e of list<RawEntry | null>(w.entries)) if (e?.id === fromId) retarget(e, toId, toEx)
     if (Array.isArray(w.prs) && w.prs.includes(fromId))
       w.prs = [...new Set((w.prs as unknown[]).map(id => (id === fromId ? toId : id)))]
-    if (stamp) stampWorkout(w, now)
     changed.push(w.id != null ? w.id : `${String(w.d)}|${String(w.start)}`)
   }
   return changed
@@ -352,7 +347,7 @@ export function mergeExercise(
   before.workouts = clone(list<RawWorkout | null>(S.workouts).filter(w => entryHas(w, fromId)))
   before.exMerged = clone(mergedMap(S)?.[fromId] || null)
 
-  redirect(S, fromId, toId, { stamp: true, now })
+  redirect(S, fromId, toId)
 
   keepBetterWeight(S, fromId, toId)
   joinNotes(S, fromId, toId)
@@ -374,8 +369,8 @@ export function mergeExercise(
 }
 
 /**
- * Puts a merge back (its Undo): the workouts it touched as they were (stamped again, so a sync
- * keeps them), every field it replaced, and its record cleared with a stamp of its own.
+ * Puts a merge back (its Undo): the workouts it touched as they were, every field it replaced, and its record cleared
+ * with a stamp of its own.
  */
 export function undoMerge(SIn: Partial<State>, undo: MergeUndo | null | undefined, { now = Date.now() } = {}): void {
   if (!undo?.before) return
@@ -391,9 +386,7 @@ export function undoMerge(SIn: Partial<State>, undo: MergeUndo | null | undefine
   S.workouts = list<RawWorkout | null>(S.workouts).map(w => {
     const old = back.get(keyOf(w))
     if (!old) return w
-    const restored = clone(old)
-    stampWorkout(restored, now)
-    return restored
+    return clone(old)
   })
   S.exMerged = { ...(isMap(S.exMerged) ? S.exMerged : {}), [fromId]: { into: null, _ts: now } }
 }
@@ -401,8 +394,7 @@ export function undoMerge(SIn: Partial<State>, undo: MergeUndo | null | undefine
 /**
  * Brings a copy in line with the merges it records: anything that still names a merged-away
  * exercise (a workout another device logged before it heard of the merge, a routine from an
- * older backup) is moved to where that exercise went. Nothing is stamped: this is the same merge,
- * met again. Returns how many workouts it moved. Mutates `S`.
+ * older backup) is moved to where that exercise went. Returns how many workouts it moved. Mutates `S`.
  */
 export function applyExerciseMerges(SIn: Partial<State>): number {
   const S = draftOf(SIn) as Draft

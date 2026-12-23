@@ -9,7 +9,6 @@ import { nextPrescription, selectDeloadCandidate } from '../progression.ts'
 import { buildPlannedEntry } from '../session-start.ts'
 import { dropGrid } from '../plates.ts'
 import { nextDropWeight } from '../workout-model.ts'
-import { mergeStates } from '../sync-merge.ts'
 import { EXIDX } from '../exercises.ts'
 
 const CURL = '0294'      // dumbbell biceps curl
@@ -182,12 +181,3 @@ describe('warm-ups and drops over owned dumbbells', () => {
   })
 })
 
-describe('sync', () => {
-  it('keeps the list of a unit last edited on either device, whole', () => {
-    const a = { ...state(), _ts: 10, dumbbells: { kg: { weights: [3, 6], _ts: 10 } } }
-    const b = { ...state(), _ts: 20, dumbbells: { kg: { weights: [9, 11], _ts: 5 }, lb: { weights: [10], _ts: 4 } } }
-    const merged = mergeStates(a, b)
-    expect(merged.dumbbells.kg).toEqual({ weights: [3, 6], _ts: 10 })
-    expect(merged.dumbbells.lb).toEqual({ weights: [10], _ts: 4 })
-  })
-})

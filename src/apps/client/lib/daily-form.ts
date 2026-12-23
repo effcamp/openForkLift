@@ -17,7 +17,7 @@
 // High is good for every answer. The three choices write 1, 3 and 5; a day from before #487 may hold a 2 or a 4 (and
 // was turned round for good where 5 was bad: lib/new-days.ts). Beside the sleep answer: the hours Health Connect gave,
 // whatever was answered, and whether the answer was tapped or only filled in from them. A day without
-// `sleepTapped` doesn't say. A stamped map (core/sync-merge.ts STAMPED_MAPS), so the phone and
+// `sleepTapped` doesn't say. Each day is a record of its own, so the phone and
 // the laptop each keep the days they answered, and a day answered twice keeps the later answer.
 //
 // Going lighter changes today's session only, through the same handlers the Coach's mid-workout

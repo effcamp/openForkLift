@@ -126,7 +126,7 @@ describe('a custom exercise stored without the flag', () => {
 
 describe('the store heals it', () => {
   it('a copy that enters the store gets the flag back, without a new stamp on the entry', () => {
-    useStore.getState().replaceState({ ...structuredClone(DEF), customEx: [{ ...legacy(), _ts: 7 }] })
+    useStore.getState().importBackup({ ...structuredClone(DEF), customEx: [{ ...legacy(), _ts: 7 }] })
     expect(S().customEx[0]).toMatchObject({ id: 'cx1', custom: true, eq: '', _ts: 7 })
     const healed = S().customEx
     useStore.getState().update(s => { s.restDefault = 90 })

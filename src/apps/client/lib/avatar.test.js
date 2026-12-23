@@ -5,7 +5,6 @@ import {
   AVATAR_EDGE, AVATAR_MAX_BYTES, ZOOM_MAX
 } from './avatar.ts'
 import { referencedHashes, uploadableFiles, keptHashes } from '@forklift/core/media-refs'
-import { stampEdits, mergeStates } from '@forklift/core/sync-merge'
 import { exportBackupZip, readBackupFile, storeBackupMedia } from './backup-media.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'
@@ -203,17 +202,6 @@ describe('the avatar syncs as a hash', () => {
     expect([...referencedHashes({ avatar: { preset: 'flame' } })]).toEqual([])
   })
 
-  it('the picture set last wins a merge, and a removal stays removed', () => {
-    const base = { _ts: 1, unit: 'kg', workouts: [], routines: [] }
-    const phone = stampEdits(base, { ...base, _ts: 10, avatar: { m: ref(H('d')) } }, 100)
-    const laptop = stampEdits(base, { ...base, _ts: 20, avatar: { preset: 'crown' } }, 50)
-    expect(mergeStates(phone, laptop).avatar).toEqual({ m: ref(H('d')) })
-    expect(mergeStates(laptop, phone).avatar).toEqual({ m: ref(H('d')) })
-    const cleared = stampEdits(phone, { ...phone, _ts: 30, avatar: undefined }, 200)
-    delete cleared.avatar
-    expect(mergeStates(cleared, phone).avatar).toBeUndefined()
-    expect(mergeStates(phone, cleared).avatar).toBeUndefined()
-  })
 })
 
 describe('the avatar in a backup', () => {

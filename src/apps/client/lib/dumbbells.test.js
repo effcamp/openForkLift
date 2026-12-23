@@ -10,7 +10,6 @@ import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from '@forkli
 import { best1RM, is1RMRecord, e1rmSeries } from '@forklift/core/onerm'
 import { exerciseHistory, bestSetFor } from './exercise-history.ts'
 import { buildPlannedEntry } from '@forklift/core/session-start'
-import { mergeStates, stampChange } from '@forklift/core/sync-merge'
 import { EXIDX } from '@forklift/core/exercises'
 
 const BENCH = '0289'     // dumbbell bench press: two bells
@@ -211,38 +210,16 @@ describe('a session', () => {
   })
 })
 
-describe('sync and sharing', () => {
-  it('keeps the exercise default chosen last on either device', () => {
-    const a = { ...state(), _ts: 10, dbLoad: withDbLoad({}, BENCH, 'each', 10) }
-    const b = { ...state(), _ts: 20, dbLoad: withDbLoad({ [CURL]: { mode: 'total', _ts: 3 } }, BENCH, 'total', 5) }
-    const merged = mergeStates(a, b)
-    expect(merged.dbLoad[BENCH]).toEqual({ mode: 'each', _ts: 10 })
-    expect(merged.dbLoad[CURL]).toEqual({ mode: 'total', _ts: 3 })
-  })
-
-  it('re-stamps a changed default after every stamp the copy has seen', () => {
-    const prev = { ...state(), _ts: 50, dbLoad: {} }
-    const next = { ...prev, dbLoad: withDbLoad({}, BENCH, 'each', 1) }
-    const now = stampChange(prev, next, 1)
-    expect(next.dbLoad[BENCH]._ts).toBe(now)
-    expect(now).toBeGreaterThan(50)
-  })
-
-})
 
 // "I own no dumbbells" (Discord, deamondo) rides in the same stamped map, under `none`.
 describe('the no-dumbbells switch', () => {
-  it('is its own key, beside the per-unit lists, and the later flip wins a sync', async () => {
+  it('is its own key, beside the per-unit lists, and can be put off again', async () => {
     const { ownsNoDumbbells, withNoDumbbells } = await import('@forklift/core/dumbbells')
-    const { mergeStates } = await import('@forklift/core/sync-merge')
     const S = { unit: 'kg', dumbbells: { kg: { weights: [10], _ts: 1 } } }
     expect(ownsNoDumbbells(S)).toBe(false)
     const on = { ...S, dumbbells: withNoDumbbells(S, true, 5), _ts: 5 }
     expect(on.dumbbells).toEqual({ kg: { weights: [10], _ts: 1 }, none: { on: true, _ts: 5 } })
     expect(ownsNoDumbbells(on)).toBe(true)
-    const off = { ...S, dumbbells: withNoDumbbells(S, false, 9), _ts: 9 }
-    expect(ownsNoDumbbells(mergeStates(on, off))).toBe(false)
-    expect(ownsNoDumbbells(mergeStates(off, on))).toBe(false)
-    expect(mergeStates(on, off).dumbbells.kg.weights).toEqual([10])
+    expect(ownsNoDumbbells({ ...on, dumbbells: withNoDumbbells(on, false, 9) })).toBe(false)
   })
 })

@@ -33,7 +33,6 @@ import SwipeRow from '../components/SwipeRow.tsx'
 import { RoutineFolderRow } from '../components/RoutineFolder.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { copyRoutine, deleteRoutine, replaceSlotExercise } from '@forklift/core/routines'
-import { markEntryUndone } from '@forklift/core/sync-merge'
 import { speedUnitOf } from '@forklift/core/speed'
 import { POLICY_DESC, profileRule } from '@forklift/core/progression'
 import { ruleOptions } from '../components/ProgressionRules.tsx'
@@ -555,7 +554,6 @@ export function removeRoutineExercise(routineId: string, i: number) {
   const slot = routine?.ex?.[i]
   if (!slot) return false
   const before = structuredClone(routine?.ex ?? [])
-  const base = Number((routine?._f as { ex?: number } | undefined)?.ex) || 0
   editGymRecords((s: State) => {
     const ex = s.routines.find(x => x.id === routineId)?.ex
     if (!ex) return
@@ -564,10 +562,9 @@ export function removeRoutineExercise(routineId: string, i: number) {
   })
   const now = useStore.getState().S.routines.find(x => x.id === routineId)
   const after = JSON.stringify(now?.ex)
-  const del = Number((now?._f as { ex?: number } | undefined)?.ex) || 0
   useUI.getState().toast(t('“{0}” left the routine.', exerciseNameText(exOr(slot.id))), {
     action: t('Undo'),
-    onAction: () => undoRemoveRoutineExercise({ routineId, i, before, after, base, del })
+    onAction: () => undoRemoveRoutineExercise({ routineId, i, before, after })
   })
   return true
 }
@@ -575,16 +572,12 @@ export function undoRemoveRoutineExercise({
   routineId,
   i,
   before,
-  after,
-  base,
-  del
+  after
 }: {
   routineId: string
   i: number
   before: Slot[]
   after: string
-  base: number
-  del: number
 }) {
   if (!useStore.getState().S.routines.some(x => x.id === routineId)) {
     useUI.getState().toast(t('Too late, that one’s gone'))
@@ -592,11 +585,8 @@ export function undoRemoveRoutineExercise({
   }
   editGymRecords((s: State) => {
     const routine = s.routines.find(x => x.id === routineId) as Routine
-    // Put back exactly, so a change another device made to these exercises before it saw the
-    // removal still wins (core/sync-merge.ts, "Undo").
     if (JSON.stringify(routine.ex) === after) {
       routine.ex = structuredClone(before)
-      if (del) markEntryUndone(routine, 'ex', base, del)
       return
     }
     routine.ex.splice(Math.min(i, routine.ex.length), 0, structuredClone(before[i]) as Slot)

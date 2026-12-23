@@ -14,7 +14,7 @@
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
 //     lib/health-connect.ts healthRecords leaves it out).
 import { hrFromSamples, sanitizeHr } from './heart-rate.ts'
-import { stampWorkout } from '@forklift/core/sync-merge'
+import { deletedIn, type Deleted } from './health-connect.ts'
 import { isoOf } from '@forklift/core/format'
 import { addWeighIn, readingsOf, timeOf, hashId, type WeighInDay, type WeighInState } from '@forklift/core/weigh-ins'
 import type { BodyCompRecord, State, Workout } from '@forklift/core/model'
@@ -88,21 +88,19 @@ function sessionHeartRate(w: Workout, res: HrResult, src: string): boolean {
  * (mutated). Only sets without a reading get one; the session's reading is set when the workout
  * has none, or replaced by a fuller one from the same hub (Garmin and Fitbit sync late, so a
  * read right after the workout can hold only part of it). One the watch took is never replaced.
- * The workout is stamped as edited, so a sync keeps the change. Returns whether anything changed.
+ * Returns whether anything changed.
  */
 export function mergeHeartRate(
   S: Partial<State> | null | undefined,
   wid: unknown,
   samples: unknown,
-  src: string,
-  now: number = Date.now()
+  src: string
 ): boolean {
   const w = (S?.workouts || []).find(x => x && x.id === wid)
   if (!w) return false
   const res = hrFromSamples(w, samples)
   let changed = setsHeartRate(w, res.sets)
   if (res.session && sessionHeartRate(w, res, src)) changed = true
-  if (changed) stampWorkout(w, now)
   return changed
 }
 
@@ -145,20 +143,26 @@ function known(day: WeighInDay, rid: string, at: string | null | undefined): boo
  * which makes a second read of the same records a no-op. A sample is left out when the day already
  * has it (by the hub's id) or another weigh-in at the same minute (typed in, or read by another
  * phone), when it was removed in ForkLift, or when its whole day was deleted in ForkLift after it
- * was taken. Weights go in in the profile's unit. Returns the days changed.
+ * was taken (`deleted`). Weights go in in the profile's unit. Returns the days changed.
  */
 export function mergeWeighIns(
   S: Profile,
   records: unknown,
-  { src, seen = {} }: { src?: string | null; seen?: Record<string, { id?: string | null; t: number } | undefined> } = {}
+  {
+    src,
+    seen = {},
+    deleted = deletedIn(S)
+  }: {
+    src?: string | null
+    seen?: Record<string, { id?: string | null; t: number } | undefined>
+    deleted?: Deleted
+  } = {}
 ): string[] {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   const fresh = weighInsOf(records)
   if (!fresh.length) return []
   fresh.sort((a, b) => a.t - b.t)
   if (!Array.isArray(S.bodyweight)) S.bodyweight = []
-  const del = S.deleted as { bodyweight?: Record<string, unknown> } | undefined
-  const deleted = del?.bodyweight && typeof del.bodyweight === 'object' ? del.bodyweight : {}
   const days = new Set<string>()
   for (const r of fresh) {
     const rid = hubReadingId(r)
@@ -166,7 +170,7 @@ export function mergeWeighIns(
     const d = isoOf(new Date(r.t)),
       at = timeOf(r.t)
     const day = (S.bodyweight as (WeighInDay | null)[]).find(b => b && b.d === d)
-    if (!day && Number(deleted[d]) > r.t) continue // the day was removed in ForkLift after it was taken
+    if (!day && (deleted.bodyweight[d] ?? 0) > r.t) continue // the day was removed in ForkLift after it was taken
     if (day && known(day, rid, at)) {
       seen[rid] = { id: r.id, t: r.t }
       continue
@@ -198,7 +202,7 @@ const BODY_RANGE: Record<string, [number, number]> = {
 }
 
 /* Synced since 2026-12-14 (the maintainer: body fat should reach the server too): what is read
-   now goes into the profile as `S.bodyComp`, a stamped map (core/sync-merge.ts STAMPED_MAPS, a
+   now goes into the profile as `S.bodyComp`, a map (a
    `map_entry` record per reading), so it syncs and every device shows it. Each entry is
    { k: kind, t, v, d, src, _ts } (`d`, its day, is filled in by lib/body-fat.ts dateBodyComp), keyed by the reading's hub id, so two phones reading the same
    reading write the same key. Still read-only and never mixed into the measurements you type in.

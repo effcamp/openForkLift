@@ -10,7 +10,6 @@ import { inventoryFor, baseWeightFor, rowLoad } from '@forklift/core/plates'
 import { ownedWeightsFor, stepOwned, withStack, stackOf } from '@forklift/core/dumbbells'
 import { weightIncrement, stepWeight } from '@forklift/core/progression'
 import { pctWeight } from '@forklift/core/programmes'
-import { mergeStates, STAMPED_MAPS } from '@forklift/core/sync-merge'
 import { EXIDX } from '@forklift/core/exercises'
 import { workoutText } from './workout-text.ts'
 import { cleanNum } from '@forklift/core/format'
@@ -303,23 +302,6 @@ describe('the profile switch', () => {
   })
 })
 
-describe('sync', () => {
-  it('is a stamped map on both sides: key union, the later pick wins, a clear included', () => {
-    expect(STAMPED_MAPS).toContain('exUnit')
-    const a = { unit: 'kg', _ts: 10, exUnit: { ...withExUnit({}, BENCH, 'lb', 5), ...withExUnit({}, CURL, 'lb', 9) } }
-    const b = { unit: 'kg', _ts: 20, exUnit: { ...withExUnit({}, BENCH, null, 8), ...withExUnit({}, FLY, 'lb', 3) } }
-    const m = mergeStates(b, a)
-    expect(m.exUnit[BENCH]).toEqual({ unit: null, _ts: 8 })
-    expect(m.exUnit[CURL]).toEqual({ unit: 'lb', _ts: 9 })
-    expect(m.exUnit[FLY]).toEqual({ unit: 'lb', _ts: 3 })
-  })
-
-  it('a copy that never heard of it merges as before', () => {
-    const a = { unit: 'kg', _ts: 10, exUnit: withExUnit({}, BENCH, 'lb', 5) }
-    const old = { unit: 'kg', _ts: 20 }
-    expect(mergeStates(old, a).exUnit[BENCH].unit).toBe('lb')
-  })
-})
 
 describe('display', () => {
   it('a copied workout writes a pinned exercise in its unit, the volume in the profile’s', () => {

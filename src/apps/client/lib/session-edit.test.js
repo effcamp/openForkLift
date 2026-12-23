@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { editCompletedSession, saveWorkoutEdit, editLeftEmpty, deleteEditedWorkout, editChangesNothing } from './session-edit.ts'
-import { mergeStates } from '@forklift/core/sync-merge'
 import { convertStateUnit } from '@forklift/core/units'
 import { entryExcluded, lastEntryFor } from '@forklift/core/history'
 
@@ -214,33 +213,20 @@ describe('saved workout editing', () => {
     expect(state.active).not.toHaveProperty('noProg')
   })
 
-  // A stamp outranks what another device wrote since. Opening the editor and saving without a
-  // change must not give the record one, or it beats sets added on the phone that have not synced.
-  it('leaves the record and its stamp alone when Save changed nothing', () => {
+  // An edit stands over what another device wrote before it. Opening the editor and saving without a
+  // change is none.
+  it('leaves the record alone when Save changed nothing', () => {
     const state = fixture()
-    state.workouts[0] = { ...state.workouts[0], name: 'Legs', routineIds: [], routineId: null, entries: [{ ...entry(40), topW: 40 }], vol: 200, _ts: 7 }
+    state.workouts[0] = { ...state.workouts[0], name: 'Legs', routineIds: [], routineId: null, entries: [{ ...entry(40), topW: 40 }], vol: 200 }
     const before = structuredClone(state.workouts)
     editCompletedSession(state, 'workout')
-    expect(saveWorkoutEdit(state, 1234)).toEqual(before[0])
+    expect(saveWorkoutEdit(state)).toEqual(before[0])
     expect(state.workouts).toEqual(before)
     expect(state.active).toBeNull()
 
     editCompletedSession(state, 'workout')
     state.active.entries[0].sets[0].r = 6
-    expect(saveWorkoutEdit(state, 1234)._ts).toBe(1234)
-  })
-
-  it('stamps the edit, and the edit replaces the old copy by id in a merge whichever copy is newer', () => {
-    const state = fixture()
-    editCompletedSession(state, 'workout')
-    state.active.entries[0].sets[0].w = 50
-    const saved = saveWorkoutEdit(state, 1234)
-    expect(saved._ts).toBe(1234)
-    const phone = { ...fixture(), _ts: 9999 }
-    for (const merged of [mergeStates({ ...state, _ts: 1234 }, phone), mergeStates(phone, { ...state, _ts: 1234 })]) {
-      expect(merged.workouts).toHaveLength(1)
-      expect(merged.workouts[0].entries[0].sets[0].w).toBe(50)
-    }
+    expect(saveWorkoutEdit(state).entries[0].sets[0].r).toBe(6)
   })
 
   it('opens and saves a workout logged before ids, freezing its old key as its id', () => {
@@ -254,8 +240,6 @@ describe('saved workout editing', () => {
     expect(saved).toMatchObject({ id: '2026-09-02|3000', d: '2026-09-02', start: 3000 })
     expect(state.workouts[0]).not.toHaveProperty('id')
     expect(state.workouts[0].entries[0].sets[0].w).toBe(40)
-    const other = { ...fixture(), _ts: 9999, workouts: [state.workouts[0], { d: '2026-09-02', start: 3000, end: 4000, entries: [entry(30)], prs: [] }] }
-    expect(mergeStates(other, { ...state, _ts: 1 }).workouts.map(w => w.entries[0].sets[0].w)).toEqual([40, 35])
   })
 
   it('keeps only the loads, not the marks the live session used, and no prescription explanation', () => {

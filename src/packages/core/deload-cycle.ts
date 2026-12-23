@@ -13,7 +13,7 @@
 //   extra      weeks made a deload by hand or by saying yes to a suggestion
 //   skip       weeks taken back out (any kind), from the Home card's "Not this week"
 //   dismissed  the week a suggestion was waved off, so it does not come back that week
-// One whole setting (sync-merge.ts: the last change wins whole). Every list is capped.
+// One whole setting: the last change wins whole. Every list is capped.
 //
 // WHAT A DELOAD WEEK DOES (session-start.ts): every exercise of a routine trains with
 // DELOAD_SET_SHARE of its work sets (at least one), the weight held where it was, and the session

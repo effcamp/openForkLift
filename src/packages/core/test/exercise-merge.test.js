@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked, mergedInto, mergedAway, applyExerciseMerges } from '../exercise-merge.ts'
-import { mergeStates, stampChange } from '../sync-merge.ts'
 import { allExercises, EXIDX, registerCustom } from '../exercises.ts'
 
 const BENCH = '0025'   // barbell bench press (catalogue)
@@ -52,9 +51,6 @@ describe('merging an exercise into another (#656)', () => {
     expect(S.workouts[0].entries[0].muscleSnapshot).toBeUndefined()
     expect(S.workouts[0].entries[0].n).toBeUndefined()
     expect(S.workouts[0].prs).toEqual([BENCH])
-    // workouts it changed are stamped, the others are not
-    expect(S.workouts[0]._ts).toBe(1000)
-    expect(S.workouts[2]._ts).toBeUndefined()
     // the routine slot keeps its warm-ups; the backups lose the exercise itself
     expect(S.routines[0].ex[0]).toMatchObject({ id: BENCH, sets: 3, warmupRows: [{ pct: 50, r: 8 }], subs: [SQUAT] })
     expect(S.programmes.p1.weeks[0].t).toEqual({ [BENCH]: { pct: 80 }, ['r1:' + BENCH]: { rpe: 8 } })
@@ -119,25 +115,21 @@ describe('merging an exercise into another (#656)', () => {
     const { workouts: w0, ...rest0 } = was
     expect(rest).toEqual(rest0)
     expect(workouts.map(w => w.entries[0].id)).toEqual(w0.map(w => w.entries[0].id))
-    expect(workouts[0]._ts).toBe(2000)
     expect(exMerged[CUSTOM]).toEqual({ into: null, _ts: 2000 })
     expect(mergedAway(S)).toBe(null)
   })
 })
 
 describe('a merge on one device, a workout on another', () => {
-  test('the other copy’s workout against the source moves over when the copies meet', () => {
+  test('the other copy’s workout against the source moves over once it knows of the merge', () => {
     const base = state()
     const phone = clone(base)
-    const prev = clone(phone)
     mergeExercise(phone, CUSTOM, BENCH, { now: 5000 })
-    stampChange(prev, phone, 5000)
-    phone._ts = 5000
     // the tablet logged against the custom exercise before it heard of the merge
     const tablet = clone(base)
     tablet.workouts.push(wk('w9', '2026-09-12', CUSTOM, [set(80, 6)]))
-    tablet._ts = 4000
-    const merged = mergeStates(phone, tablet)
+    const merged = { ...tablet, exMerged: phone.exMerged }
+    expect(applyExerciseMerges(merged)).toBeGreaterThan(0)
     expect(merged.workouts.find(w => w.id === 'w9').entries[0].id).toBe(BENCH)
     expect(merged.workouts.flatMap(w => w.entries.map(e => e.id)).includes(CUSTOM)).toBe(false)
     expect(merged.customEx.some(c => c.id === CUSTOM)).toBe(false)

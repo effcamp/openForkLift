@@ -48,8 +48,8 @@ export const MAP_KINDS = {
   day_note: 'dayNotes'
 } as const satisfies Partial<Record<Kind, string>>
 
-/** Maps whose every key is one `map_entry` record, `<map>:<key>`: the stamped maps of
-    lib/sync-merge.ts (STAMPED_MAPS) and the per-exercise maps. */
+/** Maps whose every key is one `map_entry` record, `<map>:<key>`: what is set per exercise, per
+    unit or per thing of its own. */
 export const ENTRY_MAPS = [
   'exWeights',
   'exNotes',

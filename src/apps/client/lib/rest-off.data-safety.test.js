@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from './profile-records.ts'
-import { mergeStates } from '@forklift/core/sync-merge'
 import { restSecFor } from '@forklift/core/supersetFlow'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
@@ -26,10 +25,8 @@ const NEW = () => {
 }
 
 describe('an exercise on "No timer"', () => {
-  it('loads with it and keeps it through a merge with a copy from before it', () => {
+  it('loads with it', () => {
     expect(fromServer(NEW()).routines).toEqual(NEW().routines)
-    const m = mergeStates({ ...NEW(), routines: [{ ...NEW().routines[0], _ts: 99 }] }, OLD())
-    expect(m.routines[0].ex[1].restOff).toBe(true)
   })
   it('reads the way an older app would where restOff is unknown: like the default', () => {
     // What v1.4.2 resolved for an exercise without a rest of its own.

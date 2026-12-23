@@ -3,7 +3,6 @@ import { describe, it, expect } from 'vitest'
 import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.ts'
 import { newDayForm } from './profile-records.ts'
 import { isWarmupRow } from '@forklift/core/workout-model'
-import { STAMPED_MAPS, mergeStates } from '@forklift/core/sync-merge'
 
 const BENCH = '0025', CURL = '0294', PLANK = '0464'
 const row = (w, r, done = false) => ({ w, r, done })
@@ -48,14 +47,6 @@ describe('reading and storing a check-in', () => {
   it('lists the answered days oldest first', () => {
     const S = { dayForm: { '2026-11-02': { energy: 4, _ts: 1 }, '2026-11-01': { sleep: 5, _ts: 1 }, '2026-11-03': { _ts: 1 } } }
     expect(formDays(S).map(d => d.d)).toEqual(['2026-11-01', '2026-11-02'])
-  })
-  it('is a stamped map, so each device keeps its own days and the later answer of a day wins', () => {
-    expect(STAMPED_MAPS).toContain('dayForm')
-    const a = { _ts: 10, dayForm: { '2026-11-05': { sleep: 2, _ts: 10 } } }
-    const b = { _ts: 20, dayForm: { '2026-11-06': { energy: 4, _ts: 20 }, '2026-11-05': { sleep: 4, _ts: 5 } } }
-    const m = mergeStates(a, b)
-    expect(m.dayForm['2026-11-05'].sleep).toBe(2)
-    expect(m.dayForm['2026-11-06'].energy).toBe(4)
   })
 })
 

@@ -135,7 +135,7 @@ const entry = z.looseObject({
   planned: z.optional(z.nullable(cfg))
 })
 const workout = z.looseObject({
-  // The oldest imports have no id; they are told apart by day and start (core/sync-merge.ts).
+  // The oldest imports have no id; they are told apart by day and start (packages/db/records.ts).
   id: z.optional(z.nullable(id)),
   d: z.string(),
   start: num,
@@ -185,7 +185,7 @@ const LISTS: Record<string, Schema> = {
   equipProfiles: equipProfile
 } satisfies Record<(typeof LIST_KINDS)[keyof typeof LIST_KINDS], Schema>
 
-// One value of a map. Most are stamped objects (core/sync-merge.ts STAMPED_MAPS).
+// One value of a map. Most are objects that say when they were written.
 const stamped = z.nullable(z.looseObject({ _ts: num }))
 const MAP_VALUES: Record<string, Schema> = {
   exNotes: z.nullable(z.string()),
@@ -241,6 +241,7 @@ const SETTINGS: Record<string, Schema> = {
   prefs: maybeObj,
   unitSet: maybeObj,
   barDefaults: map,
+  // What versions before the lists (lib/edit-list.ts) kept in the profile: an old save or backup may still have it.
   deleted: map,
   edited: map,
   undone: map,

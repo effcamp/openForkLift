@@ -6,12 +6,6 @@
 // workouts[].media on both the server and the client. This file only edits the list on a saved
 // workout, the one place it is written.
 //
-// Each edit is an edit of the saved workout, so it is stamped (stampWorkout) the way a corrected
-// note or a moved date is: a conflict between two copies keeps the version edited last, and a
-// photo added on the phone is not lost to the desktop's copy just because that one logged a
-// weigh-in since (core/sync-merge.ts). Only a real change stamps — a stamp outranks whatever
-// another device wrote since.
-//
 // Both edit the list as it stands on the record — take one hash out, put one ref on the end —
 // and never write back the normalised, capped reading of it (workoutMediaOf): a ref this
 // version cannot show (a kind or a field from a newer one) or one past the cap (a list merged
@@ -19,7 +13,6 @@
 // can. The cap only decides what shows and whether Add still has room.
 import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from '@forklift/core/media-refs'
 import { sameWorkout } from '@forklift/core/workout-date'
-import { stampWorkout } from '@forklift/core/sync-merge'
 import type { MediaRef } from '@forklift/core/media-refs'
 import type { State, Workout } from '@forklift/core/model'
 
@@ -32,10 +25,9 @@ const recordOf = (state: HasWorkouts, w: Ref): Workout | null =>
 
 const rawOf = (rec: Workout): Media[] => (Array.isArray(rec.media) ? (rec.media as Media[]) : [])
 
-function write(rec: Workout, list: Media[], now: number) {
+function write(rec: Workout, list: Media[]) {
   if (list.length) rec.media = list
   else delete rec.media
-  stampWorkout(rec, now)
 }
 
 /**
@@ -47,8 +39,7 @@ function write(rec: Workout, list: Media[], now: number) {
 export function addWorkoutMedia(
   state: HasWorkouts,
   w: Ref,
-  ref: unknown,
-  now: number = Date.now()
+  ref: unknown
 ): 'added' | 'gone' | 'invalid' | 'full' | 'dup' {
   const rec = recordOf(state, w)
   if (!rec) return 'gone'
@@ -57,7 +48,7 @@ export function addWorkoutMedia(
   const raw = rawOf(rec)
   if (raw.some(x => x && x.hash === m.hash)) return 'dup'
   if (workoutMediaOf(rec).length >= WORKOUT_MEDIA_MAX) return 'full'
-  write(rec, [...raw, m], now)
+  write(rec, [...raw, m])
   return 'added'
 }
 
@@ -66,12 +57,12 @@ export function addWorkoutMedia(
  * anything changed. The file itself is left to the GCs: another device, a stash or an exercise
  * may still refer to it, and the server keeps it for its grace period either way.
  */
-export function removeWorkoutMedia(state: HasWorkouts, w: Ref, hash: string, now: number = Date.now()): boolean {
+export function removeWorkoutMedia(state: HasWorkouts, w: Ref, hash: string): boolean {
   const rec = recordOf(state, w)
   if (!rec) return false
   const raw = rawOf(rec)
   const left = raw.filter(x => !(x && x.hash === hash))
   if (left.length === raw.length) return false
-  write(rec, left, now)
+  write(rec, left)
   return true
 }
