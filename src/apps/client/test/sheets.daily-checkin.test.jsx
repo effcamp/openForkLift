@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The daily-form check-in before a workout (v1.4.5, lib/daily-form.ts): only when switched on,
-// every answer optional, "go lighter" offered on a rough day and never picked for you.
+// every answer optional, and nothing about the workout goes by them (#549).
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -97,7 +97,6 @@ describe('the daily check-in on Start', () => {
     const host = mountTopSheet()
     act(() => pip(host, 0, 1).click())
     act(() => pip(host, 1, 2).click())
-    expect(host.querySelector('.dfc-light')).toBeNull()
     act(() => button(host, 'Start workout').click())
     expect(S().dayForm['2026-11-06']).toEqual({ sleep: 3, energy: 5, sleepTapped: true, _ts: expect.any(Number) })
     const work = S().active.entries[0].sets.filter(r => !isWarmupRow(r))
@@ -105,36 +104,27 @@ describe('the daily check-in on Start', () => {
     expect(S().active.noProg).toBeUndefined()
   })
 
-  it('a rough day offers lighter, as planned stays the default, and picking it lightens today only', () => {
+  it('a rough day is kept too, and nothing is said or offered', () => {
     install({ dailyForm: true })
     act(() => startFlow(['A']))
     const host = mountTopSheet()
-    act(() => pip(host, 0, 0).click())
-    expect(host.querySelector('.dfc-light')).toBeNull()
-    act(() => pip(host, 1, 0).click())
-    const light = host.querySelector('.dfc-light')
-    expect(light).not.toBeNull()
-    expect(light.querySelector('[aria-checked="true"], .on, [aria-pressed="true"]')?.textContent || 'As planned').toMatch(/As planned/)
-    act(() => button(light, 'One set fewer').click())
+    for (const row of [0, 1, 2, 3]) act(() => pip(host, row, 0).click())
+    expect(host.textContent).not.toMatch(/rough|easy|easier|lighter|fewer/i)
     act(() => button(host, 'Start workout').click())
-    expect(S().dayForm['2026-11-06']).toMatchObject({ sleep: 1, energy: 1, lighter: 'sets' })
-    expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(2)
-    expect(S().active.noProg).toBe(true)
-    expect(S().routines[0].ex[0].sets).toBe(3)
-    expect(useUI.getState().toastMsg).toMatch(/one set fewer/i)
+    expect(S().dayForm['2026-11-06']).toMatchObject({ sleep: 1, energy: 1, fresh: 1, calm: 1 })
+    expect(S().dayForm['2026-11-06']).not.toHaveProperty('lighter')
+    expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r)).map(r => r.w)).toEqual([80, 80, 80])
+    for (const mark of ['noProg', 'lighter', 'easy']) expect(S().active).not.toHaveProperty(mark)
   })
 
-  it('a short workout is asked about too, and made lighter as it was cut', () => {
+  it('a short or easy workout is asked about too, and starts as it was left on its sheet', () => {
     install({ dailyForm: true })
-    const entries = [{ id: BENCH, target: { sets: 2, reps: 5, weight: 80 }, sets: [{ w: 80, r: 5, done: false }, { w: 80, r: 5, done: false }] }]
-    act(() => startFlow(['A'], { short: { minutes: 20, entries } }))
+    const entries = [{ id: BENCH, target: { sets: 2, reps: 5, weight: 80 }, easy: true, sets: [{ w: 70, r: 5, done: false }] }]
+    act(() => startFlow(['A'], { short: 20, easy: true, entries }))
     const host = mountTopSheet()
-    for (const row of [2, 3]) act(() => pip(host, row, 0).click())
-    act(() => button(host, 'One set fewer').click())
+    act(() => pip(host, 2, 0).click())
     act(() => button(host, 'Start workout').click())
-    expect(S().dayForm['2026-11-06']).toMatchObject({ fresh: 1, calm: 1, lighter: 'sets' })
-    expect(S().active.short).toBe(20)
-    expect(S().active.entries[0].sets).toHaveLength(1)
+    expect(S().active).toMatchObject({ short: 20, easy: true, entries })
   })
 
   it('asks once a day: the second workout of the day starts straight away', () => {
@@ -154,7 +144,7 @@ describe('the questions', () => {
     const root = createRoot(host)
     mounted.push(root)
     const sleep = hours === undefined ? null : Promise.resolve({ hours })
-    await act(async () => root.render(<DailyCheckin lighter={['load']} sleep={sleep} onDone={r => { done = r }} onSkip={() => {}} />))
+    await act(async () => root.render(<DailyCheckin sleep={sleep} onDone={r => { done = r }} onSkip={() => {}} />))
     return host
   }
   const start = host => { act(() => button(host, 'Start workout').click()); return done }

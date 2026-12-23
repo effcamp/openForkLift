@@ -47,8 +47,7 @@ function topSetsOf(entry: Entry): SetRow[] {
   const others = work.filter(s => s !== top).map(loadOf)
   if (!(loadOf(top) > 0) || others.some(w => !(w > 0) || !beatsWeight(ref, loadOf(top), w))) return []
   const planned = Number(entry.target?.backoffStep) > 0 || !!entry.target?.pyramid?.length
-  const near = (w: number): boolean =>
-    Math.min(w, loadOf(top)) > Math.max(w, loadOf(top)) * STANDS_OUT
+  const near = (w: number): boolean => Math.min(w, loadOf(top)) > Math.max(w, loadOf(top)) * STANDS_OUT
   return planned || !others.some(near) ? [top] : []
 }
 
@@ -77,25 +76,25 @@ const easesLoad = (entry: Entry): boolean =>
 
 function eased(S: State, entry: Entry): Entry {
   const isOpen = (row: SetRow): boolean => isWork(row) && !hasCompletedWork(row)
-  const plain = entry.sets.map(row => (isOpen(row) ? withoutFailure(entry, row) : row))
+  const plain = (rows: readonly SetRow[]): SetRow[] => rows.map(row => (isOpen(row) ? withoutFailure(entry, row) : row))
   const out: Entry = { ...entry, easy: true }
-  if (!easesLoad(entry)) return { ...out, sets: plain }
+  if (!easesLoad(entry)) return { ...out, sets: plain(entry.sets) }
   const tops = topSetsOf(entry)
   const work = entry.sets.filter(isWork)
   if (tops.length && tops.length < work.length) {
     const waiting = tops.filter(isOpen)
-    out.sets = plain.filter((_, i) => !waiting.includes(entry.sets[i]!))
-    if (waiting.length) out.optional = { at: work.indexOf(waiting[0]!), sets: waiting }
+    const at = work.findIndex(row => waiting.includes(row))
+    out.sets = plain(entry.sets.filter(row => !waiting.includes(row)))
+    if (waiting.length) out.optional = { at, sets: waiting }
     noteCut(out, waiting)
     return out
   }
-  const last = entry.sets.findLastIndex(isOpen)
-  const gone = work.length > 1 ? last : -1
+  const last = work.length > 1 ? work.findLast(isOpen) : undefined
   const lighter = lighterRow(S, entry)
-  out.sets = plain.map((row, i) => (isOpen(row) ? lighter(row) : row)).filter((_, i) => i !== gone)
+  const left = plain(entry.sets.filter(row => row !== last)).map(row => (isOpen(row) ? lighter(row) : row))
   const cfg = { ...entry.target, id: entry.id }
-  out.sets = liveReramp(out.sets, dropGrid(S, cfg), barFloor(S, entry.id), isAssisted(cfg))
-  noteCut(out, gone < 0 ? [] : [entry.sets[gone]!])
+  out.sets = liveReramp(left, dropGrid(S, cfg), barFloor(S, entry.id), isAssisted(cfg))
+  noteCut(out, last ? [last] : [])
   return out
 }
 
@@ -116,7 +115,11 @@ export interface EasyOptions {
 
 /** The easy version of `entries`, which are left as they are. */
 export function easySession<E extends Entry>(S: Profile, entries: readonly E[], { clocked }: EasyOptions): E[] {
-  const onClock = new Set(supersetUnits(entries).filter(u => clocked([...entries], u)).flat())
+  const onClock = new Set(
+    supersetUnits(entries)
+      .filter(u => clocked([...entries], u))
+      .flat()
+  )
   return entries.map((e, idx) => {
     if (!onClock.has(idx)) return easeEntry(S, e)
     return e.easy === true || !hasOpenSets(e) ? e : { ...e, easy: true }

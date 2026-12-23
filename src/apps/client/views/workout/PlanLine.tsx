@@ -52,7 +52,7 @@ export function PlanLine({ b }: { b: Block }) {
   })
   const parts = [
     t('Plan: {0}', plan),
-    aim != null && t('aim for {0}', effortText(S, aim)),
+    aim != null && !entry.easy && t('aim for {0}', effortText(S, aim)),
     todayNote(b, today, planned)
   ]
   return <span className="small dim planline">{parts.filter(Boolean).join(' · ')}</span>

@@ -5,7 +5,9 @@ import { SHORT_CHOICES, shortSession } from '@forklift/core/short-session'
 import { circuitOf, type Run } from './circuit.ts'
 import { sessionMinutes, timeLeft } from './time-left.ts'
 
-const clocked = (entries: Entry[], unit: readonly number[]): boolean => !!circuitOf(entries, unit, { onTarget: true })
+/** Whether a superset runs on the clock. */
+export const clocked = (entries: Entry[], unit: readonly number[]): boolean =>
+  !!circuitOf(entries, unit, { onTarget: true })
 
 /** The short version of a session about to start, for the minutes there are. */
 export const shortStart = <E extends Entry>(S: Partial<State>, entries: readonly E[], minutes: number): E[] =>

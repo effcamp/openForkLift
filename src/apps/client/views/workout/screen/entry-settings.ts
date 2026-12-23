@@ -13,6 +13,7 @@ import { ownExerciseRest } from '@forklift/core/supersetFlow'
 import { isWarmupRow, WEIGHT_ORIGIN_MANUAL } from '@forklift/core/workout-model'
 import { durationSheet } from '../../../components/DurationPicker.tsx'
 import { fmtRest, REST_MAX, restStartValue } from '../../../lib/duration.ts'
+import { easeAgain } from '../../../lib/easy-session.ts'
 import { followSet } from '../../../lib/live-effort.ts'
 import { exConfigSheet, menuSheet } from '../../../sheets.tsx'
 import type { Live, LiveEntry } from '../types.ts'
@@ -121,6 +122,7 @@ function rebuild(s: Live, e: LiveEntry, full: ExCfg & { id: string }, typed: num
   if (built.carried) e.carried = true
   else delete e.carried
   e.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...freshWork.slice(doneWork.length)]
+  easeAgain(s, e)
 }
 
 export function openProgressionSettings(idx: number) {

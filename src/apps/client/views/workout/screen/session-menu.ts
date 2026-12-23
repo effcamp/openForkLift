@@ -1,6 +1,6 @@
 // The header ⋯, in groups: the settings you change at the gym first (their own sheet, the same
 // values as Settings), then what you do to this workout most: cut it to the time you have left
-// (sheets/ShortWorkout.tsx), add an exercise, write the session note, open or fold the exercises.
+// (sheets/ShortWorkout.tsx), make the rest easy (sheets/EasyWorkout.tsx), add an exercise, write the session note, open or fold the exercises.
 // Adding a whole routine, renaming and keeping the session out of progression are once-in-a-while
 // and fold under More (v1.4.4). Nothing in it throws the session away: that is the Finish sheet's (#751).
 import { hasOpenSets } from '@forklift/core/cut-sets'
@@ -9,9 +9,11 @@ import { canPause, isPaused, pauseWorkout, resumeWorkout } from '@forklift/core/
 import { restSummary } from '../../../components/RestRows.tsx'
 import { workoutSettingsSheet } from '../../../components/WorkoutSettingsSheet.tsx'
 import { activeGym, gymLabel } from '../../../lib/gym-inventory.ts'
+import { canMakeEasy } from '../../../lib/easy-session.ts'
 import { sessionNoProg } from '../../../lib/session-noprog.ts'
 import {
   addRoutineToSessionSheet,
+  makeRestEasy,
   menuSheet,
   renameWorkoutSheet,
   sessionNoteSheet,
@@ -120,6 +122,14 @@ export function openSessionMenu(w: Session, flow: Flow, fold: Folding) {
               label: t('Short on time'),
               sub: t('One hard set of each lift still to come'),
               onClick: shortenWorkoutSheet
+            },
+          !A.backfill &&
+            !w.editing &&
+            canMakeEasy(A) && {
+              icon: 'gauge',
+              label: t('Make the rest easy'),
+              sub: t('Lighter sets, a heavy top set is optional'),
+              onClick: makeRestEasy
             },
           A.backfill &&
             A.entries.length > 0 && {

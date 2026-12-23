@@ -10,7 +10,7 @@
 //                           start) already holds: those exercises come with it anyway
 //   leadEntries(S, lead)    the session entries for them, built like Start builds a routine's
 import { buildCombinedEntries } from './session-merge.ts'
-import { isShort } from '@forklift/core/cut-sets'
+import { isEasy, isShort } from '@forklift/core/cut-sets'
 import { canonicalExId } from '@forklift/core/exercises'
 import { modeOf } from '@forklift/core/history'
 import { daysBetween } from '@forklift/core/time'
@@ -43,8 +43,8 @@ function lastWorkout(S: Profile, today: ISODate) {
 
 /** Whether what `w` left out may still be offered. */
 function stillOpen(S: Profile, w: Workout, today: ISODate) {
-  // A workout short on time left out what it had no time for, and that is that (#476).
-  return !isShort(w) && daysBetween(w.d, today) <= LEFTOVER_DAYS && S?.leftoverSeen !== keyOf(w)
+  // A workout short on time or an easy one left out what it did, and that is that (#476, #549).
+  return !isShort(w) && !isEasy(w) && daysBetween(w.d, today) <= LEFTOVER_DAYS && S?.leftoverSeen !== keyOf(w)
 }
 
 export function leftoversOf(S: Profile, today: ISODate): Leftovers | null {

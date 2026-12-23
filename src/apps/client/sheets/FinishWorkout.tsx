@@ -1,5 +1,5 @@
 import { type Workout } from '@forklift/core/model'
-import { withOpenSetsCut } from '@forklift/core/cut-sets'
+import { leavesNoTrace, withOpenSetsCut } from '@forklift/core/cut-sets'
 import { useCircuit } from '../store/useCircuit.ts'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords } from '../store/gym-records.ts'
@@ -178,6 +178,8 @@ function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
       prs.push(...[...(shown.prs || [])])
     } else {
       w.entries.forEach(e => {
+        // Made easier for today: the weight you work at is the one from before.
+        if (leavesNoTrace(w, e)) return
         const mx = bestWeightForEntry(e)
         const known = (s.exWeights ??= {})
         if (mx > 0 && beatsWeight(e.id, mx, known[e.id]?.w || 0)) known[e.id] = { w: mx, d: w.d }

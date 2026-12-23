@@ -2,6 +2,7 @@
 // workout counts for progression.
 import { fmtRest } from '../../../lib/duration.ts'
 import { setEntryNoProg, sessionNoProg, setSessionNoProg } from '../../../lib/session-noprog.ts'
+import { bringBack } from '@forklift/core/easy-session'
 import { shownWeight } from '@forklift/core/ex-unit'
 import { barFloor } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
@@ -48,6 +49,9 @@ const routineOf = ({ S, A, editing }: Session, idx: number): Routine | undefined
   return rid ? S.routines.find((r: Routine) => r.id === rid) : undefined
 }
 
+// Warm-ups are kept as a share of the first work weight: in an easy session that is still the top set they lead up to.
+const asPlanned = (entries: LiveEntry[]): LiveEntry[] => entries.map(e => bringBack(e))
+
 // The sheet can outlive the workout, or the exercise at this index: fail closed.
 const sameEntry = (s: Live, { A }: Session, idx: number) =>
   s.active?.id === A.id && s.active.entries?.[idx]?.id === A.entries[idx]!.id
@@ -76,14 +80,14 @@ export function routineUpdateFor(w: Session, idx: number) {
   const { S, A } = w
   const entryId = A.entries[idx]!.id
   const routine = routineOf(w, idx)
-  const found = routine ? routineChangesFromEntry(routine, A.entries, idx, barFloor(S, entryId)) : null
+  const found = routine ? routineChangesFromEntry(routine, asPlanned(A.entries), idx, barFloor(S, entryId)) : null
   if (!routine || !found) return null
   const apply = () => {
     let applied = null
     update((s: Live) => {
       const target = s.routines.find((r: Routine) => r.id === routine.id)
       if (!target || !sameEntry(s, w, idx)) return
-      applied = updateRoutineFromEntry(target, s.active.entries, idx, barFloor(s, entryId))
+      applied = updateRoutineFromEntry(target, asPlanned(s.active.entries), idx, barFloor(s, entryId))
     })
     if (applied) toast(t('Routine updated'))
   }
@@ -116,7 +120,7 @@ export function keepWarmupsFor(w: Session, idx: number): (() => void) | null {
   if (!routine || !(entry.sets || []).some(isWarmupRow)) return null
   const at = routineSlotIndex(routine, A.entries, idx)
   if (at < 0) return null
-  const rows = ownWarmupsChange(routine.ex[at], entry, barFloor(S, entry.id), { force: true })
+  const rows = ownWarmupsChange(routine.ex[at], bringBack(entry), barFloor(S, entry.id), { force: true })
   if (!rows) return null
   const asWeights = keepsWeights(routine.ex[at])
   return () => {

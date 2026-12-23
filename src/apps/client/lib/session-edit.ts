@@ -9,6 +9,7 @@
 // not this file's: of two edits of one workout the later stands (docs/design/SYNC.md).
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { beatsWeight } from '@forklift/core/exercises'
+import { leavesNoTrace } from '@forklift/core/cut-sets'
 import { bestWeightForEntry, workoutVolume } from '@forklift/core/history'
 import { hasCompletedWork } from '@forklift/core/workout-model'
 import { legacySyncKey, rebuildPrHistory } from '@forklift/core/workout-date'
@@ -67,7 +68,7 @@ const comparable = (w: object): Rec => {
 function bestIn(workout: Workout | null | undefined, id: string): number {
   let best = 0
   for (const e of list(workout?.entries)) {
-    if (e?.id !== id) continue
+    if (e?.id !== id || leavesNoTrace(workout, e)) continue
     const w = bestWeightForEntry(e)
     if (beatsWeight(id, w, best)) best = w
   }
@@ -208,7 +209,7 @@ function draftRecord(active: Workout, current: Workout, key: string): Workout {
     const merged: Entry = { ...clone(logged[i]!), ...entry }
     delete merged.plan
     delete merged.carried
-    for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned', 'cut'])
+    for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned', 'cut', 'easy'])
       if (!(k in entry)) delete merged[k]
     return merged
   })

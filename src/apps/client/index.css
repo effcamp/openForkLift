@@ -965,11 +965,6 @@ body.chips-dragging *{cursor:inherit}
 .dfc-said>span{display:inline-flex;align-items:center;gap:5px}
 .dfc-said svg{width:15px;height:15px;flex:none;color:var(--label-3)}
 .dfc-line .chev{flex:none}
-.dfc-light{background:var(--surface-2);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;display:flex;flex-direction:column;gap:8px}
-.dfc-light .seg-inline{margin-inline-start:0;width:100%}
-.dfc-light .seg>button{padding-inline:4px}
-.dfc-light .seg>button span{white-space:normal}
-.dfc-light-t{font-weight:600;color:var(--label)}
 .dform-card .dfc-vitals{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:12px}
 .dfc-vital{min-width:0;display:flex;flex-direction:column;gap:2px}
 .dfc-vital-k{font-size:var(--fs-caption);color:var(--label-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1899,6 +1894,14 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .progline.eased{color:var(--gold-ink)}
 .progline.eased span{flex:1;min-width:0}
 /* a finger-sized target without making the line taller */
+.opt-top{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:10px 0 2px;padding:8px 8px 8px 12px;
+  border:1px dashed var(--sep);border-radius:var(--r);background:none;color:var(--label);font:inherit;text-align:start;cursor:pointer;
+}
+.opt-top .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.opt-top-t{font-size:var(--fs-footnote);color:var(--label-2)}
+.opt-top-s{font-weight:600;font-variant-numeric:tabular-nums}
+.opt-top-do{flex:none;padding:7px 14px;border-radius:999px;background:var(--surface-2);color:var(--acc-ink);font-size:var(--fs-footnote);font-weight:600}
 .progline.eased .undo{flex:none;margin:-12px -8px;padding:12px 8px;color:var(--acc-ink);font-weight:600}
 /* Programmes (#159, views/Programmes.tsx): the running one on Home, in Plan and on its own screen.
    Every row keeps to one line on a 320px phone: the name gives way, the chip never does. */

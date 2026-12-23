@@ -9,6 +9,7 @@
 // (timer.forSet). Removing the set either one belongs to stops it first; Undo does not start it
 // again. Rows above or below just shift.
 import { noteCut } from '@forklift/core/cut-sets'
+import { bringBack } from '@forklift/core/easy-session'
 import { cleanupSg, copyRowAt, copySpanAt, insertRowAt, removeRowAt, setSpanAt } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import type { SetRow } from '@forklift/core/model'
@@ -87,6 +88,31 @@ export function stopHoldOf(idx: number) {
   if (!ui.work || (holdAt?.idx !== idx && ui.work.owner?.idx !== idx)) return
   holdAt = null
   ui.stopWork()
+}
+
+/** Puts the top set an easy session left to you back in its place (core/easy-session.ts), with an Undo while nothing else
+ *  happened to the exercise. */
+export function doTopSet(idx: number) {
+  const A = useStore.getState().S.active
+  const e = A?.entries?.[idx]
+  const waiting = e?.optional?.sets
+  if (!e || !waiting?.[0]) return
+  const back = bringBack(e)
+  const at = back.sets.indexOf(waiting[0])
+  const put = (now: LiveEntry, was: LiveEntry, by: number) => {
+    const { active } = useStore.getState().S
+    if (active?.id !== A.id || JSON.stringify(active.entries[idx]) !== JSON.stringify(was)) return
+    useStore.getState().update((s: Live) => {
+      s.active.entries[idx] = now
+    })
+    shiftRowRefs(idx, at, by)
+    useUI.getState().rebookRest()
+  }
+  put(back, e, waiting.length)
+  useUI.getState().toast(waiting.length > 1 ? t('Top sets are back in') : t('Top set is back in'), {
+    action: t('Undo'),
+    onAction: () => put(e, back, -waiting.length)
+  })
 }
 
 /** Removes set `i` of active entry `idx`, with an Undo on the toast. In a live session one set

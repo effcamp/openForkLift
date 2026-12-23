@@ -55,6 +55,12 @@ A workout with `short` (#476, [SHORT_ON_TIME.md](SHORT_ON_TIME.md)) can help, ne
   cut in a normal workout, a heavier weight on the day doesn't move the next one, and the reps of one fresh set
   to failure say nothing about three.
 
+## An easy session
+
+An exercise with `easy` (#549, [EASY_SESSION.md](EASY_SESSION.md)) is no session for progression at all: `sessions.ts`
+passes over it (`cut-sets.ts` `leavesNoTrace`), so the next target is what it was before. In such a workout an exercise that
+was not made easier, such as one with its top set brought back, counts when it was done in full, and otherwise leaves no trace either.
+
 ## Adding a rule
 
 1. Write `rules/<id>.ts`. `ProgressionRule` in `types.ts` explains every field; only `id`, `name`,
@@ -62,7 +68,7 @@ A workout with `short` (#476, [SHORT_ON_TIME.md](SHORT_ON_TIME.md)) can help, ne
 2. Add it to the list in `rules/index.ts`, where the app should show it.
 3. Test it in `src/packages/core/test/`: a clean session, a missed one, a deload, the first session and an
    edited plan. Add it to `progression.cut-sets.test.js` and `progression.short.test.js` too, which run every rule with a set cut
-   and short on time.
+   and short on time. `easy-session.test.js` runs the rules it lists after an easy session.
 
 That is all, unless the rule has a setting of its own (triple progression's most sets, the shortest rest).
 Then it also needs a field in `model.ts`, a value for `setting` in `types.ts` and its input in

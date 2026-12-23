@@ -1,28 +1,26 @@
 // The daily check-in (lib/daily-form.ts): four questions of three choices, bad on the left and good on the right, all
 // optional. <CheckinQuestions> is the questions, for Home's card (components/DailyCheckinCard.tsx) and for the sheet before a
-// workout below, which adds Start and, on a rough day, the offer to go lighter (never picked for you). Opened by
+// workout below, which adds Start. The answers are kept and change nothing about the workout. Opened by
 // sheets/StartWorkout.tsx startFlow; switched in Settings → Workout → Before and during.
 import { useEffect, useState } from 'react'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
-import { Button, Segmented } from './ui.tsx'
+import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 import { useStore } from '../store/useStore.ts'
 import {
   CHOICES,
   FORM_KEYS,
   asksWhere,
-  isRough,
   suggestSleep,
   tapAnswer,
   tapSpot,
   type DayForm,
-  type FormKey,
-  type Lighter
+  type FormKey
 } from '../lib/daily-form.ts'
 import { SPOTS, firstSpots, type SpotId } from '../lib/sore-spots.ts'
 
-export type { FormKey, Lighter } from '../lib/daily-form.ts'
+export type { FormKey } from '../lib/daily-form.ts'
 
 // Each question: its icon, its name, and the words of its three choices.
 export const FORM_ROWS: Record<FormKey, () => { icon: string; label: string; words: [string, string, string] }> = {
@@ -156,25 +154,20 @@ export function CheckinQuestions({
 }
 
 /**
- * The sheet before a workout. `lighter`: which ways of going lighter this
- * session can take (['load', 'sets'], from lib/daily-form.ts canGoLighter). `sleep`: a promise of
- * last night's sleep from the phone's health store ({ hours } or null), to fill the sleep row.
- * `onDone(form)` starts the workout with the answers, `form.lighter` among them; `onSkip()` starts it as planned.
+ * The sheet before a workout. `sleep`: a promise of last night's sleep from the phone's health store ({ hours } or
+ * null), to fill the sleep row. `onDone(form)` starts the workout with the answers, `onSkip()` without.
  */
 export default function DailyCheckin({
-  lighter = [],
   sleep = null,
   onDone,
   onSkip
 }: {
-  lighter?: readonly Lighter[]
   sleep?: Promise<{ hours: number | null } | null> | null
   onDone: (form: DayForm) => void
   onSkip: () => void
 }) {
   const [given, setGiven] = useState<DayForm | null>(null)
   const [hours, setHours] = useState<number | null>(null)
-  const [pick, setPick] = useState<'planned' | Lighter>('planned')
   useEffect(() => {
     if (!sleep || typeof sleep.then !== 'function') return undefined
     let gone = false
@@ -189,34 +182,13 @@ export default function DailyCheckin({
     }
   }, [sleep])
   const { form, suggested } = suggestSleep(given, hours)
-  const rough = isRough(form) && lighter.length > 0
-  const options: { value: 'planned' | Lighter; label: string }[] = [
-    { value: 'planned', label: t('As planned') },
-    ...(lighter.includes('load') ? [{ value: 'load' as const, label: t('10% lighter') }] : []),
-    ...(lighter.includes('sets') ? [{ value: 'sets' as const, label: t('One set fewer') }] : [])
-  ]
   const answered = FORM_KEYS.some(k => form[k] != null)
   return (
     <div className="dfc">
       <h3>{t('How are you today?')}</h3>
       <div className="muted small dfc-sub">{t('Tap what fits, skip what does not.')}</div>
       <CheckinQuestions form={form} suggested={suggested} onForm={setGiven} />
-      {rough && (
-        <div className="dfc-light" role="group" aria-label={t('Take it easier today?')}>
-          <div className="dfc-light-t">{t('Rough one. Take it easier today?')}</div>
-          <Segmented className="seg-inline" options={options} value={pick} onChange={setPick} />
-          <div className="small muted">
-            {pick === 'planned'
-              ? t('Your call. Nothing changes unless you pick it.')
-              : t('Just today. This session sits out of progression, so your next targets stay put.')}
-          </div>
-        </div>
-      )}
-      <Button
-        variant="primary"
-        icon="play"
-        onClick={() => onDone({ ...form, lighter: rough && pick !== 'planned' ? pick : null })}
-      >
+      <Button variant="primary" icon="play" onClick={() => onDone(form)}>
         {answered ? t('Start workout') : t('Start without answering')}
       </Button>
       <div style={{ height: 8 }} />

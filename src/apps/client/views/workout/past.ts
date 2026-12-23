@@ -19,7 +19,8 @@ export type SessionHistory = ReturnType<typeof sessionHistory<Live>>
 // corrected: its records are History's to show.
 function recordsOf({ S, entry, mode, props }: Block, H: SessionHistory) {
   const live = liveRecordsOn(S)
-  const hints = recordHintsOn(S)
+  // No record is dangled in front of an exercise made easier for today.
+  const hints = recordHintsOn(S) && entry.easy !== true
   if (mode !== 'reps' || props.editing || !(live || hints)) return null
   const base = recordBaseline(H, entry.id, { as: entryDbLoad(entry), formula: formulaOf(S) })
   const next = hints ? entry.sets.findIndex(x => !x.done && !isWarmupRow(x)) : -1
@@ -58,8 +59,8 @@ export function pastOf(b: Block) {
     last,
     best: bestOf(b, H),
     records: recordsOf(b, H),
-    /** Each finished set against the same set last time (#907). Settings → Workout can switch it off. */
-    trends: setTrendOn(S) ? setTrendsFor(entry, last, { formula: formulaOf(S) }) : null
+    /** Each finished set against the same set last time (#907), but not where today is lighter on purpose. Settings → Workout can switch it off. */
+    trends: setTrendOn(S) && entry.easy !== true ? setTrendsFor(entry, last, { formula: formulaOf(S) }) : null
   }
 }
 export type Past = ReturnType<typeof pastOf>
