@@ -47,7 +47,7 @@ export const ownWeightRange = (days: number): number => Math.min(MOST_KG, DAY_KG
 
 /** The last weigh-in of the newest day with a weight, whatever order the days are in, in kg. */
 export function lastWeighIn(
-  weighIns: readonly ({ d?: unknown; w?: unknown } | null | undefined)[] | null | undefined,
+  weighIns: readonly ({ d?: unknown; w?: unknown; ins?: unknown } | null | undefined)[] | null | undefined,
   unit: WeightUnit | undefined
 ): { d: ISODate; kg: number } | null {
   let last: { d: string; w: number } | null = null
