@@ -1,10 +1,13 @@
-// The values of one weigh-in on the scale, as a compact list: on the card (ScaleCard.tsx) and under
-// Settings → Your scale.
+// The values of one weigh-in on the scale, as a compact list, and what became of it, with the buttons that
+// change that: on the card (ScaleCard.tsx) and under Settings → Your scale.
 import { dateLocale, t } from '@forklift/core/i18n'
 import type { ScaleMissing } from '@forklift/core/scale'
 import type { WeightUnit } from '@forklift/core/model'
-import type { ShownReading } from '../store/useScale.ts'
+import { fmtDate } from '@forklift/core/format'
+import { keepReading, leaveReading, type ShownReading } from '../store/useScale.ts'
 import { LB_PER_KG } from '../lib/food-body.ts'
+import Icon from './Icon.tsx'
+import { Button } from './ui.tsx'
 
 const num = (v: number, least: number, most: number): string =>
   v.toLocaleString(dateLocale(), { minimumFractionDigits: least, maximumFractionDigits: most })
@@ -49,7 +52,16 @@ const listed = (missing: ScaleMissing[]): string =>
   new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(missing.map(m => WHAT[m]()))
 
 /** Why there is no more than this, in one line; null when nothing is missing. */
-export function scaleNote(r: ShownReading, missing: ScaleMissing[]): string | null {
+export function scaleNote(r: ShownReading, missing: ScaleMissing[], unit: WeightUnit): string | null {
+  if (r.fate === 'asked')
+    return r.before
+      ? t(
+          'Far from your last weigh-in, {0} on {1}.',
+          scaleWeight(Math.round(r.before.kg * 10) / 10, unit) + ' ' + unit,
+          fmtDate(r.before.d, true)
+        )
+      : t('There is no earlier weigh-in to tell by.')
+  if (r.fate === 'left') return null
   if (!r.mine) return t('Far from your last weigh-in, so this is only the weight.')
   if (missing.length) return t('To see body fat and the rest, fill in {0}.', listed(missing))
   // The person was not known yet when the scale was done (the food setup still on its way).
@@ -73,5 +85,34 @@ export function ScaleValues({ reading, unit }: { reading: ShownReading; unit: We
         </span>
       ))}
     </span>
+  )
+}
+
+/** What became of the weigh-in, and what can be done about it. */
+export function ScaleFate({ reading }: { reading: ShownReading }) {
+  if (reading.fate === 'tryout') return null
+  if (reading.fate === 'asked')
+    return (
+      <div className="scale-fate asks">
+        <b>{t('Is this you?')}</b>
+        <Button size="sm" onClick={leaveReading}>
+          {t('No')}
+        </Button>
+        <Button size="sm" variant="primary" onClick={keepReading}>
+          {t('Yes, save it')}
+        </Button>
+      </div>
+    )
+  const saved = reading.fate === 'saved'
+  return (
+    <div className="scale-fate">
+      <b className={saved ? 'is-saved' : undefined}>
+        {saved && <Icon name="check" />}
+        {saved ? t('Saved') : reading.fate === 'failed' ? t('Could not save it') : t('Not saved')}
+      </b>
+      <Button size="sm" onClick={saved ? leaveReading : keepReading}>
+        {saved ? t('Undo') : reading.fate === 'failed' ? t('Try again') : t('Save it')}
+      </Button>
+    </div>
   )
 }

@@ -14,7 +14,8 @@ const m = vi.hoisted(() => ({
   food: undefined as unknown,
   asked: [] as string[],
   copied: '',
-  details: null as string | null
+  details: null as string | null,
+  there: false
 }))
 vi.mock('../store/useStore.ts', () => ({
   useStore: (f: (s: unknown) => unknown) => f({ S: m.S, user: m.user, ready: true })
@@ -35,6 +36,9 @@ vi.mock('../lib/clipboard.ts', () => ({
     return true
   }
 }))
+vi.mock('../lib/openscale.ts', () => ({ openScaleStatus: async () => ({ there: m.there, permission: 'ask' }) }))
+vi.mock('../lib/weigh-in-place.ts', () => ({ weighInPlace: async () => ({}) }))
+vi.mock('../sheets.tsx', () => ({ openScaleSheet: () => m.asked.push('openScale') }))
 vi.mock('../store/useScale.ts', async real => ({
   ...(await real<typeof Store>()),
   loadScale: async () => {},
@@ -47,7 +51,9 @@ vi.mock('../store/useScale.ts', async real => ({
   chooseScale: async (s: { address: string }) => m.asked.push('choose ' + s.address),
   forgetScale: async () => m.asked.push('forget'),
   setScaleDisplay: async (u: string) => m.asked.push('display ' + u),
-  scaleDetails: async () => m.details
+  scaleDetails: async () => m.details,
+  keepReading: () => m.asked.push('keep'),
+  leaveReading: () => m.asked.push('leave')
 }))
 
 import type * as Store from '../store/useScale.ts'
@@ -57,7 +63,15 @@ import ScaleSettings from './ScaleSettings.tsx'
 
 const MINE = { address: '00:11:22:33:44:55', name: 'QN-Scale', kind: 'qn' }
 const BODY = { fat: 20.04, water: 58.5, muscle: 43.2, bone: 4.25, lean: 64, bmi: 24.69, bmr: 1732.5 }
-const READING: ShownReading = { kg: 85.35, ohm: 435, body: BODY, mine: true, at: Date.now() }
+const READING: ShownReading = {
+  kg: 85.35,
+  ohm: 435,
+  body: BODY,
+  mine: true,
+  at: Date.now(),
+  fate: 'tryout',
+  before: null
+}
 const FULL = { unit: 'kg', sex: 'male', birthYear: 1990, heightCm: 180 }
 
 let host: HTMLElement
@@ -72,7 +86,7 @@ const press = (words: string) =>
   })
 const text = () => host.textContent
 beforeEach(() => {
-  Object.assign(m, { S: { ...FULL }, user: null, food: undefined, asked: [], copied: '', details: null })
+  Object.assign(m, { S: { ...FULL }, user: null, food: undefined, asked: [], copied: '', details: null, there: false })
   useScale.setState({ ...useScale.getInitialState(), supported: true, permission: 'granted' }, true)
   host = document.createElement('div')
   document.body.append(host)
@@ -182,6 +196,57 @@ describe('the page', () => {
   })
 })
 
+describe('once weigh-ins are saved', () => {
+  const saving = 'yes' as const
+  const asked: ShownReading = {
+    kg: 60,
+    ohm: 0,
+    mine: false,
+    at: 0,
+    fate: 'asked',
+    before: { d: '2026-01-02', kg: 80.04 }
+  }
+
+  it('says so, and offers openScale’s history where openScale is', async () => {
+    useScale.setState({ saving })
+    await page()
+    expect(text()).toContain('is saved by itself')
+    expect(text()).not.toContain('openScale')
+    await act(async () => root.render(null))
+    m.there = true
+    await page()
+    await press('Bring in openScale')
+    expect(m.asked).toContain('openScale')
+  })
+
+  it('asks whose it is, on the card and on the page', async () => {
+    useScale.setState({ on: true, scale: MINE, saving, card: { is: 'reading', reading: asked }, last: asked })
+    await card()
+    expect(host.querySelector('[role=status]')?.textContent).toBe('On the scale: 60.0 kg. Is this you?')
+    expect(text()).toContain('Far from your last weigh-in, 80.0 kg on')
+    expect(text()).not.toContain('Try-out')
+    await press('No')
+    await page()
+    await press('Yes, save it')
+    expect(m.asked.filter(x => x === 'keep' || x === 'leave')).toEqual(['leave', 'keep'])
+  })
+
+  it('has an Undo beside Saved, and a way back from it', async () => {
+    const show = (fate: ShownReading['fate']) => {
+      useScale.setState({ on: true, scale: MINE, saving, card: { is: 'reading', reading: { ...READING, fate } } })
+      return card()
+    }
+    await show('saved')
+    expect(host.querySelector('.scale-fate')?.textContent).toBe('SavedUndo')
+    await press('Undo')
+    await show('left')
+    await press('Save it')
+    await show('failed')
+    await press('Try again')
+    expect(m.asked).toEqual(['leave', 'keep', 'keep'])
+  })
+})
+
 describe('the card', () => {
   const values = (): Record<string, string> => {
     const out: Record<string, string> = {}
@@ -216,7 +281,8 @@ describe('the card', () => {
     })
     expect(text()).toContain('Try-out: nothing is saved')
     // What a problem report notes of a tap is the button's name, never the weight.
-    expect(host.querySelector('#scale-card')?.getAttribute('aria-label')).toBe('Close')
+    expect(host.querySelector('.scale-shut')?.getAttribute('aria-label')).toBe('Close')
+    expect(host.querySelector('.scale-fate')).toBeNull()
     await press('85.35')
     expect(useScale.getState().card).toBeNull()
   })
@@ -230,7 +296,8 @@ describe('the card', () => {
   })
 
   it('says why there is only a weight', async () => {
-    const show = (reading: ShownReading) => {
+    const show = (r: Omit<ShownReading, 'fate' | 'before'>) => {
+      const reading: ShownReading = { ...r, fate: 'tryout', before: null }
       useScale.setState({ on: true, scale: MINE, card: { is: 'reading', reading } })
       return card()
     }

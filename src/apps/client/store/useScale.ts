@@ -1,12 +1,15 @@
 // The scale as the screens see it: the switch, which scale is yours, what the plugin is doing, and the
 // weigh-in on the screen (components/ScaleCard.tsx, views/ScaleSettings.tsx).
 //
-// A try-out: a weigh-in stays in this store until the app closes. It is never saved, synced or sent.
+// A weigh-in close to the last one is saved at once and can be taken back. One that is far off, or the very
+// first, waits for an answer: nothing of it is saved before. Where it goes is lib/weigh-in-place.ts; while
+// there is no such place, this is a try-out and a weigh-in stays in this store until the app closes.
 //
 // With the switch off nothing is asked of the phone: the plugin is not called, but for Settings, which
 // asks whether this phone can do it at all (refresh).
 import { create } from 'zustand'
-import { ownWeight, type ScalePerson } from '@forklift/core/scale'
+import { lastWeighIn, whoseWeight, type ScalePerson } from '@forklift/core/scale'
+import { sameWeighIn, scaleValues, type Taken } from '@forklift/core/scale-log'
 import type { Weighin, WeightUnit } from '@forklift/core/model'
 import {
   readScaleFile,
@@ -17,11 +20,17 @@ import {
   type ScaleReading,
   type ScaleState
 } from '../lib/scale.ts'
+import { saveWeighIn, undoWeighIns, weighInPlace, type WeighInPlace } from '../lib/weigh-in-place.ts'
 
-/** A finished weigh-in. `mine` false: somebody else, and then only the weight is there. */
+/** What became of a weigh-in. `left`: not saved, because somebody said so. */
+export type Fate = 'tryout' | 'asked' | 'saved' | 'left' | 'failed'
+/** A finished weigh-in. `mine` false: only the weight is there, the rest is worked out for another body. */
 export interface ShownReading extends ScaleReading {
   mine: boolean
   at: number
+  fate: Fate
+  /** The weigh-in it was held against, in kg; null when there was none. */
+  before: { d: string; kg: number } | null
 }
 export type ScaleCardState =
   { is: 'counting'; kg: number } | { is: 'lost' } | { is: 'reading'; reading: ShownReading } | null
@@ -51,6 +60,8 @@ interface ScaleStore extends Omit<ScaleState, 'supported'> {
   searched: boolean
   card: ScaleCardState
   last: ShownReading | null
+  /** Weigh-ins are saved. `pretend`: only in a debug build's memory. */
+  saving: 'no' | 'pretend' | 'yes'
 }
 
 export const useScale = create<ScaleStore>()(() => ({
@@ -64,7 +75,8 @@ export const useScale = create<ScaleStore>()(() => ({
   found: [],
   searched: false,
   card: null,
-  last: null
+  last: null,
+  saving: 'no'
 }))
 const { setState: set, getState: get } = useScale
 
@@ -72,6 +84,8 @@ const { setState: set, getState: get } = useScale
 export const COUNTING_MS = 20_000
 export const LOST_MS = 6_000
 export const READING_MS = 30_000
+/** A question stays longer: the phone may lie on the floor. */
+export const ASKED_MS = 120_000
 
 let context: ScaleContext = { paused: true, unit: 'kg', person: null, weighIns: undefined, user: null }
 let hooked = false
@@ -80,6 +94,10 @@ let putAway = false
 /** The last thing heard was a finished weigh-in, so more counting is somebody else. */
 let finished = false
 let hide: ReturnType<typeof setTimeout> | undefined
+let place: WeighInPlace | null = null
+/** All of the last weigh-in, whoever's it is, and what it changed in the log so far. */
+let whole: ScaleReading | null = null
+let taken: Taken[] = []
 
 function show(card: ScaleCardState, ms = 0): void {
   clearTimeout(hide)
@@ -87,10 +105,94 @@ function show(card: ScaleCardState, ms = 0): void {
   if (card) hide = setTimeout(() => set({ card: null }), ms)
 }
 
-/** A tap on the card. */
+/** A tap on the card. A question that goes away unanswered is no yes. */
 export function dismissScaleCard(): void {
   putAway = true
   show(null)
+}
+
+/* ---- one weigh-in ---- */
+
+const drop = () => {
+  whole = null
+  taken = []
+  set({ last: null })
+}
+
+/** What everybody may see of it: the rest only once it is known to be yours. */
+function shown(r: ScaleReading, at: number, fate: Fate, mine: boolean, before: ShownReading['before']): ShownReading {
+  return { ...(mine ? r : { kg: r.kg, ohm: 0 }), mine, at, fate, before }
+}
+function put(last: ShownReading, card = true): void {
+  set({ last })
+  if (card) show({ is: 'reading', reading: last }, last.fate === 'asked' ? ASKED_MS : READING_MS)
+}
+
+/** Into the log, or on top of what this weigh-in put there already. */
+function save(r: ScaleReading, at: number): Fate {
+  if (!place) return 'tryout'
+  try {
+    const did = saveWeighIn(place, { t: at, kg: r.kg, src: 'scale', values: scaleValues(r) })
+    if (did.removed || did.refused) return 'left'
+    taken.push(did)
+    return 'saved'
+  } catch {
+    return 'failed'
+  }
+}
+
+function heardReading(r: ScaleReading): void {
+  const was = get().last
+  const at = Date.now()
+  // The same weigh-in, with the resistance that came late: nobody stepped on in between, or it is saved
+  // already and somebody stood on it once more. After a "No" the next one asks again.
+  const again = was && whole && sameWeighIn({ t: was.at, kg: was.kg }, { t: at, kg: r.kg })
+  if (again && (finished || was.fate === 'saved')) {
+    const fate = was.fate === 'saved' || was.fate === 'failed' ? save(r, was.at) : was.fate
+    // Unless it was deleted from the log since.
+    if (fate !== 'left' || was.fate === 'left') {
+      finished = true
+      whole = r
+      put(shown(r, was.at, fate, was.mine, was.before), !putAway)
+      return
+    }
+  }
+  finished = true
+  whole = r
+  taken = []
+  const log = place?.log() ?? { bodyweight: context.weighIns, unit: context.unit }
+  const whose = whoseWeight(r.kg, log.bodyweight, log.unit)
+  const before = lastWeighIn(log.bodyweight, log.unit)
+  if (!place) {
+    const mine = whose !== 'other'
+    put(shown(r, at, 'tryout', mine, before), !putAway)
+    return
+  }
+  // Something is written, or a question is open: that shows, also when the counting was put away.
+  putAway = false
+  if (whose === 'own') put(shown(r, at, save(r, at), true, before))
+  else put(shown(r, at, 'asked', false, before))
+}
+
+/** "Yes, it is me", or after all: saves the last weigh-in. */
+export function keepReading(): void {
+  const { last } = get()
+  if (!last || !whole || last.fate === 'saved' || last.fate === 'tryout') return
+  put(shown(whole, last.at, save(whole, last.at), true, last.before), get().card !== null)
+}
+/** "No": nothing is saved. Or Undo: what was saved is taken back. */
+export function leaveReading(): void {
+  const { last } = get()
+  if (!last || !whole || last.fate === 'left' || last.fate === 'tryout') return
+  if (taken.length && place) {
+    try {
+      undoWeighIns(place, taken)
+    } catch {
+      return // still saved, and says so
+    }
+  }
+  taken = []
+  put(shown(whole, last.at, 'left', false, last.before), get().card !== null)
 }
 
 /* ---- the plugin ---- */
@@ -137,12 +239,7 @@ function hook(p: ScalePlugin): void {
     if (!putAway) show({ is: 'counting', kg }, COUNTING_MS)
   })
   void p.addListener('reading', r => {
-    if (!heard()) return
-    finished = true
-    const mine = ownWeight(r.kg, context.weighIns, context.unit)
-    const reading: ShownReading = mine ? { ...r, mine, at: Date.now() } : { kg: r.kg, ohm: 0, mine, at: Date.now() }
-    set({ last: reading })
-    if (!putAway) show({ is: 'reading', reading }, READING_MS)
+    if (heard()) heardReading(r)
   })
   void p.addListener('gone', () => {
     putAway = finished = false
@@ -175,8 +272,9 @@ function follow(): Promise<void> {
 
 let loaded: Promise<void> | null = null
 async function load(): Promise<void> {
-  const f = await readScaleFile()
-  set(f)
+  const [f, to] = await Promise.all([readScaleFile(), weighInPlace().catch(() => null)])
+  place = to
+  set({ ...f, saving: !to ? 'no' : to.standIn ? 'pretend' : 'yes' })
   if (f.on) await follow()
 }
 /** The switch and the scale of this phone, read once at the start. */
@@ -189,7 +287,7 @@ export function setScaleContext(next: ScaleContext): void {
   // Another account: what is still here of the one before is not theirs to see.
   if (was.user && was.user !== next.user) {
     show(null)
-    set({ last: null })
+    drop()
     if (hooked)
       void scalePlugin()
         .then(h => h?.p.clear())
@@ -207,7 +305,8 @@ const keep = (): Promise<boolean> => saveScaleFile({ on: get().on, scale: get().
 
 /** The switch. On asks for "nearby devices"; the page then looks for a scale (views/ScaleSettings.tsx). */
 export async function turnScale(on: boolean): Promise<void> {
-  set({ on, found: [], searched: false, ...(on ? {} : { last: null }) })
+  set({ on, found: [], searched: false })
+  if (!on) drop()
   await keep()
   if (!on) return follow()
   await call(p => p.allow())
@@ -249,7 +348,8 @@ export async function forgetScale(): Promise<void> {
   // Let go first: without a scale the page searches at once, and a stop after that would end the search.
   show(null)
   await call(p => p.stop({ on: true }))
-  set({ scale: null, last: null, found: [], searched: false })
+  drop()
+  set({ scale: null, found: [], searched: false })
   await keep()
 }
 
@@ -266,6 +366,7 @@ export function _resetScale(): void {
   clearTimeout(hide)
   context = { paused: true, unit: 'kg', person: null, weighIns: undefined, user: null }
   hooked = putAway = finished = false
-  loaded = null
+  loaded = place = whole = null
+  taken = []
   set({ ...useScale.getInitialState() }, true)
 }
