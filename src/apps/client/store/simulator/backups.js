@@ -124,7 +124,8 @@ export function untrue(says, { backup, here, asked }) {
 }
 
 /** A reset. `here` and `is` as above, `server` what that has at that moment, `others` what is known of elsewhere, `fresh` a new app.
-    `owed`: whether what is here of a record is an edit made here that is later than what the server has, and only waits to be sent. */
+    `owed`: whether what is here of a record is an edit that is later than what the server has, and only waits to be sent: made
+    here, or anywhere where the server was put back and has lost it. */
 export function wiped({ here, is, server, others, fresh, owed }) {
   const [edits, wrong] = [[], []]
   for (const key of keysOf(here, is, server, others)) {

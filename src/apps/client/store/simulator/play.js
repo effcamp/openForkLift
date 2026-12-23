@@ -548,7 +548,7 @@ const STEPS = {
     const unit = is.unit ?? 'kg'
     const [here, after, fresh] = [was, is, p.app.DEF].map(S => shownIn(S, unit, d.name))
     const server = byServer(game, unit)
-    const { edits, wrong } = wiped({ here, is: after, server, others: game.history.lastOf(), fresh, owed: key => game.history.isAhead(d.name, key, here.get(key), server.get(key)) })
+    const { edits, wrong } = wiped({ here, is: after, server, others: game.history.lastOf(), fresh, owed: key => game.history.isAhead(d.name, key, here.get(key), server.get(key), game.lost) })
     wrongIn(game, `the reset on the ${d.name}`, wrong)
     putInPlace(game, d, was, is, edits, { at: w.clock, by: d.name, timed: d.clockKnown })
     d.resetAt = { at: w.clock, fresh, answers: d.answers, timed: d.clockKnown }
@@ -609,10 +609,19 @@ const STEPS = {
   },
   async 'sign in'({ w }, d, _s, say) {
     if (!mustSignIn(d.process)) return
+    await letGo(d)
     say('signs in')
     w.inside(d.process, () => signIn(d.process))
     await w.idle()
   },
+}
+
+// Signed out with everything sent, a device keeps nothing of what a backup brought it: what becomes of that on the server later,
+// it cannot tell.
+async function letGo(d) {
+  const p = d.process
+  const empty = ![...shown(copyOf(p)).keys()].some(key => !['unit', 'rest time'].includes(key))
+  if (!p.app.state().user && empty && !(await keptOn(p)).length) d.brought = []
 }
 
 async function otherLeaves({ w, log }, d) {
@@ -728,7 +737,7 @@ async function calm(game) {
       noticed(game, d)
       await answerQuestion(game, d)
       await otherLeaves(game, d)
-      if (mustSignIn(d.process)) { w.inside(d.process, () => signIn(d.process)); await w.idle() }
+      if (mustSignIn(d.process)) { await letGo(d); w.inside(d.process, () => signIn(d.process)); await w.idle() }
       await w.tell(d, 'visibilitychange')
       await w.pass(5000)
     }

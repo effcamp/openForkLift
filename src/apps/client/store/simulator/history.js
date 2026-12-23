@@ -33,9 +33,11 @@ export function createHistory(first) {
   // deleted it itself: one it has not heard of looks the same.
   const shownOn = (by, key, was) => {
     const i = was && key !== 'unit' ? sameText(key, was, looks.get(by)?.get(key)) : shownFrom(key, was)
-    if (was || i < 1 || !looks.has(by)) return i
+    if (was || i < 1) return i
+    // Nor does one that shows nothing itself (the assistant) say that it knew of the deletion, where there was nothing before.
+    if (!looks.has(by)) return of(key)[0].t === undefined ? 0 : i
     const own = of(key).findLast(e => e.by === by && e.t === undefined)?.i ?? 0
-    const had = looks.get(by).get(key) ?? 0
+    const had = Math.max(0, looks.get(by).get(key) ?? 0)
     if (had <= own && (own || of(key)[0].t === undefined)) return own
     // Of several deletions the one it knew before, or the first since then, as with a text (sameText).
     return of(key)[had].i > 0 && of(key)[had].t === undefined ? had : (of(key).find(e => e.i > had && e.t === undefined)?.i ?? i)
@@ -115,10 +117,11 @@ export function createHistory(first) {
       const e = of(key)[shownFrom(key, was)]
       return e?.by === by && !e.forgotten
     },
-    /** Whether `mine` was left by an edit of `by` that is later than the one that left `theirs`. */
-    isAhead(by, key, mine, theirs) {
+    /** Whether `mine`, on the device `by`, was left by an edit of it that is later than the one that left `theirs`. `any`: or of
+        another device. */
+    isAhead(by, key, mine, theirs, any) {
       const i = shownOn(by, key, mine)
-      return i > 0 && of(key)[i].by === by && i > shownFrom(key, theirs)
+      return i > 0 && (any || of(key)[i].by === by) && i > shownFrom(key, theirs)
     },
     /** Whether somebody deleted this, and no edit is surely later. */
     mayBeGone: key => mayStand(key, of(key)).some(e => e.i > 0 && e.t === undefined),
