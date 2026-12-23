@@ -59,7 +59,7 @@ export const tokenWriteInput = z.object({
 })
 
 // What the device last heard, for the server to tell whether it was put back to an earlier backup since. A device
-// that has heard of no start yet, or an older app, leaves both out.
+// that has heard of no start yet leaves both out.
 const heard = {
   start: z.string().max(100).optional().describe('The server’s start the device last heard of, as an answer gave it.'),
   read: z
@@ -67,44 +67,8 @@ const heard = {
     .int()
     .min(0)
     .optional()
-    .describe('The highest `seq` the device has seen of the server, in a pull or in the answer to a push.')
+    .describe('The highest `seq` the device has seen of the server, as an answer gave it.')
 }
-
-export const syncPullInput = z.object({
-  ...heard,
-  since: z
-    .number()
-    .int()
-    .min(0)
-    .default(0)
-    .describe('The cursor the device last got from the server; 0 for everything.'),
-  limit: z.number().int().min(1).max(5000).default(1000).describe('The most records one page holds (1 to 5000).')
-})
-
-const change = z.object({
-  opId: z.string().describe('A unique id of this change, so sending it twice applies it once.'),
-  kind: z.string().describe('The kind of record, such as workout, routine or setting (src/packages/db records.ts).'),
-  id: z.string().describe('The record’s id within its kind.'),
-  baseVersion: z.number().int().min(0).describe('The version of the record the device last saw; 0 for a new record.'),
-  at: z.number().describe('When the device made the change, ms since the epoch.'),
-  ord: z.number().nullable().optional().describe('Where the record sits in its list, for kinds kept in order.'),
-  data: z.unknown().optional().describe('The record itself; left out when deleting.'),
-  deleted: z.boolean().optional().describe('True to delete the record.'),
-  unit: z
-    .string()
-    .optional()
-    .describe('The unit the weights in the record are in (kg or lb). Not written when the profile is in the other one.')
-})
-export const syncPushInput = z.object({
-  ...heard,
-  // A change that does not match is passed on as it came (.catch), not refused with the rest:
-  // the server marks that one change `invalid` and applies the others, so
-  // one bad record on a phone cannot hold up its whole queue.
-  changes: z
-    .array(change.catch(ctx => ctx.value as z.infer<typeof change>))
-    .max(500)
-    .describe('The changes to write, at most 500. A change that lost to a later edit comes back `kept`.')
-})
 
 const edit = z.object({
   kind: z.string().describe('The kind of record, such as workout, routine or setting (src/packages/db records.ts).'),

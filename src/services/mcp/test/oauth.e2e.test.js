@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
-import { tokenFor, withSessions, recordsReady, rpcQuery } from '../../api/test/helpers.mjs'
+import { seedProfile, tokenFor, withSessions, recordsReady, rpcQuery } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -70,7 +70,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-oauth-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
-    fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
+    await seedProfile(dataDir, DOC)
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, MCP: 'on', OAUTH_REGISTRATION: 'on' },
@@ -81,7 +81,6 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
       child.stdout.on('data', d => { log += d; const m = /gym-api on :(\d+)/.exec(log); if (m) { clearTimeout(give); resolve(+m[1]) } })
       child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${log}`)) })
     })
-    // The owner's document goes in as records on start.
     await recordsReady(`http://127.0.0.1:${apiPort}`, { Cookie: 'gymsid=' + tokenFor(`${UID}:${Date.now() + 86400000}:0`) })
     const { createMcpHandler } = await import('../http.ts')
     handle = createMcpHandler({ apiUrl: `http://127.0.0.1:${apiPort}`, allowedOrigins: [origin], publicOrigin: origin })

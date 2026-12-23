@@ -437,7 +437,7 @@ paths:
       - name: path
         in: path
         required: true
-        description: One procedure (`sync.pull`), or several joined by commas with `batch=1`.
+        description: One procedure (`health.cursors`), or several joined by commas with `batch=1`.
         schema: { type: string }
     get:
       tags: [trpc]

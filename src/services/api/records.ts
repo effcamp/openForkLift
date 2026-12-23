@@ -3,10 +3,8 @@
  * At start the database is brought up to date (roll-forward migrations) and the start is noted, so that
  * devices can tell when it was put back to an earlier backup (sync.ts serverStart); the server keeps its own
  * state there (core: the owner, the sessions, ..., see server.ts loadDb), and the gym's records.
- * While the records have no profile yet, the owner's state-<uid>.json from before records goes in
- * once (the one-time import). Devices read and write the records one at a time (sync.pull, sync.push),
- * and a scoped API token through tokenData.*; the server's own readers (reminders, the nudge
- * check, media) read the profile put back together from the records (cachedProfile). */
+ * Devices read and write the records with sync.exchange, and a scoped API token through tokenData.*; the
+ * server's own readers (reminders, the nudge check, media) read the profile put back together from the records (cachedProfile). */
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -64,38 +62,21 @@ export async function openDatabase({
   }
 }
 
-/* The one-time import (docs/design/SYNC.md): the owner's document from before records,
- * `state-<uid>.json`, goes into the records while they hold no profile, and the file is then kept
- * aside as `state-<uid>.json.imported`, like db.json. `file` is that path, or null when the server
- * has no owner yet. A file that cannot be read stays where it is and is tried again on the next
- * start; the server starts either way. Then the profile is read for the server's own readers. */
-export async function startRecords({ file, log = console }: { file: string | null; log?: Log }): Promise<void> {
-  const { db, mod } = state
-  try {
-    let raw: string | null = null
-    try {
-      raw = file ? fs.readFileSync(file, 'utf8') : null
-    } catch (e) {
-      if (!(e && typeof e === 'object' && 'code' in e && e.code === 'ENOENT')) throw e
-    }
-    if (raw != null && file) {
-      if (!db) throw new Error('the database is not open')
-      const S: unknown = JSON.parse(raw)
-      if (!S || typeof S !== 'object' || Array.isArray(S)) throw new Error('not a profile document')
-      if (!(await mod.hasProfile(db)) && (await mod.importProfile(db, profileOf(S as Record<string, unknown>))))
-        log.log("records: imported the owner's profile")
-      for (const f of [file, file + '.bak']) {
-        try {
-          fs.renameSync(f, f + '.imported')
-        } catch {
-          /* not there */
-        }
-      }
-      log.log(`records: kept ${path.basename(file)} aside as ${path.basename(file)}.imported`)
-    }
-  } catch (e) {
-    log.error("records: the owner's document was not imported (the next start tries again):", message(e))
-  }
+/** Reads the profile for the server's own readers, now and every ten minutes. In `file` a server from before records kept
+    the profile; null when there is no owner yet. This version does not take it in any more. It says so when the records
+    have no profile, for then that file is all there is. */
+export async function startRecords({
+  file,
+  log = console
+}: {
+  file: string | null
+  log?: Pick<Log, 'error'>
+}): Promise<void> {
+  const r = records()
+  if (r && file && fs.existsSync(file) && !(await r.mod.hasProfile(r.db).catch(() => true)))
+    log.error(
+      `records: ${path.basename(file)} has a profile from before ForkLift kept it in the database, and this version does not take it in. Start v1.2.1 once, or import the file in the app as a backup.`
+    )
   await refreshProfile()
   started = true
   setInterval(() => {
@@ -105,8 +86,7 @@ export async function startRecords({ file, log = console }: { file: string | nul
 
 /** The database and the sync functions, or null before openDatabase. */
 export const records = (): Records | null => (state.db ? state : null)
-/** Whether devices and tokens may use the records: once the import ran and the profile was read,
-    so that nothing a device writes lands before the import, which needs an empty profile. */
+/** Whether devices and tokens may use the records: once the profile was read. */
 let started = false
 export const recordsStarted = (): boolean => started && !!state.db
 

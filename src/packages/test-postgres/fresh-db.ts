@@ -3,19 +3,26 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
 
+function shared(base: string | undefined): string {
+  if (!base) throw new Error('FORKLIFT_TEST_PG is not set: run the tests with the shared setup (shared.ts)')
+  return base
+}
+
 /** The database of the server whose data folder is `dataDir`, on the run's Postgres. */
 export function databaseFor(dataDir: string, base: string | undefined = process.env.FORKLIFT_TEST_PG): string {
-  if (!base) throw new Error('FORKLIFT_TEST_PG is not set: run the tests with the shared setup (shared.ts)')
-  const url = new URL(base)
+  const url = new URL(shared(base))
   url.pathname = '/t_' + crypto.createHash('sha1').update(path.resolve(dataDir)).digest('hex').slice(0, 20)
   return url.href
 }
 
-const base = process.env.FORKLIFT_TEST_PG
-if (base && !process.env.DATABASE_URL && /(^|[/\\])server\.[jt]s$/.test(process.argv[1] || '')) {
-  const url = databaseFor(process.env.DATA_DIR || process.cwd(), base)
+/** The same, made when it is not there yet: for a test that puts something in before its server starts. */
+export async function createDatabaseFor(
+  dataDir: string,
+  base: string | undefined = process.env.FORKLIFT_TEST_PG
+): Promise<string> {
+  const url = databaseFor(dataDir, base)
   const { default: pg } = await import('pg')
-  const admin = new pg.Client({ connectionString: base })
+  const admin = new pg.Client({ connectionString: shared(base) })
   await admin.connect()
   try {
     await admin.query(`create database "${new URL(url).pathname.slice(1)}"`)
@@ -25,5 +32,8 @@ if (base && !process.env.DATABASE_URL && /(^|[/\\])server\.[jt]s$/.test(process.
   } finally {
     await admin.end()
   }
-  process.env.DATABASE_URL = url
+  return url
 }
+
+if (process.env.FORKLIFT_TEST_PG && !process.env.DATABASE_URL && /(^|[/\\])server\.[jt]s$/.test(process.argv[1] || ''))
+  process.env.DATABASE_URL = await createDatabaseFor(process.env.DATA_DIR || process.cwd())
