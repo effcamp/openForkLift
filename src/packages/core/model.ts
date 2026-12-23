@@ -295,6 +295,22 @@ export interface Routine {
 /** 0 (Sunday) to 6, as Date#getDay. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
+/** One day's check-in: the answers given, 1 (bad) to 5 (good), and what is kept beside them (the app's lib/daily-form.ts). */
+export interface DayFormEntry {
+  sleep?: number
+  energy?: number
+  fresh?: number
+  calm?: number
+  lighter?: 'load' | 'sets'
+  sleepHours?: number
+  sleepTapped?: boolean
+  /** Where it is sore: places by id (the app's lib/sore-spots.ts). One that is missing was not said to be fine. */
+  where?: string[]
+  /** When the muscles were answered. */
+  freshAt?: Millis
+  _ts: Millis
+}
+
 /** The profile document (store/profile/defaults.ts DEF overlaid with what was saved). */
 export interface State {
   unit?: WeightUnit
@@ -398,6 +414,11 @@ export interface State {
   /** Home's recovery tips (lib/recovery-hint.ts): false switches them off; the day the card was put away. */
   recoveryHint?: boolean
   recoveryHintDay?: string | null
+  /** The daily check-in (the app's lib/daily-form.ts): its switch, undefined until asked once; its days, by date; and the
+      day it was put away. */
+  dailyForm?: boolean
+  dayForm?: Record<string, DayFormEntry | undefined>
+  dailyFormDay?: string | null
   /** The standing note per exercise id. */
   exNotes?: Record<string, string | undefined>
   /** Exercises logged with bands (bands.ts usesBands). */

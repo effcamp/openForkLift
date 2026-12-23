@@ -924,8 +924,8 @@ body.chips-dragging *{cursor:inherit}
 .hc-body-cell b{font-size:var(--fs-title3);font-weight:600;font-variant-numeric:tabular-nums;color:var(--label)}
 .hc-body-cell b i{font-style:normal;font-weight:400;font-size:var(--fs-footnote);color:var(--label-3)}
 .hc-body-s{font-size:var(--fs-caption);color:var(--label-3)}
-/* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.tsx)
-   and the card in Stats (components/DailyFormCard.tsx). A question's three words sit side by side in a
+/* Daily form (v1.4.5, gm-insights): the check-in before a workout (components/DailyCheckin.tsx) and on Home
+   (components/DailyCheckinCard.tsx), and the card in Stats (components/DailyFormCard.tsx). A question's three words sit side by side in a
    tone-step track, or one under the other where they don't fit (large text): the basis of each is far
    below nothing in a track wide enough for the longest word three times, and far over its width in a narrower
    one. The chosen one takes the accent; one filled in by Health Connect its light version, until it is tapped.
@@ -942,6 +942,29 @@ body.chips-dragging *{cursor:inherit}
 .dfc-pip.suggested{background:var(--acc-suggested);box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--label);font-weight:400}
 .dfc-pip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .dfc-hint{margin:-6px 0 12px}
+.dfc-where{border:0;padding:0;margin:0 0 14px;min-width:0}
+.dfc-where legend{padding:0;margin-bottom:6px;font-size:var(--fs-subhead);font-weight:600;color:var(--label-2)}
+.dfc-spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6em,100%),1fr));gap:6px;font-size:var(--fs-subhead)}
+.dfc-spot{min-width:0;min-height:48px;padding:4px 2px;border:0;border-radius:12px;background:var(--surface-2);color:var(--label);font:inherit;font-weight:500;cursor:pointer;touch-action:manipulation;
+  transition:background-color var(--fast,160ms) var(--ease,ease-out),color var(--fast,160ms) var(--ease,ease-out)}
+.dfc-spot.on{background:var(--acc);color:var(--on-acc);font-weight:600}
+.dfc-spot.more{grid-column:1/-1;min-height:44px;background:none;color:var(--label-2)}
+.dfc-spot:focus-visible,.dfc-line:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* On Home a question sits beside its choices, or above them where both don't fit (large text). */
+.dfc-tight .dfc-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:8px}
+.dfc-tight .dfc-q{flex:1 0 6.2em;gap:6px;margin:0}
+.dfc-tight .dfc-scale{flex:999 1 12.4em;font-size:var(--fs-subhead)}
+.dfc-tight .dfc-pip{flex-basis:calc((12.3em - 100%) * 999);font-weight:500}
+.dfc-tight .dfc-pip.on{font-weight:600}
+.dfc-tight .dfc-pip.suggested{font-weight:400}
+.dfc-tight .dfc-hint{margin:-4px 0 8px;text-align:end}
+.dfc-tight>:last-child .dfc-row{margin-bottom:0}
+/* Answered: one quiet line. */
+.dfc-line{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding-block:9px;border:0;font:inherit;text-align:start;color:var(--label-2);cursor:pointer;scroll-margin-block:90px}
+.dfc-said{display:flex;flex-wrap:wrap;gap:4px 14px;flex:1;min-width:0;font-size:var(--fs-footnote)}
+.dfc-said>span{display:inline-flex;align-items:center;gap:5px}
+.dfc-said svg{width:15px;height:15px;flex:none;color:var(--label-3)}
+.dfc-line .chev{flex:none}
 .dfc-light{background:var(--surface-2);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;display:flex;flex-direction:column;gap:8px}
 .dfc-light .seg-inline{margin-inline-start:0;width:100%}
 .dfc-light .seg>button{padding-inline:4px}

@@ -11,6 +11,7 @@ import {
   fmtRecoveryShort,
   fmtReadyAt
 } from '../../../lib/recovery-view.ts'
+import { withCheckIn, type Nudge } from '../../../lib/recovery-check-in.ts'
 import { activityStimuli } from '../../../lib/activities.ts'
 import type { State } from '@forklift/core/model'
 import { profileBodyweightKg, type PerMuscle } from '../common.ts'
@@ -110,8 +111,8 @@ function ReadyAgain({ etas, now, sel, toggleSel }: MusclePick & { etas: Etas; no
 }
 
 /** The picked muscle: how tired it is and when it has recovered. */
-function FatigueDetail({ sel, value, now }: { sel: string; value: number; now: number }) {
-  const recovery = fatigueRecoveryMs(value, sel)
+function FatigueDetail({ sel, value, nudge, now }: { sel: string; value: number; nudge?: Nudge; now: number }) {
+  const recovery = fatigueRecoveryMs(value, sel, nudge)
   return (
     <div className="fdetail" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
       <div className="fname">
@@ -128,6 +129,7 @@ function FatigueDetail({ sel, value, now }: { sel: string; value: number; now: n
           {t('Ready {0}', fmtRecoveryIn(recovery.toReadyMs))} ({fmtReadyAt(now + recovery.toReadyMs, now)})
         </div>
       )}
+      {nudge && <div className="small dim">{t('With your check-in counted')}</div>}
     </div>
   )
 }
@@ -136,11 +138,17 @@ export function FatigueView({ S, now, sel, toggleSel }: MusclePick & { S: State;
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
   // Runs and matches (lib/activities.ts) load the muscles they use, next to the workouts.
-  const fatigue = useMemo(
+  const trained = useMemo(
     (): PerMuscle => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }),
     [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]
   )
-  const etas = useMemo(() => recoveryEtas(fatigue, now), [fatigue, now])
+  // The check-in moves it a little for a day, and the text says so.
+  const { dayForm, activities, activityRecovery } = S
+  const { fatigue, nudges } = useMemo(
+    () => withCheckIn(trained, { dayForm, workouts, activities, activityRecovery }, now),
+    [trained, now, dayForm, workouts, activities, activityRecovery]
+  )
+  const etas = useMemo(() => recoveryEtas(fatigue, now, nudges), [fatigue, nudges, now])
   return (
     <>
       <BodyMap
@@ -153,10 +161,11 @@ export function FatigueView({ S, now, sel, toggleSel }: MusclePick & { S: State;
       />
       <FatigueLegend />
       <div className="muted small" style={{ marginTop: 10 }}>
-        {t('Fatigue shows how recently each muscle was trained. High means rest.')}
+        {t('Fatigue shows how recently each muscle was trained. High means rest.')}{' '}
+        {Object.keys(nudges).length > 0 && t('Your check-in is counted.')}
       </div>
       {etas.length > 0 && <ReadyAgain {...{ etas, now, sel, toggleSel }} />}
-      {sel && <FatigueDetail sel={sel} value={fatigue[sel] || 0} now={now} />}
+      {sel && <FatigueDetail sel={sel} value={fatigue[sel] || 0} nudge={nudges[sel]} now={now} />}
     </>
   )
 }

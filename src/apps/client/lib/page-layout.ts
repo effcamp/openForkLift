@@ -22,6 +22,7 @@ export interface LayoutState {
   layout?: unknown
   statsLinksOff?: unknown
   recoveryHintDay?: string | null
+  dailyFormDay?: string | null
   /** The Body weight card's switch from before there was a layout. */
   showWeightCard?: boolean
 }
@@ -46,10 +47,12 @@ export const PAGES: Record<Page, PageCard[]> = {
   home: [
     // The week and today's session (views/Home.tsx), first until it is moved.
     { id: 'today', label: "Today's workout" },
+    // The daily check-in, while it is switched on (components/DailyCheckinCard.tsx).
+    { id: 'howtoday', label: 'Daily check-in', needs: 'health' },
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
     { id: 'deload', label: 'Deload week' },
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
-    // Today's check-in and vitals (#241); the full card with its insights is on Stats.
+    // Last night's and today's vitals (#241); the full card with its insights is on Stats.
     { id: 'dailyform', label: 'Daily form', needs: 'health' },
     // Settings → Look & Home has had a switch for this card since v1.3: it stays the one truth.
     { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body' },
@@ -186,8 +189,8 @@ function slot(s: LayoutState, page: string): PageLayout {
   return l
 }
 
-// Some Home cards also have their own × that puts them away for a while: the recovery tip for
-// today (S.recoveryHintDay). Such a
+// Some Home cards also have their own × that puts them away for a while: the recovery tip and the daily
+// check-in for today (S.recoveryHintDay, S.dailyFormDay). Such a
 // card drew nothing, so the sheet left it out and nothing brought it back (Discord 2026-11-20).
 // The sheet now lists it as hidden, says until when, and Show clears the ×.
 const DISMISS: Record<
@@ -199,6 +202,13 @@ const DISMISS: Record<
       on: (S, now) => S.recoveryHintDay === dayOf(now.getTime()),
       clear: s => {
         s.recoveryHintDay = null
+      },
+      note: 'Hidden for today. Back tomorrow.'
+    },
+    howtoday: {
+      on: (S, now) => S.dailyFormDay === dayOf(now.getTime()),
+      clear: s => {
+        s.dailyFormDay = null
       },
       note: 'Hidden for today. Back tomorrow.'
     }
