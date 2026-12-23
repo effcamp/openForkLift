@@ -122,6 +122,7 @@ const wasMade = ({ confirmed, pending }: Marks, key: string, r: TimedRecord): bo
   !!pending[key]?.brought ||
   (!pending[key] && r.at < (confirmed[key]?.brought ?? 0)) ||
   wasEdited(pending[key], confirmed[key])
+export const broughtIn = (t: Times | undefined) => (t?.brought ? { brought: t.brought } : {})
 /** What is on the server just as a backup here had it: what is still to come of it is the same as if that had brought it. */
 function keepBrought(marks: Marks, then: Marks, key: string): void {
   const [c, was] = [marks.confirmed[key], timesOf(then, key)]
@@ -277,7 +278,7 @@ export function confirm(marks: Marks, sent: Edit[], refused: ReadonlySet<string>
     const key = keyOf(kind, id)
     if (refused.has(key)) continue
     const p = next.pending[key]
-    next.confirmed[key] = { ...timesIn(e), ...(p?.brought ? { brought: p.brought } : {}) }
+    next.confirmed[key] = { ...timesIn(e), ...broughtIn(p) }
     if (p?.at === e.at && (p.movedAt ?? null) === (e.movedAt ?? null)) drop(next.pending, key)
   }
   Object.assign(marks, next)
@@ -357,7 +358,7 @@ export function allAgain(marks: Marks, { sure = true } = {}): void {
   for (const [key, t] of Object.entries(marks.confirmed)) {
     if (t.unread || isUnit(key)) continue
     const p = next[key]
-    if (!p) next[key] = t.guess && !sure ? unsure(t) : timesIn(t)
+    if (!p) next[key] = { ...(t.guess && !sure ? unsure(t) : timesIn(t)), ...broughtIn(t) }
     // Half of an edit from before that: it is all there is of it now.
     else if (t.guess && sure)
       next[key] = { ...p, at: p.at || t.at, ...(p.ord == null ? {} : { movedAt: p.movedAt || t.movedAt }) }

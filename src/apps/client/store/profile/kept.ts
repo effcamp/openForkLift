@@ -1,5 +1,6 @@
 import {
   allAgain,
+  broughtIn,
   drop,
   isUnit,
   keyOf,
@@ -178,7 +179,7 @@ function joinWaiting(r: Recs, a: Recs, b: Recs): string[] {
     const was = b.confirmed[key]
     if (now.at !== t.at && !t.deleted && wasEdited(t, was)) lost.push(key)
     if (now.at !== t.at && now.movedAt !== t.movedAt) continue // later in the other
-    pending[key] = now
+    pending[key] = { ...now, ...broughtIn(t) }
     if (was) r.confirmed[key] = was
     else drop(r.confirmed, key)
   }

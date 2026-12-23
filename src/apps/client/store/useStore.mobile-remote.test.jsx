@@ -346,6 +346,32 @@ describe('a phone an earlier version already unpaired', () => {
     expect(await deviceToken()).toBe('TOKEN-NEW')
   })
 
+  // What the server offers is asked in between. A slow answer to that, and the check of every half minute is through first.
+  it('or one whose sign-in went on by itself meanwhile: nobody is asked about the profile that just came', async () => {
+    h.files.clear()
+    localStorage.clear()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const srv = serverWith(SERVER_STATE)
+    let offers
+    h.server = async (path, ...rest) => {
+      if (path === '/api/config') await new Promise(go => { offers = go })
+      return srv.handle(path, ...rest)
+    }
+    const ask = vi.fn(async () => true)
+    const signIn = useStore.getState().connectToServer('gym.example.com', 'ABCD2345', ask)
+    await vi.waitFor(() => expect(offers).toBeTypeOf('function'))
+    await useStore.getState().resumeAdoption(ask)
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    srv.write({ ...srv.doc(), workouts: [] })
+    offers()
+    await signIn
+    await useStore.getState().syncNow()
+    expect(ask).not.toHaveBeenCalled()
+    expect(ids(useStore.getState().S.workouts)).toEqual([])
+    expect(ids(srv.doc().workouts)).toEqual([])
+  })
+
   // With a full disk a sign-in saves nothing, and the file keeps what the sign-out before it left there.
   describe('or one that signed in with a full disk (#502)', () => {
     afterEach(() => h.refuse.clear())
