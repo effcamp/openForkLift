@@ -12,7 +12,8 @@
    **Import, "Merge them in"**: "Merging adds what is missing here and leaves everything else as it is."
    - All that is in the backup is there, and of what both have the version that is here stays. Of a day with a weigh-in on both
      sides, either may stay, or both.
-   - What the app could not ask the server for may be there in another version. Either may stand then.
+   - What the app could not ask the server for may be there in another version. Either may stand then, and the one of the backup
+     has to be set aside where it does not (play.js aside).
    **Either way**
    - A weight stays the weight it is, whichever unit the backup is in and the profile goes on in: the app says nothing of the
      unit, so it may be that of the backup or of the profile, but nobody asked for another label on the same number.

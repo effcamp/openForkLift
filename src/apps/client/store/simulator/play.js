@@ -4,7 +4,7 @@
 
    A run is a list of steps written out before it starts, so that a seed gives the same run every time, and a list
    that fails can be cut down to the few steps that matter. */
-import { EDITS, PROFILE, answerIt, asOther, asked, converted, copyOf, discard, edit, exportFile, importFile, inStep, keptOn, leave, openApp, resetAll, routineOrder, saysUnsaved, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
+import { EDITS, PROFILE, answerIt, asOther, asideOn, asked, converted, copyOf, discard, edit, exportFile, importFile, inStep, keptOn, leave, openApp, resetAll, routineOrder, saysUnsaved, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
 import { added, imported, shownIn, untrue, wiped } from './backups.js'
 import { createHistory, near } from './history.js'
 import { newerDevice } from './newer.js'
@@ -397,6 +397,9 @@ async function answerQuestion(game, d) {
   if (![q.backup, was, q.server, now].some(S => (S.unit ?? 'kg') === unit)) game.problems.push({ kind: 'unit', text: `the import on the ${d.name} left ${unit}` })
   say(`answers "${answer}": ${describe(after, here) || 'nothing changes here'}`)
   putInPlace(game, d, was, is, edits, how)
+  // What the server has another version of, which the app could not know: the one of the backup may go, but not without a word.
+  const brought = answer === 'merge' && q.read !== 'yes' ? [...after].filter(([key]) => SET_ASIDE.test(key) && !here.has(key)) : []
+  const known = brought.map(([key, r]) => ({ key, t: r.t, edits: game.history.editsOf(key) }))
   // Whoever sees that discards it, and the run goes on.
   if (wrong.some(p => p.kind === 'runs again')) {
     w.inside(p, () => discard(p))
@@ -406,6 +409,7 @@ async function answerQuestion(game, d) {
   const orders = [q.first, q.server, now].map(S => String(routineOrder(S)))
   if (answer === 'merge' || q.read !== 'yes' || String(routineOrder(is)) !== String(routineOrder(q.backup)) || new Set(orders).size > 1) game.order.sure = false
   await w.idle()
+  if (!p.dead && !saysUnsaved(p)) (d.brought ??= []).push(...known)
 }
 
 // A whole copy was put in place by a button: `edits` is what that has to mean for each record.
@@ -745,12 +749,18 @@ async function settle(game) {
   else if (first.length) problems.push({ kind: 'late', was: [...new Set(first.map(p => p.kind))], text: 'until the apps are started again: ' + first.map(p => p.text).join('; ') })
 }
 
-// What is not in the profile, and has to be somewhere else: the other account's, and what "Keep profile as is" kept.
-async function aside({ w, devices }) {
+const SET_ASIDE = /^(workout|routine) /
+// What is not in the profile, and has to be somewhere else: the other account's, what "Keep profile as is" kept, and what a
+// backup brought that lost to a version from before it.
+async function aside({ w, devices, history }) {
   const problems = []
   const parts = unlike(w.other.profile(), OTHERS, {})
   if (parts.length) problems.push({ kind: 'came back', text: `the other account has another ${parts.join(', ')}` })
   for (const d of devices) {
+    const is = shown(copyOf(d.process))
+    for (const { key, t, edits } of d.brought ?? [])
+      if (is.get(key)?.t !== t && history.editsOf(key) === edits && !w.inside(d.process, () => asideOn(d.process, key.replace(' ', ':'))).some(text => text.includes(t)))
+        problems.push({ kind: 'not kept', text: `${key}, "${t}", which a backup brought to the ${d.name}, is gone without a word` })
     if (!d.keeps) continue
     const kept = (await keptOn(d.process)).map(k => shown(k.state))
     const gone = [...d.keeps].filter(([key, r]) => key !== 'unit' && key !== 'rest time' && !kept.some(k => k.get(key)?.t === r.t)).map(([key]) => key)

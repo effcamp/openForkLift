@@ -65,6 +65,12 @@ describe('the device token lives in secure storage', () => {
     expect(await R.readToken('https://old.example.com')).toBe('')
   })
 
+  it('is read from the file when the secure store has another server’s', async () => {
+    await R.connect('old.example.com', 'pw')
+    files.set(FILE, JSON.stringify({ token: 'fls_file', server: SERVER }))
+    expect(await R.readToken(SERVER)).toBe('fls_file')
+  })
+
   it('one that an earlier version kept by itself is still read', async () => {
     store.set(KEY, 'fls_old')
     expect(await R.readToken(SERVER)).toBe('fls_old')

@@ -104,6 +104,8 @@ export function createHistory(first) {
     mayBeGone: key => mayStand(key, of(key)).some(e => e.i > 0 && e.t === undefined),
     /** The records that others than `by` edited since then; `unsure`: by a clock that was changed. */
     editedSince: (at, by, { unsure }) => [...records].filter(([key, edits]) => key !== 'unit' && edits.some(e => e.at >= at && e.by !== by && (!unsure || e.timed === false))).map(([key]) => key),
+    /** How often this was edited. */
+    editsOf: key => of(key).length,
     /** The last edit that every record has, as it is shown; none for a deleted one. */
     lastOf: () => new Map([...records].filter(([key, edits]) => key !== 'unit' && edits.at(-1).t !== undefined).map(([key, edits]) => [key, edits.at(-1)])),
     /** The server showed `was`, and is put back to an older copy that shows `is`; `devices`: what the signed-in ones

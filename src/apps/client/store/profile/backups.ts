@@ -3,7 +3,7 @@
 import { recordsIn, type Local } from '../../lib/edit-list.ts'
 import { mediaStore } from '../../lib/media-store.ts'
 import { MOBILE, writeAutoBackup } from '../../lib/mobile.ts'
-import { NOTHING, addTo, withRecords } from './adding.ts'
+import { NOTHING, addTo, daysInMode, withRecords } from './adding.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { syncOrSay } from './exchange.ts'
@@ -69,9 +69,15 @@ export async function importConflict(ctx: Ctx, backup: Partial<State> | null | u
     heard = await Promise.race([inStepNow(ctx), new Promise<false>(no => setTimeout(() => no(false), ASK_MS))])
   }
   const { S, user } = ctx.get()
-  const inBackup = workoutsOf(backup)
+  // Each stands for one: of two with one id here, the backup may have the one.
+  const inBackup = [...workoutsOf(backup)]
+  const isIn = (w: Workout) => {
+    const at = inBackup.findIndex(b => sameWorkout(b, w))
+    if (at >= 0) inBackup.splice(at, 1)
+    return at >= 0
+  }
   return {
-    workouts: workoutsOf(S).filter(w => !inBackup.some(b => sameWorkout(b, w))).length,
+    workouts: workoutsOf(S).filter(w => !isIn(w)).length,
     account: !!user,
     heard,
     known: new Set([...recordsIn(S, NOTHING).values()].map(nameOf))
@@ -88,10 +94,22 @@ function onItsDay(field: 'bodyweight' | 'measurements', file: State, S: State): 
     Object.assign(file, {
       [field]: listOf(file).map(x => {
         const mine = x && here.get(x.d)
+        if (!mine || field === 'measurements') return mine ? { ...x, t: mine.t } : x
         // One from before a day had readings tells by it when it was: that stays.
-        return mine && (field === 'measurements' || Array.isArray(x.ins)) ? { ...x, t: mine.t } : x
+        return Array.isArray(x.ins) ? timedAs(x, Number(mine.t)) : x
       })
     })
+}
+
+/** A day of weigh-ins with `t` as its time, and those of its readings moved along. A day that says another time than they do
+    looks like an edit of an old version of the app (core/weigh-ins.ts absorbLegacyEdit). */
+function timedAs(day: Record<string, unknown>, t: number): Record<string, unknown> {
+  const by = t - Number(day.t)
+  if (!(t > 0) || !by) return day
+  const moved = (at: unknown) => (Number(at) > 0 ? Number(at) + by : at)
+  const ins = (day.ins as (Record<string, unknown> | null)[]).map(r => r && { ...r, t: moved(r.t) })
+  const gone = day.gone && Object.fromEntries(Object.entries(day.gone).map(([id, at]) => [id, moved(at)]))
+  return { ...day, t, ins, ...(gone ? { gone } : {}) }
 }
 
 /** A backup in the place of this copy, or, with `merge`, what only it has added to this one. `asked`: the question that was
@@ -112,7 +130,11 @@ export function importBackup(
     applyExerciseMerges(from)
     from.active = goesOn(file, [S, file])
     // What the server could not be asked about may have it in a later version: there, that one stands.
-    addTo(ctx, from, { why: BACKUP_VERSION, now: asked?.heard, rounded: (backup.unit || 'kg') !== (S.unit || 'kg') })
+    addTo(ctx, from, { why: BACKUP_VERSION, now: asked?.heard, backup: backup.unit === 'lb' ? 'lb' : 'kg' })
+    // And one that was merged into another in the backup is that one here as well.
+    const next = clone(ctx.get().S)
+    applyExerciseMerges(next)
+    persist(ctx, next)
     sendEdit(ctx)
     return
   }
@@ -121,7 +143,7 @@ export function importBackup(
   const inFile = new Set([...recordsIn(file, NOTHING).values()].map(nameOf))
   const isNew = (l: Local) => !!asked && !asked.known.has(nameOf(l)) && !inFile.has(nameOf(l))
   const since = [...recordsIn(S, NOTHING).values()].filter(isNew)
-  const next = withRecords(file, since)
+  const next = daysInMode(withRecords(file, since))
   // A workout that runs here goes on, whatever is imported: it is on this device only.
   next.active = S.active ?? goesOn(file, [next])
   persist(ctx, next)

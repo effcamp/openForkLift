@@ -452,12 +452,15 @@ Both change the copy that is here, by an edit of now of each record they change 
 does not matter whether there is a connection, or whether the app is closed before one comes. The server's profile is not needed for it.
 
 - **"Merge them in"** adds what the backup has and the profile has not (`adding.ts`, as at a sign-in). What both have stays as it is here, and the version of
-  the backup is set aside where a person made it. What the backup does not have is left alone. When the server could not be asked first, what is added
-  waits as edited by nobody (`at: 0`), so a version that only the server has stands.
+  the backup is set aside where a person made it, unless the two differ only by what rounding makes of a weight in the other unit. What the backup does not
+  have is left alone, and so is how the app is set; its schedule comes along only where nothing is planned here. When the server could not be asked first, what is
+  added waits as edited by nobody (`at: 0`), so a version or a deletion that only the server has stands, and the one of the backup is set aside then (`brought`).
+  An exercise that was merged into another one in the backup is that one here as well.
 - **"Replace"** deletes what is here and not in the backup, and puts the rest as it is there. The app first gets in step with the server, for ten seconds at most,
   so that the question can say how many workouts that is. It deletes only what was here as the question came: `known` holds those, and what came in from elsewhere while the
   question was open stays. Without an answer from the server it says so, and what only the server has stays.
-- **A weigh-in or a measurement** is named by its day in both cases: a day has one, whatever the time in its id (`onItsDay`).
+- **A weigh-in or a measurement** is named by its day in both cases: a day has one, whatever the time in its id (`onItsDay`). Merged in, a
+  reading that is here stays, and the others of that day come with it. Every day shows the value that is chosen here (first, average, last).
 - **"Reset everything"** means all there is, also what this device has not heard of. So the save remembers when it was (`reset` in `sync`): what comes in with an earlier time
   is reset as well, with the time of the reset (`wipeOlder`), until the server was read to its end once. A later edit stands, wherever it was made.
 - **The unit** stays the one that is here. A backup in the other one is converted.

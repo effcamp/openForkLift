@@ -74,8 +74,9 @@ export async function readToken(server: string): Promise<string> {
   for (let i = 0; i < 2; i++) {
     try {
       const kept = await secureRead(TOKEN_KEY)
-      if (kept) return tokenFor(server, kept)
-      failed = null
+      const token = tokenFor(server, kept ?? '')
+      if (token) return token
+      failed = null // none, or another server's: this one's may be in the file
       break
     } catch (e) {
       failed = e

@@ -171,13 +171,13 @@ describe('importing a backup with no account (local mode, a guest)', () => {
 
   it('"Merge them in" keeps every workout of both, and what was set here', async () => {
     local()
-    useStore.getState().update(s => { s.restSec = 75; s.timerFlash = false })
+    useStore.getState().update(s => { s.restSec = 75 })
     const c = await useStore.getState().importConflict(BACKUP)
     useStore.getState().importBackup({ ...BACKUP, timerFlash: true }, { merge: true, asked: c })
     const S = useStore.getState().S
     expect(ids(S.workouts).sort()).toEqual(['since', 'w1', 'w2'])
     expect(S.restSec).toBe(75)
-    expect(S.timerFlash).toBe(true) // never chosen here
+    expect(S.timerFlash).toBe(false) // how this app is set stays
     expect(api).not.toHaveBeenCalled()
   })
 

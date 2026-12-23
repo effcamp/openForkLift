@@ -107,6 +107,9 @@ export async function keptOn(p) {
   return Promise.all((await s.keptChanges()).map(async k => ({ ...k, state: await s.keptState(k.server, k.uid) })))
 }
 
+/** What this device set aside of a record, as text. */
+export const asideOn = (p, key) => p.app.state().setAsideList().pieces.filter(x => x.key === key).map(x => JSON.stringify(x.data))
+
 /** What the app itself says: that nothing here is still to be sent, and the server answers. */
 export const inStep = p => p.app.state().sync.status === 'ok' && !p.app.state().unsyncedChanges().owed
 

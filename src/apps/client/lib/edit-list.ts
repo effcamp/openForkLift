@@ -29,6 +29,9 @@ export interface Times {
   movedAt?: number | null
   ord?: number | null
   deleted?: true
+  /** Somebody brought it in, though it goes as edited by nobody (a backup, while the server could not be asked): when it
+      loses, it is set aside like an edit. Only of what waits, until it is edited. */
+  brought?: true
 }
 export interface Confirmed extends Times {
   /** The server has it and this copy does not: this version of the app could not read it (lib/saved-data.ts). */
@@ -308,7 +311,8 @@ export function takeRecords<S extends object>(S: S, marks: Marks, records: Timed
     else drop(next.pending, key)
     if (edited || r.unread) continue
     const same = !!l && !r.deleted && sameData(l.data, r.data)
-    if (l && !same && wasEdited(then.pending[key], then.confirmed[key])) lost.push({ key, data: l.data })
+    const meant = then.pending[key]?.brought || wasEdited(then.pending[key], then.confirmed[key])
+    if (l && !same && meant) lost.push({ key, data: l.data })
     if (r.deleted ? l : !same) patches.push({ kind: r.kind, id: r.id, data: r.data, deleted: r.deleted })
   }
   Object.assign(marks, next)
