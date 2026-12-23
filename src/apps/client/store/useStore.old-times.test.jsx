@@ -100,9 +100,8 @@ describe('after the update', () => {
     await update(had)
     if (!first) store().update(move)
     await sync()
-    // A move had no time of its own then: the server's order stands.
-    const order = first ? ['a', 'b', 'c'] : ['c', 'a', 'b']
-    for (const S of [store().S, server.doc()]) expect(names(S)).toEqual(order.map(id => id + ' elsewhere'))
+    // A move had no time of its own then: it has that of the copy's last change, and stands.
+    for (const S of [store().S, server.doc()]) expect(names(S)).toEqual(['c', 'a', 'b'].map(id => id + ' elsewhere'))
   })
 
   it('a workout only edited leaves the place it was given elsewhere', async () => {

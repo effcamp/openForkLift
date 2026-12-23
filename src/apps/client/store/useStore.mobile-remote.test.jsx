@@ -334,7 +334,7 @@ describe('a phone an earlier version already unpaired', () => {
     expect(useStore.getState().sync.status).toBe('auth')
   })
 
-  it('pairing it again with the same account merges the week, the routine edits and the settings — no question asked', async () => {
+  it('pairing it again with the same account adds the week; what the server has otherwise stands, and this phone\'s is kept — no question asked', async () => {
     zombiePhone(week())
     const useStore = await freshStore()
     await useStore.getState().boot()
@@ -346,9 +346,12 @@ describe('a phone an earlier version already unpaired', () => {
     expect(ask).not.toHaveBeenCalled()
     const S = useStore.getState().S
     expect(ids(S.workouts)).toEqual(['w1', 'w-week'])
-    expect(S.routines.find(r => r.id === 'push').ex[0].reps).toBe(15)
     expect(ids(S.routines).sort()).toEqual(['new-plan', 'push'])
-    expect(S.restSec).toBe(60)
+    // That version left no word of what was edited here, so nothing of it is written over the server's.
+    expect(S.routines.find(r => r.id === 'push').ex[0].reps).toBe(10)
+    expect(srv.doc().routines.find(r => r.id === 'push').ex[0].reps).toBe(10)
+    expect(S.restSec).toBe(90)
+    expect(useStore.getState().setAsideList().pieces.map(p => [p.key, p.data.ex?.[0].reps ?? p.data])).toEqual([['setting:restSec', 60], ['routine:push', 15]])
     expect(ids(srv.doc().workouts)).toEqual(['w1', 'w-week'])
     expect(useStore.getState().sync).toMatchObject({ status: 'ok', server: BASE, auth: false })
     expect(save().pairing).toEqual({ base: BASE })
