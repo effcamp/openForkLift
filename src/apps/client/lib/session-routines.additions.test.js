@@ -42,6 +42,15 @@ describe('routineAdditions', () => {
   })
 })
 
+it('leaves the clock of a superset it joined behind, and keeps one of its own (#568)', () => {
+  const sgCircuit = { mode: 'emom', every: 60, count: 5 }
+  const clocked = (id, sg, extra) => entry(id, { sg, target: { sets: 1, reps: 10, weight: 0, sg, sgCircuit }, ...extra })
+  const added = { addedInSession: true }
+  const slot = entries => routineAdditions(active(entries), [routine])[0].ex[0]
+  expect(slot([clocked('0025', 'x'), clocked('0334', 'x', added)]).sgCircuit).toBeUndefined()
+  expect(slot([entry('0025'), clocked('0334', 'x', added)]).sgCircuit).toEqual(sgCircuit)
+})
+
 describe('addToRoutine', () => {
   it('appends the copies and skips what the routine has by now', () => {
     const r = structuredClone(routine)

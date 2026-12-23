@@ -1,5 +1,5 @@
 // Every change to one exercise of the open workout from the screen around it: a typed number, a set or a
-// warm-up more, a pair. (What a set's own menu changes is in ../edits.ts.)
+// warm-up more. (What a set's own menu changes is in ../edits.ts.)
 import { noteCut } from '@forklift/core/cut-sets'
 import { inclineFrom, levelFrom } from '@forklift/core/incline'
 import { settleSpeed } from '@forklift/core/distance'
@@ -13,9 +13,7 @@ import {
   insertWarmupRow,
   isPerSide,
   modeOf,
-  pairAdjacent,
-  removeLastSet,
-  unpairSuperset
+  removeLastSet
 } from '@forklift/core/history'
 import type { SetRow } from '@forklift/core/model'
 import { defaultIncrement } from '@forklift/core/progression'
@@ -127,16 +125,6 @@ export const addWarmup = (idx: number) =>
     // A warm-up added by hand is part of your setup, so the block keeps its length next time.
     const added = at === -1 ? e.sets.length - 1 : at
     e.sets[added] = markWarmupEdited(e.sets[added]!)
-  })
-
-export const pairAt = (first: number, second: number) =>
-  update((s: Live) => {
-    s.active.entries = pairAdjacent(s.active.entries, first, second)
-  })
-
-export const unpairAt = (idx: number) =>
-  update((s: Live) => {
-    s.active.entries = unpairSuperset(s.active.entries, idx)
   })
 
 /** − and + from a live widget on a plain set: the screen's own setter (cascade, warm-up ramp), in the

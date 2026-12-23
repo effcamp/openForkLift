@@ -1761,7 +1761,7 @@
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/workout/screen/UnitCard.tsx": {
-   "typescript(no-non-null-assertion)": 13
+   "typescript(no-non-null-assertion)": 12
   },
   "src/apps/client/views/workout/screen/add-exercise.ts": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -1897,9 +1897,9 @@
    "typescript(no-base-to-string)": 1,
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unsafe-assignment)": 6,
-   "typescript(no-unsafe-member-access)": 11,
-   "typescript(no-unsafe-return)": 8,
+   "typescript(no-unsafe-assignment)": 4,
+   "typescript(no-unsafe-member-access)": 1,
+   "typescript(no-unsafe-return)": 4,
    "typescript(prefer-nullish-coalescing)": 22,
    "typescript(prefer-optional-chain)": 16,
    "vitest(no-commented-out-tests)": 1

@@ -32,6 +32,28 @@ after a last set; in a superset the others carry on. A circuit whose clock runs 
 notification among it, sees its open sets (`packages/core/cut-sets.ts`). What it means for progression:
 [PROGRESSION_RULES.md](PROGRESSION_RULES.md#sets-cut-for-time).
 
+## Supersets while you train (#568)
+
+Two lines at the top level of an exercise's ⋯ menu, and no other way to do it (`screen/supersets.ts`, rules in
+`packages/core/live-supersets.ts`):
+
+- **Superset with…** lists every other exercise and superset that still has open sets. Picking one moves this
+  exercise there, behind the others, and links it. It works for a member of another superset too.
+- **Take out of superset**, for each member. The others stay together: the first one leaves in front of them, any
+  other behind. With one left there is no superset any more.
+
+What was logged stays with its exercise, and so does a running rest. The one that joins takes the superset's name,
+rest and clock; the one that leaves drops them, so a routine saved from the workout has it apart too. The routine it
+was started from doesn't change.
+
+A superset may be in the middle of a round. The members before the marker have done the round and the others owe it, so
+one that joins goes last and owes it too. With the marker on the exercise that joins or leaves, the marker goes to
+whoever is next in the superset: the one after the set ticked last. `ahead` on an entry is how many sets it had
+done more than the others rounds, so that a round's first set still ends the rest before it (`opensRound`).
+
+Not while a timed set or a superset's clock runs, as both write by index, and never for a superset whose clock has
+run. In a saved workout being edited every exercise can be picked, done or not, and the marker stays put.
+
 ## The exercise card
 
 One exercise's card is `views/workout/ExerciseBlock.tsx`, which only puts its parts in order:
@@ -74,7 +96,8 @@ one. `ActiveWorkout` calls one hook per job and draws one component per part; ev
 | ticking a set, and the question about a mistyped one | `tick.ts` |
 | what a tick leads to: the rest, the next exercise | `after-tick.ts` |
 | timed holds, also the ones that start themselves | `holds.ts` |
-| other changes to an exercise: a typed number, a set more, a pair | `entry-edits.ts`, `rows.ts` (remove, undo, copy) |
+| other changes to an exercise: a typed number, a set more | `entry-edits.ts`, `rows.ts` (remove, undo, copy) |
+| putting an exercise in a superset, and taking it out | `supersets.ts` |
 | moving the marker and the exercises | `moves.ts` |
 | folding, scrolling, hardware keys, the lock screen's buttons, the swipe hint, "training now" | `use-*.ts` |
 | the header, its timeline, the notices, one exercise or superset, the end | `WorkoutHeader.tsx`, `Timeline.tsx`, `SessionNotices.tsx`, `UnitCard.tsx`, `SessionEnd.tsx` |
@@ -103,5 +126,5 @@ it through `lib/time-left.ts`, which adds the length of groups that run on the c
 
 ## Controls
 
-Settings → Fine-tuning (`S.wc`) decides whether Move / Swap / Remove, the pair buttons, the drop and burst
+Settings → Fine-tuning (`S.wc`) decides whether Move / Swap / Remove, the drop and burst
 shortcuts and the +/- steppers show inline. By default they are in each exercise's ⋯ menu.

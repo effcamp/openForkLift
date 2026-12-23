@@ -14,7 +14,7 @@ import type { Flow } from './flow.ts'
 import { liveState, update } from './live.ts'
 
 // What every move does after the entries changed places: per-index state follows its entry.
-const remapMoved = (flow: Flow, s: Live, moved: { indices: number[] } | null | undefined) => {
+export const remapMoved = (flow: Flow, s: Live, moved: { indices: number[] } | null | undefined) => {
   if (!moved) return
   // The marker follows its unit: the superset card's scroll must not read that as a move.
   flow.current.lastCur = s.active.cur

@@ -256,19 +256,23 @@ export function upcomingSets(S: Maybe<Partial<State>>): UpcomingSet[] {
   const order = [...units.slice(start), ...units.slice(0, start)]
   const out: UpcomingSet[] = []
   for (const unit of order) {
-    const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
     try {
       rest = restSecFor(A.entries, unit, (id, cfg) => defaultRest(S, id, cfg)) || 0
     } catch {
       rest = defaultRest(S, A.entries[unit[0] ?? 0]?.id, A.entries[unit[0] ?? 0]?.target)
     }
-    for (let r = 0; r < rounds; r++) {
-      const inRound = unit.filter(i => {
-        const e = A.entries[i]
-        return !!e?.sets?.[r] && isOpen(e, r)
+    // Each exercise's next open set in turn, the first round from the marker on: one that joined halfway has more
+    // or fewer sets behind it than the others.
+    const open = unit.map(i => (A.entries[i]?.sets || []).flatMap((_, r) => (isOpen(A.entries[i], r) ? [r] : [])))
+    let from = Math.max(0, unit.indexOf(cur))
+    while (open.some(rows => rows.length)) {
+      const inRound = unit.flatMap((i, k) => {
+        const r = k >= from ? open[k]?.shift() : undefined
+        return r === undefined ? [] : [{ i, r }]
       })
-      inRound.forEach((i, k) => {
+      from = 0
+      inRound.forEach(({ i, r }, k) => {
         const restAfter = k === inRound.length - 1 ? warmupRestSecFor(A.entries[i], r, rest, S.warmupRestSec) : 0
         out.push({ entryIdx: i, setIdx: r, restAfter, unit: unit[0] })
       })

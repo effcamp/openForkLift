@@ -11,6 +11,8 @@ export interface FlowEntry {
   sets?: ({ done?: boolean; restSec?: unknown } & Record<string, unknown>)[]
   target?: FlowTarget | null
   skipped?: boolean
+  /** It joined its superset halfway: how many more sets it had done than the others rounds (live-supersets.ts). */
+  ahead?: number
 }
 /** The rest settings an exercise may carry on its target. */
 export interface FlowTarget {
@@ -298,14 +300,23 @@ export function supersetFlowStep(
   return { unitDone: false, roundDone, nextIdx }
 }
 
+type Counted = Pick<FlowEntry, 'sets' | 'ahead'> | null | undefined
+
+/** The rounds an exercise has done with its superset, by its ticked sets; `warm` counts the warm-ups too. */
+const roundsDone = (entry: Counted, warm: boolean): number =>
+  (entry?.sets ?? []).filter(s => s.done && (warm || !isWarmupRow(s))).length - (entry?.ahead ?? 0)
+
+/** The same by its work sets alone. */
+export const workSetsDone = (entry: Counted): number => roundsDone(entry, false)
+
 /**
  * Whether set `i` of `idx`, just ticked, starts a round of its superset: it is ahead of an exercise after it
  * that still has work. One ticked late, after the others of its round, is not, and that round's rest runs on.
  */
 export function opensRound(entries: Entries, unit: Unit, idx: number, i: number): boolean {
   const warm = isWarmupRow(entries[idx]?.sets?.[i])
-  const ticked = (at: number) => (entries[at]?.sets ?? []).filter(s => s?.done && (warm || !isWarmupRow(s))).length
-  return unit.slice(unit.indexOf(idx) + 1).some(at => hasWork(entries, at) && ticked(idx) > ticked(at))
+  const rounds = (at: number) => roundsDone(entries[at], warm)
+  return unit.slice(unit.indexOf(idx) + 1).some(at => hasWork(entries, at) && rounds(idx) > rounds(at))
 }
 
 /**
