@@ -134,6 +134,8 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const unit = lead.sync.unit ?? { unit: lead.state.unit || 'kg', convert: true, at: 0 }
   const [mine, theirs] = [a, b].map(x => inUnitOf(x.state, { unit: unit.unit, unitSet: unit })) as [State, State]
   const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
+  const reset = Math.max(a.sync.reset ?? 0, b.sync.reset ?? 0)
+  if (reset) r.reset = reset
   allAgain(r) // so that each is weighed by its time
   // A time that is a guess is weighed against nothing but another guess: an edit is later, and whichever of two confirmed
   // versions the later is, the server will say.

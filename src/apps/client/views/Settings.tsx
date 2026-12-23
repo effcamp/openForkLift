@@ -418,7 +418,11 @@ function leaveActions(S: State, user: unknown, nav: NavigateFunction, resetAll: 
         ? t(
             'Deletes your plan, workouts, body weight, photos and videos from your profile on this server and on every signed-in device. This cannot be undone. Everything under Food stays.'
           )
-        : t('Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.'),
+        : useStore.getState().copyOwner()
+          ? t(
+              'Deletes your plan, workouts, body weight, photos and videos on this device, and from your profile on your server once you sign in again. This cannot be undone. Everything under Food stays.'
+            )
+          : t('Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.'),
       confirmText: t('Delete everything'),
       danger: true,
       onConfirm: () => {

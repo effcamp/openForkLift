@@ -40,7 +40,6 @@ import { saveSessionAsRoutine } from '../lib/session-routines.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { sameWorkout } from '@forklift/core/workout-date'
 import { editCompletedSession } from '../lib/session-edit.ts'
-import { stampWorkout } from '@forklift/core/sync-merge'
 import { sanitizeHr } from '../lib/heart-rate.ts'
 import { workoutText } from '../lib/workout-text.ts'
 import { copyText } from '../lib/clipboard.ts'
@@ -343,9 +342,6 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
   // The session note is editable here rather than only at the finish sheet: what you want to
   // record about a session is often clearer once you have looked at what you actually did.
   const [note, setNote] = useState(w.note || '')
-  // A note written here is an edit of the saved workout, stamped for the sync to keep it over an
-  // older copy of the same workout (stampWorkout) — and only when it changed, since a stamp
-  // outranks what another device wrote since.
   const saveNote = () =>
     editGymRecords(s => {
       const rec = s.workouts.find(x => sameWorkout(x, w))
@@ -354,7 +350,6 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       if (text === (rec.note || '')) return
       if (text) rec.note = text
       else delete rec.note
-      stampWorkout(rec)
     })
   // onBlur alone loses the note: Escape, the Android back gesture and swipe-to-dismiss all
   // close the sheet without ever moving focus out of the textarea. Flush on unmount too. The
@@ -372,7 +367,6 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
         if (!rec || text === (rec.note || '')) return // deleted from this very sheet, or already saved
         if (text) rec.note = text
         else delete rec.note
-        stampWorkout(rec)
       })
     },
     []
@@ -441,8 +435,11 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       confirmText: t('Delete'),
       danger: true,
       onConfirm: () => {
+        // Two in the history may have one id (from a backup of before #502): only this one goes.
+        const all = S().workouts
+        const at = all.includes(w) ? all.indexOf(w) : all.findIndex(x => sameWorkout(x, w))
         editGymRecords(s => {
-          s.workouts = s.workouts.filter(x => !sameWorkout(x, w))
+          s.workouts = s.workouts.filter((_, i) => i !== at)
         })
         close()
         toast(t('Workout deleted'))

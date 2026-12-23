@@ -9,8 +9,10 @@
    - What the app could not ask the server for, it did not name. Nobody deleted that, so it stays.
    - What was made elsewhere while the question was open was not named either: it stays. What was edited or deleted elsewhere
      in that time may end either way.
-   **Import, "Merge them in"**: nothing is deleted that nobody had deleted before (a backup also knows what was deleted), and all that is in the backup is there. The app does not say which
-   version stays of a record that both have, so either may, and what the screen shows right after is what was chosen.
+   **Import, "Merge them in"**: "Merging adds what is missing here and leaves everything else as it is."
+   - All that is in the backup is there, and of what both have the version that is here stays. Of a day with a weigh-in on both
+     sides, either may stay, or both.
+   - What the app could not ask the server for may be there in another version. Either may stand then.
    **Either way**
    - A weight stays the weight it is, whichever unit the backup is in and the profile goes on in: the app says nothing of the
      unit, so it may be that of the backup or of the profile, but nobody asked for another label on the same number.
@@ -59,17 +61,17 @@ function wrongOn(key, is, may, days) {
   return [{ kind, text: `left ${key} ${saidOf(is)} on the screen, and should leave ${may.map(saidOf).join(' or ')}` }]
 }
 
-/** An import, answered with `answer`. All of them as shownIn: `backup`; `here`, this device before it, and `is`, after it; what the
+/** An import, answered with `answer`. All of them as shownIn: `backup`; `here`, this device before it, and `is`, after it, and `asAsked` as the question came; what the
     server had when the app began to ask (`first`), as the question came (`asked`) and has `now`. `read`: whether the app had asked
     the server for that: 'yes', 'no', or 'maybe'. `own`: whether what is shown of a record was left by this device, and `gone`:
     whether somebody deleted it.
     Answers what is wrong with the screen, and the edits it makes: { key, was, is, firm }. */
 export function imported(answer, all) {
-  const { backup, here, is, first, asked, now, own } = all
+  const { backup, here, asAsked, is, first, asked, now, own } = all
   const [edits, wrong] = [[], []]
   for (const key of keysOf(backup, here, is, asked, now)) {
     const [k, c, r, d, n] = [backup, here, is, asked, now].map(m => m.get(key))
-    const one = { key, k, c, r, d, n, elsewhere: !own(key, n) && (!same(d, n) || !same(first.get(key), d)) }
+    const one = { key, k, c, r, d, n, elsewhere: !own(key, n) && (!same(d, n) || !same(first.get(key), d)), came: here.has(key) && !asAsked.has(key) && !own(key, c) }
     const rule = key.startsWith(RUNNING) ? running : answer === 'merge' ? merged : replaced
     const { left = [], edit } = rule(one, all)
     wrong.push(...left)
@@ -79,7 +81,7 @@ export function imported(answer, all) {
 }
 
 // The rules above for one record: `k` in the backup, `c` here before, `r` here after, `d` on the server as the question came and
-// `n` now; `elsewhere`: whether another changed it meanwhile. `left`: what is wrong with the screen.
+// `n` now; `elsewhere`: whether another changed it meanwhile, and `came`: whether it came in from there. `left`: what is wrong with the screen.
 function running({ key, k, c, r }, { is }) {
   if (!c && !k) return {}
   const left = wrongOn(key, r, c ? [c] : [k, undefined])
@@ -87,17 +89,20 @@ function running({ key, k, c, r }, { is }) {
   return { left, edit: !same(c, r) && { is: r } }
 }
 
-function merged({ key, k, c, r, d, n, elsewhere }, { gone }) {
+function merged({ key, k, c, r, d, n, elsewhere }, { gone, read }) {
+  // What is here already stays as it is, and is no edit. A day of weigh-ins can get those of the backup.
+  if (c && !key.startsWith('weigh-in')) return { left: wrongOn(key, r, [c]) }
   const some = [k, c, d, n].filter(Boolean)
   const stays = k || (c && d && !gone(key))
   const left = wrongOn(key, r, stays ? some : [...some, undefined], key.startsWith('weigh-in'))
   // Only what the backup brought is an edit. That it chose what was here already does not show.
   if (!k || !r || (!same(r, k) && [c, d, n].some(x => same(r, x)))) return { left }
-  return { left, edit: { is: r, firm: !same(r, c) && !elsewhere } }
+  // Where the server could not be asked, a version that this device had not heard of may stand, whatever it is.
+  return { left, edit: { is: r, firm: read === 'yes' && !same(r, c) && !elsewhere } }
 }
 
-function replaced({ key, k, c, r, d, n, elsewhere }, { read, own }) {
-  if (!k && elsewhere && !d) return { left: wrongOn(key, r, [c, n, undefined]) } // made there meanwhile
+function replaced({ key, k, c, r, d, n, elsewhere, came }, { read, own }) {
+  if (!k && (came || (elsewhere && !d))) return { left: wrongOn(key, r, [c, n, undefined]) } // made there meanwhile
   const left = wrongOn(key, r, elsewhere ? [k, c, n] : [k])
   // Another reading of a day, that this device did not know of, is not the one that was replaced here.
   const unseen = key.startsWith('weigh-in') && read !== 'yes' && !same(c, d)
@@ -124,7 +129,9 @@ export function wiped({ here, is, server, others, fresh }) {
     const next = fresh.get(key)
     wrong.push(...wrongOn(key, is.get(key), [next]))
     const known = here.has(key) || server.has(key)
-    if (!known || !same(here.get(key), next) || !same(server.get(key), next)) edits.push({ key, was: here.get(key), is: next, firm: known })
+    // An edit elsewhere that was not sent yet may win over what is as in a new app here, or not.
+    const changes = !same(here.get(key), next) || !same(server.get(key), next)
+    edits.push({ key, was: here.get(key), is: next, firm: known && changes, unnamed: !here.has(key) })
   }
   return { edits, wrong }
 }

@@ -190,7 +190,10 @@ function leftBy(game, d, { server, phones }, { old, skew }) {
   // Signed out, all of it is in the copy that was kept.
   const is = JSON.parse(phones.waiting.files['DATA/forklift-save.json']).S
   if (old.got) w.server.restore(server)
-  noteEdit(game, d.name, [was, is], { at: w.clock - 90_000, timed: true })
+  // What the server had got of it was an edit of its own: one it is put back to, once nobody has the later ones any more.
+  const got = w.server.profile()
+  noteEdit(game, d.name, [was, got], { at: w.clock - 100_000, timed: true })
+  noteEdit(game, d.name, [got, is], { at: w.clock - 90_000, timed: true })
   d.session = old.state !== 'signedOut'
   d.link = old.state === 'signedOut' ? 'up' : old.link
   d.clockKnown = !skew[0]
@@ -226,11 +229,24 @@ async function take(game, s) {
   await (d ? STEPS[s.do](game, d, s, say) : (s.by === 'newer' ? newer : (SERVER[s.do] ?? assistant))(game, s, say))
   await w.idle()
   game.newer?.sync()
+  heardOf(game)
   look(game)
   for (const one of game.devices) noticed(game, one)
   if (!d) return
   saved(d)
   await reopen(game, d, 'is stopped in the middle of that, and opened again')
+}
+
+// Until the server is heard after a reset, the device cannot tell what was made elsewhere after it from what was there before
+// where one of the two clocks was changed. Of that it may take any.
+function heardOf({ devices, history, w }) {
+  for (const d of devices) {
+    if (!d.resetAt || !d.clockKnown || d.answers === d.resetAt.answers || d.link !== 'up' || d.wire.length || !signedIn(d.process)) continue
+    const { at, fresh, timed } = d.resetAt
+    d.resetAt = null
+    const edits = history.editedSince(at, d.name, { unsure: timed }).map(key => ({ key, was: undefined, is: fresh.get(key), firm: false }))
+    history.put(edits, { was: {}, is: {} }, { at: w.clock, by: d.name, timed: true })
+  }
 }
 
 // What each device shows after a step is what it knows of.
@@ -315,6 +331,7 @@ function noticed(game, d) {
   if (p !== q.p || (!p.app.question && !p.app.reading)) { d.importing = null; return } // the app was closed, or could not read it
   if (!p.app.question) return
   q.server = game.w.server.profile()
+  q.asAsked = copyOf(p)
   if (q.read !== 'yes') return
   const [backup, here, there] = [q.backup, copyOf(p), q.server].map(S => shownIn(S, 'kg'))
   wrongIn(game, `the question of an import on the ${d.name}`, untrue(game.w.fault.says?.() ?? p.app.question.says, { backup, here, asked: there }))
@@ -374,8 +391,8 @@ async function answerQuestion(game, d) {
   })
   const is = copyOf(p)
   const unit = is.unit ?? 'kg'
-  const [backup, here, first, there, after] = [q.backup, was, q.first, q.server, is].map(S => shownIn(S, unit, d.name))
-  const { edits, wrong } = imported(answer, { backup, here, is: after, first, asked: there, now: byServer(game, unit), read: q.read, own: (key, r) => game.history.isOf(d.name, key, r), gone: game.history.mayBeGone })
+  const [backup, here, asAsked, first, there, after] = [q.backup, was, q.asAsked, q.first, q.server, is].map(S => shownIn(S, unit, d.name))
+  const { edits, wrong } = imported(answer, { backup, here, asAsked, is: after, first, asked: there, now: byServer(game, unit), read: q.read, own: (key, r) => game.history.isOf(d.name, key, r), gone: game.history.mayBeGone })
   wrongIn(game, `the import on the ${d.name} (${answer})`, wrong)
   if (![q.backup, was, q.server, now].some(S => (S.unit ?? 'kg') === unit)) game.problems.push({ kind: 'unit', text: `the import on the ${d.name} left ${unit}` })
   say(`answers "${answer}": ${describe(after, here) || 'nothing changes here'}`)
@@ -499,12 +516,14 @@ const STEPS = {
     const text = game.files[s.x % game.files.length]
     const { link } = d
     say(`imports file ${1 + (s.x % game.files.length)}, in ${JSON.parse(text).unit}`)
-    d.importing = { p, answer: s.answer, backup: JSON.parse(text), first: w.server.profile(), server: null, read: (d.session && { up: 'yes', slow: 'maybe' }[link]) || 'no' }
+    const waits = d.wire.length > 0
+    d.importing = { p, answer: s.answer, backup: JSON.parse(text), first: w.server.profile(), server: null, read: (d.session && { up: waits ? 'maybe' : 'yes', slow: 'maybe' }[link]) || 'no' }
     w.inside(p, () => importFile(p, w.fault.file?.(text) ?? text))
     await w.idle()
     if (p.dead) return
     noticed(game, d)
-    if (link !== 'slow' && !asked(p) && !saysUnsaved(p)) game.problems.push({ kind: 'crash', text: `step ${s.n}: an import asks nothing${p.app.failed ? ': ' + p.app.failed : ''}` })
+    // One that waits for what is still on its way asks once that is through, or has taken too long.
+    if (link !== 'slow' && !waits && !asked(p) && !saysUnsaved(p)) game.problems.push({ kind: 'crash', text: `step ${s.n}: an import asks nothing${p.app.failed ? ': ' + p.app.failed : ''}` })
     if (!s.later) await answerQuestion(game, d)
   },
   async reset(game, d, _s, say) {
@@ -521,6 +540,7 @@ const STEPS = {
     const { edits, wrong } = wiped({ here, is: after, server: byServer(game, unit), others: game.history.lastOf(), fresh })
     wrongIn(game, `the reset on the ${d.name}`, wrong)
     putInPlace(game, d, was, is, edits, { at: w.clock, by: d.name, timed: d.clockKnown })
+    d.resetAt = { at: w.clock, fresh, answers: d.answers, timed: d.clockKnown }
     await w.idle()
   },
   'session ends'(_game, d, _s, say) {
@@ -641,7 +661,9 @@ function switched(game, d, to, convert, madeAt) {
   const should = new Map([...shown(was)].map(([key, r]) => [key, r.n !== undefined && convert ? { ...r, n: converted(r.n, from, to) } : r]))
   should.set('unit', { ...is.get('unit'), t: to })
   if (means === convert) compare(game, { n: 0, what: 'unit switch' }, should, is)
-  game.history.note(shown(was), should, { at: clock, by: 'server', timed: true, convert: means })
+  // One that a put back server is told of again, with the time it was made, is no new choice: a later one still stands.
+  const again = madeAt !== undefined && game.history.hadSwitch(is.get('unit'))
+  game.history.note(shown(was), should, { at: clock, by: 'server', timed: true, convert: means, again })
   game.log.push(`     server: switches to ${to} for the ${d.name}`)
   return answer
 }
@@ -738,7 +760,9 @@ async function aside({ w, devices }) {
 }
 
 // What is wrong now: the three things that have to hold.
-function judge({ w, devices, history, order, newer: third }) {
+function judge(game) {
+  const { w, devices, history, order, newer: third } = game
+  heardOf(game)
   const problems = []
   const doc = w.server.profile()
   const [a, b] = devices.map(d => copyOf(d.process))

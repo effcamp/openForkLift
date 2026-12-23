@@ -72,13 +72,14 @@ export function createHistory(first) {
       if (!looks.has(by)) looks.set(by, new Map())
       for (const [key, was] of is) looks.get(by).set(key, shownOn(by, key, was))
     },
-    /** What a screen showed before and after an edit by `by`; `how`: whether the time of it can be told, and more. */
-    note(before, after, how) {
+    /** What a screen showed before and after an edit by `by`; `how`: whether the time of it can be told, and more. `again`: a
+        switch of the unit in it is one there was before. */
+    note(before, after, { again = false, ...how }) {
       const made = []
       const knows = switchesIn(before.get('unit'))
       for (const key of new Set([...before.keys(), ...after.keys()])) {
         const [was, is] = [before.get(key), after.get(key)]
-        if (key === 'unit' ? was.mark === is.mark && was.t === is.t : was?.t === is?.t) continue
+        if (key === 'unit' ? again || (was.mark === is.mark && was.t === is.t) : was?.t === is?.t) continue
         made.push(add(key, was, is, { unit: before.get('unit').t, knows, ...how }))
       }
       return made
@@ -92,13 +93,17 @@ export function createHistory(first) {
         made.push(add('unit', unit.was, unit.is, { ...how, unit: unit.was.t, knows, convert: true }))
         knows.unshift(made[0].i)
       }
-      for (const { key, was, is, firm } of edits) made.push(add(key, was, is, { ...how, firm, unit: unit.is.t, knows }))
+      for (const { key, was, is, ...more } of edits) made.push(add(key, was, is, { ...how, ...more, unit: unit.is.t, knows }))
       return made
     },
+    /** Whether this unit was chosen before, at the same time. */
+    hadSwitch: unit => shownFrom('unit', unit) > 0,
     /** Whether the edit that left this is one of `by`. */
     isOf: (by, key, was) => of(key)[shownFrom(key, was)]?.by === by,
     /** Whether somebody deleted this, and no edit is surely later. */
     mayBeGone: key => mayStand(key, of(key)).some(e => e.i > 0 && e.t === undefined),
+    /** The records that others than `by` edited since then; `unsure`: by a clock that was changed. */
+    editedSince: (at, by, { unsure }) => [...records].filter(([key, edits]) => key !== 'unit' && edits.some(e => e.at >= at && e.by !== by && (!unsure || e.timed === false))).map(([key]) => key),
     /** The last edit that every record has, as it is shown; none for a deleted one. */
     lastOf: () => new Map([...records].filter(([key, edits]) => key !== 'unit' && edits.at(-1).t !== undefined).map(([key, edits]) => [key, edits.at(-1)])),
     /** The server showed `was`, and is put back to an older copy that shows `is`; `devices`: what the signed-in ones
@@ -110,6 +115,8 @@ export function createHistory(first) {
     notePutBack(was, is, devices, { at, saved, byTime = false }) {
       for (const [key, edits] of records) {
         if (byTime && key.startsWith('weigh-in')) for (const e of edits) for (const t of times(e.before)) if (!times(e.t).includes(t)) deletedBefore.add(`${key} ${t}`)
+        // A reset that is not through takes what the server has. What that has lost, and this device never knew of, it does not.
+        for (const e of edits) if (e.unnamed && was.get(key)) e.firm = false
         const may = mayStand(key, edits)
         if (![was, ...devices].some(shows => may.some(e => stands(key, e, shows.get(key))))) continue
         const before = is.get(key) && key !== 'unit' ? sameText(key, is.get(key)) : shownFrom(key, is.get(key), at)
@@ -151,11 +158,18 @@ export function createHistory(first) {
   }
 
   // Whether what a copy shows is what this edit left. Two devices that each correct one day's weigh-in may leave
-  // both: what the last edit left has to be there, and with it only what that device had not seen.
+  // both: what the last edit left has to be there, and with it only what that device had not seen. That is also a reading it
+  // knew, where an edit left it that it had not seen: a day that is corrected is another record from then on, which the
+  // deletion of the one before does not reach.
   function stands(key, e, got) {
     if (!key.startsWith('weigh-in')) return e.t === got?.t
     const [there, left, seen] = [times(got?.t), times(e.t), readingsBefore(key, e)]
-    return left.every(t => there.includes(t) || deletedBefore.has(`${key} ${t}`)) && there.every(t => left.includes(t) || !seen.has(t))
+    return left.every(t => there.includes(t) || deletedBefore.has(`${key} ${t}`)) && there.every(t => left.includes(t) || !seen.has(t) || of(key).some(f => f.i > 0 && times(f.t).includes(t) && !knew(key, e, f)))
+  }
+  /** Whether `f` is among the edits that `e` was made on. */
+  function knew(key, e, f) {
+    for (let i = e.i; i >= 0; i = of(key)[i].saw ?? -1) if (i === f.i) return true
+    return false
   }
   // The readings an edit was made on, those that they had taken the place of, and so on.
   function readingsBefore(key, e) {

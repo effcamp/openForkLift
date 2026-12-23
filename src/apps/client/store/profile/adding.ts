@@ -17,7 +17,7 @@ import { LIST_KINDS, patchProfile } from '../../lib/profile-records.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState } from './defaults.ts'
 import { inUnitWith } from './in-unit.ts'
-import { loadRecs, serverNow } from './records.ts'
+import { editTime, listsOf } from './records.ts'
 import { persist } from './saving.ts'
 import { OTHER_VERSION, keepLost } from './set-aside.ts'
 import { type LocalExtras } from './types.ts'
@@ -75,8 +75,10 @@ function compare(from: State, S: State, marks: Marks, since = false): Found {
     const mine = here.get(key)
     const was = timesOf(marks, key)
     if (mine && sameData(mine.data, l.data)) continue
-    if (joinDay(out, l) || (l.kind === 'setting' && was && joinSetting(out, l, since))) continue
-    if (l.kind === 'setting' ? was : mine || (was && !was.deleted)) out.differ.push(l)
+    // One at its default was never chosen.
+    const chosen = !!was || (!!mine && !sameData(mine.data, (DEF as Doc)[l.id]))
+    if (joinDay(out, l) || (l.kind === 'setting' && chosen && joinSetting(out, l, since))) continue
+    if (l.kind === 'setting' ? chosen : mine || (was && !was.deleted)) out.differ.push(l)
     else out[was ? 'back' : 'news'].push(l)
   }
   return out
@@ -155,6 +157,12 @@ interface From {
   own?: boolean
   /** It is what was edited here after the sign-in (since.ts): the account's own edits, of now. */
   since?: boolean
+  /** What only it has is an edit of now, and not by nobody: this device has just heard all that the server has. */
+  now?: boolean
+  /** Why what does not go in is set aside. */
+  why?: string
+  /** It was converted, and back: a number that differs by no more than that is the same. */
+  rounded?: boolean
 }
 
 /** When this record of a copy was last edited, as the versions of the app before the lists noted it; 0 when they did not. */
@@ -171,17 +179,29 @@ export function oneRunning(first: State, second: State, lost: Lost) {
   return first.active ?? second.active ?? null
 }
 
-/** `from` added to the copy here, which stands with the server. Without an await, so that it is saved in one go with what
+/** The same but for what converting a weight and rounding it does. */
+function isNearly(a: unknown, b: unknown): boolean {
+  if (typeof a === 'number' && typeof b === 'number')
+    return Math.abs(a - b) <= Math.max(Math.abs(a), Math.abs(b)) * 0.03
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return sameData(a, b)
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => isNearly((a as Doc)[k], (b as Doc)[k]))
+}
+
+/** `from` added to the copy here, by the lists it has with the server. Without an await, so that it is saved in one go with what
     comes before it. */
-export function addTo(ctx: Ctx, from: State, { own = false, since = false }: From = {}): void {
+export function addTo(
+  ctx: Ctx,
+  from: State,
+  { own = false, since = false, now: isNow = false, why = OTHER_VERSION, rounded = false }: From = {}
+): void {
   const { S } = ctx.get()
-  const r = loadRecs(ctx)
-  const now = serverNow(ctx)
+  const r: Marks & { reset?: number } = listsOf(ctx) ?? { ...NOTHING } // a guest's has none
+  const now = editTime(ctx, r)
   const onServer = (at: number) => (at ? Math.min(at + ctx.clockSkew, now) : 0)
   // Its exercises' own units only say how to convert it.
   const copy = own ? { ...inUnitWith(from, S), exUnit: S.exUnit } : inUnitOf(from, { unit: S.unit })
   const { joined, news, back, differ, ...found } = compare(copy, S, r, since)
-  const at = own ? onServer(Number(from._ts) || 0) : 0
+  const at = own ? onServer(Number(from._ts) || 0) : isNow || r.reset !== undefined ? now : 0 // what is older than a reset goes with it
   const here = recordsIn(S, NOTHING)
   const timeOf = (l: Local) => onServer(editedAt(from, l))
   /** When the account's version was edited. */
@@ -202,22 +222,36 @@ export function addTo(ctx: Ctx, from: State, { own = false, since = false }: Fro
   noteEdits(S, edited, r, now)
   // And what has the time of that copy, or none.
   const next = since ? edited : withRecords(edited, [...news, ...over])
-  const placed = recordsIn(next, r)
-  r.pending = { ...r.pending }
-  for (const l of since ? [] : news) {
-    const ord = placed.get(keyFor(l))?.ord ?? null
-    r.pending[keyFor(l)] = { at, ...(ord === null ? {} : { ord, movedAt: at }) }
-  }
-  for (const l of over)
-    r.pending[keyFor(l)] = { ...timesIn(halvesOf(r, keyFor(l))), at: timeOf(l) || at, deleted: undefined }
+  noteFrom(r, recordsIn(next, r), { news: since ? [] : news, over, at, timeOf })
   const out = [...back, ...differ].filter(
-    l => !since && !again.includes(l) && !over.includes(l) && !isKeptByApp(l) && (own || l.kind !== 'setting')
+    l =>
+      !since &&
+      !again.includes(l) &&
+      !over.includes(l) &&
+      !isKeptByApp(l) &&
+      (own || l.kind !== 'setting') &&
+      !(rounded && isNearly(l.data, here.get(keyFor(l))?.data))
   )
   const replaced = over.filter(l => !timeOf(l) && !isKeptByApp(l)).flatMap(l => here.get(keyFor(l)) ?? [])
   const lost = [...found.lost, ...[...out, ...replaced].map(l => ({ key: keyFor(l), data: l.data }))]
   next.active = oneRunning(S, copy, lost)
   persist(ctx, next, false, true, false)
-  if (lost.length) keepLost(ctx, lost, OTHER_VERSION)
+  if (lost.length) keepLost(ctx, lost, why)
+}
+
+/** Notes what was taken from another copy: `news` with the time of all of it, what goes over a record here with its own. */
+function noteFrom(
+  r: Marks,
+  placed: Map<string, Local>,
+  { news, over, at, timeOf }: { news: Local[]; over: Local[]; at: number; timeOf: (l: Local) => number }
+) {
+  r.pending = { ...r.pending }
+  for (const l of news) {
+    const ord = placed.get(keyFor(l))?.ord ?? null
+    r.pending[keyFor(l)] = { at, ...(ord === null ? {} : { ord, movedAt: at }) }
+  }
+  for (const l of over)
+    r.pending[keyFor(l)] = { ...timesIn(halvesOf(r, keyFor(l))), at: timeOf(l) || at, deleted: undefined }
 }
 
 const SETUP = new Set(['gym_card', 'equipment_profile', 'measurement', 'day_note', 'day_form', 'programme'])

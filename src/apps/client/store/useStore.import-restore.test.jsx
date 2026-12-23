@@ -48,7 +48,7 @@ afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user:
 describe('a restored backup brings back what it holds, and it stays', () => {
   it('"Merge them in" restores a deleted workout, and B\'s unsent workout joins it', async () => {
     const c = await useStore.getState().importConflict(backup)
-    useStore.getState().importBackup(backup, { mergeWith: c })
+    useStore.getState().importBackup(backup, { merge: true, asked: c })
     await useStore.getState().pushState()
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2', 'w3', 'w4'])
     expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3', 'w4'])

@@ -6,7 +6,7 @@ import { clone } from './defaults.ts'
 // little else, so it no longer copies the whole history (a full clone of a 400-workout profile was
 // most of the ~200 ms each tick took). The untouched fields are the old state's own objects, which
 // nothing mutates (every change goes through a draft like this one), and keeping them means that
-// what reads them by identity — the stamps (sync-merge stampChange), the watch's ready sessions,
+// what reads them by identity — the lists of the sync (lib/edit-list.ts), the watch's ready sessions,
 // a component's selector — sees them as unchanged, which they are. `done()` turns the fields still
 // untouched into plain values; until then reading one copies it, as clone() would have.
 //

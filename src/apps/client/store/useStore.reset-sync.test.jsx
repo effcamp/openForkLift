@@ -39,7 +39,7 @@ describe('Reset everything', () => {
   it('empties the server, what this copy held and what it never pulled', async () => {
     const srv = await inStep(PROFILE)
     srv.write({ ...srv.doc(), workouts: [...PROFILE.workouts, workout('w-elsewhere', 70)] })   // another device's
-    await useStore.getState().resetEverything()
+    useStore.getState().resetEverything()
     await useStore.getState().pushState()
     empty(srv.doc())
     empty(useStore.getState().S)
