@@ -9,6 +9,7 @@ import { added, imported, shownIn, untrue, wiped } from './backups.js'
 import { createHistory, near } from './history.js'
 import { newerDevice } from './newer.js'
 import { OTHER, START, createWorld, fill, randomFrom, used } from './world.js'
+import { localTZ } from '@forklift/core/format'
 
 const HOUR = 3_600_000
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -177,8 +178,9 @@ async function begin(game, run, save) {
   }
 }
 
-// The profile of the other account: nothing of it may get into this one, nor the other way round.
-const OTHERS = { ...PROFILE, restSec: 777, workouts: PROFILE.workouts.map(one => ({ ...one, note: 'not mine' })), routines: PROFILE.routines.map(one => ({ ...one, name: 'not mine' })), exNotes: { bench: 'not mine' } }
+// The profile of the other account: nothing of it may get into this one, nor the other way round. It has the time zone: a
+// start of the app puts that in where it is missing.
+const OTHERS = { ...PROFILE, tz: localTZ(), restSec: 777, workouts: PROFILE.workouts.map(one => ({ ...one, note: 'not mine' })), routines: PROFILE.routines.map(one => ({ ...one, name: 'not mine' })), exNotes: { bench: 'not mine' } }
 
 // The phone as an earlier version left it. What waited on it was edited there, whether or not the server had some of it.
 function leftBy(game, d, { server, phones }, { old, skew }) {

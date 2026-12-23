@@ -2,7 +2,7 @@
 // and arrives exactly once; one whose answer was lost and that is then deleted is gone from the server
 // too; and a change that waited on this device does not undo a newer one made on another.
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { device, makeOwner, type Device } from '../device.ts'
+import { PASSWORD, device, makeOwner, type Device } from '../device.ts'
 import { openApp } from '../open-app.ts'
 import { openMeals } from '../open-meal.ts'
 
@@ -128,4 +128,30 @@ test('a change that waited does not undo a newer one from another device', async
   await expect(waiting(page)).toBeVisible()
   await online()
   await expect.poll(amount).toBe(4)
+})
+
+test('signed out while it waits, it is asked about and goes at the next sign-in', async ({ browser, baseURL }) => {
+  const { page, offline, online } = await start(browser, baseURL)
+  const name = `Signed out ${Date.now()}`
+  await offline()
+  await quickEntry(page, name)
+  await expect(waiting(page)).toBeVisible()
+
+  await page.goto('/#/settings/account')
+  await expect(page.getByText(/1 change/).first()).toBeVisible()
+  await expect(page.getByText('All synced')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('button', { name: 'Sign out anyway' }).click()
+  const signIn = page.getByRole('button', { name: 'Sign in', exact: true })
+  await expect(signIn).toBeVisible()
+
+  await online()
+  await signIn.click()
+  const sheet = page.getByRole('dialog', { name: 'Sign in' })
+  await sheet.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
+  await sheet.getByRole('button', { name: 'Sign in' }).click()
+  await expect.poll(() => onServer(page, name)).toHaveLength(1)
+  await page.goto('/#/settings/account')
+  await expect(page.getByText('All synced')).toBeVisible()
 })

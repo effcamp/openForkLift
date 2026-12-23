@@ -96,8 +96,12 @@ function move(from: string, to: string): void {
     if (!items.length) continue
     const has = new Set(items.map(idOf))
     const all = [...items, ...readRaw(listKey(list, to)).filter(x => !has.has(idOf(x)))]
-    writeRaw(listKey(list, from), []) // first: two of it may not fit
-    if (!writeRaw(listKey(list, to), all)) writeRaw(listKey(list, from), items)
+    // Written before the other goes: stopped in between it is there twice, and found again by its ids.
+    if (writeRaw(listKey(list, to), all)) writeRaw(listKey(list, from), [])
+    else {
+      writeRaw(listKey(list, from), []) // two of it did not fit
+      if (!writeRaw(listKey(list, to), all)) writeRaw(listKey(list, from), items)
+    }
   }
 }
 /** Removes all that waits for `whose`. */
@@ -114,8 +118,9 @@ function putAside(whose: string, uid: string, why: string): number {
   let n = 0
   for (const list of LISTS) {
     const items = readRaw(listKey(list, whose))
+    if (!items.length) continue
     const pieces = items.map(data => ({ key: 'food:' + list + ':' + idOf(data), why, data, lost: true, gone: true }))
-    if (pieces.length) n += setAside(pieces, 'device', uid)
+    n += setAside(pieces, 'device', uid)
     writeRaw(listKey(list, whose), [])
   }
   return n
