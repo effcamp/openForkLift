@@ -339,16 +339,16 @@ export function patchProfile(
     log at once give, are in order by their ids (joinProfile): nobody moved them. */
 export function placeList(ids: string[], known: (id: string) => number | null | undefined): Map<string, number> {
   const out = new Map<string, number>()
-  let last = -Infinity
-  for (let i = 0; i < ids.length; i++) {
-    const k = known(ids[i]!)
-    if (k != null && (k > last || (k === last && ids[i - 1]! < ids[i]!))) {
-      last = k
+  let [last, before] = [-Infinity, '']
+  for (const [i, id] of ids.entries()) {
+    const k = known(id)
+    if (k != null && (k > last || (k === last && before < id))) {
+      ;[last, before] = [k, id]
       continue
     }
     let next: number | undefined
-    for (let j = i + 1; j < ids.length; j++) {
-      const kj = known(ids[j]!)
+    for (const later of ids.slice(i + 1)) {
+      const kj = known(later)
       if (kj != null && kj > last) {
         next = kj
         break
@@ -356,8 +356,8 @@ export function placeList(ids: string[], known: (id: string) => number | null | 
     }
     const o =
       last === -Infinity ? (next === undefined ? i : next - 1) : next === undefined ? last + 1 : (last + next) / 2
-    out.set(ids[i]!, o)
-    last = o
+    out.set(id, o)
+    ;[last, before] = [o, id]
   }
   return out
 }

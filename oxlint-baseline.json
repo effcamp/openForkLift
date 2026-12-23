@@ -2068,7 +2068,7 @@
   "src/packages/db/records.ts": {
    "typescript(no-base-to-string)": 1,
    "typescript(no-dynamic-delete)": 1,
-   "typescript(no-non-null-assertion)": 6,
+   "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(switch-exhaustiveness-check)": 1
