@@ -3,7 +3,7 @@ import Icon from './Icon.tsx'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { startFlow, menuSheet, shortWorkoutSheet } from '../sheets.tsx'
+import { startFlow, easyWorkoutSheet, menuSheet, shortWorkoutSheet } from '../sheets.tsx'
 import { shortOnAt } from '../lib/short-session.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '@forklift/core/format'
@@ -46,11 +46,20 @@ export function startOrPreview(routineIds?: string | readonly string[] | null) {
   startFlow(ids)
 }
 
+const holdsExercises = (ids: string[]) => S().routines.some(r => ids.includes(r.id) && r.ex.length)
+
 /** Opens the quick version of a session (#476). False when there is nothing in it to shorten. */
 export function startShort(routineIds?: string | readonly string[] | null): boolean {
   const ids = idsOf(routineIds)
-  if (!S().routines.some(r => ids.includes(r.id) && r.ex.length)) return false
+  if (!holdsExercises(ids)) return false
   shortWorkoutSheet(ids, () => startOrPreview(ids))
+  return true
+}
+/** Opens the easy version of a session (#549), short as well while that is on. False when there is nothing in it. */
+export function startEasy(routineIds?: string | readonly string[] | null, minutes = shortOnAt(S())): boolean {
+  const ids = idsOf(routineIds)
+  if (!holdsExercises(ids)) return false
+  easyWorkoutSheet(ids, minutes, () => startOrPreview(ids))
   return true
 }
 /** Start from a widget: straight away, as it always did, but for a short week. */
@@ -106,8 +115,10 @@ function StartPicker({ close }: { close: () => void }) {
   // Starred routines first (lib/routine-favs.ts, #327), each half in Plan's order.
   const others = favRoutinesFirst<Routine>((st.routines || []).filter((r: Routine) => !planned.has(r.id)))
   const [short, setShort] = useState(shortOnAt(st) !== null)
+  const [easy, setEasy] = useState(false)
   const go = (ids: string[]) => {
     close()
+    if (easy && startEasy(ids, short ? (shortOnAt(st) ?? 30) : null)) return
     if (!short || !startShort(ids)) startOrPreview(ids)
   }
   const nameOf = (s: DaySession) => deriveSessionName(s.routines.map(r => r.name))
@@ -131,9 +142,17 @@ function StartPicker({ close }: { close: () => void }) {
           >
             <Switch checked={short} onChange={setShort} />
           </Row>
+          <Row
+            icon="gauge"
+            iconTint="var(--acc)"
+            title={t('Easy session')}
+            subtitle={t('Lighter today, a heavy top set is optional')}
+          >
+            <Switch checked={easy} onChange={setEasy} />
+          </Row>
         </div>
       )}
-      {left && !short && (
+      {left && !short && !easy && (
         <div className="list menu-list" style={{ marginBottom: 14 }}>
           <Row
             icon="history"
@@ -294,6 +313,19 @@ function Preview({ ids, close }: { ids: string[]; close: () => void }) {
           }}
         >
           {t('Short on time')}
+        </Button>
+      )}
+      {built.entries.length > 0 && (
+        <Button
+          variant="ghost"
+          className="dim"
+          icon="gauge"
+          onClick={() => {
+            close()
+            startEasy(built.routineIds)
+          }}
+        >
+          {t('Easy session')}
         </Button>
       )}
       <Button variant="ghost" className="dim" icon="swap" onClick={other}>

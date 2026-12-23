@@ -3,7 +3,7 @@
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
-import { finishedCut, isShort, savedRows } from './cut-sets.ts'
+import { finishedCut, isEasy, isShort, savedRows } from './cut-sets.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
@@ -160,8 +160,10 @@ export function sessionPrs(
   return { prs, e1prs }
 }
 
-const shortMark = (active: Workout): Pick<Workout, 'short'> =>
-  isShort(active) && active.short ? { short: active.short } : {}
+const dayMarks = (active: Workout): Pick<Workout, 'short' | 'easy'> => ({
+  ...(isShort(active) && active.short ? { short: active.short } : {}),
+  ...(isEasy(active) ? { easy: true } : {})
+})
 
 // `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, gym-split.ts),
 // for an entry that does not carry one yet.
@@ -199,6 +201,8 @@ export function buildCompletedWorkout(
         ...(entry.planned ? { planned: entry.planned } : {}),
         // Planned sets cut for time, which are no miss (cut-sets.ts).
         ...(cut > 0 ? { cut } : {}),
+        // Made easier for the day (easy-session.ts). Its optional sets stay behind when they were not brought back.
+        ...(entry.easy === true ? { easy: true } : {}),
         // The superset the exercise was done in, so the history can show the pairing. Without it
         // the workout forgot at finish what it had been all session.
         ...(entry.sg ? { sg: entry.sg } : {})
@@ -249,8 +253,8 @@ export function buildCompletedWorkout(
     prs,
     ...(allNoProg ? { excludeFromProgression: true } : {}),
     ...(sessionNote ? { note: sessionNote } : {}),
-    // Done short on time (short-session.ts): the minutes picked.
-    ...shortMark(active),
+    // Done short on time (short-session.ts): the minutes picked. And an easy one (easy-session.ts).
+    ...dayMarks(active),
     // Circuits, AMRAPs, EMOMs and intervals run on the clock (lib/circuit.ts runResult): rounds,
     // the AMRAP score, the round times, so the history can show them and the next run compare.
     ...(Array.isArray(active.circuits) && active.circuits.length

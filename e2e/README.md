@@ -128,6 +128,8 @@ database before the first of them starts.
   converted once on both, and the last edit of a workout wins.
 - `tests/offline-food.spec.ts`: food logged without a connection arrives once, also when the server fails the first time or its
   answer is lost; one deleted before that was known is gone from the server too, and a change that waited does not undo a newer one.
+- `tests/easy-session.spec.ts`: an easy session leaves the top set optional, one tap brings it back, *Make the rest easy* can be
+  undone, and the next targets stay as they were.
 - `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
   reaches the server once, with every set, when the connection is back.
 

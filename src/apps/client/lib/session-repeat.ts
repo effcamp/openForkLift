@@ -28,15 +28,30 @@ export interface RepeatEntry extends Entry {
 const sourceEntries = (w: Workout | null | undefined): Entry[] =>
   (Array.isArray(w?.entries) ? w.entries : []).filter((entry: Entry | null | undefined) => entry?.sets?.length)
 
+// Repeating an easy day (core/easy-session.ts) is repeating what was lifted: straight sets at those weights, which count
+// here though they say nothing about the next targets.
+function asLogged(w: Workout): Workout {
+  if (w?.easy !== true) return w
+  const { easy: _day, ...day } = w
+  const entries = sourceEntries(w).map(entry => {
+    if (entry.easy !== true) return entry
+    const { easy: _easy, planned: _plan, ...logged } = entry
+    const { intensifier: _hard, backoffSets: _backoff, ...target } = entry.target ?? {}
+    return { ...logged, target }
+  })
+  return { ...day, entries }
+}
+
 /**
  * The new session's entries (every row unchecked), and how many exercises were left out because
  * they no longer exist (a deleted custom exercise).
  */
 export function repeatSessionEntries(
   st: State,
-  w: Workout,
+  workout: Workout,
   { exists = (id: string) => !!EXIDX[id] }: { exists?: (id: string) => boolean } = {}
 ): { entries: RepeatEntry[]; skipped: number } {
+  const w = asLogged(workout)
   const src = sourceEntries(w)
   let ex
   try {

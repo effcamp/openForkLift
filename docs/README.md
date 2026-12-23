@@ -48,6 +48,7 @@ Why a feature works the way it does.
 | [SESSION_TARGETS](design/SESSION_TARGETS.md) | Exact rows for one planned workout, written from outside |
 | [PROGRESSION_RULES](design/PROGRESSION_RULES.md) | How the app decides what to lift next, and how to add a rule |
 | [SHORT_ON_TIME](design/SHORT_ON_TIME.md) | The quick version of a workout, and why it never hurts the stats |
+| [EASY_SESSION](design/EASY_SESSION.md) | A workout made easier for today, with the top set optional and no trace in the next targets |
 | [TIMED_MODES](design/TIMED_MODES.md) | Circuits, AMRAP, EMOM, intervals and the run/walk program, and how to add one |
 | [DELOAD_WEEKS](design/DELOAD_WEEKS.md) | Deload weeks without a programme |
 | [FATIGUE_SETS_MODEL](design/FATIGUE_SETS_MODEL.md) | How hard sets feed the recovery map |

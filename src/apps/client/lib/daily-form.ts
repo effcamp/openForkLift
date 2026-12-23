@@ -1,15 +1,13 @@
 // Daily form (v1.4.5, gm-insights; three choices each since #487): a four-tap check-in, once a day on Home
-// (components/DailyCheckinCard.tsx) or, on a day that has none yet, before a workout (sheets/StartWorkout.tsx), where "go
-// lighter" is offered when the day is a rough one. It records and says nothing about the answers. Optional on every level:
+// (components/DailyCheckinCard.tsx) or, on a day that has none yet, before a workout (sheets/StartWorkout.tsx). It
+// records, says nothing about the answers and changes nothing about a workout. Optional on every level:
 //
 //   - S.dailyForm: off until switched on. Undefined means never asked: the Daily form card in Stats
 //     asks once (Turn it on / Not for me), and Settings → Workout → Before and during switches it
 //     either way. Starting a workout is never held up by the question. Nothing asks with the Health
 //     module off.
 //   - every row is optional, and Skip starts the workout as planned;
-//   - put away for a day (S.dailyFormDay: the × on Home, Skip before a workout), nothing asks again that day;
-//   - "go lighter" is offered only before a workout and when the answers add up to a rough day, and is
-//     never picked for you: "As planned" stays the default.
+//   - put away for a day (S.dailyFormDay: the × on Home, Skip before a workout), nothing asks again that day.
 //
 // What it stores, one entry per day, the way day notes do (core/day-notes.ts):
 //
@@ -22,29 +20,19 @@
 // whatever was answered, and whether the answer was tapped or only filled in from them. A day without
 // `sleepTapped` doesn't say. Beside sore or meh muscles: where, if that was said (lib/sore-spots.ts; a place that is not
 // there was not said to be fine), and beside every muscles answer when it was given, for the recovery estimate
-// (lib/recovery-check-in.ts). Each day is a record of its own, so the phone and
+// (lib/recovery-check-in.ts). `lighter` is from before #549, when the sheet offered a lighter session on a rough day: it is
+// read and kept, and written no more (an easy session is lib/easy-session.ts). Each day is a record of its own, so the phone and
 // the laptop each keep the days they answered, and a day answered twice keeps the later answer.
-//
-// Going lighter changes today's session only, through the same handlers the Coach's mid-workout
-// changes use (lib/session-changes.ts): open work sets 10% lighter (rounded to the gym's plates, warm-ups
-// re-ramped) or one open work set fewer per exercise. The session is then kept out of progression
-// (lib/session-noprog.ts), so an easy day neither moves the next targets up nor counts as a miss.
-// The header's "Don't count for progression" shows it and can turn it back on.
-import { applyAdapt } from './session-changes.ts'
-import { isSkipped } from '@forklift/core/cut-sets'
-import { isWarmupRow, hasCompletedWork } from '@forklift/core/workout-model'
-import { setSessionNoProg } from './session-noprog.ts'
 import { isOn } from '@forklift/core/modules'
 import { setDailyFormSource, type FormScore } from '@forklift/core/deload-cycle'
-import type { AdaptChange } from './session-changes.ts'
 import { spotsIn, type SpotId } from './sore-spots.ts'
-import type { DayFormEntry, Entry, ISODate, Millis, State, Workout } from '@forklift/core/model'
+import type { DayFormEntry, ISODate, Millis, State } from '@forklift/core/model'
 
 /** The four questions. */
 export type FormKey = 'sleep' | 'energy' | 'fresh' | 'calm'
 /** Each answer 1 (bad) to 5 (good), or null when skipped. */
 export type FormAnswers = Record<FormKey, number | null>
-/** A lighter session: 10% less load, or one set fewer. */
+/** The lighter session of a day from before #549: 10% less load, or one set fewer. */
 export type Lighter = 'load' | 'sets'
 /** What is kept beside the sleep answer; null where a day doesn't say. */
 export interface SleepSaid {
@@ -66,8 +54,7 @@ type Profile = Partial<State> | null | undefined
 export const FORM_KEYS: readonly FormKey[] = ['sleep', 'energy', 'fresh', 'calm']
 /** What the three choices of a question write, bad to good. */
 export const CHOICES = [1, 3, 5] as const
-export const LIGHTER_KINDS: readonly Lighter[] = ['load', 'sets']
-export const LIGHTER_PCT = 10
+const LIGHTER_KINDS: readonly Lighter[] = ['load', 'sets']
 
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const rating = (v: unknown): number | null =>
@@ -117,14 +104,6 @@ export function formScore(f: Partial<FormAnswers> | null | undefined): number | 
   const vals = FORM_KEYS.map(k => f[k]).filter(v => v != null)
   if (!vals.length) return null
   return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
-}
-
-/** Whether the answers make a rough day: at least two bad ones, and more bad than good. */
-export function isRough(f: Partial<FormAnswers> | null | undefined): boolean {
-  if (!f) return false
-  const vals = FORM_KEYS.map(k => f[k]).filter(v => v != null)
-  const bad = vals.filter(v => v < 3).length
-  return bad >= 2 && bad > vals.filter(v => v > 3).length
 }
 
 /**
@@ -245,55 +224,6 @@ export function sleepRatingOf(hours: unknown): number | null {
   if (!(h > 0)) return null
   return h < 6 ? 1 : h < 7 ? 3 : 5
 }
-
-const openWork = (entry: Entry | null | undefined) =>
-  (isSkipped(entry) ? [] : entry?.sets || []).filter(s => !isWarmupRow(s) && !hasCompletedWork(s))
-
-/**
- * The changes "go lighter" makes to `active`, in the Coach's change format (lib/session-changes.ts):
- * 'load' takes LIGHTER_PCT off every open work set that has a weight; 'sets' drops one open work set
- * from every exercise that has two or more. Exercises with nothing to change are left alone.
- */
-export function lighterChanges(active: Pick<Workout, 'entries'> | null | undefined, kind: string): AdaptChange[] {
-  const out: AdaptChange[] = []
-  ;(active?.entries || []).forEach((e, i) => {
-    const open = openWork(e)
-    if (!open.length) return
-    const id = 'lighter-' + i
-    if (kind === 'load') {
-      const weighted = open.some(
-        s => Number(s.w) > 0 || Number((s.sides as { L?: { w?: unknown } } | undefined)?.L?.w) > 0
-      )
-      if (weighted) out.push({ id, type: 'weight', entry: i, exId: e.id, pct: -LIGHTER_PCT })
-    } else if (kind === 'sets' && open.length >= 2) {
-      out.push({ id, type: 'sets', entry: i, exId: e.id, sets: open.length - 1 })
-    }
-  })
-  return out
-}
-
-/**
- * Applies "go lighter" to the session in the store draft `s` (mutated). Returns how many
- * exercises changed; with none, nothing happens (not even the progression pause).
- */
-export function goLighter(s: State | null | undefined, kind: unknown): number {
-  if (!s?.active || !isLighter(kind)) return 0
-  const changes = lighterChanges(s.active, kind)
-  if (!changes.length) return 0
-  const { applied } = applyAdapt(
-    s,
-    { kind: 'adapt', changes },
-    changes.map(c => c.id)
-  )
-  if (!applied.length) return 0
-  setSessionNoProg(s.active, true)
-  s.active.lighter = kind
-  return applied.length
-}
-
-/** Whether a session can be made lighter at all in this way (the check-in offers only those that can). */
-export const canGoLighter = (active: Pick<Workout, 'entries'> | null | undefined, kind: string) =>
-  lighterChanges(active, kind).length > 0
 
 /**
  * The check-ins as the automatic deload suggestion reads them (core/deload-cycle.ts, docs/design/

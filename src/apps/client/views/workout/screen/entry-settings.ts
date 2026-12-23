@@ -13,6 +13,7 @@ import { ownExerciseRest } from '@forklift/core/supersetFlow'
 import { isWarmupRow, WEIGHT_ORIGIN_MANUAL } from '@forklift/core/workout-model'
 import { durationSheet } from '../../../components/DurationPicker.tsx'
 import { fmtRest, REST_MAX, restStartValue } from '../../../lib/duration.ts'
+import { easeAgain } from '../../../lib/easy-session.ts'
 import { followSet } from '../../../lib/live-effort.ts'
 import { exConfigSheet, menuSheet } from '../../../sheets.tsx'
 import type { Live, LiveEntry } from '../types.ts'
@@ -91,6 +92,22 @@ function planFrom(cfg: ExCfg, opened: { weight?: number }, e: LiveEntry): ExCfg 
   return full
 }
 
+// The planned work sets that are left after the done ones. A done back-off set takes the place of a back-off set, also
+// when it came before the top set (an easy session, whose top set waits); beyond their number each kind takes the other's.
+function stillToDo(fresh: SetRow[], done: SetRow[]): SetRow[] {
+  const count = (rows: SetRow[]): [number, number] => {
+    const backoff = rows.filter(x => x.backoff).length
+    return [rows.length - backoff, backoff]
+  }
+  const [tops, backoffs] = count(fresh)
+  const [doneTops, doneBackoffs] = count(done)
+  const over = (n: number): number => Math.max(0, n)
+  return [
+    ...fresh.filter(x => !x.backoff).slice(doneTops + over(doneBackoffs - backoffs)),
+    ...fresh.filter(x => x.backoff).slice(doneBackoffs + over(doneTops - tops))
+  ]
+}
+
 // The sheet edits sets, reps, weight and warm-ups as well as the rule — so the rows are
 // rebuilt from the new config exactly the way the session start builds them (same reps
 // source, same prescription, same stamped target, and in a workout logged into the past the
@@ -120,7 +137,8 @@ function rebuild(s: Live, e: LiveEntry, full: ExCfg & { id: string }, typed: num
   e.planned = typed != null && e.planned ? { ...built.planned, weight: e.planned.weight } : built.planned
   if (built.carried) e.carried = true
   else delete e.carried
-  e.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...freshWork.slice(doneWork.length)]
+  e.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...stillToDo(freshWork, doneWork)]
+  easeAgain(s, e)
 }
 
 export function openProgressionSettings(idx: number) {

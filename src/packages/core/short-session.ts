@@ -5,7 +5,8 @@
 //   accessories   one set each, to failure
 //   still long    accessories go, the last in the routine first, keeping a leg, a push and a pull exercise
 //
-// Exercises keep their own warm-up sets. A group on the clock (a circuit, an AMRAP) has no single sets to keep: it
+// An exercise made easy before (easy-session.ts) gets one of its easy sets, never one to failure. Exercises keep
+// their own warm-up sets. A group on the clock (a circuit, an AMRAP) has no single sets to keep: it
 // stays as planned or goes as a whole. What goes is skipped or cut the way you would do it by hand
 // (cut-sets.ts), so a tap brings it back and nothing counts as missed. What a short workout then says about the
 // next targets is in progression/sessions.ts.
@@ -109,7 +110,9 @@ function straight(row: SetRow, reps: number): SetRow {
   const r = clusters?.length || (max && !row.r) ? reps : row.r
   return drops || clusters || max ? { ...rest, r } : { ...rest, r: row.r }
 }
-function topSet(entry: Entry, row: SetRow): SetRow {
+
+/** A set as an easy one or a top set is done: the planned weight and reps, and nothing to failure. */
+export function withoutFailure(entry: Entry, row: SetRow): SetRow {
   if (row.sec != null || row.m != null) {
     const { failure: _failure, ...rest } = row
     return rest
@@ -144,8 +147,9 @@ function toOneSet(S: Profile, entry: Entry): Entry {
   const [from, n] = keep < 0 ? [-1, 0] : setSpanAt(sets, keep)
   const kept = (i: number): boolean => i >= from && i < from + n
   const gone = sets.filter((_row, i) => open.includes(i) && !kept(i))
+  // Made easy first (easy-session.ts): it is as heavy and as hard as that left it.
   const mark = (row: SetRow): SetRow =>
-    heavy ? topSet(entry, row) : toFailure(entry) ? { ...row, failure: true } : row
+    entry.easy ? row : heavy ? withoutFailure(entry, row) : toFailure(entry) ? { ...row, failure: true } : row
   const out: Entry = {
     ...entry,
     sets: sets.flatMap((row, i) => {
@@ -215,6 +219,7 @@ export function shortSession<E extends Entry>(S: Profile, entries: readonly E[],
 
 /** What the one set of an exercise in a short workout asks for, to say so beside it; null when it says nothing. */
 export function shortAim(S: Profile, entry: Entry): 'top' | 'failure' | null {
+  if (entry.easy) return null
   const work = entry.sets.filter(s => !isWarmupRow(s))
   const sets = work.filter(s => s.side !== 'R').length
   if (sets !== 1 || entry.target?.sgCircuit || isCardioEntry(entry)) return null

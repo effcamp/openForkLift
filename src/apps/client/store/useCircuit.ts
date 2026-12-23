@@ -380,9 +380,11 @@ export const useCircuit = create<CircuitState>()((set, get) => ({
       // The run/walk ladder moves up after its finished sessions, in the routine it came from,
       // but only once the workout is saved (sheets/FinishWorkout.tsx doFinishWorkout, applyProgramAdvances):
       // here the step is only noted, so a workout discarded after the run does not count it.
-      const rid = A.entries[run.unit[0]!]?.rid || A.routineId || (A.routineIds || [])[0]
+      // An easy session moves no plan up (core/easy-session.ts).
+      const first = A.entries[run.unit[0]!]
+      const rid = first?.rid || A.routineId || (A.routineIds || [])[0]
       const r = rid != null ? (s.routines || []).find(x => x.id === rid) : null
-      const advance = r ? programAdvance(run.cfg, result, rid) : null
+      const advance = r && first?.easy !== true ? programAdvance(run.cfg, result, rid) : null
       A.circuits = [
         ...(Array.isArray(A.circuits) ? A.circuits : []),
         { ...result, at: run.endedAt, ...(advance ? { advance } : {}) }

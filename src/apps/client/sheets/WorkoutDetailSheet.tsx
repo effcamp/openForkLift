@@ -2,7 +2,7 @@ import { CircuitResults } from '../components/CircuitCard.tsx'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords } from '../store/gym-records.ts'
-import { isShort } from '@forklift/core/cut-sets'
+import { isEasy, isShort } from '@forklift/core/cut-sets'
 import { exUnitOf, exUnitTag, viewEntry } from '@forklift/core/ex-unit'
 import { EXIDX, isAssisted } from '@forklift/core/exercises'
 import { workoutGymLabel } from '../lib/gym-inventory.ts'
@@ -109,7 +109,7 @@ const sideOfHold = (s: SetRow) =>
 // lib/set-trend.ts): last time as the log stood before this workout, so an old one is never held
 // against a later.
 function DetailSets({ st, w, e }: { st: State; w: Workout; e: Entry }) {
-  const trendsOn = setTrendOn(st)
+  const trendsOn = setTrendOn(st) && e.easy !== true
   const ve = viewEntry(st, e)
   const last = trendsOn ? lastTimeBefore(st, w, e) : null
   const trends = last ? setTrendsFor(ve, viewEntry(st, { ...last, id: e.id }), { formula: formulaOf(st) }) : []
@@ -322,6 +322,7 @@ function summaryLine(st: State, w: Workout, kcal: ReturnType<typeof workoutKcal>
     ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []),
     ...durPart(w.end! - w.start!),
     fmtVol(sessionVolume(w, st), st.unit),
+    ...(isEasy(w) ? [t('Easy session')] : []),
     ...(isShort(w) ? [t('Short, {0} min', w.short)] : []),
     ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []),
     ...(kcal

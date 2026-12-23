@@ -23,6 +23,8 @@
 //
 // An exercise that is not split reads everything, exactly as before; nothing here runs for it.
 
+import { leavesNoTrace } from './cut-sets.ts'
+import type { Entry } from './model.ts'
 import { textOf } from './text.ts'
 
 type Obj = Record<string, unknown>
@@ -157,9 +159,10 @@ export function gymSplitView<S extends Maybe<GymSplitState>>(S: S, exId: string)
   let workouts = byKey.get(key)
   if (!workouts) {
     const has = (w: PlacedWorkout | null): w is Required<PlacedWorkout> => (w?.entries ?? []).some(e => e?.id === exId)
-    const anyMatch = all.some(
-      w => has(w) && w.entries.some(e => e?.id === exId && matchesContext(entryContext(w, e), ctx))
-    )
+    // An easy session says nothing about the next one, so it doesn't make this a place with a history either.
+    const counts = (w: PlacedWorkout, e: PlacedEntry): boolean =>
+      matchesContext(entryContext(w, e), ctx) && !leavesNoTrace(w as { easy?: unknown }, e as Entry)
+    const anyMatch = all.some(w => has(w) && w.entries.some(e => e?.id === exId && counts(w, e)))
     const keep = (w: PlacedWorkout, e: PlacedEntry) => {
       const c = entryContext(w, e)
       return anyMatch ? matchesContext(c, ctx) : unlabelled(c)

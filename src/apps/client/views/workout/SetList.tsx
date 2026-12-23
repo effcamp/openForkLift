@@ -1,6 +1,6 @@
 // The card with an exercise's sets: the column headings, each set with the lines under it, and the buttons
 // that add one.
-import { useId } from 'react'
+import { Fragment, useId } from 'react'
 import { t, tn } from '@forklift/core/i18n'
 import { modeOf, setSpanAt } from '@forklift/core/history'
 import { fmtNum } from '@forklift/core/format'
@@ -10,6 +10,7 @@ import { withCardioBy } from '@forklift/core/distance'
 import { maxRecordAt } from '@forklift/core/pyramid'
 import { setNoteOf } from '@forklift/core/set-notes'
 import { hasCompletedWork, isWarmupRow } from '@forklift/core/workout-model'
+import { rowsText } from '../../sheets/SessionLines.tsx'
 import { setNoteSheet } from '../../sheets.tsx'
 import { BandChips } from '../../components/Bands.tsx'
 import CardioEffortChip from '../../components/CardioEffortChip.tsx'
@@ -20,6 +21,7 @@ import { PlateLine } from './PlateLine.tsx'
 import { ExtraShortcuts, SetExtras } from './SetExtras.tsx'
 import { AnyRow, PlainRow, type RowProps } from './SetRows.tsx'
 import { SwipeHint, SwipeSet } from './SwipeSet.tsx'
+import { doTopSet } from './screen/rows.ts'
 import { openCardioEffort } from './set-menu.tsx'
 import { useLiveStore } from './types.ts'
 import type { SetRow } from '@forklift/core/model'
@@ -239,8 +241,33 @@ function AddButtons({ b }: { b: Block }) {
   )
 }
 
+// The heavy top set of an easy session (core/easy-session.ts), in its place between the warm-ups and the lighter sets:
+// not asked for, and one tap makes it a set like any other.
+function OptionalTop({ b }: { b: Block }) {
+  const many = (b.entry.optional?.sets.length ?? 0) > 1
+  const sets = rowsText(b.S, b.entry, b.entry.optional?.sets ?? [])
+  const label = many ? t('Do the top sets: {0}', sets) : t('Do the top set: {0}', sets)
+  return (
+    <button type="button" className="opt-top" aria-label={b.names.inEx(label)} onClick={() => doTopSet(b.entryIdx)}>
+      <span className="grow">
+        <span className="opt-top-t">{many ? t('Top sets, optional today') : t('Top set, optional today')}</span>
+        <span className="opt-top-s">{sets}</span>
+      </span>
+      <span className="opt-top-do">{t('Do it')}</span>
+    </button>
+  )
+}
+
+// The row the optional sets stand in front of: the first work set after those that were before them.
+function optionalAt({ entry, props }: Block): number {
+  if (props.editing || !entry.optional?.sets?.length) return -1
+  const work = entry.sets.flatMap((s, i) => (isWarmupRow(s) ? [] : [i]))
+  return work[entry.optional.at] ?? entry.sets.length
+}
+
 export function SetList({ b, past }: { b: Block; past: Past }) {
   const optsId = useId()
+  const optional = optionalAt(b)
   return (
     <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
       <Headings b={b} />
@@ -248,8 +275,12 @@ export function SetList({ b, past }: { b: Block; past: Past }) {
         {t('Options: copy, remove')}
       </span>
       {b.entry.sets.map((s, i) => (
-        <SetItem key={i} b={b} s={s} i={i} past={past} optsId={optsId} />
+        <Fragment key={i}>
+          {i === optional && <OptionalTop b={b} />}
+          <SetItem b={b} s={s} i={i} past={past} optsId={optsId} />
+        </Fragment>
       ))}
+      {optional === b.entry.sets.length && <OptionalTop b={b} />}
       <div style={{ height: 8 }} />
       <AddButtons b={b} />
     </div>

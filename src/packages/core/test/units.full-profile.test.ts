@@ -107,6 +107,7 @@ const entry = {
   planned: { sets: 3, reps: 8, weight: 72.5 },
   sgCircuit: { mode: 'emom', every: 60, count: 10 },
   cut: 1,
+  optional: { at: 0, sets: [{ w: 100, r: 5, done: false }] },
   topW: 80,
   sessionTarget: { id: 'target', by: 'Coach' },
   // Why progression chose the weight (session-start.ts): a sentence that says its own unit.

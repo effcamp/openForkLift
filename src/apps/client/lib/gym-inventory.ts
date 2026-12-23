@@ -260,20 +260,21 @@ export function reRoundOpenSets(S: GymState | null | undefined): number {
   const a = S?.active
   if (!S || !isMap(a) || !Array.isArray(a.entries)) return 0
   let moved = 0
+  let changed = false
   const entries = (a.entries as (Workout['entries'][number] | null)[]).map(e => {
     if (!e || !Array.isArray(e.sets)) return e
     const cfg: ExCfg = { ...(e.target || {}), id: e.id }
     if (modeOf(cfg) !== 'reps' || exConverted(S, e.id)) return e
     const grid = dropGrid(S, cfg)
     if (typeof grid !== 'function') return e
-    const snap = (w: unknown): unknown => {
+    const snap = (w: SetRow['w']): SetRow['w'] => {
       const v = Number(w)
       if (!(v > 0)) return w
       const n = tidy(Number(grid(v)))
       return Number.isFinite(n) && n > 0 ? n : w
     }
     let touched = false
-    const sets = e.sets.map((s: SetRow) => {
+    const move = (s: SetRow): SetRow => {
       if (!isMap(s)) return s
       if (s.sides && isMap(s.sides.L) && isMap(s.sides.R)) {
         if (s.sides.L.done || s.sides.R.done || s.done) return s
@@ -282,19 +283,22 @@ export function reRoundOpenSets(S: GymState | null | undefined): number {
           w = snap(s.w)
         if (L === s.sides.L.w && R === s.sides.R.w && w === s.w) return s
         touched = true
-        moved++
         return { ...s, w, sides: { ...s.sides, L: { ...s.sides.L, w: L }, R: { ...s.sides.R, w: R } } }
       }
       if (s.done === true) return s
       const w = snap(s.w)
       if (w === s.w) return s
       touched = true
-      moved++
       return { ...s, w }
-    })
-    return touched ? { ...e, sets } : e
+    }
+    const sets = e.sets.map(move)
+    moved += sets.filter((s, i) => s !== e.sets[i]).length
+    // The optional set of an easy session waits outside the rows (core/easy-session.ts).
+    const optional = e.optional ? { ...e.optional, sets: e.optional.sets.map(move) } : null
+    changed ||= touched
+    return touched ? { ...e, sets, ...(optional ? { optional } : {}) } : e
   })
-  if (moved) S.active = { ...a, entries: entries as Workout['entries'] }
+  if (changed) S.active = { ...a, entries: entries as Workout['entries'] }
   return moved
 }
 

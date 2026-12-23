@@ -1,7 +1,7 @@
 # Short on time
 
 A quick version of a planned workout, for a day or a week with little time (issue #476, with the research
-behind it). The rule is `src/packages/core/short-session.ts`, the sheet `src/apps/client/sheets/ShortWorkout.tsx`.
+behind it). For how heavy instead of how long: [EASY_SESSION](EASY_SESSION.md). The rule is `src/packages/core/short-session.ts`, the sheet `src/apps/client/sheets/ShortWorkout.tsx`.
 
 ## How it is made
 

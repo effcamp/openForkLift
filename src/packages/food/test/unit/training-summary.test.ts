@@ -26,6 +26,13 @@ describe("the gym's training, read", () => {
     ])
   })
 
+  it('counts what was made easier for the day, but takes no strength from it', () => {
+    const sets = [{ w: 60, r: 8, done: true }]
+    const [w] = workoutSummaries({ unit: 'kg', workouts: [{ d: '2026-10-08', entries: [{ id: '0025', easy: true, sets }, { id: '0043', sets }] }] }, '2026-10-10')
+    expect(w).toMatchObject({ sets: 2, volumeKg: 960 })
+    expect(w.lifts?.map((l) => l.id)).toEqual(['0043'])
+  })
+
   it('summarises workouts and reads the plan for the coming days', () => {
     const state = {
       workouts: [

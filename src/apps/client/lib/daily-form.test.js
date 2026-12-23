@@ -1,21 +1,7 @@
-// The daily-form check-in (lib/daily-form.ts): what it stores, when it asks, and going lighter.
+// The daily-form check-in (lib/daily-form.ts): what it stores, and when it asks.
 import { describe, it, expect } from 'vitest'
-import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, suggestSleep, tapAnswer, tapSpot, addAnswers, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.ts'
+import { offerCheckin, readForm, formOf, formDays, formScore, checkinMode, withForm, sleepRatingOf, suggestSleep, tapAnswer, tapSpot, addAnswers } from './daily-form.ts'
 import { newDayForm } from './profile-records.ts'
-import { isWarmupRow } from '@forklift/core/workout-model'
-
-const BENCH = '0025', CURL = '0294', PLANK = '0464'
-const row = (w, r, done = false) => ({ w, r, done })
-const session = () => ({
-  unit: 'kg', exWeights: {}, workouts: [], week: {}, dayPlan: {}, routines: [],
-  active: {
-    id: 'a1', d: '2026-11-06', cur: 0, entries: [
-      { id: BENCH, target: { sets: 3, reps: 5, weight: 80 }, sets: [{ w: 40, r: 5, done: true, phase: 'warmup', warmup: true }, row(80, 5, true), row(80, 5), row(80, 5)] },
-      { id: CURL, target: { sets: 3, reps: 10, weight: 14 }, sets: [row(14, 10), row(14, 10), row(14, 10)] },
-      { id: PLANK, target: { sets: 1, sec: 60 }, sets: [{ sec: 60, w: 0, done: false }] },
-    ],
-  },
-})
 
 describe('reading and storing a check-in', () => {
   it('keeps 1 to 5 answers and drops anything else', () => {
@@ -43,6 +29,12 @@ describe('reading and storing a check-in', () => {
     expect(stored({ sleep: 3, sleepHours: null, sleepTapped: true })).toEqual({ sleep: 3, sleepTapped: true, _ts: 1 })
     expect(stored({ sleepHours: 7.4 })).toEqual({ _ts: 1 })
     expect(formOf({ dayForm: { [d]: { sleep: 4, _ts: 1 } } }, d)).toMatchObject({ sleep: 4, sleepHours: null, sleepTapped: null })
+  })
+  it('keeps the lighter session of a day from before #549, also when the day is answered again', () => {
+    const map = { '2026-11-06': { energy: 1, lighter: 'sets', _ts: 1 } }
+    const form = formOf({ dayForm: map }, '2026-11-06')
+    expect(form.lighter).toBe('sets')
+    expect(withForm(map, '2026-11-06', addAnswers(form, tapAnswer(form, 'calm', 3)), 2)['2026-11-06']).toMatchObject({ energy: 1, calm: 3, lighter: 'sets' })
   })
   it('lists the answered days oldest first', () => {
     const S = { dayForm: { '2026-11-02': { energy: 4, _ts: 1 }, '2026-11-01': { sleep: 5, _ts: 1 }, '2026-11-03': { _ts: 1 } } }
@@ -126,18 +118,6 @@ describe('how good a day looks', () => {
     for (const old of [{ sleep: 2, energy: 3, sore: 4, stress: 1 }, { sore: 2 }, { energy: 5, stress: 5 }, { sleep: 4, energy: 4, sore: 2, stress: 2 }])
       expect(formScore(readForm(newDayForm(old)))).toBe(before(old))
   })
-  it('calls a day rough with two bad answers at least, and more bad than good', () => {
-    const day = (sleep, energy = null, fresh = null, calm = null) => isRough({ sleep, energy, fresh, calm })
-    expect(day(1, 1, 1, 1)).toBe(true)
-    expect(day(5, 5, 5, 5)).toBe(false)
-    expect(day(1, 3, 3, 3)).toBe(false)
-    expect(day(1)).toBe(false)
-    expect(day(1, 1)).toBe(true)
-    expect(day(1, 1, 5, 3)).toBe(true)
-    expect(day(1, 1, 5, 5)).toBe(false)
-    expect(isRough({})).toBe(false)
-    expect(isRough(null)).toBe(false)
-  })
   it('turns hours of sleep into one of the three answers', () => {
     expect([4, 5.9, 6, 6.9, 7, 9].map(sleepRatingOf)).toEqual([1, 1, 3, 3, 5, 5])
     expect(sleepRatingOf(null)).toBeNull()
@@ -165,40 +145,6 @@ describe('when the check-in shows', () => {
     expect(checkinMode({ dailyForm: true, dailyFormDay: today }, today)).toBeNull()
     expect(checkinMode({ dailyForm: true, dailyFormDay: '2026-11-05' }, today)).toBe('ask')
     expect(checkinMode({ dailyForm: true, dailyFormDay: today, dayForm: { [today]: { energy: 3, _ts: 1 } } }, today)).toBe('done')
-  })
-})
-
-describe('going lighter', () => {
-  it('takes 10% off the open work sets only, rounded down to the plates', () => {
-    const S = session()
-    expect(goLighter(S, 'load')).toBe(2)
-    const bench = S.active.entries[0].sets
-    expect(bench[0].w).toBe(40)                 // the logged warm-up stays
-    expect(bench.filter(r => !isWarmupRow(r)).map(r => r.w)).toEqual([80, 70, 70])   // 72 rounds down to the 2.5 kg plates
-    expect(S.active.entries[1].sets.every(r => r.w <= 14 * (1 - LIGHTER_PCT / 100) + 0.01)).toBe(true)
-    expect(S.active.entries[2].sets[0].sec).toBe(60)   // no weight, nothing to take off
-  })
-  it('or one open work set fewer where there are two or more', () => {
-    const S = session()
-    goLighter(S, 'sets')
-    expect(S.active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(2)
-    expect(S.active.entries[1].sets).toHaveLength(2)
-    expect(S.active.entries[2].sets).toHaveLength(1)
-  })
-  it('keeps the lighter session out of progression, said on the session', () => {
-    const S = session()
-    goLighter(S, 'load')
-    expect(S.active.noProg).toBe(true)
-    expect(S.active.entries.every(e => e.noProg === true)).toBe(true)
-    expect(S.active.lighter).toBe('load')
-  })
-  it('changes nothing for a session it cannot make lighter', () => {
-    const S = { ...session(), active: { id: 'x', cur: 0, entries: [{ id: PLANK, sets: [{ sec: 60, w: 0, done: false }] }] } }
-    expect(canGoLighter(S.active, 'load')).toBe(false)
-    expect(canGoLighter(S.active, 'sets')).toBe(false)
-    expect(goLighter(S, 'load')).toBe(0)
-    expect(S.active.noProg).toBeUndefined()
-    expect(lighterChanges(null, 'load')).toEqual([])
   })
 })
 
