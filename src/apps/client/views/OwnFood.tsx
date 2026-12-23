@@ -234,7 +234,7 @@ function DetailFields({ form, set }: { form: OwnFoodForm; set: (p: Partial<OwnFo
         />
       </FormRow>
       <FormRow label={t('Barcode')} htmlFor="of-bc">
-        <BarcodeField id="of-bc" value={form.barcode ?? ''} onChange={v => set({ barcode: v || null })} />
+        <BarcodeField id="of-bc" value={form.barcode ?? ''} form={form} onChange={v => set({ barcode: v || null })} />
       </FormRow>
       <FormRow label={t('Category')} htmlFor="of-cat">
         <TextField

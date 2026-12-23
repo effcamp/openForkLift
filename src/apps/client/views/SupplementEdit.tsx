@@ -257,7 +257,7 @@ function ServingFields({ form, set }: { form: SupplementFormValues; set: (p: Par
         />
       </FormRow>
       <FormRow label={t('Barcode')} htmlFor="sp-bc">
-        <BarcodeField id="sp-bc" value={form.barcode} onChange={v => set({ barcode: v })} />
+        <BarcodeField id="sp-bc" value={form.barcode} form={form} onChange={v => set({ barcode: v })} />
       </FormRow>
     </Section>
   )
@@ -308,7 +308,7 @@ export default function SupplementEdit() {
   )
   const [edited, setEdited] = useState<SupplementFormValues | null>(() => {
     // what was typed before Android closed the app behind its camera, its rows with keys of this run
-    const kept = isNew ? keptSupplement() : null
+    const kept = keptSupplement()
     return kept && { ...kept, ingredients: kept.ingredients.map(r => ({ ...r, key: blankRow().key })) }
   })
   const form = edited ?? opened
@@ -425,7 +425,7 @@ export default function SupplementEdit() {
           <Button
             variant="primary"
             onClick={() => !problem && save({ body: supplementBody(form), correct })}
-            disabled={busy || label.reading || !!problem}
+            disabled={busy || label.reading || !!problem || !opened}
           >
             {t('Save')}
           </Button>

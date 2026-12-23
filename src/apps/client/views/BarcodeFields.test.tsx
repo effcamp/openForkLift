@@ -11,7 +11,9 @@ const phone = vi.hoisted(() => ({
   app: true,
   /** what the scanner, or the picture, answers */
   read: async (): Promise<{ code: string; format: string } | null> => null,
-  picture: null as File | null
+  picture: null as File | null,
+  /** what was kept while the scanner was open: the form's address and the name typed in it */
+  kept: [] as [string, string][]
 }))
 vi.mock('../lib/food-scan.ts', async original => ({
   ...(await original<object>()),
@@ -21,6 +23,10 @@ vi.mock('../lib/food-scan.ts', async original => ({
 }))
 vi.mock('../lib/label-scan.ts', async original => ({
   ...(await original<object>()),
+  keepingTyped: async (to: string, form: { name: string }, run: () => Promise<unknown>) => {
+    phone.kept.push([to, form.name])
+    return run()
+  },
   askPhoto: async () => phone.picture
 }))
 
@@ -72,6 +78,7 @@ beforeEach(() => {
   phone.app = true
   phone.read = async () => null
   phone.picture = null
+  phone.kept = []
   s = serve()
 })
 
@@ -88,6 +95,8 @@ describe.each([
     await screen.until(async () => expect(await screen.value('Barcode')).toBe(PENCIL))
     expect(await screen.value('Name')).toBe('Granola')
     expect(await screen.value('Protein')).toBe('4.2')
+    // Android may close the app behind the scanner: what is typed is kept till it answers
+    expect(phone.kept).toEqual([[path, 'Granola']])
     // and it can still be typed
     await screen.type('Barcode', '96385074')
     expect(await screen.value('Barcode')).toBe('96385074')
