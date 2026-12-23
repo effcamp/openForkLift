@@ -1009,7 +1009,7 @@
    "react(memo-dependencies)": 1,
    "react(purity)": 1,
    "react-hooks(exhaustive-deps)": 1,
-   "typescript(no-non-null-assertion)": 4
+   "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/sheets/CalendarSheet.tsx": {
    "react(memo-dependencies)": 1,
