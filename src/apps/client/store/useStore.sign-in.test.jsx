@@ -162,6 +162,8 @@ describe('what the question counts', () => {
 
 // ---------------------------------------------------------------- stopped in the middle
 
+const LONG = 30_000 // starts the app anew for every save there is
+
 /** All that is left once everything has been sent. */
 function outcome() {
   const doc = server.doc()
@@ -275,7 +277,7 @@ describe.each([
       stops++
     }
     expect(stops).toBeGreaterThan(1)
-  })
+  }, LONG)
 })
 
 describe('signing out, stopped at any save', () => {
@@ -297,5 +299,5 @@ describe('signing out, stopped at any save', () => {
       stops++
     }
     expect(stops).toBeGreaterThan(0)
-  })
+  }, LONG)
 })
