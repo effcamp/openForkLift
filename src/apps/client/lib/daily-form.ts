@@ -1,23 +1,28 @@
-// Daily form (v1.4.5, gm-insights; three choices each since #487): a four-tap check-in before a workout, and "go lighter" when
-// the day is a rough one. Optional on every level:
+// Daily form (v1.4.5, gm-insights; three choices each since #487): a four-tap check-in, once a day on Home
+// (components/DailyCheckinCard.tsx) or, on a day that has none yet, before a workout (sheets/StartWorkout.tsx), where "go
+// lighter" is offered when the day is a rough one. It records and says nothing about the answers. Optional on every level:
 //
 //   - S.dailyForm: off until switched on. Undefined means never asked: the Daily form card in Stats
 //     asks once (Turn it on / Not for me), and Settings → Workout → Before and during switches it
 //     either way. Starting a workout is never held up by the question. Nothing asks with the Health
 //     module off.
 //   - every row is optional, and Skip starts the workout as planned;
-//   - "go lighter" is offered only when the answers add up to a rough day, and is never picked
-//     for you: "As planned" stays the default.
+//   - put away for a day (S.dailyFormDay: the × on Home, Skip before a workout), nothing asks again that day;
+//   - "go lighter" is offered only before a workout and when the answers add up to a rough day, and is
+//     never picked for you: "As planned" stays the default.
 //
 // What it stores, one entry per day, the way day notes do (core/day-notes.ts):
 //
 //   S.dayForm = { '2026-11-06': { sleep: 1, energy: 3, fresh: 1, calm: 5, lighter: 'load',
-//                                 sleepHours: 5.4, sleepTapped: true, _ts }, … }
+//                                 sleepHours: 5.4, sleepTapped: true,
+//                                 where: ['back', 'quads'], freshAt: 1794…, _ts }, … }
 //
 // High is good for every answer. The three choices write 1, 3 and 5; a day from before #487 may hold a 2 or a 4 (and
 // was turned round for good where 5 was bad: lib/new-days.ts). Beside the sleep answer: the hours Health Connect gave,
 // whatever was answered, and whether the answer was tapped or only filled in from them. A day without
-// `sleepTapped` doesn't say. Each day is a record of its own, so the phone and
+// `sleepTapped` doesn't say. Beside sore or meh muscles: where, if that was said (lib/sore-spots.ts; a place that is not
+// there was not said to be fine), and beside every muscles answer when it was given, for the recovery estimate
+// (lib/recovery-check-in.ts). Each day is a record of its own, so the phone and
 // the laptop each keep the days they answered, and a day answered twice keeps the later answer.
 //
 // Going lighter changes today's session only, through the same handlers the Coach's mid-workout
@@ -32,7 +37,8 @@ import { setSessionNoProg } from './session-noprog.ts'
 import { isOn } from '@forklift/core/modules'
 import { setDailyFormSource, type FormScore } from '@forklift/core/deload-cycle'
 import type { AdaptChange } from './session-changes.ts'
-import type { Entry, ISODate, Millis, State, Workout } from '@forklift/core/model'
+import { spotsIn, type SpotId } from './sore-spots.ts'
+import type { DayFormEntry, Entry, ISODate, Millis, State, Workout } from '@forklift/core/model'
 
 /** The four questions. */
 export type FormKey = 'sleep' | 'energy' | 'fresh' | 'calm'
@@ -50,13 +56,10 @@ export interface SleepSaid {
 /** A stored day read back (readForm): every answer, and the lighter session picked, if any. */
 export interface DayForm extends FormAnswers, SleepSaid {
   lighter: Lighter | null
-}
-/** A day as S.dayForm stores it: the answers given, the lighter pick, and its stamp. */
-export interface StoredDayForm extends Partial<Record<FormKey, number>> {
-  lighter?: Lighter
-  sleepHours?: number
-  sleepTapped?: boolean
-  _ts: Millis
+  /** Where the muscles are sore, top to bottom; empty when that was not said. */
+  where: SpotId[]
+  /** When the muscles were answered; null where a day doesn't say. */
+  freshAt: Millis | null
 }
 type Profile = Partial<State> | null | undefined
 
@@ -85,8 +88,13 @@ export function readForm(entry: unknown): DayForm | null {
   out.lighter = isLighter(entry.lighter) ? entry.lighter : null
   out.sleepHours = hoursOf(entry.sleepHours)
   out.sleepTapped = out.sleep != null && typeof entry.sleepTapped === 'boolean' ? entry.sleepTapped : null
+  out.where = asksWhere(out) ? spotsIn(entry.where) : []
+  out.freshAt = out.fresh != null && typeof entry.freshAt === 'number' && entry.freshAt > 0 ? entry.freshAt : null
   return out
 }
+
+/** Whether the muscles answer has a place: sore or meh, not fresh. */
+export const asksWhere = (f: Pick<FormAnswers, 'fresh'>): boolean => f.fresh != null && f.fresh < 4
 
 /** The check-in of `iso`, or null. */
 export const formOf = (S: Profile, iso: ISODate) => readForm(isMap(S?.dayForm) ? S.dayForm[iso] : null)
@@ -120,22 +128,30 @@ export function isRough(f: Partial<FormAnswers> | null | undefined): boolean {
 }
 
 /**
- * Whether starting a workout shows the check-in: 'ask' when it is switched on, else null (off, never
- * asked, the Health module off, or today answered already).
+ * What of the check-in there is today: 'ask' when it is switched on and waits for an answer, 'done' once it has one,
+ * else null (off, never asked, the Health module off, or put away for today). Starting a workout asks on 'ask' only.
  */
-export function checkinMode(S: Profile, today: ISODate): 'ask' | null {
+export function checkinMode(S: Profile, today: ISODate): 'ask' | 'done' | null {
   if (!S || !isOn(S, 'health') || S.dailyForm !== true) return null
-  return formOf(S, today) ? null : 'ask'
+  if (formOf(S, today)) return 'done'
+  return S.dailyFormDay === today ? null : 'ask'
 }
 
 /** Whether the Daily form card asks once whether to switch the check-in on: never asked, and training. */
 export const offerCheckin = (S: Profile): boolean =>
   !!S && isOn(S, 'health') && S.dailyForm == null && (S.workouts || []).length >= 3
 
-/** S.dayForm with `iso` set to the answers in `f`, stamped `now`. Empty answers clear the day. */
-export function withForm(map: unknown, iso: ISODate, f: unknown, now: Millis = Date.now()): Record<string, unknown> {
+type DayMap = NonNullable<State['dayForm']>
+const KNOWN = new Set<string>([...FORM_KEYS, 'lighter', 'sleepHours', 'sleepTapped', 'where', 'freshAt'])
+const unknownIn = (entry: unknown): Record<string, unknown> =>
+  isMap(entry) ? Object.fromEntries(Object.entries(entry).filter(([k]) => !KNOWN.has(k))) : {}
+
+/** S.dayForm with `iso` set to the answers in `f`, stamped `now`. Empty answers clear the day. What another version of the
+    app keeps with the day stays. */
+export function withForm(map: unknown, iso: ISODate, f: unknown, now: Millis = Date.now()): DayMap {
   const clean = readForm(f)
-  const entry: StoredDayForm = { _ts: now }
+  const days = (isMap(map) ? map : {}) as DayMap
+  const entry: DayFormEntry = { ...unknownIn(days[iso]), _ts: now }
   if (clean) {
     for (const k of FORM_KEYS) {
       const v = clean[k]
@@ -144,9 +160,64 @@ export function withForm(map: unknown, iso: ISODate, f: unknown, now: Millis = D
     if (clean.lighter) entry.lighter = clean.lighter
     if (clean.sleepHours != null) entry.sleepHours = clean.sleepHours
     if (clean.sleepTapped != null) entry.sleepTapped = clean.sleepTapped
+    if (clean.where.length) entry.where = clean.where
+    if (clean.freshAt != null) entry.freshAt = clean.freshAt
   }
-  return { ...(isMap(map) ? map : {}), [iso]: entry }
+  return { ...days, [iso]: entry }
 }
+
+/* ---------- answering ---------- */
+
+const EMPTY: DayForm = {
+  sleep: null,
+  energy: null,
+  fresh: null,
+  calm: null,
+  lighter: null,
+  sleepHours: null,
+  sleepTapped: null,
+  where: [],
+  freshAt: null
+}
+
+/**
+ * The day's answers as the questions show them, with the sleep row filled in from last night's `hours` until it is tapped:
+ * `suggested` says so. Hours beside no sleep answer mean that it was taken back, so it is not filled in again.
+ */
+export function suggestSleep(
+  given: DayForm | null,
+  hours: number | null | undefined
+): { form: DayForm; suggested: boolean } {
+  const f = given ?? EMPTY
+  const tapped = f.sleep != null ? f.sleepTapped !== false : f.sleepTapped === true || f.sleepHours != null
+  const sleepHours = hoursOf(hours) ?? f.sleepHours
+  if (tapped) return { form: { ...f, sleepHours }, suggested: false }
+  const sleep = sleepRatingOf(sleepHours)
+  return { form: { ...f, sleep, sleepHours, sleepTapped: sleep == null ? null : false }, suggested: sleep != null }
+}
+
+/** The answers with choice `v` of question `k` tapped: chosen, or taken back when it was. The first tap on a suggested
+    answer makes it yours. */
+export function tapAnswer(f: DayForm, k: FormKey, v: number, now: Millis = Date.now()): DayForm {
+  const confirms = k === 'sleep' && f.sleepTapped === false
+  const next: DayForm = { ...f, [k]: f[k] === v && !confirms ? null : v }
+  if (k === 'sleep') next.sleepTapped = true
+  if (k === 'fresh') {
+    next.freshAt = next.fresh == null ? null : now
+    if (!asksWhere(next)) next.where = []
+  }
+  return next
+}
+
+/** The answers with a place tapped: added, or taken off. */
+export const tapSpot = (f: DayForm, id: SpotId, now: Millis = Date.now()): DayForm => ({
+  ...f,
+  where: f.where.includes(id) ? f.where.filter(x => x !== id) : spotsIn([...f.where, id]),
+  freshAt: now
+})
+
+/** Whether each of the four questions has an answer. */
+export const allAnswered = (f: FormAnswers): boolean => FORM_KEYS.every(k => f[k] != null)
 
 /** Hours of sleep (from the phone's health store) as an answer: under 6 h is Poor, under 7 h OK, from there on
     Great. null without a number. */

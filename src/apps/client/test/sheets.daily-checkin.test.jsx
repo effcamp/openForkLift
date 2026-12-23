@@ -65,6 +65,30 @@ describe('the daily check-in on Start', () => {
     act(() => button(host, 'Skip for today').click())
     expect(S().active).not.toBeNull()
     expect(S().dayForm).toEqual({})
+    // For today is for today: neither Home nor the next start asks again.
+    expect(S().dailyFormDay).toBe('2026-11-06')
+    act(() => useStore.setState({ S: { ...S(), active: null } }))
+    act(() => useUI.setState({ sheets: [] }))
+    act(() => startFlow(['A']))
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(S().active).not.toBeNull()
+  })
+
+  it('put away on Home, it does not ask', () => {
+    install({ dailyForm: true, dailyFormDay: '2026-11-06' })
+    act(() => startFlow(['A']))
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(S().active).not.toBeNull()
+  })
+
+  it('sore, and where: kept for today', () => {
+    install({ dailyForm: true })
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => pip(host, 2, 0).click())
+    act(() => button(host, 'Quads').click())
+    act(() => button(host, 'Start workout').click())
+    expect(S().dayForm['2026-11-06']).toEqual({ fresh: 1, where: ['quads'], freshAt: expect.any(Number), _ts: expect.any(Number) })
   })
 
   it('a good day: the answers are kept for today and nothing about the session changes', () => {
@@ -152,21 +176,21 @@ describe('the questions', () => {
     for (const [row, i] of [0, 1, 2, 2].entries()) act(() => pip(host, row, i).click())
     act(() => pip(host, 3, 2).click())
     act(() => pip(host, 2, 0).click())
-    expect(start(host)).toEqual({ form: { sleep: 1, energy: 3, fresh: 1, calm: null }, slept: { sleepHours: null, sleepTapped: true }, lighter: null })
+    expect(start(host)).toMatchObject({ sleep: 1, energy: 3, fresh: 1, calm: null, sleepHours: null, sleepTapped: true, where: [], lighter: null })
   })
 
   it('sleep from Health Connect looks suggested until a tap confirms it; the next one clears it', async () => {
     const host = await open(7.4)
     expect(state(pip(host, 0, 2))).toEqual(['suggested', 'true', SUGGESTED])
-    expect(start(host)).toMatchObject({ form: { sleep: 5 }, slept: { sleepHours: 7.4, sleepTapped: false } })
+    expect(start(host)).toMatchObject({ sleep: 5, sleepHours: 7.4, sleepTapped: false })
     act(() => pip(host, 1, 1).click()) // another question says nothing of it
     expect(state(pip(host, 0, 2))).toEqual(['suggested', 'true', SUGGESTED])
     act(() => pip(host, 0, 2).click())
     expect(state(pip(host, 0, 2))).toEqual(['on', 'true', null])
-    expect(start(host)).toMatchObject({ form: { sleep: 5 }, slept: { sleepHours: 7.4, sleepTapped: true } })
+    expect(start(host)).toMatchObject({ sleep: 5, sleepHours: 7.4, sleepTapped: true })
     act(() => pip(host, 0, 2).click())
     expect(state(pip(host, 0, 2))).toEqual(['', 'false', null])
-    expect(start(host)).toMatchObject({ form: { sleep: null, energy: 3 }, slept: { sleepHours: 7.4, sleepTapped: null } })
+    expect(start(host)).toMatchObject({ sleep: null, energy: 3, sleepHours: 7.4 })
     act(() => pip(host, 0, 2).click())
     expect(state(pip(host, 0, 2))).toEqual(['on', 'true', null])
   })
@@ -176,6 +200,6 @@ describe('the questions', () => {
     expect(state(pip(host, 0, 0))[0]).toBe('suggested')
     act(() => pip(host, 0, 1).click())
     expect([0, 1, 2].map(i => state(pip(host, 0, i))[0])).toEqual(['', 'on', ''])
-    expect(start(host)).toMatchObject({ form: { sleep: 3 }, slept: { sleepHours: 5.4, sleepTapped: true } })
+    expect(start(host)).toMatchObject({ sleep: 3, sleepHours: 5.4, sleepTapped: true })
   })
 })

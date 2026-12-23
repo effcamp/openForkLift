@@ -1119,15 +1119,13 @@ function BeforeSection({ p }: { p: PageCtx }) {
             }
           />
         </Row>
-        {/* The daily-form check-in (v1.4.5, lib/daily-form.ts): asked once on its own, then this. */}
+        {/* The daily check-in (lib/daily-form.ts): asked once on its own, then this. */}
         {on('health') && (
           <Row
             icon="moon"
             iconTint="var(--indigo)"
             title={t('Daily check-in')}
-            subtitle={t(
-              'Sleep, energy, muscles and mind in four taps before you train. On a rough day it offers to go lighter.'
-            )}
+            subtitle={t('Sleep, energy, muscles and mind in four taps, once a day on Home or before you train.')}
           >
             <Switch
               aria-label={t('Daily check-in')}

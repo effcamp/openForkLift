@@ -40,9 +40,9 @@ export interface StartOpts {
 }
 type RoutineIds = string | readonly string[] | null | undefined
 export function startFlow(routineIds: RoutineIds, opts: StartOpts = {}) {
-  // The daily-form check-in comes first (v1.4.5, lib/daily-form.ts): only when switched on
-  // (Settings → Workout), never with the Health module off, once a day.
-  if (!opts.checked && checkinMode(S(), todayISO())) {
+  // The daily check-in comes first (lib/daily-form.ts), only when it is switched on (Settings → Workout) and today has
+  // no answer yet, from Home or an earlier start, and it was not put away for today.
+  if (!opts.checked && checkinMode(S(), todayISO()) === 'ask') {
     dailyCheckinSheet(routineIds, opts)
     return
   }
@@ -67,16 +67,19 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
     <DailyCheckin
       lighter={lighter}
       sleep={sleep}
-      onDone={({ form, slept, lighter: kind }) => {
+      onDone={form => {
         close()
         if (readForm(form))
           update(s => {
-            s.dayForm = withForm(s.dayForm, today, { ...form, ...slept, lighter: kind })
+            s.dayForm = withForm(s.dayForm, today, form)
           })
-        go(kind ? { lighter: kind } : {})
+        go(form.lighter ? { lighter: form.lighter } : {})
       }}
       onSkip={() => {
         close()
+        update(s => {
+          s.dailyFormDay = today
+        })
         go({})
       }}
     />

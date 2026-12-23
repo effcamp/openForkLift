@@ -243,7 +243,8 @@ export function buildSession(
   return out
 }
 
-// How tired each muscle is now; nothing when the history cannot be read.
+// How tired each muscle is now, by the training alone (the daily check-in changes no session); nothing when the history
+// cannot be read.
 function fatigueNow(S: Partial<State>, now: number): Record<string, number | undefined> {
   const bw = S && Array.isArray(S.bodyweight) ? lastBW(S) : null
   const bodyweightKg = bw?.w != null && bw.w > 0 ? (S?.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined

@@ -77,10 +77,11 @@ export const PROFILE = {
   // A note per day off (#261): { [iso]: { tag, text, _ts } } (day-notes.ts). A noted day is
   // excused from the missed-day nudge; each day is a record of its own.
   dayNotes: { map: 'day_note', token: 'notes' },
-  // The daily-form check-in before a workout (v1.4.5): { [iso]: { sleep, energy, fresh, calm, lighter, _ts } }
+  // The daily check-in (v1.4.5): { [iso]: { sleep, energy, fresh, calm, where, lighter, _ts } }
   // (the app's lib/daily-form.ts), merged per day like dayNotes. `dailyForm` is its switch: undefined until
-  // asked once, then true or false.
+  // asked once, then true or false. `dailyFormDay` is the day it was put away.
   dayForm: { map: 'day_form', token: 'none' },
+  dailyFormDay: { setting: null },
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (measurements.ts); each with an id of its own.
   measurements: { list: 'measurement', days: 'items', token: 'measurements' },
