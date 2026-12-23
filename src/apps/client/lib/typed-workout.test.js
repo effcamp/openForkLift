@@ -317,6 +317,55 @@ describe('each side', () => {
     expect(readTypedLine('Dumbbell bench press 3x10 20kg each').perSide).toBeUndefined()
   })
 
+  it('each foot and each hand say it too', () => {
+    for (const line of ['Bulgarian split squat 3x10 20kg each foot', 'Bulgarian split squat per foot 3x10 20kg', 'Bulgarian split squat 3x10/foot 20kg'])
+      expect(saved(line).entries[0]).toMatchObject({ id: '2290', target: { side: true }, sets: rep(3, { w: 20, r: 20 }) })
+    expect(one(S, 'Bench press 3x10 each hand 60kg').problem).toBe('side')
+  })
+
+  it.each([
+    '3x10 each hand 12kg',
+    '12kg: 3x10 per hand',
+    'each hand 3x10 12kg',
+    '12kg x 10 each hand x 3',
+    '12kg x 10/hand x 3',
+    '10 reps each hand x 3 sets 12kg',
+    '3x10 each hand x 12kg',
+    '12kg: 3 sets of 10 in each hand',
+    '12kg: 10, 10, 10 each hand',
+  ])('curl %s: ten with each hand', line => {
+    const [e] = saved('Dumbbell curl ' + line).entries
+    expect(e).toMatchObject({ id: '0294', target: { side: true }, sets: rep(3, { w: 12, r: 20 }) })
+    expect(e.note).toBeUndefined()
+  })
+
+  it.each([
+    '3x10 20kg each hand',
+    '3x10 @ 20 per hand',
+    '3x10 at 20 each hand',
+    '3x10 20kg/hand',
+    '3x10 20 each hand',
+    '3x10 (20 per hand)',
+    '3x10 reps 20 each hand',
+    '3x10x20 each hand',
+    '3x10 20 kg. each hand',
+    '3x10 20kg in each hand',
+    '3x10 with a 20kg dumbbell in each hand',
+    '20 each hand 3x10',
+    '20kg each hand x 10 x 3',
+    'each hand 20kg 3x10',
+  ])('bench %s: the weight in each hand, ten reps', line => {
+    const [e] = saved('Dumbbell bench press ' + line).entries
+    expect(e).toMatchObject({ id: '0289', sets: rep(3, { w: 20, r: 10 }) })
+    expect(e.note).toMatch(/^(dumbbell )?each hand$/)
+    expect(e.target.side).toBeUndefined()
+  })
+
+  it('a weight in each hand of a one-arm lift: each hand did the reps', () => {
+    expect(saved('Bulgarian split squat 3x10 20kg each hand').entries[0].sets).toEqual(rep(3, { w: 20, r: 10, done: true }))
+    expect(saved('One arm dumbbell row 3x10 20kg each hand').entries[0]).toMatchObject({ target: { side: true }, sets: rep(3, { w: 20, r: 20 }) })
+  })
+
   it('both sides together stay within a set’s limit', () => {
     expect(one(S, 'Split squat 1x600 each side').problem).toBe('limit')
   })
