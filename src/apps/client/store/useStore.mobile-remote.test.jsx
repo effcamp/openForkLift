@@ -781,6 +781,28 @@ describe('remote-mode boot and the durable file mirror', () => {
     expect(ids(save().S.workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
   })
 
+  it('moved over with only the old pairing file, and nobody said who is signed in at first: a deletion made then outlives a restart', async () => {
+    h.files.clear()
+    localStorage.clear()
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'remote', base: BASE, token: 'TOKEN-OLD', user: USER }))
+    const srv = serverWith(SERVER_STATE)
+    const up = h.server
+    h.server = (path, ...a) => (path === '/api/me' ? json(502, {}) : up(path, ...a))
+    let useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().pullState()
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    h.server = () => json(502, {})
+    useStore.getState().update(s => { s.workouts = [] })
+    await sleep(20)
+
+    h.server = up
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(srv.doc().workouts).toEqual([])
+  })
+
   it('an ordinary start, mirror and storage in step, pulls as before and pushes nothing', async () => {
     pairedPhone()
     const srv = serverWith(SERVER_STATE)

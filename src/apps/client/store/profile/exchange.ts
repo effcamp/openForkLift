@@ -137,14 +137,17 @@ async function callOnce(ctx: Ctx, tok: Session): Promise<boolean | null> {
   ctx.most = MOST
   ctx.lastCheck = Date.now()
   const before = r.reset
-  resetByServer(r, a.now, ctx.clockSkew - skew)
+  resetByServer(r, reset, a.now, ctx.clockSkew - skew)
   const more = take(ctx, r, { unit, edits, reset: reset === before ? r.reset : reset }, a)
   return more === 'switch' ? switchAgain(ctx, tok, r) : more
 }
 
-/** A reset that was made by a clock that ran ahead: it was as much earlier as that is off. */
-function resetByServer(r: Recs, now: number | undefined, off: number) {
-  if (r.reset !== undefined && now !== undefined && r.reset > now) r.reset = Math.min(now, r.reset + off)
+/** A reset that was made by a clock that ran ahead: it was as much earlier as that is off. One made since the call was `sent`,
+    while the answer was on its way, is rightly later than that, by however long it took. */
+function resetByServer(r: Recs, sent: number | undefined, now: number | undefined, off: number) {
+  if (r.reset === undefined || now === undefined) return
+  if (r.reset !== sent) r.reset += Math.min(0, off)
+  else if (r.reset > now) r.reset = Math.min(now, r.reset + off)
 }
 
 /** The switch this copy knows of (`r.unit`) made on the server, which has an older one. As callOnce answers. */

@@ -464,6 +464,8 @@ does not matter whether there is a connection, or whether the app is closed befo
   reading that is here stays, and the others of that day come with it. Every day shows the value that is chosen here (first, average, last).
 - **"Reset everything"** means all there is, also what this device has not heard of. So the save remembers when it was (`reset` in `sync`): what comes in with an earlier time
   is reset as well, with the time of the reset (`wipeOlder`), until the server was read to its end once. A later edit stands, wherever it was made.
+  A reset later than the answer to a call that was sent after it was made by a clock that runs ahead, and is moved back. One made while the
+  answer was on its way is rightly later than that, by as long as the answer took.
 - **The unit** stays the one that is here. A backup in the other one is converted.
 - **The running workout** goes on. The one in a backup comes back only where none runs and it is not in the history yet.
 - **What an earlier version kept in the backup** for its merges (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`, `unitSet`) is left out. Backups of every version can be opened.
