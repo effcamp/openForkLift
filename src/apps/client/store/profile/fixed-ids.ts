@@ -89,8 +89,23 @@ function goneDay(key: string, c: Confirmed | undefined, p: Times | undefined): G
   return { d, was: c?.at ?? null, t: Number(t) || 0, at: p.at, ...(c?.guess ? { guess: true } : {}) }
 }
 
-/** The lists of the sync by the same ids. `S`: the copy they go with, as it was saved. What was edited in a day is every
-    reading of it, at the time of that edit: nothing says which. */
+/** Per day, the version of it that the server is known to have: when it was edited, and by the time in its name. */
+function sentDays(confirmed: Recs['confirmed']): Map<string, { at: number; t: number }> {
+  const out = new Map<string, { at: number; t: number }>()
+  for (const [key, c] of Object.entries(confirmed)) {
+    if (!isOldKey(key) || c.deleted || c.guess) continue
+    const [d = '', t] = key.slice(DAY.length).split(/[|#]/)
+    if (Number(t) > (out.get(d)?.t ?? 0)) out.set(d, { at: c.at, t: Number(t) })
+  }
+  return out
+}
+/** Whether a reading is as it was in that version. Typing or correcting one gave it a time later than its day had; one that
+    was read in says when it was taken, which tells nothing. */
+const isUntouched = (r: unknown, t: number) => isMap(r) && !r.src && Number(r.t) > 0 && Number(r.t) <= t
+
+/** The lists of the sync by the same ids. `S`: the copy they go with, as it was saved. An edit of a day that waits is one of
+    each reading that was touched since the server had the day. The others go with the time they had then: that is nothing
+    to a server that has them, and later than nothing to one that has not. */
 export function listsInFixedIds(r: Recs, S: Doc): Recs {
   const [confirmed, pending] = [{ ...r.confirmed }, { ...r.pending }]
   for (const map of [confirmed, pending]) unplaceMeasurements(map)
@@ -98,13 +113,16 @@ export function listsInFixedIds(r: Recs, S: Doc): Recs {
   if (!old.size) return { ...r, confirmed, pending }
   const days: Record<string, GoneDay> = { ...r.days }
   const { readings, gone } = fixedIn(S)
+  const sentAs = sentDays(r.confirmed)
   const from = [...readings, ...gone.map(g => ({ ...g, data: null }))]
   for (const { id, data, from: name } of from) {
     const [key, was] = [keyOf('weigh_in', id), DAY + name]
     const dead = data === null ? { deleted: true as const } : {}
     const [c, p] = [r.confirmed[was], r.pending[was]]
     if (c && !confirmed[key]) confirmed[key] = { ...unplaced(c), ...dead }
-    if (p) pending[key] = { ...unplaced(p), ...dead }
+    const sent = p && isMap(data) ? sentAs.get(String(data.d)) : undefined
+    if (sent && isUntouched(data, sent.t)) confirmed[key] = pending[key] = { at: sent.at }
+    else if (p) pending[key] = { ...unplaced(p), ...dead }
   }
   for (const key of old) {
     const day = goneDay(key, r.confirmed[key], r.pending[key])
