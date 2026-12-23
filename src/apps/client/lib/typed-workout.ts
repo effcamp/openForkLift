@@ -226,12 +226,11 @@ const EFFORT_WORDS = new Set(['rpe', 'rir'])
 // "each side", "per leg", "10 a side", "10/side": what is on the line was done on both sides. Before the
 // numbers only the words that can't belong to a name ("a side plank" is a plank). "Both legs" is not
 // among them: that is the two together, so it stays a note.
-const SIDE_NAME = /[\s,(]+(?:on\s+)?(?:(?:each|ea|per)\s+(side|leg|arm|foot|hand)|both\s+side)s?[\s)]*$/i
+const SIDE_NAME = /[\s,(]+(?:(?:on|in)\s+)?(?:(?:each|ea|per)\s+(side|leg|arm|foot|hand)|both\s+side)s?[\s)]*$/i
 const SIDE_REST =
-  /(?:\b(?:on\s+)?(?:each|ea|per)\s+|\/\s*)(side|leg|arm|foot|hand)s?\b|\b(?:on\s+)?a\s+(side|leg|arm)s?\b|\b(?:on\s+)?both\s+sides?\b/gi
-// "20kg each hand", "@ 20/hand", "3x10 20 per hand", "20 each hand x 10": the weight in each hand, not the reps.
-const WEIGHT_BEFORE = /(?:\d\s*(?:kgs?|kilos?|kilograms?|lbs?|pounds?)|@\s*[\d.,]+|[x×✕*]\s*\d+\s+[\d.,]+)[\s,(]*$/i
-const REPS_AFTER = /^[\s)]*(?:\d+\s*)?[x×✕*]/i
+  /(?:\b(?:(?:on|in)\s+)?(?:each|ea|per)\s+|\/\s*)(side|leg|arm|foot|hand)s?\b|\b(?:on\s+)?a\s+(side|leg|arm)s?\b|\b(?:on\s+)?both\s+sides?\b/gi
+// Stands in the text for "each hand" until the numbers around it are read (handDidReps).
+const HAND = 'eachhand'
 
 const LIST_MARK = /^\s*(?:[-*•·–]+|\d{1,2}[.)])\s+/
 
@@ -485,29 +484,42 @@ function spreadAt(sets: ReadSet[], at: ReadSet | null): void {
   }
 }
 
+const isHand = (tok: T): boolean => tok?.t === 'word' && tok.w === HAND
+
+// "each hand", at `i` of the line, is about the reps where the number it follows is surely a count of them:
+// "3x10 each hand", "12kg: 10, 10 each hand". Else it is the weight in each hand: "3x10 with 20kg in each hand",
+// "3x10 20 each hand", "20 each hand x 10".
+function handDidReps(k: Tok[], i: number): boolean {
+  const before = k.slice(0, i).filter(t => t.t !== 'word')
+  const after = k.slice(i + 1).find(t => t.t !== 'word')
+  const [b2, b1, x, n] = [-4, -3, -2, -1].map(at => before.at(at))
+  if (!n) return !isUnitLoad(after)
+  if (isTime(n) || isNum(n, 'reps')) return true
+  if (!isPlain(n)) return false
+  // The last of "3x10x20" is a weight (or sets), the last of "3x10" the reps.
+  if (isX(x)) return !(isX(b2) && isNum(b1, null, 'reps', 'sets'))
+  if (isNum(x, 'sets')) return true
+  return x?.t !== '@' && !isX(after) && k.some(isUnitLoad)
+}
+
 /** One typed line as { line, name, sets, words, unread }. */
 export function readTypedLine(line: string): TypedLine {
   const split = splitTypedLine(line)
   const said: NonNullable<TypedLine['perSide']>[] = []
-  const take = (limb: string | undefined) => {
-    said.push(/leg|foot/i.test(limb ?? '') ? 'leg' : 'side')
+  const take = (_: string, limb?: string, a?: string) => {
+    const what = (limb ?? a ?? 'side').toLowerCase()
+    if (what === 'hand') return ` ${HAND} `
+    said.push(what === 'leg' || what === 'foot' ? 'leg' : 'side')
     return ' '
   }
-  const name = split.name.replace(SIDE_NAME, (_, limb?: string) => take(limb)).trim()
-  const rest = split.rest.replace(
-    SIDE_REST,
-    (hit: string, limb: string | undefined, a: string | undefined, at: number) => {
-      const { rest: all } = split
-      if (
-        !/hand/i.test(limb ?? '') ||
-        !(WEIGHT_BEFORE.test(all.slice(0, at)) || REPS_AFTER.test(all.slice(at + hit.length)))
-      )
-        return take(limb ?? a)
-      said.push('hand')
-      return ' '
-    }
-  )
-  const k = tokenize(rest)
+  const named = split.name.replace(SIDE_NAME, (hit, limb?: string) => take(hit, limb))
+  const name = named.replace(HAND, '').trim()
+  const all = tokenize((named.includes(HAND) ? HAND + ' ' : '') + split.rest.replace(SIDE_REST, take))
+  const k = all.filter((tok, i) => {
+    if (!isHand(tok)) return true
+    said.push(handDidReps(all, i) ? 'side' : 'hand')
+    return false
+  })
   const most = (['leg', 'side', 'hand'] as const).find(s => said.includes(s))
   const perSide: Pick<TypedLine, 'perSide'> = most ? { perSide: most } : {}
   const sets: ReadSet[] = [],

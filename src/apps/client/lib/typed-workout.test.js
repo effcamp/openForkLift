@@ -320,21 +320,49 @@ describe('each side', () => {
   it('each foot and each hand say it too', () => {
     for (const line of ['Bulgarian split squat 3x10 20kg each foot', 'Bulgarian split squat per foot 3x10 20kg', 'Bulgarian split squat 3x10/foot 20kg'])
       expect(saved(line).entries[0]).toMatchObject({ id: '2290', target: { side: true }, sets: rep(3, { w: 20, r: 20 }) })
-    for (const line of ['Dumbbell curl 3x10 each hand 12kg', 'Dumbbell curl 12kg: 3x10 per hand', 'Dumbbell curl each hand 3x10 12kg']) {
-      const [e] = saved(line).entries
-      expect(e).toMatchObject({ id: '0294', target: { side: true }, sets: rep(3, { w: 12, r: 20 }) })
-      expect(e.note).toBeUndefined()
-    }
     expect(one(S, 'Bench press 3x10 each hand 60kg').problem).toBe('side')
   })
 
-  it('a weight in each hand is about the weight, unless one hand works at a time', () => {
-    for (const line of ['3x10 20kg each hand', '3x10 @ 20 per hand', '3x10 20kg/hand', '3x10 20 each hand', '20kg each hand x 10', '20 each hand 3x10']) {
-      const [e] = saved('Dumbbell bench press ' + line).entries
-      expect(e).toMatchObject({ id: '0289', note: 'each hand', sets: [{ w: 20, r: 10 }].concat(line.endsWith('hand x 10') ? [] : rep(2, { w: 20, r: 10 })) })
-      expect(e.target.side).toBeUndefined()
-    }
-    expect(saved('Bulgarian split squat 3x10 20kg each hand').entries[0].sets).toMatchObject(rep(3, { w: 20, r: 10 }))
+  it.each([
+    '3x10 each hand 12kg',
+    '12kg: 3x10 per hand',
+    'each hand 3x10 12kg',
+    '12kg x 10 each hand x 3',
+    '12kg x 10/hand x 3',
+    '10 reps each hand x 3 sets 12kg',
+    '3x10 each hand x 12kg',
+    '12kg: 3 sets of 10 in each hand',
+    '12kg: 10, 10, 10 each hand',
+  ])('curl %s: ten with each hand', line => {
+    const [e] = saved('Dumbbell curl ' + line).entries
+    expect(e).toMatchObject({ id: '0294', target: { side: true }, sets: rep(3, { w: 12, r: 20 }) })
+    expect(e.note).toBeUndefined()
+  })
+
+  it.each([
+    '3x10 20kg each hand',
+    '3x10 @ 20 per hand',
+    '3x10 at 20 each hand',
+    '3x10 20kg/hand',
+    '3x10 20 each hand',
+    '3x10 (20 per hand)',
+    '3x10 reps 20 each hand',
+    '3x10x20 each hand',
+    '3x10 20 kg. each hand',
+    '3x10 20kg in each hand',
+    '3x10 with a 20kg dumbbell in each hand',
+    '20 each hand 3x10',
+    '20kg each hand x 10 x 3',
+    'each hand 20kg 3x10',
+  ])('bench %s: the weight in each hand, ten reps', line => {
+    const [e] = saved('Dumbbell bench press ' + line).entries
+    expect(e).toMatchObject({ id: '0289', sets: rep(3, { w: 20, r: 10 }) })
+    expect(e.note).toMatch(/^(dumbbell )?each hand$/)
+    expect(e.target.side).toBeUndefined()
+  })
+
+  it('a weight in each hand of a one-arm lift: each hand did the reps', () => {
+    expect(saved('Bulgarian split squat 3x10 20kg each hand').entries[0].sets).toEqual(rep(3, { w: 20, r: 10, done: true }))
     expect(saved('One arm dumbbell row 3x10 20kg each hand').entries[0]).toMatchObject({ target: { side: true }, sets: rep(3, { w: 20, r: 20 }) })
   })
 
