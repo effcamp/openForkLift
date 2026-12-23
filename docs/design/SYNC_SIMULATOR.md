@@ -25,7 +25,7 @@ From `src/apps/client`:
 
 | Command | Does |
 |---|---|
-| `pnpm exec vitest run store/sync-simulator.test.jsx` | The quick size, part of `pnpm test`: 40 runs, the faults and the known failures |
+| `pnpm exec vitest run store/sync-simulator.test.jsx` | The quick size, part of `pnpm test`: 40 runs, the faults, the known failures, and the runs that went wrong once |
 | `pnpm sim:sync` | The runs 1 to 3000, in a few minutes |
 | `pnpm sim:sync --runs 500 --from 3001` | Others: a number of runs and the first seed. `--jobs 2` on a busy machine |
 | `pnpm sim:sync --known` | Also tells the shortest run it met of each known failure |
@@ -63,7 +63,7 @@ rules wrong.
 
 What an import, a reset and that question are supposed to do is written down in one place, at the top of `simulator/backups.js`. It is
 taken from what the app says to whoever taps the button. What the screen shows right after is held against it, and it counts as an edit
-of each record from then on. The quick size plays 20 of these runs. More
+of each record from then on. The quick size plays 20 of these runs. After "Merge them in" what is here already has to be as it was. More
 is open in them than in the others: more than one end was right for 8.6% of the records, and the order of a list was sure in 23% of the runs.
 
 A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
@@ -81,8 +81,8 @@ Then: rest time is "90", and should be "1018" (last edit: phone)
 ## Known failures
 
 `known-failures.js` lists what the simulator finds in the sync as it is: the cause, its issue, the step of #502 that is to end it, a short run that shows
-it, and how often it came up in the runs 1 to 3000. **All of them are about imports, resets and signing in** (`--backups`). There is none in the other runs
-since the app syncs with the one call.
+it, and how often it came up in the runs 1 to 3000. **There is none**, in any of the three kinds of runs, since imports and resets are written down as edits like
+any other. What was one, or was found since, is in `put-right.js` with the shortest run of it, and has to end well.
 
 - **The listed run ends well after your change.** The test fails and says so. `pnpm sim:sync --known` tells whether
   the cause is gone or only looks different now. Gone: take the entry out, so that it counts as new from then on.
@@ -92,8 +92,7 @@ since the app syncs with the one call.
   run fails the test: look whether it is the same cause before adding the run.
 - **A failed run is recognised** by playing it without each thing the cause needs (without full storage, say) and
   seeing that it ends well. So a new fault that needs the same trouble hides behind a known one; the counts are there
-  to show that. In the runs without backups, a record that is gone though nobody deleted it is never taken for a known failure, and no entry
-  should say `gone` there. Some about resets and imports do: that is what is wrong with them.
+  to show that. A record that is gone though nobody deleted it is never taken for a known failure, and no entry should say `gone`.
 
 ## The parts
 
@@ -107,6 +106,8 @@ In `src/apps/client/store/`, with `sync-simulator.test.jsx`:
 | `simulator/history.js` | What every record has to be at the end |
 | `simulator/backups.js` | What an import, a reset and the question at a sign-in are supposed to do |
 | `simulator/newer.js` | A device that syncs with the one call, for `--beside` and `sync-exchange.test.js` |
+| `simulator/known-failures.js` | What goes wrong for now, by cause |
+| `simulator/put-right.js` | Runs that went wrong once, by what was wrong: in the app, or in the simulator |
 | `simulator/faults.js` | Faults put in on purpose. Each has to be found, or the simulator proves nothing |
 
 **The pretend server** is `src/packages/db/test/pretend-server.ts`, which the app's other sync tests use as well
@@ -118,7 +119,7 @@ test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that c
 
 - A second tab of one browser taking over (`e2e/tests/one-tab.spec.ts` does), food, and photos.
 - A record too large for a request, one that this version cannot read, and the tour. `store/useStore.edit-list.test.jsx` has those.
-- An import of more than the 500 records that go in one request (#470, case 6): every profile here is small.
+- An import of more than the 500 records that go in one request (#470, case 6): every profile here is small. `store/useStore.backup-edits.test.jsx` has it.
 - A backup from WebDAV or from the phone's own folder, and one with photos or food in it. The file is read by the app's own code, from there on.
 - An edit put back to how it was before it was sent, which the app takes for no edit. Every edit here leaves a text
   of its own.

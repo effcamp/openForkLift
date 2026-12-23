@@ -6,10 +6,9 @@ outside planner, without touching the routine or its progression. Code:
 
 ## Shape
 
-A stamped map on the profile document, one entry per target, merged per id like `exUnit`
-(`lib/sync-merge.ts` `STAMPED_MAPS`). Each entry syncs as a record over `sync.exchange`
+A map on the profile document, one entry per target, like `exUnit`. Each entry syncs as a record over `sync.exchange`
 (`src/packages/db/records.ts`).
-Give every entry a fresh `_ts` (ms) when you write it, or the newer copy on a device wins.
+Give every entry a fresh `_ts` (ms) when you write it: the latest target of an exercise is the one used.
 
 ```json
 "sessionTargets": {

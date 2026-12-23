@@ -82,8 +82,8 @@ transaction:
 - **Every number says its unit** (#442). A change names the unit its weights are in, and the server does not
   write it once the profile is in the other one: it answers `invalid` with `OTHER_UNIT` and remembers nothing, and
   the device pulls the switch, converts and sends it again. So a workout logged in kg never lands in a profile
-  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it. Only a backup in the other unit still
-  leaves some in the old one for a while (it sends its unit first), and an app from before #502 that switches by itself:
+  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it. Only an app from before #502 that switches by itself, or
+  brings in a backup in the other unit, still leaves some in the old one for a while (it sends its unit first):
   whoever pulls such a record converts it, and sends it back. "Keep the numbers, change the label" (`unitSet.convert` false)
   puts every record in the new unit as it stands. A change without `unit`, from an older app, is taken to be in
   the profile's.
@@ -127,7 +127,7 @@ chooses a unit by pushing `unit` and `unitSet`, which stays allowed. One transac
 A failure leaves everything as it was. In the unit it names already, the call changes nothing and answers the switch that was, so a
 device that got no answer asks again. A record that cannot be read stays as it is, in the unit it says.
 
-`at` is for a switch made without asking: one the server lost when it was put back to a backup ([below](#the-one-call)), or a backup or a reset that
+`at` is for a switch made without asking: one the server lost when it was put back to a backup ([below](#the-one-call)), or, by an app up to v0.71, a backup or a reset that
 chose the unit on a device. It is made with that time, unless a later one is there.
 
 **What a device is told.** The answer has `unit`, `convert`, `seq` and `at` (when it was switched), and `start`, `putBackTo` and `now` as a push has. The
@@ -157,8 +157,8 @@ the label" goes the same way. A device without a server switches by itself (`swi
 
 **Taking a switch over** (`inUnit` in `exchange.ts`). When the answer's `unit` is not that of this copy, the whole copy goes
 over at once, the running workout included: converted, or with the new label only, as the answer says. Every time stays as it was, so what
-was not sent goes out in the new unit and wins or loses as before. A backup put in place here has chosen a unit too: that is
-remembered as the last switch (`unit` in the save) with its time, and of the two the later one counts (step 3 below).
+was not sent goes out in the new unit and wins or loses as before. A backup and a reset choose no unit: they are put in the one
+that is here.
 
 **An app from before, beside this one**, sees another device's switch, made all at once. When it switches by itself, without a connection
 also, it writes `unit`, `unitSet` and then the records. Asked in between, the server says that the numbers were converted; when `unitSet`
@@ -249,7 +249,7 @@ numbers already in the new unit would be converted once more. Save all of it tog
 7. **Take `cursor`, `start` and `read`**, and save them with the records, never before them.
 8. **Call again** when `more` is true, or something waits that was not in the call or could not be written for the unit.
 
-Two things may look wrong and are not. The running workout and the clocks the merge of two copies uses (`_ts`, `edited`) are no records, and are not sent.
+Two things may look wrong and are not. The running workout and the times earlier versions kept in the profile (`_ts`, `edited`) are no records, and are not sent.
 And when two devices log a workout at once, both get the same place in the list: every device then orders the two by their ids, and nothing is
 sent for it, nor with the next edit of that list (`placeList`): a device that has read only half of another order can see two on one place as well, and would
 move one of them again.
@@ -325,7 +325,7 @@ The copy of the profile is one document, and beside it are two lists of times by
 
 **An edit is written down when it is made.** `update()` compares the copy from before it with the one after it, only the fields that
 changed, and puts what differs in `pending` with the time (`noteEdits`). A whole copy that is put in place on purpose (a backup, a reset)
-is compared the same way, then and there (`standOn`). Nothing is worked out later, and **a record that is
+is compared the same way, then and there. Nothing is worked out later, and **a record that is
 missing is never a deletion**: only one that says so is. What waits without being an edit: all that a server put back may have lost (`allAgain`), and what
 the server never heard of (`noteUnknown`, and [what a sign-in adds](#signing-in)). Up to v0.69.0 the app compared its copy with hashes of what the server had, each time it synced, and
 took what was missing for deleted. A bug, damage or half a save could then delete on the server.
@@ -387,9 +387,7 @@ of what went wrong at a stop or a full disk came from two of them that did not m
   a minute (`lately`), for a stop before the storage is on disk.
 - **What cannot be read** (#452): a broken record is left out of the copy and its original set aside. That is no edit and no deletion. It comes back from the
   server, which is asked for everything again (`loading.ts`). When an edit of it waited, the edit is with what was set aside.
-- **A backup put in place, or a reset**, is an edit of everything that differs from the server, at that time. For that the server's profile is
-  read first when there is a connection. What this device sent while the question about it was open is replaced as well, and what came from elsewhere meanwhile is not.
-  A record that this app cannot read is deleted with the rest, unless the backup is merged in. It also chooses the unit then, whichever switch the backup remembers.
+- **A backup brought in, or a reset**, is an edit too ([below](#backups-and-reset-everything)).
 - **A clock that was changed**: each answer says the server's time, and the device keeps how far its own is off (`clockSkew`). A time ahead
   of the server's is refused, and corrected (step 6 above). An edit made between the change and the next answer has a time that is off by as much, and is not
   corrected otherwise: it may lose to one it should have won from, and is kept aside then.
@@ -447,6 +445,25 @@ profiles are merged: what goes in is an edit like any other, by the rule of ever
 **A token that cannot be read is no refusal.** The phone's secure storage can be slow or locked for a while. Nothing is sent without the token
 meanwhile, since the server would answer that it does not know this phone. It counts as having no connection, and every request tries to read it
 again (`lib/api.ts` `onceRead`). Only a server that refused a token that was sent, or a phone that has none, asks for the password.
+
+### Backups and "Reset everything"
+
+Both change the copy that is here, by an edit of now of each record they change (`store/profile/backups.ts`). It waits in the lists, in the same save, so it
+does not matter whether there is a connection, or whether the app is closed before one comes. The server's profile is not needed for it.
+
+- **"Merge them in"** adds what the backup has and the profile has not (`adding.ts`, as at a sign-in). What both have stays as it is here, and the version of
+  the backup is set aside where a person made it. What the backup does not have is left alone. When the server could not be asked first, what is added
+  waits as edited by nobody (`at: 0`), so a version that only the server has stands.
+- **"Replace"** deletes what is here and not in the backup, and puts the rest as it is there. The app first gets in step with the server, for ten seconds at most,
+  so that the question can say how many workouts that is. It deletes only what was here as the question came: `known` holds those, and what came in from elsewhere while the
+  question was open stays. Without an answer from the server it says so, and what only the server has stays.
+- **A weigh-in or a measurement** is named by its day in both cases: a day has one, whatever the time in its id (`onItsDay`).
+- **"Reset everything"** means all there is, also what this device has not heard of. So the save remembers when it was (`reset` in `sync`): what comes in with an earlier time
+  is reset as well, with the time of the reset (`wipeOlder`), until the server was read to its end once. A later edit stands, wherever it was made.
+- **The unit** stays the one that is here. A backup in the other one is converted.
+- **The running workout** goes on. The one in a backup comes back only where none runs and it is not in the history yet.
+- **What an earlier version kept in the backup** for its merges (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`, `unitSet`) is left out. Backups of every version can be opened.
+- **Food** is in the file and is not brought back. The question says so.
 
 ### Signing out
 
@@ -509,7 +526,7 @@ remembers between calls, such as the timers and the request in flight).
 | What this device still owes the server | `owed.ts` |
 | Adding what another copy has | `adding.ts` |
 | What was edited after a sign-in began | `since.ts` |
-| Another copy's numbers in this one's unit, for a backup | `in-unit.ts` |
+| Another copy in this one's unit | `in-unit.ts` |
 | Whose the food is that waits | `lib/food-waiting.ts` |
 | What the screens say about the connection | `connection.ts` |
 | The start: a paired phone, an unpaired one, a browser, the demo | `boot.ts`, `start.ts` |
