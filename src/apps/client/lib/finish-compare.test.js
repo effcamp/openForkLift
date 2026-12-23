@@ -37,6 +37,16 @@ describe('last time and next time on the finish summary (#324)', () => {
     const next = workout('w3', '2026-10-05', [set(85, 3), set(60, 5), set(60, 5)])
     expect(trend(full, short([set(85, 9)]), next)).toBe(trend(full, next))
   })
+  it('says what is next for the one of two of an exercise that was done, after a move (#573)', () => {
+    const [heavy, light] = [{ ...routine.ex[0], prog: 'off' }, { ...routine.ex[0], weight: 40, prog: 'off' }]
+    const twice = { ...routine, ex: [heavy, light] }
+    const now = workout('w1', '2026-10-01', [set(40, 5)])
+    const st = { unit: 'kg', routines: [twice], workouts: [], exWeights: {} }
+    const next = places => finishCompare(st, now, places)[0].next.w
+    expect(next([{ id: 'bench', nth: 1, of: 2 }])).toBe(40)
+    expect(next([{ id: 'bench', nth: 0, of: 2 }])).toBe(60)
+    expect(next()).toBe(60)
+  })
   it('a first time has no last, and a workout out of progression has no next', () => {
     const now = workout('w1', '2026-10-03', [set(60, 5)], { noProg: true })
     const [row] = finishCompare({ unit: 'kg', routines: [routine], workouts: [now] }, now)

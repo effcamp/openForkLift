@@ -36,6 +36,7 @@ import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.ts'
 import { circuitUnitAt } from '../store/useCircuit.ts'
 import { modeOf, fmtMetres } from '@forklift/core/history'
+import { routineSlotIndex } from '@forklift/core/routines'
 import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
@@ -220,7 +221,12 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
       const r = (s.routines || []).find(x => x.id === rid)
       if (!r) return
       for (const x of sugg) {
-        const slot = r.ex.find(e => e.id === x.id && e.sg === run.sg) ?? r.ex.find(e => e.id === x.id)
+        const { entries = [] } = s.active ?? {}
+        // A workout from before exercises knew their place in the routine goes by the superset.
+        const slot =
+          entries[x.idx]?.place === undefined
+            ? (r.ex.find(e => e.id === x.id && e.sg === run.sg) ?? r.ex.find(e => e.id === x.id))
+            : r.ex[routineSlotIndex(r, entries, x.idx)]
         if (slot) slot[x.field] = x.to
       }
     })

@@ -51,8 +51,23 @@ one that joins goes last and owes it too. With the marker on the exercise that j
 whoever is next in the superset: the one after the set ticked last. `ahead` on an entry is how many sets it had
 done more than the others rounds, so that a round's first set still ends the rest before it (`opensRound`).
 
-Not while a timed set or a superset's clock runs, as both write by index, and never for a superset whose clock has
-run. In a saved workout being edited every exercise can be picked, done or not, and the marker stays put.
+Not while a timed set runs, as it writes by index, nor while a superset's clock runs, and never for a superset whose
+clock has run: who is in it is fixed from the start. In a saved workout being edited every exercise can be picked, done or not, and the marker stays put.
+
+## Moving exercises (#573)
+
+*Move up*, *Move down* and the drag change today's order, never the routine's. What points at an exercise goes along:
+
+- **Its place in the routine.** `place` on a running workout's entry says which exercise of the routine `rid` it is: the
+  `nth` `of` those with that `id`. A swap keeps it, and one added today has `null`. *Update routine*, *Keep these warm-ups* and
+  whatever else reads or writes the routine's own slot find it with `routineSlotIndex` (`packages/core/routines.ts`),
+  never by the order or the first of that id. When the routine
+  was edited meanwhile and has more or fewer of that exercise, none is written to. An entry without `place` is from a workout started before there was one, and
+  goes by the order. The saved workout doesn't have it.
+- **A superset's clock** knows its exercises by their index. Whatever changes indexes calls `follow` (`store/useCircuit.ts`), as
+  a move, an added, removed or swapped-in exercise does, so moving stays possible while it runs. An exercise of
+  the running clock itself can't be skipped, swapped or removed until it has ended.
+- **A timed set** writes by index too, and nothing moves until it is done.
 
 ## The exercise card
 

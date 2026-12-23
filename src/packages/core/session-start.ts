@@ -42,7 +42,7 @@ import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.ts'
 import { withSessionTarget } from './session-targets.ts'
 import type { Prescription, PrescriptionKind, Why } from './progression.ts'
 import type { ProgrammeSlot } from './programmes.ts'
-import type { Entry, ExCfg, Routine, SetRow, State } from './model.ts'
+import type { Entry, ExCfg, Routine, RoutineSlot, SetRow, State } from './model.ts'
 
 type Maybe<T> = T | null | undefined
 type Step = number | readonly number[]
@@ -566,10 +566,17 @@ export function buildSessionEntries(st: State, r: Maybe<Routine>): (Entry & Plan
   // The prescription is applied as the session is built, so you walk up to the bar with the
   // right weight already on the screen instead of being told about it afterwards.
   const noProg = r?.excludeFromProgression === true
-  const entries = (r ? r.ex : []).map((cfg): Entry & PlannedEntry => {
+  const entries = (r ? r.ex : []).map((cfg, i, all): Entry & PlannedEntry => {
+    const same = (x: RoutineSlot) => x.id === cfg.id
     const { deload, ...built } = buildPlannedEntry(st, cfg, r, { noProg })
     // A programme's deload week stays out of progression, as a deload routine does.
-    return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true } : {}) }
+    return {
+      id: cfg.id,
+      sg: cfg.sg,
+      place: { id: cfg.id, nth: all.slice(0, i).filter(same).length, of: all.filter(same).length },
+      ...built,
+      ...(noProg || deload ? { noProg: true } : {})
+    }
   })
   // The rows a coach or planner set for this routine on this day (#972, session-targets.ts),
   // in place of the prescription's; the routine and its targets stay what they built.

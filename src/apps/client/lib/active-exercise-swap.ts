@@ -76,9 +76,10 @@ export function swapActiveExercise(
 
   active.entries.splice(insertAt, 0, {
     ...replacement,
-    // A swap does not change which routine the slot belongs to — carry its `rid` the same
+    // A swap does not change which routine the slot belongs to — carry its `rid` and `place` the same
     // way `sg` is carried, so a combined session's WorkoutDetail groups stay contiguous.
     ...(current.rid ? { rid: current.rid } : {}),
+    ...(current.place !== undefined ? { place: current.place } : {}),
     ...(keepGroup ? { sg: current.sg } : {})
   })
   active.cur = insertAt

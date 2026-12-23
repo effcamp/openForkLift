@@ -14,6 +14,7 @@ import { cleanupSg, copyRowAt, copySpanAt, insertRowAt, removeRowAt, setSpanAt }
 import { t } from '@forklift/core/i18n'
 import type { SetRow } from '@forklift/core/model'
 import { isWarmupRow } from '@forklift/core/workout-model'
+import { useCircuit } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
 import { setNumberAt } from '../names.ts'
 import { type Live, type LiveEntry, useLiveStore as useStore } from '../types.ts'
@@ -232,6 +233,7 @@ export function removeActiveExercise(idx: number) {
     if (!s.active || !Array.isArray(s.active.entries)) return
     if (idx < 0 || idx >= s.active.entries.length) return
     s.active.entries.splice(idx, 1)
+    useCircuit.getState().follow(i => (i === idx ? -1 : i > idx ? i - 1 : i))
     cleanupSg(s.active.entries)
     if (idx < s.active.cur) s.active.cur--
     if (s.active.cur >= s.active.entries.length) s.active.cur = Math.max(0, s.active.entries.length - 1)

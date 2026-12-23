@@ -1,4 +1,4 @@
-import { useCircuit } from '../store/useCircuit.ts'
+import { onTheClock, useCircuit } from '../store/useCircuit.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { pickedExerciseConfig } from '@forklift/core/history'
@@ -14,10 +14,8 @@ import { exConfigSheet } from './ExConfigSheet.tsx'
 import { exercisePicker } from './ExercisePicker.tsx'
 import { S, ui, update } from './shared.ts'
 
-// The clock of a circuit knows its stations from the start, so none of them changes while it runs (as Skip).
 function inRunningCircuit(index: number): boolean {
-  const { run } = useCircuit.getState()
-  if (!run || run.ended || !run.unit.includes(index)) return false
+  if (!onTheClock(index)) return false
   ui().toast(t('End the circuit first, then swap it.'))
   return true
 }
@@ -118,6 +116,10 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
         const { forSet, ...kept } = rest
         useUI.setState({ timer: kept })
       }
+    }
+    if (swapped?.inserted) {
+      const at = swapped.index
+      useCircuit.getState().follow(i => (i >= at ? i + 1 : i))
     }
     // What comes after the rest is the replacement now, also in its alert.
     ui().rebookRest()

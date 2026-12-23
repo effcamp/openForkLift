@@ -281,9 +281,10 @@ export function replaceSlotExercise(
  * `routine.ex`, or -1 when it does not sit anywhere: a freestyle exercise, one added from
  * another routine, one swapped for something the routine never had.
  *
- * A session entry keeps the routine it came from (`rid`), and a combined day can hold the same
- * exercise twice, so the match is by position among the twins: the second bench press of that
- * routine in the session is the routine's second bench press.
+ * A session entry keeps the routine it came from (`rid`) and which of its exercises it is (`place`),
+ * so a move, or a routine that has the same exercise twice, doesn't confuse them (#573). An entry
+ * without a place is from a session that began before there were any: there the match is by position
+ * among the twins, the second bench press of the session being the routine's second bench press.
  */
 export function routineSlotIndex(
   routine: Pick<Routine, 'id' | 'ex'> | null | undefined,
@@ -292,10 +293,18 @@ export function routineSlotIndex(
 ): number {
   const entry = entries?.[idx]
   if (!entry || !routine || !Array.isArray(routine.ex) || entry.rid !== routine.id) return -1
-  const twinsBefore = (entries ?? []).slice(0, idx).filter(e => e && e.rid === routine.id && e.id === entry.id).length
+  const { place } = entry
+  // Added today, or swapped for another exercise: the routine may have that one too, elsewhere.
+  if (place === null || (place && place.id !== entry.id)) return -1
+  const nth =
+    place?.nth ??
+    (entries ?? []).slice(0, idx).filter(e => e && e.place === undefined && e.rid === routine.id && e.id === entry.id)
+      .length
+  // The routine was edited since and has one more or fewer of it: which one this was can't be told.
+  if (place && place.of !== routine.ex.filter(x => x?.id === entry.id).length) return -1
   let seen = 0
   for (let i = 0; i < routine.ex.length; i++) {
-    if (routine.ex[i]?.id === entry.id && seen++ === twinsBefore) return i
+    if (routine.ex[i]?.id === entry.id && seen++ === nth) return i
   }
   return -1
 }

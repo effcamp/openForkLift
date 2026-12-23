@@ -107,6 +107,15 @@ describe('saved workout editing', () => {
     expect(saved.entries[1].sets[0].sides.L.w).toBe(14)
   })
 
+  it('leaves the place in the routine out of the saved workout, as an ordinary finish does (#573)', () => {
+    const state = fixture()
+    editCompletedSession(state, 'workout')
+    state.active.entries.push({ ...entry(20), rid: 'b', place: { id: entry(20).id, nth: 0, of: 1 } })
+    const saved = saveWorkoutEdit(state)
+    expect(saved.entries.at(-1).rid).toBe('b')
+    expect(saved.entries.some(e => 'place' in e)).toBe(false)
+  })
+
   it('keeps a partially completed per-side occurrence and its opaque ownership', () => {
     const state = fixture()
     state.workouts[0].entries = [{

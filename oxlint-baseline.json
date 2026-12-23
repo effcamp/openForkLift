@@ -1790,7 +1790,7 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/workout/screen/keep-in-routine.ts": {
-   "typescript(no-non-null-assertion)": 3
+   "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/views/workout/screen/live.ts": {
    "typescript(no-non-null-assertion)": 1

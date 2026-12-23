@@ -80,6 +80,7 @@ export interface CircuitState {
   stop: () => void
   adjust: (m: number, patch: { reps?: number | null; w?: number | null }) => void
   finish: (partialReps?: number) => void
+  follow: (to: (idx: number) => number) => void
   wrapUp: () => void
   reset: () => void
 }
@@ -394,6 +395,21 @@ export const useCircuit = create<CircuitState>()((set, get) => ({
     save(null)
   },
 
+  /** The workout's exercises changed places: `to` gives the new one of each, -1 for one that was removed. The clock
+      knows its exercises by their place, so it has to hear of every such change (#573). */
+  follow(to) {
+    const { run, ask } = get()
+    if (!run) return
+    const next = {
+      ...run,
+      unit: run.unit.map(to),
+      stations: run.stations.map(s => ({ ...s, idx: to(s.idx) }))
+    }
+    set({ run: next })
+    // One whose result is in is only kept for the player's last screen.
+    if (!run.ended || ask) save(next)
+  },
+
   /** The workout is being finished with the clock still going: it stops, and what was done is kept. */
   wrapUp() {
     const run = get().run
@@ -412,11 +428,19 @@ export const useCircuit = create<CircuitState>()((set, get) => ({
   }
 }))
 
+/** Whether exercise `idx` is in a circuit whose clock runs: that knows its stations from the start, so none of them can go. */
+export function onTheClock(idx: number): boolean {
+  const { run } = useCircuit.getState()
+  return !!run && !run.ended && run.unit.includes(idx)
+}
+
 // Back after a reload: the run of this workout picks up where the clock is.
 export function restoreCircuit() {
   const run = load()
   const A = S()?.active
-  if (!run || !A || (run.wid != null && A.id !== run.wid)) {
+  // Closed right after a move, before the workout was saved: the clock would log to other exercises.
+  const known = run?.stations.every(s => s.id === undefined || A?.entries[s.idx]?.id === s.id)
+  if (!run || !A || !known || (run.wid != null && A.id !== run.wid)) {
     if (run) save(null)
     return false
   }
