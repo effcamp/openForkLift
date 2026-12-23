@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildSessionEntries } from '@forklift/core/session-start'
 import { isWarmupRow } from '@forklift/core/workout-model'
-import { finishWorkoutNow, makeRestEasy, shortenWorkoutSheet, swapActiveWorkoutToBackup } from '../sheets.tsx'
+import { finishWorkoutNow, finishWorkoutSheet, makeRestEasy, shortenWorkoutSheet, swapActiveWorkoutToBackup } from '../sheets.tsx'
 import { startEasy, startOrPreview } from '../components/StartSheets.tsx'
 import { canMakeEasy } from '../lib/easy-session.ts'
 import { finishCompare } from '../lib/finish-compare.ts'
@@ -265,6 +265,18 @@ describe('afterwards', () => {
     expect(workoutPerformance(S())).toHaveLength(1)
     // The summary compares nothing with what was easier on purpose.
     expect(finishCompare(S(), S().workouts.at(-1)).map(r => [r.easy, r.trend])).toEqual([[true, null], [true, null], [true, null]])
+  })
+
+  it('can be finished early, and has one way to: nothing in it counts as missed', () => {
+    startIt()
+    update(s => { s.active.entries[0].sets.forEach(x => { x.done = true }) })
+    act(() => finishWorkoutSheet())
+    mountTopSheet()
+    expect(host.textContent).toContain('Nothing counts as missed')
+    expect(host.textContent).not.toMatch(/Ran out of time|count as missed/)
+    act(() => [...host.querySelectorAll('.menu-item')].find(b => b.textContent.includes('Finish and save')).click())
+    expect(S().active).toBeNull()
+    expect(S().workouts.at(-1)).toMatchObject({ easy: true })
   })
 
   it('counts the top set once it was done after all, the record included', () => {
