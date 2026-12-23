@@ -14,6 +14,7 @@ import {
   isMacroLine,
   lineMeaning,
   macroOf,
+  nextFirst,
   nextTake,
   nextTime,
   renamed,
@@ -86,12 +87,36 @@ describe('doses of the day', () => {
       '20:00 Zinc'
     ])
   })
-  it('groups them by time with the ones still open', () => {
+  it('groups them by time', () => {
     const g = dosesByTime(dueDoses(stack))
-    expect(g.map(x => [x.time, x.doses.length, x.open.length])).toEqual([
-      ['08:00', 1, 0],
-      ['20:00', 2, 2]
+    expect(g.map(x => [x.time, x.doses.length])).toEqual([
+      ['08:00', 1],
+      ['20:00', 2]
     ])
+  })
+  it('puts what is still to take first and what was taken after it, each by time (#546)', () => {
+    const day = (taken: string[], intakes: Intake[] = []) => {
+      const at = (name: string, ...times: string[]) =>
+        item(
+          name,
+          times.map(time => ({ time, taken: taken.includes(`${time} ${name}`) }))
+        )
+      const { open, taken: done } = nextFirst(
+        [at('Zinc', '08:00', '20:00'), at('Iron', '08:00'), at('D3', '12:00')],
+        intakes
+      )
+      return [open, done].map(l => l.map(d => `${d.time} ${d.item.supplement.name}`))
+    }
+    const all = ['08:00 Iron', '08:00 Zinc', '12:00 D3', '20:00 Zinc']
+    expect(day([])).toEqual([all, []])
+    expect(day(['12:00 D3', '08:00 Iron'])).toEqual([
+      ['08:00 Zinc', '20:00 Zinc'],
+      ['08:00 Iron', '12:00 D3']
+    ])
+    expect(day(all)).toEqual([[], all])
+    // the intakes can be read before the stack says so
+    const intake = { id: 'i', supplementId: 'p-D3', scheduledTime: '12:00' } as Intake
+    expect(day([], [intake])[1]).toEqual(['12:00 D3'])
   })
   it('counts taken of due', () => {
     expect(doseCount(stack)).toEqual({ due: 3, taken: 1 })
