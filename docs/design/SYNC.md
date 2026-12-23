@@ -221,6 +221,7 @@ In `src/apps/client`: `store/profile/exchange.ts` asks and takes the answer, `li
   times: it gets them by reading everything once (`since: 0`). What was not sent yet keeps the time it has. Until then the time it last heard of the
   server is the latest that an edit of a record can have (`guess`). That is good for being later than it, and for a server put back, but it never goes out
   with an edit: another device may have edited the record before that, and sent it after. Of an edit of only the place, or only what is in it, the other half goes with 0.
+  Once everything was read, a record that is still known by a guess only is not on the server, and goes there if this copy has it.
 - **Stamp an edit** with `max(now, at + 1)`, where `now` is on the server's clock and `at` the time the device has for the record. So an edit made on a
   version is always later than that version, also with a slow clock. A deletion is stamped the same way.
 - **Another order changes only `ord` and `movedAt`, never `at`.** Every item whose `ord` changes gets a new `movedAt`, `max(now, movedAt + 1)`, also one that

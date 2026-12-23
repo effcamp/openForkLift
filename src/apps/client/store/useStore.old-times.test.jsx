@@ -22,6 +22,7 @@ const workout = (id, d, more) => ({ id, d, start: 1, end: 2, entries: [], ...mor
 const routine = id => ({ id, name: id, ex: [] })
 const store = () => useStore.getState()
 const notes = S => S.workouts.map(w => w.note)
+const ids = S => S.workouts.map(w => w.id)
 const names = S => S.routines.map(r => r.name)
 const aside = () => store().setAsideList().pieces.map(p => [p.key, p.data.note])
 const SEC = 1000
@@ -110,6 +111,25 @@ describe('after the update', () => {
     store().update(S => { S.routines[0].name = 'mine' })
     await sync()
     for (const S of [store().S, server.doc()]) expect(names(S)).toEqual(['c', 'b', 'mine'])
+  })
+
+  // v0.69 noted a setting without a value as sent, which no server keeps: seen on the emulator.
+  it('what it took for sent and the server never had: nothing is read again for it at each start, and what there is of it goes there', async () => {
+    const had = before((S, sync) => {
+      S.workouts.push(workout('w3', '2026-12-03'))
+      for (const [key, v] of [['setting:sessionTargets', null], ['workout:w3', S.workouts[2]]]) sync.known[key] = { v: 9, h: hashOf(v), o: v ? 2 : null }
+    })
+    await update(had)
+    await sync()
+    expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3'])
+    expect(server.recs.has('setting:sessionTargets')).toBe(false)
+    expect(Object.values(savedRecs().confirmed).some(c => c.guess)).toBe(false)
+    const { cursor } = savedRecs()
+    await reopen()
+    useStore.setState({ user: { id: 'u1' }, ready: true })
+    store().update(S => { S.restSec = 45 })
+    await store().saveNow()
+    expect(savedRecs().cursor).toBe(cursor)
   })
 
   it('a server put back meanwhile gets all of it again', async () => {
