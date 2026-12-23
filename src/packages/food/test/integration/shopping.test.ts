@@ -72,6 +72,9 @@ describe('shopping list from planned days', () => {
     expect(await oats()).toEqual([100])
     await plan([line('a', 'breakfast', ['2026-11-09']), line('b', 'dinner')])
     expect(await oats()).toEqual([100])
+    // skipped at lunch and eaten at breakfast instead: dinner's is still to buy
+    await plan([line('a', 'lunch', ['2026-11-09']), line('b', 'dinner')])
+    expect(await oats()).toEqual([100])
     await plan([])
   })
 })

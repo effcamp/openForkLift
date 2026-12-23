@@ -51,9 +51,13 @@ async function stillPlanned(db: Db, user: User, from: string, to: string, logged
   const eaten = new Set(logged.map((e) => `${e.date} ${e.mealSlot} ${e.savedMealId}`))
   const waiting = (day: string) => {
     const lines = plan.filter((p) => p.days.includes(weekdayOf(day)))
-    const moved = (mealId: string) =>
-      new Set(logged.filter((e) => e.date === day && e.savedMealId === mealId && !lines.some((p) => p.mealId === mealId && p.slot === e.mealSlot)).map((e) => e.mealSlot)).size
     const open = lines.filter((p) => !p.skip?.includes(day) && !eaten.has(`${day} ${p.slot} ${p.mealId}`))
+    // how many of a meal's waiting lines are logged elsewhere: a line that is skipped or logged accounts for one itself
+    const moved = (mealId: string) => {
+      const planned = lines.filter((p) => p.mealId === mealId)
+      const elsewhere = new Set(logged.filter((e) => e.date === day && e.savedMealId === mealId && !planned.some((p) => p.slot === e.mealSlot)).map((e) => e.mealSlot))
+      return elsewhere.size - planned.filter((p) => !open.includes(p)).length
+    }
     return open.filter((p, i) => open.slice(0, i).filter((o) => o.mealId === p.mealId).length >= moved(p.mealId))
   }
   const meals = await db
