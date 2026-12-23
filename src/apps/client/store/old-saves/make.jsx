@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 /* Makes the saves beside this file: what a release of the app left on a phone, written by that release's own code.
    They are made once and never again, so this is not one of the tests. To add a release, unpack it with its packages
-   installed, and put in its src/apps/client: this file as store/make-old-saves.test.jsx, and store/simulator/world.js and
-   test/utils/phone-files.ts from here. Then, in there:
-     VITE_RELEASE=v0.65.0 VITE_OUT=<here> pnpm exec vitest run store/make-old-saves.test.jsx */
+   installed, and put in its src/apps/client this file as store/make-old-saves.test.jsx (before v0.65.1 also
+   store/simulator/world.js and test/utils/phone-files.ts, from v0.65.1). Then, in there:
+     VITE_RELEASE=v0.65.1 VITE_OUT=<here> pnpm exec vitest run store/make-old-saves.test.jsx */
 import { writeFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 
@@ -18,13 +18,13 @@ vi.mock('@capacitor/filesystem', () => ({ Directory: { Data: 'DATA', Documents: 
 vi.mock('@aparajita/capacitor-secure-storage', () => ({ SecureStorage: sim.SecureStorage }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'denied' }), schedule: async () => {} } }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: name => (name === 'SaveFile' ? sim.SaveFile : {}) }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast() {}, stopRest() {}, abandonWork() {} }) } }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
 
-import { BASE, Filesystem, SecureStorage, createWorld, installWorld, request } from './simulator/world.js'
+import { BASE, Filesystem, SaveFile, SecureStorage, createWorld, installWorld, request } from './simulator/world.js'
 
-Object.assign(sim, { request, Filesystem, SecureStorage })
+Object.assign(sim, { request, Filesystem, SaveFile, SecureStorage })
 vi.setConfig({ testTimeout: 200_000 })
 vi.stubEnv('VITE_MOBILE', '1')
 const world = installWorld()
@@ -100,13 +100,14 @@ async function play(stopAt = null) {
 it('writes them', async () => {
   const { VITE_RELEASE: release, VITE_OUT: out } = import.meta.env
   const { server, before, ...phones } = await play()
-  // Stopped as the file is written, and in the middle of the move, which deletes the old one first.
-  const FILE = 'DATA/opengym-state.json'
-  const NEXT = 'DATA/opengym-state.next.json'
+  // Stopped as the file is written, and once the new one is whole but does not count yet: in the middle of the move,
+  // which until v0.65.0 deleted the old one first, and just before it since then.
+  const [FILE, NEXT] = phones.waiting.files['DATA/forklift-save.json'] ? ['DATA/forklift-save.json', 'DATA/forklift-save.next.json'] : ['DATA/opengym-state.json', 'DATA/opengym-state.next.json']
+  const moving = FILE.includes('forklift') ? left => left.files[FILE] : left => !left.files[FILE]
   const whole = text => { try { return !!JSON.parse(text) } catch { return false } }
   for (let at = 0, left; (left = await play(at)); at++) {
     if (left.files[NEXT] && !whole(left.files[NEXT])) phones.stoppedWriting ??= left
-    if (left.files[NEXT] && !left.files[FILE]) phones.stoppedMoving ??= left
+    if (left.files[NEXT] && whole(left.files[NEXT]) && moving(left)) phones.stoppedMoving ??= left
   }
   expect(Object.keys(phones)).toEqual(['waiting', 'signedOut', 'stoppedWriting', 'stoppedMoving'])
   writeFileSync(`${out}/${release}.json`, JSON.stringify({ server, before, phones }) + '\n')

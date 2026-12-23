@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-/* What earlier versions of the app left on a phone, opened by this one (store/profile/move.ts). The saves are in
-   old-saves/, exactly as v0.61.1 and v0.65.0 wrote them (old-saves/make.jsx): changes waiting to be sent, a batch
+/* What earlier versions of the app left on a phone, opened by this one. The saves are in old-saves/, exactly as those
+   releases wrote them (old-saves/make.jsx): v0.61.1 and v0.65.0 in several keys and files (store/profile/move.ts),
+   v0.65.1 and v0.69.0 in the one save, with the old notes for the sync (store/profile/old-recs.ts). In each: changes waiting to be sent, a batch
    that never got its answer, a workout running with two sets ticked, a sign-out that kept unsent changes, and a phone
    that was stopped while the file was written and while it was moved.
    They are opened in the simulator's world, which can stop the app at any write. */
@@ -30,6 +31,8 @@ import { Filesystem, SaveFile, SecureStorage, createWorld, fill, installWorld, r
 import { saveFilePlugin } from '../test/utils/phone-files.ts'
 import v61 from './old-saves/v0.61.1.json'
 import v65 from './old-saves/v0.65.0.json'
+import v651 from './old-saves/v0.65.1.json'
+import v69 from './old-saves/v0.69.0.json'
 
 Object.assign(sim, { request, Filesystem, SaveFile, SecureStorage })
 vi.setConfig({ testTimeout: 60_000 })
@@ -38,8 +41,8 @@ let world
 beforeAll(() => { world = installWorld() })
 afterAll(() => world.restore())
 
-const SAVES = { 'v0.61.1': v61, 'v0.65.0': v65 }
-const RELEASES = Object.keys(SAVES)
+const SAVES = { 'v0.61.1': v61, 'v0.65.0': v65, 'v0.65.1': v651, 'v0.69.0': v69 }
+const RELEASES = ['v0.61.1', 'v0.65.0'] // before the one save
 const OLD = /^(gym_|DATA\/opengym-)/
 const oldOf = d => Object.fromEntries([...d.storage, ...d.files].filter(([key]) => OLD.test(key)))
 const inFile = d => JSON.parse(d.files.get('DATA/forklift-save.json') ?? 'null')
@@ -108,7 +111,9 @@ describe.each(RELEASES)('a phone with %s, updated to this version', release => {
     expect(says(d)).toMatchObject({ user: { id: 'me' }, ready: true, unsaved: false })
     expect(w.inside(d.process, () => says(d).unsyncedChanges())).toEqual({ owed: true, count: 7 })
     expect(inFile(d)).toMatchObject({ owner: 'me', user: { id: 'me' }, pairing: { base: 'https://gym.example.com' }, old: true })
-    expect(inFile(d).sync.inflight.map(c => c.opId)).toEqual(JSON.parse(phones.waiting.storage.gym_records).inflight.map(c => c.opId))
+    const { inflight } = JSON.parse(phones.waiting.storage.gym_records)
+    expect(Object.keys(inFile(d).sync.pending)).toEqual(expect.arrayContaining(inflight.map(c => c.kind + ':' + c.id)))
+    expect(inFile(d).sync.before.inflight).toEqual(inflight) // kept until everything was read once
     expect(oldOf(d)).toEqual(old)
 
     // From here on the new one counts, and the old one waits for the first sync.
@@ -252,6 +257,100 @@ describe.each(RELEASES)('a phone with %s, updated to this version', release => {
     expectAll(w, d, [true, true, false])
     expect(oldOf(d)).toEqual({})
     expect(says(d).unsaved).toBe(false)
+  })
+})
+
+describe.each(['v0.65.1', 'v0.69.0'])('a phone with the one save of %s, updated to this version', release => {
+  const { phones } = SAVES[release]
+  const FILE = 'DATA/forklift-save.json'
+  const was = JSON.parse(phones.waiting.files[FILE])
+
+  it('without a connection: all is there, and what waits still waits, with the time it was made at', async () => {
+    const { w, d } = phone(release, 'waiting')
+    await start(w, d)
+    expect(copyOf(d.process)).toMatchObject(was.S)
+    expect(says(d)).toMatchObject({ user: { id: 'me' }, ready: true, unsaved: false })
+    expect(w.inside(d.process, () => says(d).unsyncedChanges())).toEqual({ owed: true, count: 7 })
+    w.inside(d.process, () => edit(d.process, S => { S.active.entries[0].sets[2].done = true }))
+    await w.idle()
+    const { v, owner, pairing, sync } = inFile(d)
+    expect({ v, owner, pairing }).toEqual({ v: 2, owner: 'me', pairing: was.pairing })
+    expect(Object.fromEntries(Object.entries(sync.pending).map(([key, e]) => [key, e.at]))).toEqual(Object.fromEntries(Object.entries(was.sync.edits).map(([key, e]) => [key, e.at])))
+    expect(sync.before.inflight).toEqual(was.sync.inflight) // kept until everything was read once
+    w.kill(d)
+    await start(w, d)
+    expect(ticks(copyOf(d.process))).toEqual([true, true, true])
+    await online(w, d)
+    expectAll(w, d, [true, true, true])
+    expect(inFile(d).sync).not.toHaveProperty('before')
+    expect(inFile(d).sync.pending).toEqual({})
+    expect(w.inside(d.process, () => says(d).setAsideList())).toEqual({ pieces: [], copies: [] })
+  })
+
+  it.each(['waiting', 'stoppedWriting', 'stoppedMoving'])('%s: all of it gets to the server, whether or not the batch had, also stopped at any write until then', async state => {
+    for (const got of [true, false]) {
+      let at = 0
+      for (; ; at++) {
+        const { w, d } = phone(release, state, { got })
+        d.link = 'up'
+        await start(w, d, at)
+        await online(w, d)
+        const { dead } = d.process
+        if (dead) {
+          await start(w, d)
+          await online(w, d)
+        }
+        expectAll(w, d, [true, true, false])
+        expect(inFile(d)).toMatchObject({ v: 2, sync: { pending: {} } })
+        if (!dead) break
+      }
+      expect(at).toBeGreaterThan(5)
+    }
+  })
+
+  it('the copy kept at a sign-out is given back when the same account signs in, also stopped at any write until then', async () => {
+    let at = -1
+    for (; ; at++) {
+      const { w, d } = phone(release, 'signedOut')
+      d.link = 'up'
+      await start(w, d, at < 0 ? null : at)
+      const { dead } = d.process
+      if (dead) await start(w, d)
+      expect(says(d).user).toBeNull()
+      expect(copyOf(d.process).workouts).toEqual([])
+      expect(await w.inside(d.process, () => says(d).keptChanges())).toMatchObject([{ uid: 'me', server: 'https://gym.example.com' }])
+      if (at >= 0) w.stopIn(d, at)
+      w.inside(d.process, () => signIn(d.process))
+      await online(w, d)
+      const stopped = d.process.dead
+      if (stopped) {
+        await start(w, d)
+        await online(w, d)
+        if (!says(d).user) w.inside(d.process, () => signIn(d.process))
+        await online(w, d)
+      }
+      expectAll(w, d, [true, true, false])
+      expect(inFile(d).stashes).toEqual({})
+      if (at >= 0 && !dead && !stopped) break
+    }
+    expect(at).toBeGreaterThan(2)
+  })
+
+  it('no room to write it anew: the app goes on and says so, and all is sent', async () => {
+    const { w, d } = phone(release, 'waiting')
+    fill(d, null, 0)
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(says(d).unsaved).toBe(true)
+    expect(inFile(d)).toEqual(was)
+    fill(d, null)
+    w.kill(d)
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(says(d).unsaved).toBe(false)
+    expect(inFile(d).v).toBe(2)
   })
 })
 
