@@ -55,18 +55,25 @@ export function confirmedThen({ known, heard }: Pick<OldRecs, 'known' | 'heard'>
   return out
 }
 
-/** `S`: the copy it was saved with, just as it was saved. `changed`: when that was last changed, where some of its edits
+/** `S`: the copy it was saved with, just as it was saved; `rows`: its weigh-ins and measurements as they were named then
+    (fixed-ids.ts). `changed`: when that was last changed, where some of its edits
     may have no time of their own (`untimed`). `damaged`: whether a list has rows that lost their name, so that what is
     missing in it may not have been deleted. */
 export function inTwoLists(
   S: Doc,
+  rows: { key: string; data: unknown }[],
   old: OldRecs,
   { changed, untimed, damaged }: { changed: number; untimed: boolean; damaged: (key: string) => boolean }
 ): Recs {
   const { known, edits = {}, heard } = old
   const marks: Marks = { confirmed: confirmedThen(old), pending: {} }
   const sent = new Map(old.inflight?.map(c => [keyOf(c.kind, c.id), c]))
-  const local = recordsIn(S, marks)
+  const { bodyweight: _, measurements: __, ...rest } = S
+  const local = recordsIn(rest, marks)
+  for (const { key, data } of rows) {
+    const [kind, id] = [key.slice(0, key.indexOf(':')) as Kind, key.slice(key.indexOf(':') + 1)]
+    local.set(key, { kind, id, data, ord: null })
+  }
   for (const [key, l] of local) {
     const t = editOf(key, l)
     if (t) marks.pending[key] = t

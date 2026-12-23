@@ -3,9 +3,8 @@
 // ForkLift always win, ForkLift's own records are never read back, nothing imported is written back.
 import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId } from './health-read.ts'
-import { removeWeighIn } from '@forklift/core/weigh-ins'
+import { editWeighIn, removeWeighIn } from '@forklift/core/weigh-ins'
 import { healthRecords, planSync } from './health-connect.ts'
-import { mergeBodyweight, mergeStates, stampChange } from '@forklift/core/sync-merge'
 import { logWeighIn } from '@forklift/core/bodyweight'
 
 const T0 = Date.UTC(2026, 9, 15, 17, 0, 0)
@@ -26,13 +25,12 @@ describe('isOwnRecord', () => {
 })
 
 describe('mergeHeartRate', () => {
-  it('fills sets without a reading and stamps the workout', () => {
+  it('fills sets without a reading', () => {
     const S = { workouts: [workout([{ w: 60, r: 8, done: true, at: s(100) }])] }
     expect(mergeHeartRate(S, 'w1', dense(0, 600, 130), 'hc', 99)).toBe(true)
     const w = S.workouts[0]
     expect(w.entries[0].sets[0].hr).toEqual({ avg: 130, max: 130 })
     expect(w.hr).toEqual({ avg: 130, max: 130, src: 'hc', n: 601 })
-    expect(w._ts).toBe(99)
   })
 
   it('never overwrites a heart rate the Apple Watch measured', () => {
@@ -67,15 +65,6 @@ describe('mergeHeartRate', () => {
     expect(lacksHeartRate({ ...workout([{ w: 60, r: 8, done: true, hr: { avg: 100, max: 120 } }]), hr: { avg: 1, max: 2 } })).toBe(false)
   })
 
-  it('the fields survive a sync merge between two devices', () => {
-    const base = { _ts: 1, unit: 'kg', workouts: [workout([{ w: 60, r: 8, done: true, at: s(100) }])], routines: [], bodyweight: [] }
-    const phone = JSON.parse(JSON.stringify(base))
-    mergeHeartRate(phone, 'w1', dense(0, 600, 130), 'hc', 50)
-    phone._ts = stampChange(base, phone, 50)
-    const merged = mergeStates(phone, base)
-    expect(merged.workouts[0].hr.src).toBe('hc')
-    expect(merged.workouts[0].entries[0].sets[0].hr).toEqual({ avg: 130, max: 130 })
-  })
 })
 
 describe('mergeWeighIns', () => {
@@ -88,7 +77,7 @@ describe('mergeWeighIns', () => {
       ['2026-10-14', 81.2, 'hc', [['07:00', 81.2, 'hc', 'r147'], ['09:00', 81, 'hc', 'r149']]],
       ['2026-10-15', 80.5, 'hc', [['07:00', 80.5, 'hc', 'r157']]],
     ])
-    expect(S.bodyweight[0].ins.map(r => r.id)).toEqual([hubReadingId({ id: 'r147' }), hubReadingId({ id: 'r149' })])
+    expect(S.bodyweight[0].ins.map(r => r.id)).toEqual(['r147', 'r149'].map(id => '2026-10-14.' + hubReadingId({ id })))
   })
 
   it('skips ForkLift’s own records and implausible weights', () => {
@@ -100,7 +89,7 @@ describe('mergeWeighIns', () => {
   it('keeps a weigh-in typed into ForkLift that day, the scale\'s joining it at its own time', () => {
     const S = { unit: 'kg', bodyweight: [{ d: '2026-10-15', w: 82, t: at(15, 6) }] }
     expect(mergeWeighIns(S, [rec(15, 8, 80)], { src: 'hc' })).toEqual(['2026-10-15'])
-    expect(S.bodyweight[0].ins.map(r => [r.id, r.at, r.w, r.src || null])).toEqual([['0', '06:00', 82, null], [hubReadingId({ id: 'r158' }), '08:00', 80, 'hc']])
+    expect(S.bodyweight[0].ins.map(r => [r.id, r.at, r.w, r.src || null])).toEqual([['2026-10-15.0', '06:00', 82, null], ['2026-10-15.' + hubReadingId({ id: 'r158' }), '08:00', 80, 'hc']])
     expect(S.bodyweight[0].w).toBe(82)
     expect(S.bodyweight[0].src).toBeUndefined()
   })
@@ -114,10 +103,26 @@ describe('mergeWeighIns', () => {
   it('does not bring back one weigh-in removed in ForkLift from a day that keeps others', () => {
     const S = { unit: 'kg', bodyweight: [] }
     mergeWeighIns(S, [rec(15, 7, 80), rec(15, 21, 81)], { src: 'hc' })
-    const id = hubReadingId({ id: 'r1521' })
+    const id = '2026-10-15.' + hubReadingId({ id: 'r1521' })
     removeWeighIn(S, '2026-10-15', id, at(15, 22))
     expect(mergeWeighIns(S, [rec(15, 7, 80), rec(15, 21, 81)], { src: 'hc' })).toEqual([])
     expect(S.bodyweight[0].ins).toHaveLength(1)
+    // Nor the copy that another app made of it, which has an id of its own; another weigh-in that day comes in.
+    const copy = { ...rec(15, 21, 81.1), id: 'copy', t: at(15, 21) + 120_000 }
+    expect(mergeWeighIns(S, [copy], { src: 'hc' })).toEqual([])
+    expect(mergeWeighIns(S, [rec(15, 23, 81)], { src: 'hc' })).toEqual(['2026-10-15'])
+  })
+
+  it('does not bring back one that was deleted on another device, or corrected or moved here', () => {
+    const S = { unit: 'kg', bodyweight: [] }
+    mergeWeighIns(S, [rec(15, 7, 80), rec(16, 7, 81)], { src: 'hc' })
+    const [first, second] = ['r157', 'r167'].map((id, i) => `2026-10-${15 + i}.` + hubReadingId({ id }))
+    editWeighIn(S, '2026-10-15', first, { w: 79, d: '2026-10-14', at: '08:00' })
+    expect(mergeWeighIns(S, [rec(15, 7, 80)], { src: 'hc' })).toEqual([])
+    const other = { unit: 'kg', bodyweight: [] }
+    expect(mergeWeighIns(other, [rec(16, 7, 81)], { src: 'hc', deleted: { workouts: {}, weighIns: { [second]: 5 }, bodyweight: {} } })).toEqual([])
+    // Read a zone further on, it is on the day after: the same sample all the same.
+    expect(mergeWeighIns(other, [rec(16, 7, 81)], { src: 'hc', deleted: { workouts: {}, weighIns: { [second.replace('-16', '-17')]: 5 }, bodyweight: {} } })).toEqual([])
   })
 
   it('converts to pounds for a profile in lb', () => {
@@ -143,6 +148,12 @@ describe('mergeWeighIns', () => {
     expect(mergeWeighIns(S, [rec(15, 11, 80)], { src: 'hc' })).toEqual(['2026-10-15'])
   })
 
+  it('nor on a day that v0.71 or earlier deleted whole, from whichever app: that is all it noted', () => {
+    const S = { unit: 'kg', bodyweight: [], weighInsGone: { '2026-10-15': { _ts: at(15, 10) } } }
+    expect(mergeWeighIns(S, [rec(15, 7, 80)], { src: 'hc' })).toEqual([])
+    expect(mergeWeighIns(S, [rec(15, 11, 80), rec(16, 7, 80)], { src: 'hc' })).toEqual(['2026-10-15', '2026-10-16'])
+  })
+
   it('is never written back to the hub (no ping-pong)', () => {
     const S = { unit: 'kg', workouts: [], bodyweight: [{ d: '2026-10-14', w: 81, t: at(14, 7) }] }
     mergeWeighIns(S, [rec(15, 7, 80)], { src: 'hc' })
@@ -153,15 +164,6 @@ describe('mergeWeighIns', () => {
 })
 
 describe('a typed weigh-in beats an imported one in a sync merge', () => {
-  it('whichever is newer', () => {
-    const typed = { d: '2026-10-15', w: 82, t: at(15, 6) }
-    const imported = { d: '2026-10-15', w: 80, t: at(15, 20), src: 'hc' }
-    expect(mergeBodyweight([imported], [typed])).toEqual([typed])
-    expect(mergeBodyweight([typed], [imported])).toEqual([typed])
-    // Two imported or two typed: the newer, as before.
-    expect(mergeBodyweight([{ ...imported, t: 1 }], [imported])).toEqual([imported])
-  })
-
   it('typing a weigh-in on an imported day adds a typed one beside it', () => {
     const S = { bodyweight: [{ d: '2026-10-15', w: 80, t: at(15, 7), src: 'hc' }] }
     logWeighIn(S, 81, at(15, 9))

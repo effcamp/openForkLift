@@ -16,7 +16,7 @@ import {
   type OpenScaleStatus,
   type OpenScaleUser
 } from '../lib/openscale.ts'
-import { importWeighIns, previewImport, undoWeighIns, type WeighInPlace } from '../lib/weigh-in-place.ts'
+import { importWeighIns, previewImport, undoWeighIns } from '../lib/scale-saves.ts'
 import { Button, Row, Section } from '../components/ui.tsx'
 import { ui } from './shared.ts'
 import '../components/scale.css'
@@ -46,18 +46,15 @@ function why(e: unknown): string {
   return t('openScale did not answer. Open it once, then try again.')
 }
 
-function OpenScale({ place, close }: { place: WeighInPlace; close: () => void }) {
+function OpenScale({ close }: { close: () => void }) {
   const [step, setStep] = useState<Step>({ is: 'wait' })
   const [busy, setBusy] = useState(false)
 
-  const look = useCallback(
-    async (user: OpenScaleUser, users: OpenScaleUser[]) => {
-      setStep({ is: 'wait' })
-      const from = fromOpenScale(await openScaleHistory(user.id))
-      setStep({ is: 'look', from, would: previewImport(place, from.weighIns), users })
-    },
-    [place]
-  )
+  const look = useCallback(async (user: OpenScaleUser, users: OpenScaleUser[]) => {
+    setStep({ is: 'wait' })
+    const from = fromOpenScale(await openScaleHistory(user.id))
+    setStep({ is: 'look', from, would: previewImport(from.weighIns), users })
+  }, [])
   const begin = useCallback(
     async (s: OpenScaleStatus) => {
       if (!s.there) throw Object.assign(new Error('gone'), { code: 'missing' })
@@ -103,19 +100,17 @@ function OpenScale({ place, close }: { place: WeighInPlace; close: () => void })
   const bringIn = (from: FromOpenScale) =>
     run(async () => {
       try {
-        setStep({ is: 'done', did: importWeighIns(place, from.weighIns) })
+        setStep({ is: 'done', did: await importWeighIns(from.weighIns) })
       } catch {
         setStep({ is: 'stuck', why: t('Could not save it. Nothing was brought in.') })
       }
     })
-  const undo = (did: TakenIn) => {
-    try {
-      undoWeighIns(place, [did])
-      setStep({ is: 'undone' })
-    } catch {
-      ui().toast(t('Could not save it'))
-    }
-  }
+  // Taken back, they may come again another time.
+  const undo = (did: TakenIn) =>
+    run(async () => {
+      if (await undoWeighIns([did])) setStep({ is: 'undone' })
+      else ui().toast(t('Could not save it'))
+    })
 
   return (
     <div className="openscale">
@@ -178,11 +173,10 @@ function OpenScale({ place, close }: { place: WeighInPlace; close: () => void })
               ? t('Brought in {0}.', weighIns(step.did.added.length))
               : t('Filled in {0}.', weighIns(step.did.completed))}
           </output>
-          {place.standIn && (
-            <p className="muted">{t('Test build: this is not in your log, and gone when ForkLift closes.')}</p>
-          )}
           <div className="openscale-acts">
-            <Button onClick={() => undo(step.did)}>{t('Undo')}</Button>
+            <Button disabled={busy} onClick={() => void undo(step.did)}>
+              {t('Undo')}
+            </Button>
             <Button variant="primary" onClick={close}>
               {t('Done')}
             </Button>
@@ -263,5 +257,4 @@ function Look({
   )
 }
 
-export const openScaleSheet = (place: WeighInPlace) =>
-  ui().openSheet(close => <OpenScale place={place} close={close} />)
+export const openScaleSheet = () => ui().openSheet(close => <OpenScale close={close} />)

@@ -1,6 +1,7 @@
 // A browser of one person's, signed in, whose server can be taken away and given back; what the server
 // holds, and what that browser's own copy says. For the specs with more than one device.
 import { expect, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test'
+import { rpcPath } from './rpc.ts'
 
 export const PASSWORD = 'correct horse battery staple'
 const API = /\/api\//
@@ -57,7 +58,7 @@ export async function put(
   kind: 'routine' | 'workout',
   data: { id: string; [key: string]: unknown }
 ): Promise<void> {
-  const r = await page.request.post('/api/trpc/sync.push', {
+  const r = await page.request.post(rpcPath('sync.push'), {
     headers: headersOf(baseURL),
     data: {
       changes: [{ opId: crypto.randomUUID(), kind, id: data.id, baseVersion: 0, at: Date.now(), ord: 0, data }]
@@ -70,7 +71,7 @@ export async function put(
 export async function workoutsOnServer(page: Page, name: string): Promise<Kept[]> {
   const out: Kept[] = []
   for (let since = 0, more = true; more; ) {
-    const r = await page.request.get('/api/trpc/sync.pull', { params: { input: JSON.stringify({ since }) } })
+    const r = await page.request.get(rpcPath('sync.pull'), { params: { input: JSON.stringify({ since }) } })
     expect(r.ok()).toBe(true)
     const { data } = ((await r.json()) as { result: { data: { cursor: number; more: boolean; records: Kept[] } } })
       .result

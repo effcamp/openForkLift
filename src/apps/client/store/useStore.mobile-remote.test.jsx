@@ -15,14 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
 import { hashOf } from '../lib/set-aside.ts'
 import { openPhone, savedIn } from '../test/utils/saved.ts'
-import { trpcHttpOverRest } from '../test/utils/trpc.ts'
+import { fakeTrpcFetch, trpcHttpOverRest } from '../test/utils/trpc.ts'
 
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.ts: MOBILE = import.meta.env.VITE_MOBILE === '1'
   // `refuse`: file names whose writes fail, like a full disk.
   const refuse = new Set()
   const at = (step, path) => { if (step === 'written' && refuse.has(path.replace('.next.', '.'))) throw new Error('No space left on device') }
-  return { files: new Map(), server: null, calls: [], refuse, at, rings: new Set() }
+  return { files: new Map(), server: null, food: null, calls: [], refuse, at, rings: new Set() }
 })
 
 vi.mock('@capacitor/filesystem', async () => (await import('../test/utils/phone-files.ts')).phoneFiles(h))
@@ -49,14 +49,16 @@ const json = (status, body) => res(status, JSON.stringify(body))
 
 function installFetch() {
   h.calls = []
-  const answer = async (url, init = {}) => {
-    const path = String(url).slice(BASE.length)
-    if (String(url).startsWith(BASE) && path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(BASE + p, i))
+  const answer = async (asked, init = {}) => {
+    const url = String(asked).replace(h.moved ?? BASE, BASE) // where the server is at now
+    const path = url.slice(BASE.length)
+    if (h.food && url.includes('/api/trpc/food.')) return h.food(url, init)
+    if (url.startsWith(BASE) && path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(BASE + p, i))
     const method = (init.method || 'GET').toUpperCase()
-    h.calls.push({ url: String(url), method, auth: init.headers?.Authorization || null, body: init.body ? JSON.parse(init.body) : null })
-    if (String(url).startsWith(BASE)) return h.server(String(url).slice(BASE.length), method, init)
+    h.calls.push({ url: url, method, auth: init.headers?.Authorization || null, body: init.body ? JSON.parse(init.body) : null })
+    if (url.startsWith(BASE)) return h.server(url.slice(BASE.length), method, init)
     // Capacitor's WebViewLocalServer: index.html and 200 for every extension-less path, any method.
-    const last = String(url).split('?')[0].split('/').pop()
+    const last = url.split('?')[0].split('/').pop()
     return last.includes('.') ? res(404, '') : res(200, INDEX_HTML, 'text/html')
   }
   globalThis.fetch = window.fetch = vi.fn(answer)
@@ -137,7 +139,7 @@ function zombiePhone(local) {
 // they are signed out so no poll of theirs runs later.
 let stores = []
 // The pairing's token, from secure storage (lib/remote.ts keeps it out of the file).
-const deviceToken = async () => (await import('../lib/secure-store.ts')).secureRead('forklift.deviceToken')
+const deviceToken = async () => JSON.parse(await (await import('../lib/secure-store.ts')).secureRead('forklift.deviceToken')).token
 
 async function freshStore() {
   const useStore = await openPhone()
@@ -342,6 +344,32 @@ describe('a phone an earlier version already unpaired', () => {
     expect(useStore.getState().sync).toMatchObject({ status: 'ok', server: BASE, auth: false })
     expect(save().pairing).toEqual({ base: BASE })
     expect(await deviceToken()).toBe('TOKEN-NEW')
+  })
+
+  // What the server offers is asked in between. A slow answer to that, and the check of every half minute is through first.
+  it('or one whose sign-in went on by itself meanwhile: nobody is asked about the profile that just came', async () => {
+    h.files.clear()
+    localStorage.clear()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const srv = serverWith(SERVER_STATE)
+    let offers
+    h.server = async (path, ...rest) => {
+      if (path === '/api/config') await new Promise(go => { offers = go })
+      return srv.handle(path, ...rest)
+    }
+    const ask = vi.fn(async () => true)
+    const signIn = useStore.getState().connectToServer('gym.example.com', 'ABCD2345', ask)
+    await vi.waitFor(() => expect(offers).toBeTypeOf('function'))
+    await useStore.getState().resumeAdoption(ask)
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    srv.write({ ...srv.doc(), workouts: [] })
+    offers()
+    await signIn
+    await useStore.getState().syncNow()
+    expect(ask).not.toHaveBeenCalled()
+    expect(ids(useStore.getState().S.workouts)).toEqual([])
+    expect(ids(srv.doc().workouts)).toEqual([])
   })
 
   // With a full disk a sign-in saves nothing, and the file keeps what the sign-out before it left there.
@@ -708,14 +736,18 @@ describe('a paired phone with no room for its files (#502)', () => {
     expect((await useStore.getState().keptChanges()).map(k => k.uid)).toEqual(['b'])
   })
 
-  it('what is kept takes in what an older sign-out kept for the same account', async () => {
+  it('is kept beside what an older sign-out kept for the same account', async () => {
     await offlineWith('w2')
     const old = { server: BASE, uid: 'u1', name: 'andi', at: 1, state: { ...clone(DEF), workouts: [workout('old', '2026-09-01')] } }
     useStore = await openPhone(h.files, { stashes: { [BASE + '|u1']: old } })
     stores.push(useStore)
     await useStore.getState().boot()
     expect(await useStore.getState().disconnectServer({ force: true })).toMatchObject({ stashed: true })
-    expect(ids((await useStore.getState().keptState(BASE, 'u1')).workouts)).toEqual(['old', 'w1', 'w2'])
+    const { keptChanges, keptState } = useStore.getState()
+    const kept = await keptChanges()
+    expect(kept.map(k => [k.server, k.uid])).toEqual([[BASE, 'u1'], [BASE, 'u1']])
+    const all = await Promise.all(kept.map(async k => ids((await keptState(k.server, k.uid, k.at)).workouts)))
+    expect(all).toEqual([['old'], ['w1', 'w2']])
   })
 })
 
@@ -773,6 +805,28 @@ describe('remote-mode boot and the durable file mirror', () => {
     expect(ids(useStore.getState().S.workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
     expect(ids(srv.doc().workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
     expect(ids(save().S.workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
+  })
+
+  it('moved over with only the old pairing file, and nobody said who is signed in at first: a deletion made then outlives a restart', async () => {
+    h.files.clear()
+    localStorage.clear()
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'remote', base: BASE, token: 'TOKEN-OLD', user: USER }))
+    const srv = serverWith(SERVER_STATE)
+    const up = h.server
+    h.server = (path, ...a) => (path === '/api/me' ? json(502, {}) : up(path, ...a))
+    let useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().pullState()
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    h.server = () => json(502, {})
+    useStore.getState().update(s => { s.workouts = [] })
+    await sleep(20)
+
+    h.server = up
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(srv.doc().workouts).toEqual([])
   })
 
   it('an ordinary start, mirror and storage in step, pulls as before and pushes nothing', async () => {
@@ -949,6 +1003,138 @@ describe('the device token', () => {
     await useStore.getState().boot()
     expect(await deviceToken()).toBe('TOKEN-OLD')
     expect(serverCalls().every(c => c.auth === 'Bearer TOKEN-OLD')).toBe(true)
+  })
+})
+
+// Reported as "Your server no longer accepts this phone" right after a start: the token had not come out of the phone's
+// secure storage in time, and the requests went without it.
+describe('a secure storage that is slow or fails', () => {
+  // `answers`: what each read of it does, the last one from then on.
+  async function phoneWith(...answers) {
+    pairedPhone()
+    const before = await freshStore()
+    await before.getState().boot()
+    await before.getState().saveNow()
+    const files = [...h.files]
+    before.setState({ user: null, ready: false })
+    await sleep(1000)
+    h.files.clear()
+    for (const [k, v] of files) h.files.set(k, v)
+    installFetch()
+    const reads = { n: 0 }
+    vi.doMock('@aparajita/capacitor-secure-storage', () => ({
+      SecureStorage: { get: async k => (k === 'forklift.deviceToken' ? answers[Math.min(reads.n++, answers.length - 1)]() : null), set: async () => {}, remove: async () => {} },
+    }))
+    return { useStore: await freshStore(), reads }
+  }
+  afterEach(() => { vi.doUnmock('@aparajita/capacitor-secure-storage') })
+  const never = () => new Promise(() => {})
+  const busy = () => { throw new Error('keystore busy') }
+  const token = () => 'TOKEN-OLD'
+  const auths = () => [...new Set(serverCalls().map(c => c.auth))]
+
+  it.each([['is slow', never], ['fails', busy]])('that %s is no refusal: nothing goes out without the token, and it is tried again', async (_name, bad) => {
+    const srv = serverWith(SERVER_STATE)
+    const { useStore } = await phoneWith(bad, bad, bad, bad, token)
+    const booted = useStore.getState().boot()
+    const food = (await import('../lib/api.ts')).api('/api/me').catch(e => e) // a screen that asks before the start is through
+    await sleep(10_000)
+    await booted
+    expect(await food).toMatchObject({ code: 'token-unread' })
+    expect(serverCalls()).toEqual([])
+    expect(useStore.getState().user).toMatchObject({ id: USER.id })
+    expect(useStore.getState().sync).toMatchObject({ status: 'offline', auth: false, lastError: { code: 'token-unread' } })
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await sleep(15_000)
+    expect(serverCalls()).toEqual([])
+    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 1 })
+
+    await useStore.getState().syncNow() // as the app does every half minute
+    expect(useStore.getState().sync.status).toBe('ok')
+    expect(auths()).toEqual(['Bearer TOKEN-OLD'])
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2'])
+  })
+
+  it('that has no token says that the phone has to sign in again', async () => {
+    serverWith(SERVER_STATE)
+    const { useStore } = await phoneWith(() => null)
+    await useStore.getState().boot()
+    expect(serverCalls()).toEqual([])
+    expect(useStore.getState().sync).toMatchObject({ status: 'auth', server: BASE, lastError: { code: 'not-paired' } })
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+  })
+
+  it('signing in on another server: until the account is switched over, requests still go to the old one', async () => {
+    serverWith(SERVER_STATE)
+    const { useStore } = await phoneWith(token)
+    await useStore.getState().boot()
+    const { connect } = await import('../lib/remote.ts')
+    const OTHER = 'https://other.example.com'
+    const { fetch } = globalThis
+    let during
+    globalThis.fetch = window.fetch = vi.fn(async (url, init) => {
+      if (!String(url).startsWith(OTHER)) return fetch(url, init)
+      during = (await import('../lib/api.ts')).remoteAuth()
+      return json(200, { token: 'T2', user: { id: 'u2', name: 'bea' } })
+    })
+    const signedIn = connect(OTHER, 'pw')
+    await signedIn
+    expect(during.base).toBe(BASE)
+    expect((await import('../lib/api.ts')).remoteAuth().base).toBe(OTHER)
+  })
+})
+
+// lib/food-waiting.ts; the rest of it in useStore.food.test.jsx.
+describe('food that waits, as the phone signs in somewhere else', () => {
+  afterEach(() => { h.food = null })
+  const NEW = 'https://new.example.com'
+  const entry = name => ({ date: '2026-12-14', mealSlot: 'breakfast', amount: 1, unit: 'serving', custom: { name, nutrients: {} } })
+  /** A phone with food for its server that did not arrive, about to sign in at NEW as `user`. */
+  async function moving(user) {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const sent = []
+    let up = false
+    h.food = async (url, init) => {
+      if (!up) throw new TypeError('Failed to fetch')
+      return fakeTrpcFetch((path, input) => {
+        if (path === 'food.diary.add') sent.push([new URL(url).origin, init.headers.Authorization, input.custom.name])
+        return { entry: { id: 'e1', date: '2026-12-14' } }
+      })(url, init).then(async a => new Response(JSON.stringify(await a.json())))
+    }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const { diary, flushOutbox } = await import('./useFood.ts')
+    await diary.add(entry('Egg'))
+    const { fetch } = globalThis
+    globalThis.fetch = window.fetch = vi.fn(async (url, init) => {
+      if (!String(url).startsWith(NEW) || String(url).includes('food.')) return fetch(url, init)
+      if (!String(url).endsWith('/api/login/device')) return fetch(String(url).replace(NEW, BASE), init)
+      // The flush runs right as the sign-in is through.
+      up = true
+      return { ...json(200, {}), json: async () => { void flushOutbox(); return { token: 'TOKEN-NEW', user } } }
+    })
+    return { useStore, sent, srv, flushOutbox }
+  }
+
+  it('as another account: none of it goes there', async () => {
+    const { useStore, sent, flushOutbox } = await moving({ id: 'u2', name: 'bea' })
+    await useStore.getState().connectToServer(NEW, 'pw', async () => false)
+    await flushOutbox()
+    await sleep(31_000)
+    expect(sent.filter(([to]) => to === NEW)).toEqual([])
+    expect(sent.every(([, token]) => token === 'Bearer TOKEN-OLD')).toBe(true)
+  })
+
+  it('as the same account, whose server has moved: it goes along', async () => {
+    const { useStore, sent, flushOutbox } = await moving(USER)
+    const { food } = h
+    h.food = async (url, init) => { if (url.startsWith(BASE)) throw new TypeError('Failed to fetch'); return food(url, init) }
+    await useStore.getState().connectToServer(NEW, 'pw', async () => false)
+    await flushOutbox()
+    await sleep(31_000)
+    expect(sent).toEqual([[NEW, 'Bearer TOKEN-NEW', 'Egg']])
+    expect(useStore.getState().unsyncedChanges().owed).toBe(false)
   })
 })
 
@@ -1178,7 +1364,7 @@ describe('a file newer than storage with a broken record in it', { timeout: 3000
   it('takes no unsent weigh-in of the same day along', async () => {
     const day = (...ws) => ws.map(x => ({ d: '2026-09-20', w: x }))
     const { srv } = await startWith(f => { f.bodyweight = [{ d: '2026-09-20', w: 'x' }, ...day(83)] }, { here: s => { s.bodyweight = day(82, 83) } })
-    expect(srv.doc().bodyweight).toEqual(day(82, 83))
+    expect(srv.doc().bodyweight.map(b => b.ins.map(r => r.w))).toEqual([[82, 83]])
   })
 
   it('the unit itself, after a switch only the file has: no number changes its meaning', async () => {
@@ -1216,4 +1402,73 @@ it('stopped right after an edit lost to a later one: what it was is in the file 
   localStorage.removeItem('gym_set_aside')
   useStore = await freshStore()
   expect(useStore.getState().setAsideList().pieces.map(p => [p.key, p.data.note])).toEqual([['workout:w1', 'mine']])
+})
+
+describe('the server has moved to another address', () => {
+  const MOVED = 'https://new.example.com'
+  afterEach(() => { delete h.moved })
+  const THREE = { ...SERVER_STATE, workouts: ['w1', 'w3', 'w2'].map((id, i) => workout(id, `2026-09-1${i}`)) }
+  const noted = (S, id, note) => { S.workouts.find(w => w.id === id).note = note }
+  const without = (S, id) => ({ ...S, workouts: S.workouts.filter(w => w.id !== id) })
+  const edit = name => ({ op: 'add', key: 'k-' + name, name, body: { date: '2026-12-14', mealSlot: 'lunch', amount: 1, unit: 'serving', custom: { name, nutrients: {} } }, at: 1 })
+  const count = whose => import('../lib/food-waiting.ts').then(m => m.countFood(whose))
+
+  /** In step, then without a connection, with w3 deleted here. */
+  async function cutOff() {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts = clone(THREE.workouts) })
+    await useStore.getState().pushState()
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w3', 'w2']) // w2 last: no other has to move as it goes
+    h.server = () => { throw new TypeError('Failed to fetch') }
+    useStore.getState().update(s => { s.workouts = s.workouts.filter(w => w.id !== 'w3') })
+    await useStore.getState().pushState()
+    return { srv, useStore }
+  }
+  /** Another device corrects w1 and deletes w2, and then something else is changed here. */
+  async function goneOn({ srv, useStore }) {
+    await sleep(50)
+    const doc = clone(srv.doc())
+    noted(doc, 'w1', 'corrected')
+    srv.write(without(doc, 'w2'))
+    await new Promise(r => { setImmediate(r) })
+    useStore.getState().update(s => { s.restSec = 45 })
+  }
+
+  it('signed in again there, what another device did meanwhile stays, and so does what was done here', async () => {
+    const { srv, useStore } = await cutOff()
+    await goneOn({ srv, useStore })
+    Object.assign(h, { server: srv.handle, moved: MOVED })
+    const ask = vi.fn(async () => true)
+    await useStore.getState().connectToServer('new.example.com', 'pw', ask)
+    expect(ask).not.toHaveBeenCalled()
+    expect(srv.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'corrected']])
+    expect(useStore.getState().S.workouts.map(w => [w.id, w.note])).toEqual([['w1', 'corrected']])
+    expect(srv.doc().restSec).toBe(45)
+    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: false, count: 0 })
+    expect(save().sync.server).toBe(MOVED)
+  })
+
+  it('after a disconnect it asks whether that is the same server, and then adds what was kept, food too', async () => {
+    const { srv, useStore } = await cutOff()
+    const { saveList } = await import('../lib/food-waiting.ts')
+    saveList('outbox', [edit('Egg')])
+    await goneOn({ srv, useStore })
+    await useStore.getState().disconnectServer({ force: true })
+    Object.assign(h, { server: srv.handle, moved: MOVED })
+    await useStore.getState().connectToServer('new.example.com', 'pw', async () => true)
+    // It may be another copy of that server: nothing goes there by itself.
+    expect(srv.doc().restSec).toBe(90)
+    const [kept, ...more] = await useStore.getState().keptChanges()
+    expect([kept, more]).toEqual([expect.objectContaining({ server: BASE, uid: USER.id, food: 1, elsewhere: true }), []])
+
+    expect(await useStore.getState().takeKept(kept.server, kept.uid)).toBe(true)
+    expect(srv.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'corrected']])
+    expect(srv.doc().restSec).toBe(45)
+    expect(await useStore.getState().keptChanges()).toEqual([])
+    expect([await count(BASE + '|' + USER.id), await count(MOVED + '|' + USER.id)]).toEqual([0, 1])
+    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 0, food: 1 }) // this server takes no food
+  })
 })

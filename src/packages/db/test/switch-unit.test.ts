@@ -60,10 +60,16 @@ const DOC: Doc = {
     { id: 'r2', name: 'Rest', ex: [] }
   ],
   bodyweight: [
-    { d: '2026-12-01', w: 81.4, t: 10, ins: [{ t: 10, w: 81.4 }] },
-    { d: '2026-12-02', w: 81, t: 20 }
+    { d: '2026-12-01', w: 81.4, t: 10, ins: [{ id: 'a', d: '2026-12-01', at: '07:00', t: 10, w: 81.4 }] },
+    {
+      d: '2026-12-02',
+      w: 81,
+      t: 20,
+      // What the scale measured is in kg, whatever unit the profile is in.
+      ins: [{ id: 'b', d: '2026-12-02', at: '07:00', t: 20, w: 81, seen: { t: 20, kg: 81.05 }, body: { water: 47.5 } }]
+    }
   ],
-  measurements: [{ d: '2026-12-01', waist: 84 }],
+  measurements: [{ id: 'm1', d: '2026-12-01', waist: 84 }],
   exWeights: {
     '0025': { w: 82.5, d: '2026-12-01' },
     '0294': { w: 35, d: '2026-12-02' },

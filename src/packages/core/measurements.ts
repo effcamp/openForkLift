@@ -187,6 +187,7 @@ export function emptyMeasurement(date: string, custom: readonly CustomMeasuremen
 // a backup must not lose history merely because its custom-field definition is absent.
 export function normalizeMeasurementEntry(raw: Obj = {}, custom: readonly CustomMeasurement[] = []): MeasurementEntry {
   const entry = emptyMeasurement(typeof raw.d === 'string' ? raw.d : '', custom)
+  if (typeof raw.id === 'string' && raw.id) entry.id = raw.id
   entry.t = Number.isFinite(Number(raw.t)) ? Number(raw.t) : entry.t
   for (const key of MEASUREMENT_KEYS) entry[key] = valid(raw[key], builtinUnit(key))
   const note =
@@ -222,8 +223,8 @@ function mergeMeasurementEntries(a: MeasurementEntry, b: MeasurementEntry): Meas
   const entry: MeasurementEntry = { ...a, t: b.t }
   for (const key of MEASUREMENT_KEYS) entry[key] = b[key] ?? a[key]
   if (b.note || a.note) entry.note = b.note || a.note
-  const other = new Map(a.other.map(o => [o.id, o]))
-  for (const o of b.other) {
+  const other = new Map((a.other ?? []).map(o => [o.id, o]))
+  for (const o of b.other ?? []) {
     const prev = other.get(o.id)
     // An empty later reading must not replace the unit attached to the value we keep.
     other.set(o.id, prev && o.value == null ? { ...prev, name: o.name } : o)
@@ -263,16 +264,22 @@ export function normalizeMeasurementsState<S extends MeasurementState>(state: S)
 
   // One entry per date is what the logging form enforces and what every reader assumes — the
   // history keys on the date, editing looks up by it and deleting filters by it. State that
-  // never went through the form (an imported backup, a sync from another client) can still
+  // never went through the form (an imported backup, two devices that each logged one) can still
   // carry two rows for a day, so they are folded here rather than left to surface as a
   // duplicate React key and an edit that silently drops the other row.
+  state.measurements = onePerDay(entries)
+  return state
+}
+
+/** Two entries of one day as the one they make: they are kept apart until the day is edited. The very same list when there
+    are none. */
+export function onePerDay(entries: MeasurementEntry[]): MeasurementEntry[] {
   const byDate = new Map<string, MeasurementEntry>()
   for (const entry of entries) {
     const prev = byDate.get(entry.d)
     byDate.set(entry.d, prev ? mergeMeasurementEntries(prev, entry) : entry)
   }
-  state.measurements = [...byDate.values()]
-  return state
+  return byDate.size === entries.length ? entries : [...byDate.values()]
 }
 
 export function measurementValue(entry: MeasurementEntry | null | undefined, key: string): number | null {

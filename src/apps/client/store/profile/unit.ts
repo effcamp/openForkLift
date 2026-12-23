@@ -1,7 +1,6 @@
 // Settings, Units: kg or lb for the whole profile, its numbers converted or only their label changed.
 import { askForUnit } from '../../lib/sync-transport.ts'
 import { convertStateUnit } from '@forklift/core/units'
-import { highestStamp } from '@forklift/core/sync-merge'
 import { failed } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { clone } from './defaults.ts'
@@ -28,12 +27,11 @@ export async function setUnit(ctx: Ctx, to: Unit, { convert = true }: { convert?
   return ctx.switching
 }
 
-// The choice is stamped (`unitSet`), so that a merge with a copy in the other unit brings that one over
-// (core/sync-merge.ts).
+// The choice is stamped (`unitSet`), so that another copy in the other unit is brought over the same way (in-unit.ts).
 function switchHere(ctx: Ctx, to: Unit, convert: boolean) {
   const S0 = ctx.get().S
   const S = clone(convert ? convertStateUnit(S0, to) : { ...S0, unit: to })
-  S.unitSet = { at: Math.max(Date.now(), highestStamp(S0) + 1), convert }
+  S.unitSet = { at: Math.max(Date.now(), (S0.unitSet?.at || 0) + 1), convert }
   persist(ctx, S)
 }
 

@@ -1,26 +1,23 @@
-// Whether this is a release or a debug APK, as Android says it (BuildInfoPlugin.java).
+// Whether this is a release APK, as Android says it (BuildInfoPlugin.java).
 import { MOBILE } from './mobile.ts'
 
-let debug: Promise<boolean | null> | null = null
+let release: Promise<boolean> | null = null
 
-/** Null when nobody can say: a browser, or an app without the plugin. */
-async function ask(): Promise<boolean | null> {
-  if (!MOBILE) return null
+async function ask(): Promise<boolean> {
+  if (!MOBILE) return false
   try {
     const { Capacitor, registerPlugin } = await import('@capacitor/core')
-    if (Capacitor.getPlatform() !== 'android') return null
+    if (Capacitor.getPlatform() !== 'android') return false
     const r = await registerPlugin<{ get(): Promise<{ debug?: boolean } | null> }>('BuildInfo').get()
-    return r?.debug ?? null
+    return r?.debug === false
   } catch {
-    return null
+    return false
   }
 }
-const asked = () => (debug ??= ask())
 
 /** Whether this is a release APK (BuildConfig.DEBUG false), which pairs with https:// servers
  *  only (lib/remote.ts, res/xml/network_security_config.xml). A debug APK, the browser and the
  *  mobile bundle in a dev browser are not held to it. */
-export const httpsOnlyBuild = async (): Promise<boolean> => (await asked()) === false
-
-/** Whether this is surely a debug APK. */
-export const debugBuild = async (): Promise<boolean> => (await asked()) === true
+export function httpsOnlyBuild(): Promise<boolean> {
+  return (release ??= ask())
+}

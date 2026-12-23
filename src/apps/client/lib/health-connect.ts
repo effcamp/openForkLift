@@ -307,46 +307,56 @@ function keptSession(S: Profile, w: Workout, o: KeptBy, now: number): SessionRec
 // fingerprint per record stays small next to a history of hundreds of workouts with their notes.
 export const recordKey = (rec: unknown): string => importId('', JSON.stringify(rec))
 
-// A removed day takes all its weigh-ins with it (planSync matches the `*`); one weigh-in
-// removed from a day that keeps others is on record in that day's `gone`.
-function goneWeighIns(S: Profile, del: Record<string, Record<string, unknown> | undefined>, out: Set<string>): void {
-  for (const [k, at] of Object.entries(del.bodyweight || {}))
-    if (Number(at) > 0) {
-      out.add('opengym-bw-' + k)
-      out.add('opengym-bw-' + k + '-*')
+/** What was deleted, each with when: workouts and weigh-ins by id, and whole days of weigh-ins, as a copy without lists and the
+    versions up to v0.71 noted them. */
+export interface Deleted {
+  workouts: Record<string, number>
+  weighIns: Record<string, number>
+  bodyweight: Record<string, number>
+}
+
+/**
+ * What was deleted of a profile: as the lists of the sync have it (`listed`, store/profile/records.ts deletedOf), what a
+ * copy without lists says of itself (S.deleted: a guest's, store/profile/saving.ts noteGone), and what an older version
+ * left in the profile: a negative time there is one that was added back, and S.resetIds is what a "Reset everything" took,
+ * a weigh-in by its day and time ("2026-09-17|1758…").
+ */
+export function deletedIn(S: Profile, listed?: Deleted): Deleted {
+  const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+  const old = isMap(S?.deleted) ? S.deleted : {}
+  const reset = isMap(S?.resetIds) ? S.resetIds : {}
+  const of = (field: 'workouts' | 'bodyweight'): Record<string, number> => {
+    const own = Object.entries(isMap(old[field]) ? old[field] : {}).filter(([, at]) => Number(at) > 0)
+    const wiped = (Array.isArray(reset[field]) ? (reset[field] as unknown[]) : []).map(k =>
+      field === 'workouts' ? String(k) : String(k).replace(/\|.*$/, '')
+    )
+    return {
+      ...Object.fromEntries(wiped.map(k => [k, Number(S?.resetAt) || 0])),
+      ...Object.fromEntries(own.map(([k, at]) => [k, Number(at)])),
+      ...listed?.[field]
     }
-  for (const b of (S?.bodyweight || []) as ({ d?: string; gone?: unknown } | null)[]) {
-    if (!b?.d || !b.gone || typeof b.gone !== 'object') continue
-    for (const [rid, at] of Object.entries(b.gone)) if (Number(at) > 0) out.add(weightRecordId(b.d, rid))
+  }
+  const gone = Object.entries(S?.weighInsGone ?? {}).map(([id, g]): [string, number] => [id, Number(g?._ts) || 1])
+  // A day by itself is one that v0.71 or earlier deleted whole (packages/db/weigh-in-ids.ts).
+  const isDay = ([id]: [string, number]) => /^\d{4}-\d{2}-\d{2}$/.test(id)
+  return {
+    workouts: of('workouts'),
+    weighIns: { ...Object.fromEntries(gone.filter(g => !isDay(g))), ...listed?.weighIns },
+    bodyweight: { ...Object.fromEntries(gone.filter(isDay)), ...of('bodyweight') }
   }
 }
 
 /**
- * The record ids openGym has on record as deleted: a workout or a weigh-in day removed on this
- * device or on another one whose removal synced in (S.deleted, core/sync-merge.ts stampDeletions;
- * a negative stamp is an add-back), and everything a "Reset everything" wiped (S.resetIds).
+ * The record ids openGym has on record as deleted: a workout removed on this device or on another one. Weigh-ins are not
+ * written there any more.
  * Only these are taken out of Health: a copy that merely lacks a workout (signed out, a guest
  * copy, a state not loaded yet) never empties Health Connect.
  */
-export function goneIds(S: Profile): Set<string> {
-  const out = new Set<string>()
-  const del = (S?.deleted && typeof S.deleted === 'object' ? S.deleted : {}) as Record<
-    string,
-    Record<string, unknown> | undefined
-  >
-  for (const [k, at] of Object.entries(del.workouts || {})) if (Number(at) > 0) out.add('opengym-w-' + k)
+export function goneIds(S: Profile, deleted: Deleted = deletedIn(S)): Set<string> {
+  const out = new Set(Object.keys(deleted.workouts).map(k => 'opengym-w-' + k))
   // The copies of imported workouts written before #881: openGym's own, so they go again (the
   // other app's copy, the original, stays).
   for (const w of S?.workouts || []) if (isImportedWorkout(w)) out.add('opengym-w-' + w.id)
-  goneWeighIns(S, del, out)
-  const reset = (S?.resetIds && typeof S.resetIds === 'object' ? S.resetIds : {}) as Record<string, unknown>
-  for (const k of Array.isArray(reset.workouts) ? reset.workouts : []) out.add('opengym-w-' + k)
-  // A weigh-in is named by its day and time there ("2026-09-17|1758…"); Health knows it by day.
-  for (const k of Array.isArray(reset.bodyweight) ? reset.bodyweight : []) {
-    const d = String(k).split('|')[0]
-    out.add('opengym-bw-' + d)
-    out.add('opengym-bw-' + d + '-*')
-  }
   return out
 }
 

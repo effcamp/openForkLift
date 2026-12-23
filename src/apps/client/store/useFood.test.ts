@@ -10,6 +10,7 @@ import { fakeServer, Refuse } from '../test/utils/food-server.ts'
 import { answered } from '../test/utils/trpc.ts'
 import { _forgetDays, keptDay } from '../lib/food-days.ts'
 import { queryClient, trpc } from '../lib/query.ts'
+import { loadOutbox } from '../lib/food-outbox.ts'
 import { dayQuery } from '../lib/food-queries.ts'
 import { diary, flushOutbox, patchMe, useFood, useFoodDay, type FoodDay } from './useFood.ts'
 import type { DiaryDay, DiaryEntry, NewEntry } from '@forklift/contract/food/types'
@@ -188,7 +189,7 @@ describe('logging food', () => {
     })
     expect(e.id).toMatch(/^pending:/)
     expect(names()).toEqual(['Egg'])
-    expect(JSON.parse(localStorage.getItem('forklift_food_outbox') ?? '[]')).toHaveLength(1)
+    expect(loadOutbox()).toHaveLength(1)
 
     s.online = true
     s.calls.length = 0
@@ -219,7 +220,7 @@ describe('logging food', () => {
     await doing(() => flushOutbox())
     expect(s.logged).toEqual([])
     expect(names()).toEqual(['Egg'])
-    expect(JSON.parse(localStorage.getItem('forklift_food_outbox') ?? '[]')).toHaveLength(1)
+    expect(loadOutbox()).toHaveLength(1)
     expect(useFood.getState().refused).toEqual([])
     await doing(() => flushOutbox())
     expect(s.logged).toHaveLength(1)
@@ -324,9 +325,9 @@ describe('logging food', () => {
     expect(useFood.getState()).toMatchObject({ outbox: [], refused: kept })
     expect(names()).toEqual([])
     // still there after a restart, until the person has seen it
-    expect(JSON.parse(localStorage.getItem('forklift_food_refused') ?? '[]')).toMatchObject(kept)
+    expect(loadOutbox('refused')).toMatchObject(kept)
     act(() => useFood.getState().clearRefused())
-    expect(localStorage.getItem('forklift_food_refused')).toBeNull()
+    expect(loadOutbox('refused')).toEqual([])
   })
   it('logs several foods and reads the day once', async () => {
     const s = server()

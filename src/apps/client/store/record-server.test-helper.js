@@ -8,6 +8,7 @@
 import { pretendServer } from '@forklift/db/pretend-server'
 import { splitProfile } from '../lib/profile-records.ts'
 import { isUnit } from '../lib/edit-list.ts'
+import { dayBefore, withoutId } from './profile/fixed-ids.ts'
 import { hashOf } from '../lib/set-aside.ts'
 import { putSave } from '../test/utils/saved.ts'
 
@@ -15,6 +16,14 @@ const clone = v => JSON.parse(JSON.stringify(v))
 const key = (kind, id) => kind + ':' + id
 const pageOrigin = () => { try { return location.origin && location.origin !== 'null' ? location.origin : '' } catch { return '' } }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/** A record as those versions had it: a weigh-in was its day, which had one weight, named by it and the time of its last edit. */
+function asBefore(k, r) {
+  if (r.kind === 'measurement') return [k, withoutId(r.data), 0]
+  if (r.kind !== 'weigh_in') return [k, r.data, r.ord]
+  const { d, t } = r.data
+  return [key('weigh_in', d + (t == null ? '' : '|' + t)), dayBefore({ d, w: r.data.w, ...(t == null ? {} : { t }), ins: [r.data] }), 0]
+}
 
 /** `now`: the server's own clock, where the test gives the device another. */
 export function recordServer(api, initial = null, { fallback, now = () => Date.now() } = {}) {
@@ -71,7 +80,10 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
     /** The same as the versions up to v0.69 had it: per record its version and a hash. */
     inStepBefore(owner, base = pageOrigin()) {
       const cursor = rules.cursor()
-      const known = Object.fromEntries([...recs].filter(([, r]) => !r.deleted).map(([k, r]) => [k, { v: r.version, h: hashOf(r.data), o: r.ord }]))
+      const known = Object.fromEntries([...recs].filter(([, r]) => !r.deleted).map(([k, r]) => {
+        const [name, data, o] = asBefore(k, r)
+        return [name, { v: r.version, h: hashOf(data), o }]
+      }))
       return { owner, server: base, cursor, known, inflight: null, edits: {}, heard: { start: rules.serverStart().start, read: cursor, at: Date.now() } }
     },
     /** The server starts again, with all it has. */

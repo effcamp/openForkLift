@@ -26,11 +26,18 @@ export const SAMPLE = {
   ],
   customEx: [{ id: 'c1', name: 'Landmine press' }],
   bodyweight: [
-    { d: '2026-12-01', w: 81.4, t: 10 },
-    { d: '2026-12-01', w: 81.2, t: 20 },
-    { d: '2026-12-02', w: 81 }
+    {
+      d: '2026-12-01',
+      w: 81.4,
+      t: 20,
+      ins: [
+        { id: 'a', d: '2026-12-01', at: '07:00', w: 81.4, t: 10 },
+        { id: 'b', d: '2026-12-01', at: '21:00', w: 82, t: 20 }
+      ]
+    },
+    { d: '2026-12-02', w: 81, t: 30, ins: [{ id: 'c', d: '2026-12-02', at: null, w: 81, t: 30 }] }
   ],
-  measurements: [{ d: '2026-12-01', waist: 84 }],
+  measurements: [{ id: 'm1', d: '2026-12-01', waist: 84 }],
   gymCards: [{ id: 'g1', label: 'Gym', value: '123', fmt: 'qrcode' }],
   equipProfiles: [],
   programmes: { p1: { id: 'p1', name: '5/3/1' } },

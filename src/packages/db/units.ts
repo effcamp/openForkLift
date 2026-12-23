@@ -4,7 +4,8 @@
 import { withCustom } from '@forklift/core/exercises'
 import type { State } from '@forklift/core/model'
 import { convertStateUnit } from '@forklift/core/units'
-import { LIST_KINDS, MAP_KINDS, joinProfile } from './records.ts'
+import { declared, isList } from '@forklift/core/synced'
+import { itemsOf, joinProfile, placeOf } from './records.ts'
 import type { Kind, ProfileRecord } from './records.ts'
 
 export type Unit = 'kg' | 'lb'
@@ -18,14 +19,6 @@ interface InUnit {
 
 /** A unit as it is stored: a profile that says none is in kg. */
 export const asUnit = (v: unknown): Unit => (v === 'lb' ? 'lb' : 'kg')
-
-/** Where a record is in the profile document: its field, and its place in that. */
-function placeOf({ kind, id }: InUnit): { field: string; key: string | null } {
-  if (kind === 'setting') return { field: id, key: null }
-  if (kind === 'map_entry') return { field: id.slice(0, id.indexOf(':')), key: id.slice(id.indexOf(':') + 1) }
-  if (kind in MAP_KINDS) return { field: MAP_KINDS[kind as keyof typeof MAP_KINDS], key: id }
-  return { field: LIST_KINDS[kind as keyof typeof LIST_KINDS], key: '0' }
-}
 
 /** The data in `to` of each of the `records` that is in the other unit; one that does not say is in `profile`, the
     profile's. Undefined where the new unit has no such record: a bar that is now the usual one for its exercise.
@@ -46,11 +39,15 @@ export function dataIn<R extends InUnit>(records: R[], to: Unit, profile: Unit):
   withCustom(customEx, () => {
     for (const r of old) {
       const { field, key } = placeOf(r)
-      const own: unknown = key === null ? r.data : r.kind in LIST_KINDS ? [r.data] : { [key]: r.data }
+      const inList = isList(declared(field))
+      const own: unknown = key === null ? r.data : inList ? [r.data] : { [key]: r.data }
       const part = { barDefaults, exUnit, [field]: own, unit: from } as unknown as State
       try {
         const turned = (convertStateUnit(part, to) as unknown as Doc)[field]
-        out.set(r, key === null ? turned : (turned as Doc)[key])
+        const [item] = inList ? itemsOf(field, turned as unknown[]) : []
+        if (item) out.set(r, item.data)
+        // An item that is gone was not to be read. Of a map, the new unit has no such entry.
+        else if (!inList) out.set(r, key === null ? turned : (turned as Doc)[key])
       } catch {
         /* not to be read */
       }

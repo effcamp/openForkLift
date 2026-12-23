@@ -1,5 +1,5 @@
 import { t } from '@forklift/core/i18n'
-import type { LocalExtras } from '@forklift/core/sync-merge'
+import type { LocalExtras } from '../store/profile/types.ts'
 import { confirmSheet } from './ConfirmSheet.tsx'
 
 // "1 workouts and 1 weigh-ins" read wrong: a count of one takes the singular, per noun. Four

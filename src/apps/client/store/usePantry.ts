@@ -26,6 +26,7 @@ import {
   type PantryWhat,
   type PantryWrite
 } from '../lib/food-pantry.ts'
+import { foodOwner, foodTurn, onFoodOwner, type Turn } from '../lib/food-waiting.ts'
 import type { Food } from '@forklift/contract/food/types'
 import { useUI } from './useUI.ts'
 
@@ -64,20 +65,27 @@ export const pantryFood = (barcode: string): Food | null => foodOf(rowsNow(), { 
 export type Outcome =
   { done: true; was: 'new' | 'home' | 'usedUp' | null; food: Food | null; barcode: string | null } | { done: false }
 
-async function send(w: PantryWrite): Promise<Extract<Outcome, { done: true }>> {
+async function send(w: PantryWrite, signal: AbortSignal): Promise<Extract<Outcome, { done: true }>> {
+  const how = { ...ALONE, signal }
   const what = w.foodId ? { foodId: w.foodId } : { barcode: w.barcode ?? '' }
   const { pantry } = trpcClient.food
   if (w.op !== 'put') {
-    await pantry.take.mutate({ ...what, ...(w.op === 'forget' ? { forget: true } : {}) }, ALONE)
+    await pantry.take.mutate({ ...what, ...(w.op === 'forget' ? { forget: true } : {}) }, how)
     return { done: true, was: null, food: null, barcode: w.barcode ?? null }
   }
   // on its own: a barcode may be looked up online, and the scanner's screen covers this page
-  return { done: true, ...(await pantry.put.mutate(what, ALONE)) }
+  return { done: true, ...(await pantry.put.mutate(what, how)) }
 }
 
 const isLatest = (w: PantryWrite) => waiting().some(x => x.id === w.id)
 /** The write is over: the list shows what came of it before the waiting one goes, and is read again. */
-function settle(w: PantryWrite, food?: Food | null) {
+function settle(w: PantryWrite, { whose }: Turn, food?: Food | null) {
+  // another signed in meanwhile: it only leaves the list of whose it was
+  if (whose !== foodOwner())
+    return saveWaiting(
+      loadWaiting(whose).filter(x => x.id !== w.id),
+      whose
+    )
   const latest = isLatest(w)
   if (food !== undefined) {
     const done = { ...w, ...(food ? { food } : {}) }
@@ -97,14 +105,15 @@ function waits(w: PantryWrite): Outcome {
 /** One write, to its end. Throws only what the server will never take. */
 async function attempt(w: PantryWrite): Promise<Outcome> {
   if (!isLatest(w)) return { done: false }
-  if (isBehind(waiting(), w)) return waits(w)
+  const turn = foodTurn()
+  if (!turn || isBehind(waiting(), w)) return waits(w)
   try {
-    const r = await send(w)
-    settle(w, r.food)
+    const r = await send(w, turn.signal)
+    settle(w, turn, r.food)
     return r
   } catch (e) {
     if (isRefused(e)) {
-      settle(w)
+      settle(w, turn)
       throw e
     }
     return waits(w)
@@ -206,3 +215,7 @@ queryClient.getQueryCache().subscribe(e => {
   if (Array.isArray(path) && path.join('.') === LIST && waiting().some(x => x.waits)) void flushPantry()
 })
 queueMicrotask(() => void flushPantry())
+onFoodOwner(() => {
+  usePantryWaiting.setState({ waiting: loadWaiting() })
+  void Promise.resolve(flushing).then(flushPantry)
+})

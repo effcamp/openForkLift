@@ -1,13 +1,10 @@
 // Body composition (lib/health-read.ts bodyCompSummary): the latest of each value a scale gave, with the
-// change over about a month. From the phone's health hub, which has body fat, lean mass, bone mass, body
-// water and BMR (switch in Settings → Integrations → Health Connect), or from a scale of ours, which also
-// has muscle, visceral fat and the resistance. All of it is in the profile's S.bodyComp, which syncs, so
-// every device signed in to the account shows it. Read-only.
+// change over about a month. A scale of ours and openScale's history have them on their weigh-ins. What came
+// from the phone's health hub (switch in Settings → Integrations → Health Connect) is in S.bodyComp.
 import { bodyCompSummary, bodyCompLists, LB_PER_KG } from '../lib/health-read.ts'
 import { fmtDate, fmtNum, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
-import { isOurs } from '@forklift/core/scale-log'
-import type { BodyCompRecord, WeightUnit } from '@forklift/core/model'
+import type { BodyCompRecord, Weighin, WeightUnit } from '@forklift/core/model'
 
 const LABEL: Record<string, string> = {
   fat: 'Body fat',
@@ -30,12 +27,12 @@ export function bodyCompValue(kind: string, v: number, unit: WeightUnit | undefi
   return { v: Math.round((lb ? v * LB_PER_KG : v) * 10) / 10, unit: lb ? 'lb' : 'kg' }
 }
 
-/** Where the values shown are from. */
+/** Where the values shown are from. What the hub does not have is on a weigh-in. */
 function origin(rows: readonly BodyCompRow[], bodyComp: Record<string, BodyCompRecord> | null | undefined): string {
-  const shown = Object.values(bodyComp ?? {}).filter(e => rows.some(r => e?.k === r.kind && e.t === r.t))
-  if (shown.length && shown.every(e => isOurs(e.src))) return t('From your scale')
-  if (shown.some(e => isOurs(e.src))) return t('From your scale and Health Connect')
-  return shown.some(e => e.src === 'ah') ? t('From Apple Health') : t('From Health Connect')
+  const hub = Object.values(bodyComp ?? {}).filter(e => rows.some(r => e?.k === r.kind && e.t === r.t))
+  if (!hub.length) return t('From your scale')
+  if (rows.some(r => !hub.some(e => e.k === r.kind && e.t === r.t))) return t('From your scale and Health Connect')
+  return hub.some(e => e.src === 'ah') ? t('From Apple Health') : t('From Health Connect')
 }
 
 interface BodyCompRow {
@@ -47,16 +44,20 @@ interface BodyCompRow {
 
 export default function HealthBodyCard({
   unit,
-  bodyComp
+  bodyComp,
+  bodyweight
 }: {
   unit: WeightUnit | undefined
   bodyComp: Record<string, BodyCompRecord> | null | undefined
+  /** The days of weigh-ins, for what a scale measured with one. */
+  bodyweight?: Weighin[] | undefined
 }) {
-  const rows: BodyCompRow[] = bodyCompSummary(bodyCompLists(bodyComp))
+  const rows: BodyCompRow[] = bodyCompSummary(bodyCompLists(bodyComp, bodyweight))
   if (!rows.length) return null
+  const from = origin(rows, bodyComp)
   return (
     <div className="card hc-body">
-      <div className="muted small">{origin(rows, bodyComp)}</div>
+      <div className="muted small">{from}</div>
       <div className="hc-body-grid">
         {rows.map(r => {
           const now = bodyCompValue(r.kind, r.v, unit)
@@ -80,7 +81,9 @@ export default function HealthBodyCard({
         })}
       </div>
       <div className="small dim" style={{ marginTop: 10 }}>
-        {t('Straight from your scale, read-only. Change it where it was measured.')}
+        {from === t('From your scale')
+          ? t('Worked out by your scale. They belong to their weigh-in, and go when you delete it.')
+          : t('Straight from your scale, read-only. Change it where it was measured.')}
       </div>
     </div>
   )

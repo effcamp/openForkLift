@@ -3,19 +3,12 @@
 // this file puts them together.
 import { create } from 'zustand'
 import { adoptProfile, resumeAdoption } from './profile/adoption.ts'
-import {
-  autoBackupNow,
-  importBackup,
-  importConflict,
-  replaceState,
-  resetDemo,
-  resetEverything
-} from './profile/backups.ts'
+import { autoBackupNow, importBackup, importConflict, resetDemo, resetEverything } from './profile/backups.ts'
 import { boot } from './profile/boot.ts'
 import { createCtx } from './profile/context.ts'
 import { deleteHistoryEdit, discardHistoryEdit, saveHistoryEdit, update } from './profile/edits.ts'
 import { setUnit } from './profile/unit.ts'
-import { dropKept, keptChanges, keptState, savedMediaHashes } from './profile/kept.ts'
+import { dropKept, keptChanges, keptState, savedMediaHashes, takeKept } from './profile/kept.ts'
 import { disconnectServer, signOut, signOutAll } from './profile/leaving.ts'
 import { unsyncedChanges } from './profile/owed.ts'
 import { saveNow, takeTap } from './profile/save.ts'
@@ -55,7 +48,6 @@ export const useStore = create<StoreState>()((set, get) => {
     resetEverything: () => resetEverything(ctx),
     importConflict: backup => importConflict(ctx, backup),
     importBackup: (backup, opts) => importBackup(ctx, backup, opts),
-    replaceState: (S, push, opts) => replaceState(ctx, S, push, opts),
     autoBackupNow: () => autoBackupNow(ctx),
     isGuest: () => ctx.device.guest,
     setGuest: v => setGuest(ctx, v),
@@ -83,10 +75,11 @@ export const useStore = create<StoreState>()((set, get) => {
     takeTap: id => takeTap(ctx, id),
     asideTap: tap => asideTap(ctx, tap),
     keptChanges: async () => keptChanges(ctx),
-    keptState: async (server, uid) => keptState(ctx, server, uid),
-    dropKept: (server, uid) => dropKept(ctx, server, uid),
+    keptState: async (...which) => keptState(ctx, ...which),
+    takeKept: (...which) => takeKept(ctx, ...which),
+    dropKept: (...which) => dropKept(ctx, ...which),
     savedMediaHashes: () => savedMediaHashes(ctx),
-    adoptProfile: (ask, opts) => adoptProfile(ctx, ask, opts),
+    adoptProfile: ask => adoptProfile(ctx, ask),
     resumeAdoption: ask => resumeAdoption(ctx, ask),
     signOut: opts => signOut(ctx, opts),
     connectToServer: (url, password, ask, opts) => connectToServer(ctx, url, password, ask, opts),

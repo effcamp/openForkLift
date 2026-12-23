@@ -37,7 +37,7 @@ const mountWith = (bodyweight, more = {}) => {
 
 describe('Home body-weight card points', () => {
   it('places imported weigh-ins on their own days, not on the import moment', () => {
-    const stamp = Date.now()   // what the store's stampChange leaves on a fresh import
+    const stamp = Date.now()   // what an older version left on a fresh import
     const imported = [
       { d: '2021-01-05', w: 90, t: stamp },
       { d: '2021-06-05', w: 89, t: stamp },

@@ -3,6 +3,7 @@
 // app's own contract number is swapped on its way to the server, which is the real one.
 import { expect, test } from '@playwright/test'
 import { openApp } from '../open-app.ts'
+import { rpcPath } from '../rpc.ts'
 
 const PASSWORD = 'correct horse battery staple'
 
@@ -21,7 +22,7 @@ test('an app of an older contract keeps its changes until it is updated', async 
   const name = `Paused ${Date.now()}`
   /** How many entries of this name the server has today. */
   const logged = async () => {
-    const r = await page.request.get('/api/trpc/food.diary.day', { params: { input: JSON.stringify({ date: today }) } })
+    const r = await page.request.get(rpcPath('food.diary.day'), { params: { input: JSON.stringify({ date: today }) } })
     expect(r.ok()).toBe(true)
     const day = (await r.json()) as { result: { data: { meals: { entries: { name: string }[] }[] } } }
     return day.result.data.meals.flatMap(m => m.entries).filter(e => e.name === name).length

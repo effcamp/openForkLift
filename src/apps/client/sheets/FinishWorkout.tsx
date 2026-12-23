@@ -1,3 +1,4 @@
+import { type Workout } from '@forklift/core/model'
 import { withOpenSetsCut } from '@forklift/core/cut-sets'
 import { useCircuit } from '../store/useCircuit.ts'
 import { useStore } from '../store/useStore.ts'
@@ -16,9 +17,9 @@ import { sessionPrs, buildCompletedWorkout, sessionEnd } from '@forklift/core/fi
 import { reopenRecord, saveReopen, readReopen, applyReopen } from '../lib/forgotten-workout.ts'
 import { refillAfter, restartOnRedo } from '@forklift/core/rotation'
 import { routineAdditions } from '../lib/session-routines.ts'
+import { uid } from '@forklift/core/format'
 import { backfillEnd, completeBackfill } from '@forklift/core/backfill'
 import { rebuildPrHistory } from '@forklift/core/workout-date'
-import { stampWorkout } from '@forklift/core/sync-merge'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { saveWorkoutEdits } from './EditedWorkout.tsx'
 import { FinishSummary } from './FinishSummary.tsx'
@@ -113,6 +114,17 @@ export interface FinishOpts {
 // A click event, when it arrives as the argument of an onClick, is not FinishOpts.
 export const finishWorkoutNow = (opts?: unknown) =>
   doFinishWorkout(opts && typeof opts === 'object' && !('nativeEvent' in opts && opts.nativeEvent) ? opts : undefined)
+/** Finish tapped on a watch at `at` and heard of later: the workout ended as if Finish had been tapped here at that moment,
+    never before its last set. */
+function tappedEnd(A: Workout, at: number) {
+  const lastTick = Math.max(
+    0,
+    ...(A.entries || [])
+      .flatMap(e => e.sets || [])
+      .map(x => (x && x.done && typeof x.at === 'number' && Number.isFinite(x.at) ? x.at : 0))
+  )
+  return Math.max(Number(A.start) || 0, lastTick, Math.min(Date.now(), at))
+}
 function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
   // Before the circuit below takes its unfinished rounds away: they are cut too.
   if (cutOpen)
@@ -133,24 +145,15 @@ function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
   const { prs, e1prs } = past ? { prs: [], e1prs: [] } : sessionPrs(st, A.entries)
   const autoEnd =
     !past && auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, Math.min(Date.now(), Number(endAt))) : null
-  // Finish tapped on a watch at `endAt` and heard of later (no `auto`): the workout ended as if
-  // Finish had been tapped here at that moment, never before its last set.
-  const lastTick = Math.max(
-    0,
-    ...(A.entries || [])
-      .flatMap(e => e.sets || [])
-      .map(x => (x && x.done && typeof x.at === 'number' && Number.isFinite(x.at) ? x.at : 0))
-  )
-  const tappedAt =
-    !past && !auto && Number(endAt) > 0
-      ? Math.max(Number(A.start) || 0, lastTick, Math.min(Date.now(), Number(endAt)))
-      : null
+  const tappedAt = !past && !auto && Number(endAt) > 0 ? tappedEnd(A, Number(endAt)) : null
   const w = buildCompletedWorkout(A, {
     end: past ? backfillEnd(A) : autoEnd || (tappedAt ? sessionEnd(A, tappedAt) : sessionEnd(A)),
     prs,
     snapshotFor: e => (isCustomEx(EXIDX[e.id]) ? exerciseMuscleSnapshot(EXIDX[e.id]) : null),
     brandFor: id => (isGymSplit(st, id) ? brandAt(st, id, A.gym?.id) : '')
   })
+  // A workout with its id is in the history already (a backup brought in while it ran): two workouts, not one.
+  if (st.workouts.some(x => x.id === w.id)) w.id = uid()
   w.vol = workoutVolume(w)
   // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.ts);
   // it is taken below, with the save, and the saved workout does not carry it.
@@ -165,9 +168,6 @@ function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
   let shown = w
   editGymRecords(s => {
     if (past) {
-      // Its start and end are in the past; the stamp says when it was logged, which is what a
-      // merge after a reset elsewhere asks of it (core/sync-merge.ts sinceReset).
-      stampWorkout(w)
       const replaceId = A.backfill!.replaceId
       const replaced = replaceId ? s.workouts.find(x => x.id === replaceId) : null
       const touched = [

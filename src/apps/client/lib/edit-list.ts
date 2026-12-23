@@ -10,14 +10,18 @@
 
    The order in which an answer is taken is in store/profile/exchange.ts. */
 import {
-  LIST_KINDS,
-  MAP_KINDS,
+  hasPlace,
   isRecordField,
+  itemsOf,
   listIds,
+  namesIn,
   patchProfile,
   placeList,
+  placeOf,
+  placedLists,
   splitProfile
 } from './profile-records.ts'
+import { declared, isMany } from '@forklift/core/synced'
 import type { Kind, RecordPatch } from './profile-records.ts'
 
 type Doc = Record<string, unknown>
@@ -29,6 +33,10 @@ export interface Times {
   movedAt?: number | null
   ord?: number | null
   deleted?: true
+  /** When somebody brought it in, though it goes as edited by nobody (a backup, while the server could not be asked). When it
+      loses to what was made without knowing of it, it is set aside like an edit: also once it was sent, since another device
+      may have been without a connection as well. */
+  brought?: number
 }
 export interface Confirmed extends Times {
   /** The server has it and this copy does not: this version of the app could not read it (lib/saved-data.ts). */
@@ -38,9 +46,22 @@ export interface Confirmed extends Times {
       read they are gone. */
   guess?: true
 }
+/** A day of weigh-ins that was deleted, or written anew, here while a day was one record (store/profile/fixed-ids.ts): the
+    server's readings of it that were last edited when the day `was` go as well, at `at`, as they come in. */
+export interface GoneDay {
+  d: string
+  /** Null where that version of the day was sent and never answered. It is that of the reading with the time `t` then. */
+  was: number | null
+  t?: number
+  /** `was` is the latest it can be (Confirmed.guess). */
+  guess?: true
+  at: number
+}
 export interface Marks {
   confirmed: Record<string, Confirmed>
   pending: Record<string, Times>
+  /** Until everything was read once. */
+  days?: Record<string, GoneDay>
 }
 
 /** A record as `sync.exchange` answers it. */
@@ -71,6 +92,7 @@ export interface Edit {
 export const keyOf = (kind: string, id: string) => kind + ':' + id
 const kindOf = (key: string) => key.slice(0, key.indexOf(':')) as Kind
 const idOf = (key: string) => key.slice(key.indexOf(':') + 1)
+const nameOf = (key: string) => ({ kind: kindOf(key), id: idOf(key) })
 export const drop = (map: object, key: string) => Reflect.deleteProperty(map, key)
 
 /** The unit, and how it was switched, are no edits: the server switches it for everyone (store/profile/unit.ts). */
@@ -113,6 +135,17 @@ function lastOf({ confirmed, pending }: Marks, key: string): { at: number; moved
 /** Whether what waits was edited here, what is in it and not only its place, on what was `confirmed` of it. */
 export const wasEdited = (t: Times | undefined, was: Confirmed | undefined): boolean =>
   !!t?.at && (was?.guess ? t.at !== was.at : isLater(t.at, was?.at))
+/** Whether what is here of `r` was made here, by an edit or by a backup that `r` did not know of (`brought`). */
+const wasMade = ({ confirmed, pending }: Marks, key: string, r: TimedRecord): boolean =>
+  !!pending[key]?.brought ||
+  (!pending[key] && r.at < (confirmed[key]?.brought ?? 0)) ||
+  wasEdited(pending[key], confirmed[key])
+export const broughtIn = (t: Times | undefined) => (t?.brought ? { brought: t.brought } : {})
+/** What is on the server just as a backup here had it: what is still to come of it is the same as if that had brought it. */
+function keepBrought(marks: Marks, then: Marks, key: string): void {
+  const [c, was] = [marks.confirmed[key], timesOf(then, key)]
+  if (c && was?.brought) marks.confirmed[key] = { ...c, brought: was.brought }
+}
 const placeIn = (marks: Marks, key: string) => {
   const t = timesOf(marks, key)
   return t?.deleted ? undefined : t?.ord
@@ -135,41 +168,37 @@ export interface Local {
   /** Its place in its list; null for a kind that is no list. */
   ord: number | null
 }
+const namesOf = (field: string) => {
+  const d = declared(field)
+  return namesIn(field, isMany(d) ? d : undefined)
+}
 /** The records of a copy, or of some of its fields, each list item with the place it has, or should have between the
     others. */
 export function recordsIn(S: Doc, marks: Marks, fields: Iterable<string> = Object.keys(S)): Map<string, Local> {
   const part: Doc = {}
   // One holding undefined is not there, as in the JSON of it.
   for (const f of fields) if (S[f] !== undefined) part[f] = S[f]
-  const places = new Map<string, Map<string, number>>()
-  for (const [kind, field] of Object.entries(LIST_KINDS)) {
+  const places = new Map<string, number>()
+  for (const field of placedLists()) {
     const list = part[field]
-    if (Array.isArray(list))
-      places.set(
-        kind,
-        placeList(listIds(list), id => placeIn(marks, keyOf(kind, id)))
-      )
+    if (!Array.isArray(list)) continue
+    const { kind } = namesOf(field)
+    for (const [id, ord] of placeList(listIds(field, list), one => placeIn(marks, keyOf(kind, one))))
+      places.set(keyOf(kind, id), ord)
   }
   const out = new Map<string, Local>()
   for (const { kind, id, data } of splitProfile(part, mapsIn(marks))) {
     const key = keyOf(kind, id)
     if (data === undefined || isUnit(key)) continue
-    const placed = places.get(kind)
-    out.set(key, { kind, id, data, ord: placed ? (placed.get(id) ?? placeIn(marks, key) ?? null) : null })
+    const ord = hasPlace({ kind, id }) ? (places.get(key) ?? placeIn(marks, key) ?? null) : null
+    out.set(key, { kind, id, data, ord })
   }
   return out
 }
 
 /** The fields of a copy that these records are in. */
 function fieldsOf(keys: Iterable<string>): Set<string> {
-  const out = new Set<string>()
-  for (const key of keys) {
-    const [kind, id] = [kindOf(key), idOf(key)]
-    if (kind in LIST_KINDS) out.add(LIST_KINDS[kind as keyof typeof LIST_KINDS])
-    else if (kind in MAP_KINDS) out.add(MAP_KINDS[kind as keyof typeof MAP_KINDS])
-    else out.add(kind === 'map_entry' ? id.slice(0, id.indexOf(':')) : id)
-  }
-  return out
+  return new Set([...keys].map(key => placeOf(nameOf(key)).field))
 }
 
 /** This copy went from `prev` to `S`, by hands on this device, at `now`: every record that differs waits from here on. In
@@ -262,8 +291,8 @@ export function confirm(marks: Marks, sent: Edit[], refused: ReadonlySet<string>
   for (const { kind, id, ...e } of sent) {
     const key = keyOf(kind, id)
     if (refused.has(key)) continue
-    next.confirmed[key] = timesIn(e)
     const p = next.pending[key]
+    next.confirmed[key] = { ...timesIn(e), ...broughtIn(p) }
     if (p?.at === e.at && (p.movedAt ?? null) === (e.movedAt ?? null)) drop(next.pending, key)
   }
   Object.assign(marks, next)
@@ -308,7 +337,8 @@ export function takeRecords<S extends object>(S: S, marks: Marks, records: Timed
     else drop(next.pending, key)
     if (edited || r.unread) continue
     const same = !!l && !r.deleted && sameData(l.data, r.data)
-    if (l && !same && wasEdited(then.pending[key], then.confirmed[key])) lost.push({ key, data: l.data })
+    if (same) keepBrought(next, then, key)
+    else if (l && wasMade(then, key, r)) lost.push({ key, data: l.data })
     if (r.deleted ? l : !same) patches.push({ kind: r.kind, id: r.id, data: r.data, deleted: r.deleted })
   }
   Object.assign(marks, next)
@@ -319,16 +349,15 @@ export function takeRecords<S extends object>(S: S, marks: Marks, records: Timed
 /** The lists some records are of, in the order of the places: the same on every device, also where two gave one place. */
 function inOrder(S: Doc, marks: Marks, records: TimedRecord[]): Doc {
   let out = S
-  for (const kind of new Set(records.map(r => r.kind))) {
-    if (!(kind in LIST_KINDS)) continue
-    const field = LIST_KINDS[kind as keyof typeof LIST_KINDS]
+  for (const field of new Set(records.filter(hasPlace).map(r => placeOf(r).field))) {
     const list = S[field]
     if (!Array.isArray(list)) continue
-    const ids = listIds(list)
-    const rows = list.map((data: unknown, i) => {
-      const id = ids[i] ?? ''
-      return { data, id, ord: placeIn(marks, keyOf(kind, id)) ?? Infinity }
-    })
+    const { kind } = namesOf(field)
+    const rows = itemsOf(field, list).map(({ id, data }) => ({
+      data,
+      id,
+      ord: placeIn(marks, keyOf(kind, id)) ?? Infinity
+    }))
     const sorted = [...rows].sort((a, b) => (a.ord === b.ord ? (a.id < b.id ? -1 : 1) : a.ord - b.ord))
     if (sorted.some((x, i) => x !== rows[i])) out = { ...out, [field]: sorted.map(x => x.data) }
   }
@@ -342,7 +371,7 @@ export function allAgain(marks: Marks, { sure = true } = {}): void {
   for (const [key, t] of Object.entries(marks.confirmed)) {
     if (t.unread || isUnit(key)) continue
     const p = next[key]
-    if (!p) next[key] = t.guess && !sure ? unsure(t) : timesIn(t)
+    if (!p) next[key] = { ...(t.guess && !sure ? unsure(t) : timesIn(t)), ...broughtIn(t) }
     // Half of an edit from before that: it is all there is of it now.
     else if (t.guess && sure)
       next[key] = { ...p, at: p.at || t.at, ...(p.ord == null ? {} : { movedAt: p.movedAt || t.movedAt }) }
@@ -351,4 +380,4 @@ export function allAgain(marks: Marks, { sure = true } = {}): void {
 }
 
 /** How many records wait to be sent. */
-export const countWaiting = ({ pending }: Marks) => Object.keys(pending).length
+export const countWaiting = ({ pending, days }: Marks) => Object.keys({ ...pending, ...days }).length

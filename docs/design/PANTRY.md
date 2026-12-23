@@ -34,7 +34,7 @@ product scanned after it; what it found is in the count, and in the pantry.
 
 ## Without a connection
 
-A write is on a waiting list on the phone (`lib/food-pantry.ts`, `store/usePantry.ts`) before it is sent, and leaves it
+A write is on a waiting list on the phone (`lib/food-pantry.ts`, `store/usePantry.ts`; each account has its own, [SYNC.md](SYNC.md#food-that-waits)) before it is sent, and leaves it
 with the server's answer. It says what should be true ("this is at home"), not what to add, so sending it twice is
 safe and needs no key. The last write about a product takes the place of earlier ones (used up comes after a put that waits, since
 the server only keeps what it has heard of); writes about one product go in order, and two products don't

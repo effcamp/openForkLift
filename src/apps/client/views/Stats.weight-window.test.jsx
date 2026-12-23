@@ -1,12 +1,10 @@
 // @vitest-environment happy-dom
-// Issue #632: a weigh-in's `t` is its change stamp, not its day. sync-merge's stampChange
-// re-stamps it on every write, and an import writes a whole history at once, so 236 weigh-ins
-// from 2021-2022 all end up carrying the import moment. The body-weight chart and the Weight 30d
+// Issue #632: a weigh-in's `t` is its change stamp, not its day. Older versions
+// stamped it anew on every write, and an import writes a whole history at once, so 236 weigh-ins
+// from 2021-2022 all ended up carrying the import moment. The body-weight chart and the Weight 30d
 // tile read that stamp as the time of the weigh-in: every imported point lands on today and the
 // 30-day window counts them all (a 2021-2022 import shows up as a +13.7 kg month). The readers
-// must place a weigh-in by its own date `d`, which the import leaves intact — verified end to
-// end: parseBodyweight writes historical `t` values and the store's stampChange (useStore.ts)
-// overwrites them at Date.now() on the save that follows mergeImport.
+// must place a weigh-in by its own date `d`, which the import leaves intact.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -28,7 +26,7 @@ vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const noonOf = d => new Date(d + 'T12:00:00').getTime()
 const ago = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
-const stamp = Date.now()   // what stampChange leaves on every entry of a fresh import
+const stamp = Date.now()   // what an older version left on every entry of a fresh import
 // The tile renders the delta the way Stats does, so the expectation follows the formatter.
 const deltaTile = d => (d > 0 ? '+' : '') + fmtNum(d) + ' kg'
 
@@ -79,7 +77,7 @@ describe('Stats: body weight reads the weigh-in\'s own date', () => {
   })
 
   it('a weigh-in corrected today stays outside the window, whatever its stamp says', () => {
-    // stampChange re-stamps `t` at Date.now() on every later edit too, so correcting a typo in
+    // `t` is when it was edited last, so correcting a typo in
     // a five-year-old entry leaves it carrying today's stamp; its own date keeps it out of the
     // 30-day window instead of pulling the old weight in as a fresh measurement.
     const corrected = { d: '2021-01-05', w: 90, t: Date.now() }   // edited a moment ago

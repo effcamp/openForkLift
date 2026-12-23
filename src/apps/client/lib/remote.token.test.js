@@ -29,6 +29,7 @@ vi.mock('./build-info.ts', () => ({ httpsOnlyBuild: async () => false }))
 const R = await import('./remote.ts')
 const KEY = 'forklift.deviceToken'
 const FILE = 'forklift-token.json'
+const SERVER = 'https://gym.example.com'
 
 describe('the device token lives in secure storage', () => {
   beforeEach(() => { files.clear(); store.clear(); persists = true; readFails = 0; auth.mockClear() })
@@ -36,9 +37,9 @@ describe('the device token lives in secure storage', () => {
   it('pairing writes the token to the secure store and not to a file', async () => {
     expect(await R.connect('gym.example.com', 'correct horse battery 1')).toEqual({ id: 'u1', name: 'Olga' })
     expect(auth).toHaveBeenLastCalledWith('https://gym.example.com', 'fls_new')
-    expect(store.get(KEY)).toBe('fls_new')
+    expect(JSON.parse(store.get(KEY))).toEqual({ token: 'fls_new', server: SERVER })
     expect(files.size).toBe(0)
-    expect(await R.readToken()).toBe('fls_new')
+    expect(await R.readToken(SERVER)).toBe('fls_new')
   })
 
   it('keeps the token in a file while the secure store will not hold it, and only then', async () => {
@@ -46,19 +47,44 @@ describe('the device token lives in secure storage', () => {
     await R.connect('gym.example.com', 'correct horse battery 1')
     expect(files.get(FILE)).toContain('fls_new')
     store.clear()
-    expect(await R.readToken()).toBe('fls_new')
+    expect(await R.readToken(SERVER)).toBe('fls_new')
     persists = true
-    await R.keepToken('fls_newer')
+    await R.keepToken('fls_newer', SERVER)
     expect(files.size).toBe(0)
-    expect(await R.readToken()).toBe('fls_newer')
+    expect(await R.readToken(SERVER)).toBe('fls_newer')
+  })
+
+  // The app can be closed after the token was kept and before the save names the new server.
+  it('is for the server it came from, and no other one gets it', async () => {
+    await R.connect('gym.example.com', 'pw')
+    expect(await R.readToken('https://old.example.com')).toBe('')
+    store.clear()
+    persists = false
+    await R.connect('gym.example.com', 'pw')
+    store.clear()
+    expect(await R.readToken('https://old.example.com')).toBe('')
+  })
+
+  it('is read from the file when the secure store has another server’s', async () => {
+    await R.connect('old.example.com', 'pw')
+    files.set(FILE, JSON.stringify({ token: 'fls_file', server: SERVER }))
+    expect(await R.readToken(SERVER)).toBe('fls_file')
+  })
+
+  it('one that an earlier version kept by itself is still read', async () => {
+    store.set(KEY, 'fls_old')
+    expect(await R.readToken(SERVER)).toBe('fls_old')
+    store.clear()
+    files.set(FILE, JSON.stringify({ token: 'fls_file' }))
+    expect(await R.readToken(SERVER)).toBe('fls_file')
   })
 
   it('tries a failed read once more before giving up', async () => {
     await R.connect('gym.example.com', 'pw')
     readFails = 1
-    expect(await R.readToken()).toBe('fls_new')
+    expect(await R.readToken(SERVER)).toBe('fls_new')
     readFails = 2
-    expect(await R.readToken()).toBe('')
+    await expect(R.readToken(SERVER)).rejects.toThrow('keystore busy') // which is not "there is none"
   }, 10000)
 
   it('disconnecting removes the token, wherever it is', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // A logged workout's photos and videos in its detail sheet and the history row: a picked file
 // goes through the same ingest as an exercise's picture (mocked here — lib/media-ingest.ts has its
-// own tests), lands in the local store as pending and on the saved record, stamped; the grid shows
+// own tests), lands in the local store as pending and on the saved record; the grid shows
 // posters and opens the full-screen viewer, where one can be removed; a seventh is refused.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -53,7 +53,7 @@ async function pick(host, count = 1, ingested = count) {
   }
   await settle()
 }
-const workout = extra => ({ id: 'w1', d: '2026-09-15', start: Date.UTC(2026, 8, 15, 17), end: Date.UTC(2026, 8, 15, 18), name: 'Push', vol: 0, prs: [], routineIds: [], entries: [], _ts: 5, ...extra })
+const workout = extra => ({ id: 'w1', d: '2026-09-15', start: Date.UTC(2026, 8, 15, 17), end: Date.UTC(2026, 8, 15, 18), name: 'Push', vol: 0, prs: [], routineIds: [], entries: [], ...extra })
 
 let media, next
 beforeEach(() => {
@@ -84,13 +84,12 @@ describe('a workout\'s photos and videos', () => {
     expect(input.multiple).toBe(true)
   })
 
-  it('a picked photo and video land on the saved record, stamped, with their files pending — never the file name', async () => {
+  it('a picked photo and video land on the saved record, with their files pending — never the file name', async () => {
     workoutDetailSheet(S().workouts[0])
     const host = renderTop()
     await pick(host, 2)
     const w = S().workouts[0]
     expect(w.media).toEqual([refOf(1), refOf(2, 'video')])
-    expect(w._ts).toBeGreaterThan(5)
     expect([...media.pendingNow()].sort()).toEqual([hex(1), hex(101), hex(2), hex(102)].sort())
     expect(host.querySelectorAll('.wmedia-item')).toHaveLength(2)
     expect(host.querySelectorAll('.wmedia-kind')).toHaveLength(1)   // the play badge on the video
@@ -114,7 +113,7 @@ describe('a workout\'s photos and videos', () => {
     expect(viewer.querySelector('.mviewer-count').textContent).toBe('1 / 2')
   })
 
-  it('Remove in the viewer asks, then takes it off the record and stamps it', async () => {
+  it('Remove in the viewer asks, then takes it off the record', async () => {
     useStore.setState(s => ({ S: { ...s.S, workouts: [workout({ media: [refOf(1), refOf(3)] })] } }))
     workoutDetailSheet(S().workouts[0])
     const detail = renderTop()
@@ -125,7 +124,6 @@ describe('a workout\'s photos and videos', () => {
     expect(S().workouts[0].media).toHaveLength(2)
     act(() => [...viewer.querySelectorAll('.mviewer-ask button')].find(b => b.textContent.trim() === 'Remove').click())
     expect(S().workouts[0].media.map(m => m.hash)).toEqual([hex(3)])
-    expect(S().workouts[0]._ts).toBeGreaterThan(5)
     expect(viewer.querySelector('.mviewer-count').textContent).toBe('1 / 1')
   })
 

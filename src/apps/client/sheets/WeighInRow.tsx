@@ -2,8 +2,8 @@ import { editGymRecords } from '../store/gym-records.ts'
 import { fmtClockTime, fmtDate, fmtNum } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import Icon from '../components/Icon.tsx'
-import type { Reading } from '@forklift/core/weigh-ins'
-import { isOurs, removeWithValues, restoreWithValues } from '@forklift/core/scale-log'
+import { removeWeighIn, restoreWeighIn, type Reading } from '@forklift/core/weigh-ins'
+import { isOurs } from '@forklift/core/scale-log'
 import { bwSheet } from './BodyWeightSheet.tsx'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { ui } from './shared.ts'
@@ -13,9 +13,8 @@ import { ui } from './shared.ts'
 // The full list asks first (`confirm`): it is months of history scrolled through on a phone, and a
 // stray tap on one of its trash buttons took a past weigh-in with nothing to bring it back. The log
 // sheet's three are the ones just typed, where taking back a typo in one tap is the point.
-// Either way the toast offers Undo (#756): the weigh-in comes back as it was, and the store
-// records it as added back (stampDeletions, or the reading stamped anew), so a device that synced
-// the removal keeps it too. `dayShown` false leaves the date out (it heads the day's group).
+// Either way the toast offers Undo (#756): the weigh-in comes back as it was, as an edit of
+// now, so a device that synced the removal gets it back too. `dayShown` false leaves the date out (it heads the day's group).
 export function WeighInRow({
   d,
   r,
@@ -31,16 +30,16 @@ export function WeighInRow({
 }) {
   const time = fmtClockTime(r.at)
   const delEntry = () => {
-    let undo: ReturnType<typeof removeWithValues> = null
+    let undo: ReturnType<typeof removeWeighIn> = null
     editGymRecords(s => {
-      undo = removeWithValues(s, d, r.id)
+      undo = removeWeighIn(s, d, r.id)
     })
     if (!undo) return
     ui().toast(t('Weigh-in deleted'), {
       action: t('Undo'),
       onAction: () =>
         editGymRecords(s => {
-          restoreWithValues(s, undo)
+          restoreWeighIn(s, undo)
         })
     })
   }

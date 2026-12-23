@@ -72,3 +72,13 @@ describe('finish summary: keep an added exercise in the routine', () => {
     expect(host.querySelector('[data-keep-in-routine]')).toBeNull()
   })
 })
+
+it('a workout whose id is in the history already is saved beside that one, as another', () => {
+  install([clone(bench)])
+  const S0 = S()
+  useStore.setState({ S: { ...S0, workouts: [{ id: 'fin', d: '2026-09-28', start: 1, end: 2, entries: [clone(raise)], prs: [] }] } })
+  act(() => finishWorkoutNow())
+  const [was, now] = S().workouts
+  expect([was.id, was.entries[0].id, now.entries[0].id]).toEqual(['fin', '0334', '0025'])
+  expect(now.id).not.toBe('fin')
+})

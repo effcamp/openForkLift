@@ -3,6 +3,7 @@
 //
 // The order in which an answer is taken (take) is that of docs/design/SYNC.md, "What the app does", which says what
 // another one would lose. It is done in one go, without an await, and saved once.
+import { sendFood } from '../../lib/food-waiting.ts'
 import { type ApiError } from '../../lib/api.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import {
@@ -10,23 +11,30 @@ import {
   confirm,
   countWaiting,
   drop,
+  isUnit,
   keyOf,
   noteEdits,
   noteUnknown,
   onTop,
   recordsIn,
+  sameData,
+  timesOf,
   takeRecords,
   timesIn,
   toSend,
   type Edit,
+  type TimedRecord,
   type Times
 } from '../../lib/edit-list.ts'
 import { MOBILE } from '../../lib/mobile.ts'
+import { patchProfile, type RecordPatch } from '../../lib/profile-records.ts'
 import { AHEAD, askForUnit, exchange, type Answer, type Unit, type UnitSwitch } from '../../lib/sync-transport.ts'
 import { confirmed, failed, isNetworkError, reached, setSync } from './connection.ts'
 import { MOST, type Ctx } from './context.ts'
-import { DEF, asState, clone } from './defaults.ts'
-import { dropUnread, loadRecs, neverSynced, serverDoc, serverNow, standOn, timed } from './records.ts'
+import { DEF, asState, clone, freshState } from './defaults.ts'
+import { goWithDays } from './fixed-ids.ts'
+import { inPlaceOf } from './in-unit.ts'
+import { editTime, loadRecs, neverSynced, serverNow, timed } from './records.ts'
 import { persist } from './saving.ts'
 import { excuse } from './save-check.ts'
 import { save, saveLater, stopTimer } from './save.ts'
@@ -37,7 +45,6 @@ import type { Recs, Session } from './types.ts'
 import { t, tn } from '@forklift/core/i18n'
 import type { State } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
-import { highestStamp } from '@forklift/core/sync-merge'
 import { convertStateUnit } from '@forklift/core/units'
 
 /** Brings this device and the server in step, as far as the connection goes. The promise covers what is edited until it is
@@ -74,7 +81,6 @@ async function untilInStep(ctx: Ctx, tok: Session): Promise<unknown> {
   try {
     // Each answer settles what was sent, so this ends; the cap only stops a bug from asking for ever.
     for (let i = 0; i < 1000; i++) {
-      if (ctx.forceNext && !(await countAgainstServer(ctx, tok))) return null
       const more = await callOnce(ctx, tok)
       if (more === null) return null
       if (!more) break
@@ -113,9 +119,10 @@ async function callOnce(ctx: Ctx, tok: Session): Promise<boolean | null> {
     for (const key of lost) drop(r.pending, key)
     r.cursor = 0
   }
-  const { cursor: since, start, read } = r
+  const { cursor: since, start, read, reset } = r
   const unit = S.unit || 'kg'
   let a: Answer
+  const skew = ctx.clockSkew
   try {
     a = await timed(ctx, () => exchange({ unit, since, edits, start, read }))
   } catch (e) {
@@ -130,21 +137,29 @@ async function callOnce(ctx: Ctx, tok: Session): Promise<boolean | null> {
   if (!Array.isArray(a?.records) || !Array.isArray(a.refused)) throw new Error('The server did not answer the sync.')
   ctx.most = MOST
   ctx.lastCheck = Date.now()
-  const more = take(ctx, r, { unit, edits }, a)
-  return more === 'switch' ? switchAgain(ctx, tok, r, a.unit) : more
+  const before = r.reset
+  resetByServer(r, reset, a.now, ctx.clockSkew - skew)
+  const more = take(ctx, r, { unit, edits, reset: reset === before ? r.reset : reset }, a)
+  return more === 'switch' ? switchAgain(ctx, tok, r) : more
 }
 
-/** The switch this copy knows of (`r.unit`) made on the server, which has an older one (`there`). As callOnce answers. */
-async function switchAgain(ctx: Ctx, tok: Session, r: Recs, there: UnitSwitch | null): Promise<true | null> {
+/** A reset that was made by a clock that ran ahead: it was as much earlier as that is off. One made since the call was `sent`,
+    while the answer was on its way, is rightly later than that, by however long it took. */
+function resetByServer(r: Recs, sent: number | undefined, now: number | undefined, off: number) {
+  if (r.reset === undefined || now === undefined) return
+  if (r.reset !== sent) r.reset += Math.min(0, off)
+  else if (r.reset > now) r.reset = Math.min(now, r.reset + off)
+}
+
+/** The switch this copy knows of (`r.unit`) made on the server, which has an older one. As callOnce answers. */
+async function switchAgain(ctx: Ctx, tok: Session, r: Recs): Promise<true | null> {
   const mine = r.unit
   if (!mine) return true
   // The last switch of the unit is one that the server does not have: it is made again before anything else.
-  // Where a backup held on to the unit there was, a switch of only the label that it did not know of is undone as one.
-  const convert = mine.convert && !(mine.kept && there?.convert === false)
-  const { at, putBackTo } = await timed(ctx, () => askForUnit({ ...mine, convert }, r))
+  const { at, putBackTo } = await timed(ctx, () => askForUnit(mine, r))
   if (isAway(ctx, tok)) return null
   // Put back once more, it switched nothing, and says so in the next answer as well.
-  if (r.unit) r.unit = { ...r.unit, convert, at: putBackTo === null ? Math.min(at, r.unit.at) : r.unit.at }
+  if (r.unit) r.unit = { ...r.unit, at: putBackTo === null ? Math.min(at, r.unit.at) : r.unit.at }
   save(ctx)
   return true
 }
@@ -154,10 +169,12 @@ const keyIn = (e: { kind: string; id: string }) => keyOf(e.kind, e.id)
 interface Sent {
   unit: Unit
   edits: Edit[]
+  /** The reset that is still to be held against what the server has, as this was sent (Recs.reset). */
+  reset: number | undefined
 }
 
 /** Takes an answer in, from its start to its end. 'switch': none of it, before the server has made a switch of the unit that
-    it lost, or that a backup chose here. */
+    it does not know of. */
 function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   const then = { confirmed: r.confirmed, pending: r.pending }
   const refused = new Map(a.refused.map(e => [keyIn(e), e.error]))
@@ -167,7 +184,7 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   // While the profile is in another unit, nothing was written.
   const weighed = !behind && (!a.unit || a.unit.unit === sent.unit)
   // 1.
-  if (weighed) confirmSent(ctx, r, sent.edits, new Set(refused.keys()))
+  if (weighed) confirm(r, sent.edits, new Set(refused.keys()))
   countBack(r, a.written)
   // 2. Before any record of the answer is taken: those are older than what was lost.
   if (a.putBackTo !== null) sendAllBack(r, weighed ? sent.edits : [])
@@ -187,12 +204,14 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   const switched = S !== was
   // 5.
   const records = readableRecords(ctx, a.records)
+  S = wipeOlder(S, r, records)
+  goWithDays(S, r, records)
   const taken = takeRecords(S, r, records, then)
   S = withSwitch(taken.S, records)
   if (taken.lost.length) keepLost(ctx, taken.lost, LATER)
   // 6.
   const again = refused.size > 0 && takeRefusals(ctx, r, { S, refused, sent, now: a.now ?? serverNow(ctx) })
-  const moved = noteRead(r, S, a) // 7
+  const moved = noteRead(r, S, a, sent.reset) // 7
   if (S !== was) {
     excuse(ctx, switched ? null : records.map(x => keyOf(x.kind, x.id)))
     put(ctx, r, S)
@@ -207,11 +226,24 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
 /** The server does not know of the last switch of the unit there was here. */
 const isBehind = (r: Recs, there: UnitSwitch | null) => !!there && !!r.unit && there.at < r.unit.at
 
-/** The server has what was sent, or something later. */
-function confirmSent(ctx: Ctx, r: Recs, edits: Edit[], refused: ReadonlySet<string>) {
-  confirm(r, edits, refused)
-  // A backup whose question is open replaces it all the same (backups.ts).
-  if (ctx.importRead) Object.assign(ctx.importRead.sent, Object.fromEntries(edits.map(e => [keyIn(e), timesIn(e)])))
+/** Everything was reset here (Recs.reset): what the server has from before that is reset as well, by an edit of the time of
+    the reset, so that a later one stands wherever it was made. */
+function wipeOlder(S: State, r: Recs, records: TimedRecord[]): State {
+  const { reset } = r
+  if (reset === undefined) return S
+  const fresh = recordsIn(inPlaceOf(S, freshState()), r)
+  const pending = { ...r.pending }
+  const patches: RecordPatch[] = []
+  for (const rec of records) {
+    const key = keyIn(rec)
+    if (rec.deleted || isUnit(key) || rec.at >= reset || (timesOf(r, key)?.at ?? 0) > rec.at) continue
+    const l = fresh.get(key)
+    if (l && sameData(l.data, rec.data)) continue
+    pending[key] = { ...timesIn(rec as Times), at: onTop(reset, rec.at), ...(l ? {} : { deleted: true as const }) }
+    patches.push({ kind: rec.kind, id: rec.id, data: l?.data ?? null, deleted: !l })
+  }
+  r.pending = pending
+  return patches.length ? asState(patchProfile(S, patches)) : S
 }
 
 /** Whether something waits that is worth another call at once: what was not in this one, or, `anew`, anything. */
@@ -234,12 +266,14 @@ function sendAllBack(r: Recs, sent: Edit[]) {
   r.back = { n: r.back ? here.length : 0, all: false } // some were on their way back already
 }
 
-/** Up to where the server was read. Whether that moved. */
-function noteRead(r: Recs, S: State, { cursor, start, read, more }: Answer): boolean {
+/** Up to where the server was read. Whether that moved. `reset`: the one that the reading began with. */
+function noteRead(r: Recs, S: State, { cursor, start, read, more }: Answer, reset?: number): boolean {
   const moved = r.cursor !== cursor || r.start !== start || r.read !== read
   Object.assign(r, { cursor, start, read })
   if (more) return moved
   delete r.before
+  delete r.days
+  if (r.reset === reset) delete r.reset
   dropGuesses(r, S)
   // What the server has as well waits no longer.
   countBack(r, Object.keys(r.pending).length, true)
@@ -276,7 +310,7 @@ function inUnit(ctx: Ctx, r: Recs, S: State, { unit, convert }: UnitSwitch): Sta
   return next
 }
 
-// How the profile was switched, as the server's record says it, for a merge of two copies (core/sync-merge.ts).
+// How the profile was switched, as the server's record says it: a copy kept in another unit is converted by it (in-unit.ts).
 function withSwitch(S: State, records: Answer['records']): State {
   const set = records.find(x => x.kind === 'setting' && x.id === 'unitSet')
   return set && !set.deleted ? { ...S, unitSet: set.data as State['unitSet'] } : S
@@ -289,9 +323,8 @@ function put(ctx: Ctx, r: Recs, S: State) {
   const next = asState({ ...clone(DEF), ...S })
   const before = { ...next, queue: next.queue && clone(next.queue), rotation: next.rotation && clone(next.rotation) }
   const refill = refillIfComplete(next)
-  if (refill) next.edited = Object.assign({}, next.edited, { queue: Math.max(Date.now(), highestStamp(next) + 1) })
   persist(ctx, next, false, refill, false)
-  if (refill) noteEdits(before, next, r, serverNow(ctx))
+  if (refill) noteEdits(before, next, r, editTime(ctx, r))
 }
 
 /** What the server did not weigh. By a clock that runs ahead: that edit gets the time it can have, and goes again. Any other
@@ -339,17 +372,6 @@ function inTime(e: Times, was: Times | undefined, now: number): Times {
     return at <= now ? at : next < at ? next : now
   }
   return { ...e, at: one(e.at, was?.at), ...(e.movedAt ? { movedAt: one(e.movedAt, was?.movedAt) } : {}) }
-}
-
-/** After a reset: all that the server has otherwise than this copy is written over or deleted there, also what this device
-    never heard of. False when this account or server was left meanwhile, or the tour began: it is still to be done then. */
-async function countAgainstServer(ctx: Ctx, tok: Session): Promise<boolean> {
-  const doc = await serverDoc(ctx, tok)
-  if (!doc || ctx.sandbox) return false
-  ctx.forceNext = false
-  standOn(ctx, doc, () => {}, loadRecs(ctx).pending)
-  dropUnread(ctx)
-  return true
 }
 
 // ---------------------------------------------------------------- what is said of it
@@ -414,5 +436,6 @@ export async function syncNow(ctx: Ctx) {
   // One under way may have asked before what this is about.
   while (ctx.syncing) await ctx.syncing
   await ctx.get().pullState()
+  if (!ctx.get().sync.lastError) await sendFood()
   return ctx.get().sync
 }

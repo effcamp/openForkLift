@@ -1,10 +1,9 @@
 // #859: several weigh-ins a day, each with its time; one value per day for everything that reads it.
 import { describe, expect, it } from 'vitest'
 import {
-  absorbLegacyEdit, addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn,
-  mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
+  addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn, readingAt, readingsOf,
+  removeWeighIn, restoreWeighIn, settleAll, timeOf, wasRemoved,
 } from '@forklift/core/weigh-ins'
-import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from '@forklift/core/sync-merge'
 import { weeklyWeights, weightRate, weighInAt } from '@forklift/core/bodyweight'
 import { bodyCSV, csvCounts } from './export-csv.ts'
 import { convertStateUnit } from '@forklift/core/units'
@@ -12,18 +11,6 @@ import { convertStateUnit } from '@forklift/core/units'
 const clone = v => JSON.parse(JSON.stringify(v))
 const ms = (d, hm) => new Date(`${d}T${hm}:00`).getTime()
 const day = (S, d) => S.bodyweight.find(b => b.d === d)
-
-// What v1.4.3 does with a day (core/sync-merge.ts then): the whole entry, the later `t` winning,
-// a typed one over one read in. And how its sheet edits a day: in place.
-const oldMerge = (a, b) => {
-  const byDay = new Map()
-  for (const e of [...a, ...b]) {
-    const cur = byDay.get(e.d)
-    if (!cur || (!!cur.src !== !!e.src ? !e.src : (e.t || 0) > (cur.t || 0))) byDay.set(e.d, e)
-  }
-  return [...byDay.values()].sort((x, y) => (x.d < y.d ? -1 : 1))
-}
-const oldEdit = (S, d, w, t) => { const ex = S.bodyweight.find(b => b.d === d); ex.w = w; ex.t = t; delete ex.src }
 
 describe('times', () => {
   it('reads and writes local HH:MM', () => {
@@ -80,7 +67,7 @@ describe('a day\'s readings and its one value', () => {
   })
 
   it('reads an old day as one reading without a time, or the time it was typed on its day', () => {
-    expect(readingsOf({ d: '2026-10-28', w: 80, t: 5, src: 'hc' })).toEqual([{ id: '0', at: null, w: 80, t: 5, src: 'hc' }])
+    expect(readingsOf({ d: '2026-10-28', w: 80, t: 5, src: 'hc' })).toEqual([{ id: '2026-10-28.0', d: '2026-10-28', at: null, w: 80, t: 5, src: 'hc' }])
     expect(readingsOf({ d: '2026-10-28', w: 80, t: ms('2026-10-28', '07:42') })[0].at).toBe('07:42')
     expect(readingsOf({ d: '2026-10-28' })).toEqual([])
   })
@@ -116,165 +103,66 @@ describe('edit, delete and Undo of one weigh-in', () => {
     return s
   }
 
-  it('deletes one, leaving the day with the rest and a record of the removal', () => {
+  it('deletes one, leaving the day with the rest and what it was of', () => {
     const s = base()
+    const before = clone(day(s, '2026-10-28'))
     const undo = removeWeighIn(s, '2026-10-28', 'am', 20)
-    expect(day(s, '2026-10-28')).toMatchObject({ w: 81.4, t: 20, gone: { am: 20 } })
+    expect(day(s, '2026-10-28')).toMatchObject({ w: 81.4, t: 11 })
     expect(readingsOf(day(s, '2026-10-28')).map(r => r.id)).toEqual(['pm'])
-    expect(undo).toMatchObject({ d: '2026-10-28', reading: { id: 'am', w: 80.2 }, day: null })
-    expect(restoreWeighIn(s, undo, 30)).toBe(true)
-    expect(readingsOf(day(s, '2026-10-28')).map(r => [r.id, r.t])).toEqual([['am', 30], ['pm', 11]])
-    expect(day(s, '2026-10-28')).toMatchObject({ w: 80.2, t: 30 })
-    expect(day(s, '2026-10-28').gone).toBeUndefined()
+    expect(s.weighInsGone).toEqual({ am: { t: readingAt('2026-10-28', '07:10'), kg: 80.2, _ts: 20 } })
+    expect(restoreWeighIn(s, undo)).toBe(true)
+    // As it was, its time included: that it is back is the sync's to tell.
+    expect(day(s, '2026-10-28')).toEqual(before)
+    expect(s.weighInsGone).toEqual({})
+    expect(restoreWeighIn(s, undo)).toBe(false)
   })
 
-  it('deleting the last one takes the day, which the store records and Undo brings back', () => {
+  it('deleting the last one takes the day, and Undo brings it back', () => {
     const s = { bodyweight: [{ d: '2026-10-28', w: 80, t: 5 }] }
-    const prev = clone(s)
-    const undo = removeWeighIn(s, '2026-10-28', '0', 20)
+    const undo = removeWeighIn(s, '2026-10-28', '2026-10-28.0', 20)
     expect(s.bodyweight).toEqual([])
-    stampDeletions(prev, s, 20)
-    expect(s.deleted.bodyweight).toEqual({ '2026-10-28': 20 })
-    const before = clone(s)
-    restoreWeighIn(s, undo, 30)
-    expect(s.bodyweight).toEqual([{ d: '2026-10-28', w: 80, t: 5 }])
-    stampDeletions(before, s, 30)
-    expect(s.deleted.bodyweight['2026-10-28']).toBe(-30)
+    expect(s.weighInsGone).toEqual({ '2026-10-28.0': { _ts: 20 } }) // no telling when that was
+    restoreWeighIn(s, undo)
+    expect(s.bodyweight).toEqual([{ d: '2026-10-28', w: 80, t: 5, ins: [{ id: '2026-10-28.0', d: '2026-10-28', w: 80, t: 5 }] }])
   })
 
-  it('edits the weight and the time, and moves one to another day', () => {
+  it('edits the weight and the time, and moves one to another day, as the same reading', () => {
     const s = base()
     editWeighIn(s, '2026-10-28', 'pm', { w: 81, at: '20:15' }, 40)
     expect(readingsOf(day(s, '2026-10-28')).map(r => [r.id, r.at, r.w, r.t])).toEqual([['am', '07:10', 80.2, 10], ['pm', '20:15', 81, 40]])
     editWeighIn(s, '2026-10-28', 'am', { d: '2026-10-27' }, 50)
-    expect(s.bodyweight.map(b => [b.d, b.w, readingsOf(b).map(r => r.id)])).toEqual([['2026-10-27', 80.2, ['am']], ['2026-10-28', 81, ['pm']]])
-    expect(day(s, '2026-10-28').gone).toEqual({ am: 50 })
+    expect(s.bodyweight.map(b => [b.d, b.w, b.ins.map(r => [r.id, r.d])])).toEqual([['2026-10-27', 80.2, [['am', '2026-10-27']]], ['2026-10-28', 81, [['pm', '2026-10-28']]]])
+    expect(s.weighInsGone).toBeUndefined()
   })
 
-  it('turns an old day into readings when it is edited, keeping it as reading 0', () => {
+  it('keeps what a scale measured when that is corrected, and what else it said, whatever the unit', () => {
+    const t = ms('2026-10-28', '07:10')
+    const s = { unit: 'lb', bodyweight: [] }
+    addWeighIn(s, { d: '2026-10-28', at: '07:10', w: 176.4, t, id: 's1', src: 'scale', seen: { t: t + 30_000, kg: 80.05 }, body: { fat: 21.4, water: 45.1 } })
+    addWeighIn(s, { d: '2026-10-28', at: '21:10', w: 178.6, t: ms('2026-10-28', '21:10'), id: 'h1', src: 'hc', sid: 'x' })
+    editWeighIn(s, '2026-10-28', 's1', { w: 175, at: '07:00' }, 40)
+    editWeighIn(s, '2026-10-28', 'h1', { w: 178 }, 40)
+    const [a, b] = day(s, '2026-10-28').ins
+    expect(a).toEqual({ id: 's1', d: '2026-10-28', at: '07:00', w: 175, t: 40, seen: { t: t + 30_000, kg: 80.05 }, body: { fat: 21.4, water: 45.1 } })
+    expect(b).toMatchObject({ w: 178, seen: { t: ms('2026-10-28', '21:10') } })
+    expect(b.seen.kg).toBeCloseTo(81.01, 2)
+    const kg = convertStateUnit({ ...s, unit: 'lb' }, 'kg')
+    expect(kg.bodyweight[0].ins[0]).toMatchObject({ w: 79.4, seen: { kg: 80.05 }, body: { water: 45.1 } })
+    // Deleted: the moment and the weight as measured, which another app's copy has as well.
+    removeWeighIn(s, '2026-10-28', 's1', 50)
+    expect(s.weighInsGone.s1).toEqual({ t: t + 30_000, kg: 80.05, _ts: 50 })
+    expect(wasRemoved(s, { t: t + 4 * 60_000, kg: 80.2 })).toBe(true)
+    expect(wasRemoved(s, { t: t + 4 * 60_000, kg: 80.4 })).toBe(false)
+    expect(wasRemoved(s, { t: t + 6 * 60_000, kg: 80.05 })).toBe(false)
+  })
+
+  it('an old day keeps its reading, and says its time once it has another beside it', () => {
     const s = { bodyweight: [{ d: '2026-10-20', w: 80, t: 5, src: 'hc' }] }
-    editWeighIn(s, '2026-10-20', '0', { w: 79.6, at: '07:00' }, 60)
-    expect(s.bodyweight).toEqual([{ d: '2026-10-20', w: 79.6, t: 60, ins: [{ id: '0', at: '07:00', w: 79.6, t: 60 }] }])
-  })
-})
-
-describe('sync', () => {
-  const D = '2026-10-28'
-  const phone = () => {
-    const s = { bodyweight: [] }
-    addWeighIn(s, { d: D, at: '07:10', w: 80.2, t: 100, id: 'am' })
-    return s
-  }
-
-  it('joins the readings two devices added to the same day', () => {
-    const a = phone(), b = phone()
-    addWeighIn(a, { d: D, at: '13:00', w: 80.8, t: 200, id: 'noon' })
-    addWeighIn(b, { d: D, at: '21:30', w: 81.4, t: 300, id: 'pm' })
-    for (const out of [mergeBodyweight(a.bodyweight, b.bodyweight), mergeBodyweight(b.bodyweight, a.bodyweight)]) {
-      expect(out).toHaveLength(1)
-      expect(readingsOf(out[0]).map(r => r.id)).toEqual(['am', 'noon', 'pm'])
-      expect(out[0]).toMatchObject({ w: 80.2, t: 300 })
-    }
-    expect(mergeBodyweight(a.bodyweight, b.bodyweight, 'last')[0].w).toBe(81.4)
-  })
-
-  it('keeps a removal against a copy that still has the reading, and the later edit of one', () => {
-    const a = phone(), b = phone()
-    addWeighIn(a, { d: D, at: '21:30', w: 81.4, t: 200, id: 'pm' })
-    b.bodyweight = clone(a.bodyweight)
-    removeWeighIn(a, D, 'pm', 300)
-    editWeighIn(b, D, 'am', { w: 80 }, 250)
-    const out = mergeBodyweight(a.bodyweight, b.bodyweight)
-    expect(readingsOf(out[0]).map(r => [r.id, r.w])).toEqual([['am', 80]])
-    expect(out[0].gone).toEqual({ pm: 300 })
-    // Edited again after the removal: it comes back.
-    editWeighIn(b, D, 'pm', { w: 81 }, 400)
-    expect(readingsOf(mergeBodyweight(a.bodyweight, b.bodyweight)[0]).map(r => r.id)).toEqual(['am', 'pm'])
-  })
-
-  it('joins an old day with a day of readings made from it', () => {
-    const old = { d: D, w: 80, t: ms(D, '07:00') }
-    const s = { bodyweight: [clone(old)] }
-    addWeighIn(s, { d: D, at: '21:00', w: 81, t: ms(D, '21:00'), id: 'pm' })
-    const out = mergeBodyweight([old], s.bodyweight)
-    expect(readingsOf(out[0]).map(r => [r.id, r.at, r.w])).toEqual([['0', '07:00', 80], ['pm', '21:00', 81]])
-  })
-
-  // The compatibility promise: an older app passes a day through whole, and its own edit of the
-  // day is read as a correction of the reading it showed.
-  describe('with an app from before (1.4.3)', () => {
-    it('a merge there keeps the extra readings: the day travels whole', () => {
-      const server = phone()
-      addWeighIn(server, { d: D, at: '21:30', w: 81.4, t: 200, id: 'pm' })
-      const older = { bodyweight: [{ d: D, w: 80.2, t: 100 }, { d: '2026-10-27', w: 82, t: 50 }] }
-      const merged = oldMerge(older.bodyweight, clone(server.bodyweight))
-      expect(readingsOf(merged.find(b => b.d === D)).map(r => r.id)).toEqual(['am', 'pm'])
-      // …and back on an updated device nothing is lost.
-      const back = mergeBodyweight(server.bodyweight, merged)
-      expect(readingsOf(back.find(b => b.d === D)).map(r => r.id)).toEqual(['am', 'pm'])
-    })
-
-    it('its edit of the day corrects the reading it showed, and the others stay', () => {
-      const s = phone()
-      addWeighIn(s, { d: D, at: '21:30', w: 81.4, t: 200, id: 'pm' })
-      const older = clone(s)
-      oldEdit(older, D, 79.8, 500)                                     // the one value it shows: the morning's
-      const out = mergeBodyweight(s.bodyweight, older.bodyweight)
-      expect(readingsOf(out[0]).map(r => [r.id, r.w])).toEqual([['am', 79.8], ['pm', 81.4]])
-      expect(out[0]).toMatchObject({ w: 79.8, t: 500 })
-      // The same edit with the profile on "last": it was the evening one it showed.
-      const last = clone(s); last.bwDaily = 'last'; settleAll(last)
-      const olderLast = clone(last)
-      oldEdit(olderLast, D, 81, 500)
-      expect(readingsOf(mergeBodyweight(last.bodyweight, olderLast.bodyweight, 'last')[0]).map(r => [r.id, r.w])).toEqual([['am', 80.2], ['pm', 81]])
-    })
-
-    it('an edit that only resaved the same number changes nothing', () => {
-      const e = { d: D, w: 80.2, t: 900, ins: [{ id: 'am', at: '07:10', w: 80.2, t: 100 }] }
-      expect(absorbLegacyEdit(clone(e))).toEqual(e)
-      expect(settleDay(clone(e))).toMatchObject({ w: 80.2, t: 100 })
-    })
-
-    it('its delete of the day removes the whole day, as it always did', () => {
-      const s = phone()
-      addWeighIn(s, { d: D, at: '21:30', w: 81.4, t: 200, id: 'pm' })
-      const older = clone(s)
-      const prev = clone(older)
-      older.bodyweight = []
-      stampDeletions(prev, older, 600)
-      older._ts = 600; s._ts = 300
-      expect(mergeStates(older, s).bodyweight).toEqual([])
-    })
-  })
-
-  it('stamps the readings a change made with the change\'s time, so the day stays explained', () => {
-    const prev = phone()
-    const next = clone(prev)
-    addWeighIn(next, { d: D, at: '21:30', w: 81.4, t: 150, id: 'pm' })
-    const now = stampChange(prev, next, 1000)
-    const e = day(next, D)
-    expect(e.t).toBe(now)
-    expect(e.ins.map(r => [r.id, r.t])).toEqual([['am', 100], ['pm', now]])
-    // So a merge later reads no older-app edit into it.
-    expect(absorbLegacyEdit(clone(e))).toEqual(e)
-    const after = clone(next)
-    removeWeighIn(after, D, 'am', 1)
-    const t2 = stampChange(next, after, 1)
-    expect(day(after, D).gone).toEqual({ am: t2 })
-    expect(day(after, D).t).toBe(t2)
-  })
-
-  it('follows the merged daily-value setting', () => {
-    const a = phone(), b = phone()
-    addWeighIn(a, { d: D, at: '21:30', w: 81.4, t: 200, id: 'pm' })
-    b.bwDaily = 'avg'; b.edited = { bwDaily: 900 }; b._ts = 900; a._ts = 800
-    const out = mergeStates(a, b)
-    expect(out.bwDaily).toBe('avg')
-    expect(day(out, D).w).toBe(80.8)
-  })
-
-  it('a day with no reading left is gone', () => {
-    expect(mergeDay({ d: D, w: 80, t: 5, ins: [{ id: 'a', w: 80, t: 5 }] }, { d: D, w: 80, t: 9, ins: [], gone: { a: 9 } })).toBeNull()
+    editWeighIn(s, '2026-10-20', '2026-10-20.0', { w: 79.6, at: '07:00' }, 60)
+    expect(s.bodyweight).toEqual([{ d: '2026-10-20', w: 79.6, t: 60, ins: [{ id: '2026-10-20.0', d: '2026-10-20', at: '07:00', w: 79.6, t: 60, seen: { t: 5, kg: 80 } }] }])
+    const typed = { bodyweight: [{ d: '2026-10-28', w: 80, t: ms('2026-10-28', '07:00') }] }
+    addWeighIn(typed, { d: '2026-10-28', at: '06:00', w: 81, t: 9, id: 'x' })
+    expect(typed.bodyweight[0].ins.map(r => [r.id, r.at])).toEqual([['x', '06:00'], ['2026-10-28.0', '07:00']])
   })
 })
 

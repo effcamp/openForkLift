@@ -8,40 +8,99 @@ column. The apps from before it use `sync.push` and `sync.pull`, which stay unti
 The tables are Drizzle's (`src/packages/db/schema.ts`): `gym` holds the training profile, `core` what
 belongs to no single domain (the day note, the owner, the sessions, the sequence every synced write takes
 its place from). Food has its own schema, `nutrition`, and is not synced this way: the app asks for it
-and keeps only the diary writes that wait for a connection (`src/apps/client/lib/food-outbox.ts`). A
-write leaves that list only when the server took it or refused it for good (400, 404, 422). A change that
+and keeps only the writes that wait for a connection ([below](#food-that-waits)). A
+write leaves its list only when the server took it or refused it for good (400, 404, 422). A change to the diary that
 waited is sent with its age (`agoMs`), and the server keeps the entry's last change made, by its own clock.
 
 Random orders of edits check all of this from the outside: [SYNC_SIMULATOR.md](SYNC_SIMULATOR.md).
 
 ## The records
 
-What the document becomes (`src/packages/db/records.ts`, without dependencies, so the app uses the
-same file):
+Which field of the profile is what is declared once, in `src/packages/core/synced.ts` ([Adding something](#adding-something)).
+What the document becomes by that (`src/packages/db/records.ts`, which the app uses as well):
 
 | Kind | From the document | Id | Table |
 |---|---|---|---|
 | workout | `workouts[]` | its `id` | `gym.workouts` (+ `date`, `exercise_ids`) |
 | routine | `routines[]` | its `id` | `gym.routines` |
 | exercise | `customEx[]` | its `id` | `gym.exercises` |
-| weigh_in | `bodyweight[]` | `<day>` or `<day>\|<t>` | `gym.weigh_ins` (+ `date`, `weight`) |
-| measurement | `measurements[]` | `<day>` or `<day>\|<t>` | `gym.measurements` (+ `date`) |
+| weigh_in | each reading of `bodyweight[]` | its `id` | `gym.weigh_ins` (+ `date`, `weight`) |
+| measurement | `measurements[]` | its `id` | `gym.measurements` (+ `date`) |
 | gym_card | `gymCards[]` | its `id` | `gym.gym_cards` |
 | equipment_profile | `equipProfiles[]` | its `id` | `gym.equipment_profiles` |
 | programme | `programmes{}` | the key | `gym.programmes` |
 | day_form | `dayForm{}` | the date | `gym.day_forms` (+ `date`) |
 | day_note | `dayNotes{}` | the date | `core.day_notes` (+ `date`, `tag`) |
-| map_entry | each key of `exWeights`, `plates`, `loadKind` and the other keyed maps | `<map>:<key>` | `gym.map_entries` (+ `map`, `key`) |
+| map_entry | each key of `exWeights`, `plates`, `loadKind` and the other keyed maps, and each item of a list without a table of its own | `<map>:<key>` | `gym.map_entries` (+ `map`, `key`) |
 | setting | every other top-level key | the key | `gym.settings` |
 
 The running workout (`active`) stays on the device until it is finished. Sets stay inside the
 workout's `data`. Every table has the same bookkeeping: `version` (the record's own write
 count, which a device sends back as the version it last saw), `seq` (from `core.change_seq`, so a
-device asks for everything past the `seq` it has), `ord` (the item's place in its list),
+device asks for everything past the `seq` it has), `ord` (the item's place in its list; none for a weigh-in or a measurement, which go by their day),
 `updated_at`, `deleted_at` (a tombstone, kept so the deletion reaches every device) and `data`
 (the record as the app knows it), `unit` (kg or lb: what the weights in `data` are in), and `edited_at`
 (when the device made the last edit, ms; empty for a record from the import) and `moved_at` (when it was last given another
 place, ms; empty for a record not moved since that is kept). The lifted columns are rewritten from `data` on every write.
+
+### Adding something
+
+A new list, map or setting takes two places: a line in `src/packages/core/synced.ts` and its type in `core/model.ts`.
+
+```ts
+injuries:  { list: true, token: 'workouts' },  // items { id, ... }, in the order the app keeps them
+exMoods:   { map: true, token: 'none' },       // values by key
+restSound: { setting: 'bell' },                // one value, 'bell' until somebody chooses another
+```
+
+From that line follow the records and the document they make, the empty profile and its defaults (on the server as well, which is not
+sent a default), the basic checks (`lib/saved-data.ts`), the order of the list, what a backup or a sign-in brings along, and
+what an API token may read (`token`, which a list or a map has to say). `store/declared.test.jsx` proves it with a made-up list, and
+`services/api/test/tokens.test.js` for a token.
+
+- A list is kept in `gym.map_entries`, which has a place for each: no migration, and an older app leaves it alone.
+- **After an update that declares something new the app reads everything once** (`knows` in the save): the version before may have
+  passed over it, or taken a list for a map.
+- With a weight in it, it needs a line in `core/units.ts`. `units.full-profile.test.ts` fails until somebody has looked.
+- A shape that is to be checked further goes in `lib/saved-data.ts`.
+
+### Weigh-ins
+
+**Each reading is a record, by an id that never changes** (since step 8 of #502). A day in the profile, `{ d, w, t, ins }`, is worked out
+from its readings (`core/weigh-ins.ts` `dayFrom`) and kept nowhere: its weight is the one that the *Daily value* setting picks, on the
+phone, on the server and for an assistant alike. So two readings of one day from two devices or two sources both stay, and
+a correction, also to another day, is an edit of the same record.
+
+- On a reading is all that a scale gave with it: what it measured and when (`seen: { t, kg }`), which stays when somebody corrects the weight, and the
+  values of the body (`body`, `core/body-values.ts`), their masses in kg. As records of their own, 1,000 weigh-ins with eight values
+  would be 8,000 records. What the health hub says without a weigh-in is in `bodyComp`.
+- **A deleted one leaves its moment and weight** in `weighInsGone`, by its id, so that no copy of it comes back from Health Connect or
+  an import, also of a guest, who has no lists. The hub's own sample is known by its id as well (`lib/health-read.ts`).
+- A token for body weight alone gets no `body`, and its write leaves it as it was (`services/api/tokens.ts`).
+- A script that writes a day with another weight corrects the reading that weight came from (`withDayEdits` in `sync.ts`).
+- **A measurement** has an id as well. Two of one day are shown as one, and become one when the day is edited (`onePerDay`).
+
+**Up to v0.71 the day was the record**, named by its day and last edit (`<day>|<t>`), so a correction was a deletion and a new record. The
+ids of those are worked out from the day and the id a reading had in it, and nothing else (`core/reading-ids.ts`), so the
+server and each phone come to the same one by themselves:
+
+| It was | It is |
+|---|---|
+| reading `k3x9a` of a day | `2026-10-28.k3x9a` |
+| a day from before it had readings, or its reading `0` | `2026-10-28.0` |
+| the same, where two of one day differ | `2026-10-28.0-<t>`, and both stay |
+| a measurement `<day>\|<t>` | the same name, now in its `id` |
+
+- **The server** does it once, as part of its migrations (`packages/db/weigh-in-ids.ts`; `core.record_moves` says that it did). A reading keeps the
+  edit time of its day. Two copies of one reading become one, the one edited later. What was deleted leaves a tombstone for each
+  reading, and a day that was deleted whole a note in `weighInsGone` by its name, since nothing of before said more to Health Connect. A day with a weight
+  and no readings is a weigh-in. The rows as they were stay in `core.record_moves`, and nothing reads them. It is code and no SQL because the app runs the same.
+- **A weigh-in without a time** (only those of before) comes first on its day. What the moment of typing tells depends on the zone it is read
+  in, and every side has to come to one value. Beside another it gets a time when the app next edits the day.
+- **The app** does it wherever a copy of then turns up: the save, a kept copy, the open question of a sign-in, a backup (`store/profile/fixed-ids.ts`). An
+  edit of a day that waits becomes one of each of its readings. What was in a day that was deleted the lists do not say. So they
+  remember the day (`days`), and what the server then tells of it, as it was last known here, is deleted.
+- An app from before is of another [contract](../API_CONTRACT.md): it waits, with its edits, until it is updated.
 
 ## On the server (`src/packages/db/sync.ts`)
 
@@ -82,8 +141,8 @@ transaction:
 - **Every number says its unit** (#442). A change names the unit its weights are in, and the server does not
   write it once the profile is in the other one: it answers `invalid` with `OTHER_UNIT` and remembers nothing, and
   the device pulls the switch, converts and sends it again. So a workout logged in kg never lands in a profile
-  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it. Only a backup in the other unit still
-  leaves some in the old one for a while (it sends its unit first), and an app from before #502 that switches by itself:
+  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it. Only an app from before #502 that switches by itself, or
+  brings in a backup in the other unit, still leaves some in the old one for a while (it sends its unit first):
   whoever pulls such a record converts it, and sends it back. "Keep the numbers, change the label" (`unitSet.convert` false)
   puts every record in the new unit as it stands. A change without `unit`, from an older app, is taken to be in
   the profile's.
@@ -127,7 +186,7 @@ chooses a unit by pushing `unit` and `unitSet`, which stays allowed. One transac
 A failure leaves everything as it was. In the unit it names already, the call changes nothing and answers the switch that was, so a
 device that got no answer asks again. A record that cannot be read stays as it is, in the unit it says.
 
-`at` is for a switch made without asking: one the server lost when it was put back to a backup ([below](#the-one-call)), or a backup or a reset that
+`at` is for a switch made without asking: one the server lost when it was put back to a backup ([below](#the-one-call)), or, by an app up to v0.71, a backup or a reset that
 chose the unit on a device. It is made with that time, unless a later one is there.
 
 **What a device is told.** The answer has `unit`, `convert`, `seq` and `at` (when it was switched), and `start`, `putBackTo` and `now` as a push has. The
@@ -157,8 +216,8 @@ the label" goes the same way. A device without a server switches by itself (`swi
 
 **Taking a switch over** (`inUnit` in `exchange.ts`). When the answer's `unit` is not that of this copy, the whole copy goes
 over at once, the running workout included: converted, or with the new label only, as the answer says. Every time stays as it was, so what
-was not sent goes out in the new unit and wins or loses as before. A backup put in place here has chosen a unit too: that is
-remembered as the last switch (`unit` in the save) with its time, and of the two the later one counts (step 3 below).
+was not sent goes out in the new unit and wins or loses as before. A backup and a reset choose no unit: they are put in the one
+that is here.
 
 **An app from before, beside this one**, sees another device's switch, made all at once. When it switches by itself, without a connection
 also, it writes `unit`, `unitSet` and then the records. Asked in between, the server says that the numbers were converted; when `unitSet`
@@ -249,7 +308,7 @@ numbers already in the new unit would be converted once more. Save all of it tog
 7. **Take `cursor`, `start` and `read`**, and save them with the records, never before them.
 8. **Call again** when `more` is true, or something waits that was not in the call or could not be written for the unit.
 
-Two things may look wrong and are not. The running workout and the clocks the merge of two copies uses (`_ts`, `edited`) are no records, and are not sent.
+Two things may look wrong and are not. The running workout and the times earlier versions kept in the profile (`_ts`, `edited`) are no records, and are not sent.
 And when two devices log a workout at once, both get the same place in the list: every device then orders the two by their ids, and nothing is
 sent for it, nor with the next edit of that list (`placeList`): a device that has read only half of another order can see two on one place as well, and would
 move one of them again.
@@ -259,8 +318,8 @@ move one of them again.
 - A device that slept through two switches, one of them with only the label, goes by the last.
 - After a restore, with one of the lost switches having changed only the label, a number can be off by the factor between kg and lb: the
   devices make the switches again in the order they come back, around records that were written meanwhile.
-- Changing a weigh-in deletes one record and writes another. A device that had only heard of the first when the server was put back
-  (they were on two pages) deletes it there again, and the other is gone with the backup.
+- A day of weigh-ins that was edited with v0.71 and had not been sent before the update counts as edited in each of its readings. A
+  correction of another one of them, made elsewhere before that, loses.
 - An old app sends moved records whole. When it had not heard of an edit or a deletion of one of those, its older copy still
   wins over that, also over one a newer device made. That is so until the old calls go (step 9).
 
@@ -283,7 +342,8 @@ only copy of what it has not (#502). So the server says which start of it this i
 - **The first time a device hears of a start** it reads everything once: a server put back before it could say so may have
   written records below the device's cursor. That is no restore: nothing is sent back or said for it.
 - **What a device was told counts as read**, not only the records it was given: `sync.exchange` names the last switch of the unit
-  while its record may still be pages away, so `read` is at least the `seq` of that.
+  while its record may still be pages away, so `read` is at least the `seq` of that. While `more` is true, `read` is the highest `seq` there is: a
+  record that was edited since the page it was on is in a later one, and a backup from before that edit has it on a page the device is past.
 - **An older app's push to such a server writes nothing**: the versions its changes were made on are those of what is gone, and an
   assistant's write after the restore may have the same number.
 
@@ -324,10 +384,10 @@ The copy of the profile is one document, and beside it are two lists of times by
 - `pending`: what was edited here and is not confirmed yet.
 
 **An edit is written down when it is made.** `update()` compares the copy from before it with the one after it, only the fields that
-changed, and puts what differs in `pending` with the time (`noteEdits`). A whole copy that is put in place on purpose (a backup, a reset, the answer to a sign-in's question, a kept
-copy) is compared the same way, then and there (`standOn`). Nothing is worked out later, and **a record that is
+changed, and puts what differs in `pending` with the time (`noteEdits`). A whole copy that is put in place on purpose (a backup, a reset)
+is compared the same way, then and there. Nothing is worked out later, and **a record that is
 missing is never a deletion**: only one that says so is. What waits without being an edit: all that a server put back may have lost (`allAgain`), and what
-the server never heard of (`noteUnknown`). Up to v0.69.0 the app compared its copy with hashes of what the server had, each time it synced, and
+the server never heard of (`noteUnknown`, and [what a sign-in adds](#signing-in)). Up to v0.69.0 the app compared its copy with hashes of what the server had, each time it synced, and
 took what was missing for deleted. A bug, damage or half a save could then delete on the server.
 
 ### One save
@@ -387,9 +447,7 @@ of what went wrong at a stop or a full disk came from two of them that did not m
   a minute (`lately`), for a stop before the storage is on disk.
 - **What cannot be read** (#452): a broken record is left out of the copy and its original set aside. That is no edit and no deletion. It comes back from the
   server, which is asked for everything again (`loading.ts`). When an edit of it waited, the edit is with what was set aside.
-- **A backup put in place, or a reset**, is an edit of everything that differs from the server, at that time. For that the server's profile is
-  read first when there is a connection. What this device sent while the question about it was open is replaced as well, and what came from elsewhere meanwhile is not.
-  A record that this app cannot read is deleted with the rest, unless the backup is merged in. It also chooses the unit then, whichever switch the backup remembers.
+- **A backup brought in, or a reset**, is an edit too ([below](#backups-and-reset-everything)).
 - **A clock that was changed**: each answer says the server's time, and the device keeps how far its own is off (`clockSkew`). A time ahead
   of the server's is refused, and corrected (step 6 above). An edit made between the change and the next answer has a time that is off by as much, and is not
   corrected otherwise: it may lose to one it should have won from, and is kept aside then.
@@ -413,10 +471,6 @@ of what went wrong at a stop or a full disk came from two of them that did not m
     (`useStore.other-copy.test.jsx`).
 - **When**: a second and a half after an edit, every half minute, on focus and when the connection comes back. One call at a time. What is edited while one is
   on its way goes with the next.
-- **Signed out with something unsent** (#451, `store/profile/kept.ts`): the copy is kept on the device with its two lists beside it. The next
-  sign-in puts both back and syncs, as if the device had only been offline (`goOn`): what waits goes out with its own time.
-  What the copy in its place holds unsent goes along: of each record the later edit (`joinCopies`). A kept copy without its lists (from an older version, or a guest's
-  under an open sign-in question) cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
 - **A server put back to an earlier backup** (#502): with `putBackTo` everything this device has waits again, each record and deletion with the time it
   had. So the server takes what it lost, and what was written after the restore stays, whichever device comes first.
   - `back` counts what the server took, until it is all there and said: "Your server was put back to an earlier copy. This
@@ -424,6 +478,87 @@ of what went wrong at a stop or a full disk came from two of them that did not m
   - A sign-out with nothing to send asks the server once more first. When it does not answer, or refuses the phone (it
     was put back to before the phone was paired), a phone keeps the whole copy aside, as for unsent changes. A browser, which
     may be shared, does not.
+
+### Signing in
+
+The account's profile takes the place of the copy that is here, and what only this device has is added to it, or not (`store/profile/adopting.ts`). No two
+profiles are merged: what goes in is an edit like any other, by the rule of every edit (`adding.ts`).
+
+- **"Add them"**: what only this device has is an edit of now: the account's profile was just read, and a reset made elsewhere before it must not take it along. What both have stays as the account has it. A record that was deleted in the
+  account comes back, as an edit of now, since that is what was asked for. Two weigh-ins of one day are two, a day of
+  the plan with nothing in it takes this device's, and favourites are of both.
+- **The other version** of what both have is set aside (Settings, Data & backup), and that is said. Settings and what the app works out from the workouts are not.
+- **Numbers are converted** into the account's unit, never relabelled, also where the account once switched only its label (#470).
+- **"Keep profile as is"** keeps the whole copy on the device, also when it holds only notes or a plan. It can be saved as a backup file. So does
+  a sign-in that has nothing to ask, where this device has another version of something, or favourites.
+- What was edited after the sign-in began, while the server could not be reached, is the account's own edit of now, whatever the answer. The
+  open question knows what each record was when it began (`had`, `store/profile/since.ts`).
+- **The same account back** on a copy that has its lists: there is nothing to ask, and it syncs as after any time offline. A copy of the
+  account's without lists (from an old version) is added record by record: the later by its own time stands. Where neither says when it was
+  edited, the time of the whole copy decides, and the account's version is set aside if it goes.
+- **At another address** the same account is the same server moved, since an account's id is random. The copy keeps its lists, reads all of the
+  server again, and offers all it has with the times it has (`atAddress`), as after a server was put back: it may be an older copy of it.
+- A profile with nothing in it takes all of this device's, with its unit, and nobody is asked.
+- **The answer and what follows from it are one save.** Stopped before it, the app asks again. Stopped after it, there is only something left to send.
+  `useStore.sign-in.test.jsx` stops the app at every save of every one of these.
+
+**A token that cannot be read is no refusal.** The phone's secure storage can be slow or locked for a while. Nothing is sent without the token
+meanwhile, since the server would answer that it does not know this phone. It counts as having no connection, and every request tries to read it
+again (`lib/api.ts` `onceRead`). Only a server that refused a token that was sent, or a phone that has none, asks for the password.
+
+### Backups and "Reset everything"
+
+Both change the copy that is here, by an edit of now of each record they change (`store/profile/backups.ts`). It waits in the lists, in the same save, so it
+does not matter whether there is a connection, or whether the app is closed before one comes. The server's profile is not needed for it.
+
+- **"Merge them in"** adds what the backup has and the profile has not (`adding.ts`, as at a sign-in). What both have stays as it is here, and the version of
+  the backup is set aside where a person made it, unless the two differ only by what rounding makes of a weight in the other unit. What the backup does not
+  have is left alone, and so is how the app is set; its schedule comes along only where nothing is planned here. When the server could not be asked first, what is
+  added waits as edited by nobody (`at: 0`), so a version or a deletion that only the server has stands, and the one of the backup is set aside then. The lists keep the time of the
+  import with it for that (`brought`), also once it was sent: the other device may have been without a connection too, and what it did before the import get there later.
+  An exercise that was merged into another one in the backup is that one here as well.
+- **"Replace"** deletes what is here and not in the backup, and puts the rest as it is there. The app first gets in step with the server, for ten seconds at most,
+  so that the question can say how many workouts that is. It deletes only what was here as the question came: `known` holds those, and what came in from elsewhere while the
+  question was open stays. Without an answer from the server it says so, and what only the server has stays.
+- **A weigh-in** is a record like any other: merged in, one that is here stays, and the others of that day come with it. A
+  measurement of a backup from before it had an id of its own is another version of the one that day has here (`onItsDay`).
+- **"Reset everything"** means all there is, also what this device has not heard of. So the save remembers when it was (`reset` in `sync`): what comes in with an earlier time
+  is reset as well, with the time of the reset (`wipeOlder`), until the server was read to its end once. A later edit stands, wherever it was made.
+  A reset later than the answer to a call that was sent after it was made by a clock that runs ahead, and is moved back. One made while the
+  answer was on its way is rightly later than that, by as long as the answer took.
+- **The unit** stays the one that is here. A backup in the other one is converted.
+- **The running workout** goes on. The one in a backup comes back only where none runs and it is not in the history yet.
+- **What an earlier version kept in the backup** for its merges (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`, `unitSet`) is left out. Backups of every version can be opened.
+- **Food** is in the file and is not brought back. The question says so.
+
+### Signing out
+
+A sign-out sends first what waits. With nothing left, the copy goes, but for a workout that runs. Otherwise **the whole save is kept as it is** (#451,
+`store/profile/kept.ts`), under its server and account, with its two lists. An account can have more than one of those. The next sign-in as that account
+on that server goes on from it, as if the device had only been offline (`goOn`): what waits goes out with its own time. What the copy in its place
+holds unsent goes along: of each record the later edit (`joinCopies`). A kept copy without its lists (from an older version, or a guest's under an open
+sign-in question) cannot say what was not sent, and is added as at a sign-in. A workout that was kept alone comes back alone.
+
+What is kept waits for the address it was made at. Signed in to the same account at another one, the app says so, and Settings asks whether the server has
+moved (`takeKept`). It does not decide that itself: with a second copy of the server running, the changes would go to the wrong one, and be gone from here.
+
+### Food that waits
+
+The diary, the pantry, and notes and pictures each have a list of what did not reach the server yet (`lib/food-outbox.ts`, `food-pantry.ts`,
+`food-details.ts`). They are in localStorage, beside the save. **Each account has lists of its own**, by server and account (`lib/food-waiting.ts`), so food of
+one account is never sent as another's:
+
+- The profile's store says whose lists count (`tellFood`), and the food is sent only while that one is signed in. As that ends, what is on its way is let go
+  of (`Turn.signal`), and an answer that still comes settles the list it was sent from. On the phone nothing is sent from the moment a new
+  token is in place until the account has been switched over (`pauseFood`).
+- What waits counts: Settings does not say "All synced", and a sign-out sends it first, or says that it did not go. Signed out anyway, it stays
+  for that account and goes at its next sign-in. "Changes kept for ..." names it, and removing those removes it too.
+- An account whose server has moved to another address takes its lists along, as it does the copy; what is kept from before a sign-out goes
+  with the kept copy. An app killed just after the change finds them at the next start, by the account (`claimFood`).
+- An item that can never be sent is set aside, and the others go. It does not count.
+- What a guest logged goes with the answer at the sign-in: sent with "Add them", set aside with "Keep profile as is".
+- Up to v0.71 the lists did not say whose they are. At the first start they go to the account that the device is of. With nobody signed in
+  that is not known: at the next sign-in they are set aside, and not sent.
 
 ### From the version before
 
@@ -455,12 +590,16 @@ remembers between calls, such as the timers and the request in flight).
 | The check of each save, in tests | `save-check.ts` |
 | When to ask the server again | `checks.ts` |
 | What this device still owes the server | `owed.ts` |
-| A merge with another copy | `merging.ts` |
+| Adding what another copy has | `adding.ts` |
+| What was edited after a sign-in began | `since.ts` |
+| Another copy in this one's unit | `in-unit.ts` |
+| Whose the food is that waits | `lib/food-waiting.ts` |
 | What the screens say about the connection | `connection.ts` |
 | The start: a paired phone, an unpaired one, a browser, the demo | `boot.ts`, `start.ts` |
 | Signing in, and what becomes of the data already here | `signing-in.ts`, `adoption.ts`, `adopting.ts` |
 | Signing out, and changes kept for an account that left | `leaving.ts`, `kept.ts` |
 | Backups, importing one, resetting everything | `backups.ts` |
+| Weigh-ins of v0.71 and before by today's ids | `fixed-ids.ts` |
 | The tour's sandbox | `tour.ts` |
 
 Who is signed in on which server is the session (`session.ts`): an answer that arrives for one this device

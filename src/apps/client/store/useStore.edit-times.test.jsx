@@ -438,12 +438,13 @@ describe('a clock that is off', () => {
   })
 })
 
-it('a backup put in place is chosen then, also what of it was here already', async () => {
+it('a backup put in place chooses what it changes here, and an edit elsewhere of what it does not stands', async () => {
   link = 'down'
   await here(rest(45))
   const backup = clone(store().S)
   there(rest(60))
-  store().replaceState({ ...backup, workouts: backup.workouts.slice(0, 1) }, true, { doc: null })
+  await here(rest(75))
+  store().importBackup({ ...backup, workouts: backup.workouts.slice(0, 1) })
   later()
   await restart()
   await settle()

@@ -25,8 +25,8 @@ import './scale.css'
 export default function ScaleCard() {
   const ready = useStore(s => s.ready)
   const training = useStore(s => !!s.S.active)
+  const tour = useStore(s => s.tourSandbox)
   const unit = useStore(s => s.S.unit) ?? 'kg'
-  const weighIns = useStore(s => s.S.bodyweight)
   const user = useStore(s => s.user?.id ?? null)
   const card = useScale(s => s.card)
   const { person, missing } = useScalePerson()
@@ -34,8 +34,8 @@ export default function ScaleCard() {
     void loadScale()
   }, [])
   useEffect(() => {
-    setScaleContext({ paused: !ready || training, unit, person, weighIns, user })
-  }, [ready, training, unit, person, weighIns, user])
+    setScaleContext({ paused: !ready || training || tour, person, user })
+  }, [ready, training, tour, person, user])
   return (
     <>
       {/* Only the result is read out: the counting would be a number every half second. */}
@@ -51,13 +51,12 @@ export default function ScaleCard() {
 function said(r: ShownReading, unit: WeightUnit): string {
   const weight = t('On the scale: {0}', scaleWeight(r.kg, unit) + ' ' + unit)
   const fate = {
-    tryout: '',
     asked: t('Is this you?'),
     saved: t('Saved'),
     left: t('Not saved'),
     failed: t('Could not save it')
   }
-  return [weight, fate[r.fate]].filter(Boolean).join('. ')
+  return weight + '. ' + fate[r.fate]
 }
 
 function Card({
@@ -70,7 +69,6 @@ function Card({
   missing: ScaleMissing[]
 }) {
   const note = card.is === 'reading' ? scaleNote(card.reading, missing, unit) : null
-  const saving = useScale(s => s.saving) !== 'no'
   return (
     <div id="scale-card">
       {/* A tap on it puts it away; the answers stand below, outside that. */}
@@ -91,7 +89,6 @@ function Card({
         {card.is === 'counting' && <span className="scale-note">{t('Stand still for a moment')}</span>}
         {card.is === 'reading' && <ScaleValues reading={card.reading} unit={unit} />}
         {note && <span className="scale-note">{note}</span>}
-        {!saving && <span className="scale-try">{t('Try-out: nothing is saved')}</span>}
       </button>
       {card.is === 'reading' && <ScaleFate reading={card.reading} />}
     </div>

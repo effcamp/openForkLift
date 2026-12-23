@@ -131,14 +131,6 @@ describe('owed photos and videos', () => {
     expect(r).toEqual({ owed: false })
   })
 
-  it('an edit stamps the custom exercise it changed, and only that one', async () => {
-    useStore.setState({ S: { ...withPhoto(), customEx: [...withPhoto().customEx, { id: 'c2', n: 'other', bp: 'legs', custom: true, _ts: 5 }] }, user: null, ready: true })
-    useStore.getState().update(s => { s.customEx[0].url = 'https://example.com/guide' })
-    const [c1, c2] = useStore.getState().S.customEx
-    expect(c1._ts).toBeGreaterThan(5)
-    expect(c2._ts).toBe(5)
-  })
-
   it('resetting the demo takes its photos and videos with it', async () => {
     await media.put(A, new Blob(['abc']), { mime: 'image/webp', pending: true })
     await useStore.getState().resetDemo()

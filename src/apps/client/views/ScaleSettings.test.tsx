@@ -37,7 +37,7 @@ vi.mock('../lib/clipboard.ts', () => ({
   }
 }))
 vi.mock('../lib/openscale.ts', () => ({ openScaleStatus: async () => ({ there: m.there, permission: 'ask' }) }))
-vi.mock('../lib/weigh-in-place.ts', () => ({ weighInPlace: async () => ({}) }))
+vi.mock('../lib/scale-saves.ts', () => ({}))
 vi.mock('../sheets.tsx', () => ({ openScaleSheet: () => m.asked.push('openScale') }))
 vi.mock('../store/useScale.ts', async real => ({
   ...(await real<typeof Store>()),
@@ -69,7 +69,7 @@ const READING: ShownReading = {
   body: BODY,
   mine: true,
   at: Date.now(),
-  fate: 'tryout',
+  fate: 'saved',
   before: null
 }
 const FULL = { unit: 'kg', sex: 'male', birthYear: 1990, heightCm: 180 }
@@ -100,7 +100,7 @@ afterEach(async () => {
 describe('the page', () => {
   it('is only the switch while it is off', async () => {
     await page()
-    expect(text()).toContain('saves nothing')
+    expect(text()).toContain('is saved by itself')
     expect(host.querySelectorAll('.lrow')).toHaveLength(1)
     await act(async () => host.querySelector<HTMLElement>('[role=switch]')?.click())
     expect(m.asked).toEqual(['turn true'])
@@ -196,8 +196,7 @@ describe('the page', () => {
   })
 })
 
-describe('once weigh-ins are saved', () => {
-  const saving = 'yes' as const
+describe('what is saved', () => {
   const asked: ShownReading = {
     kg: 60,
     ohm: 0,
@@ -208,7 +207,6 @@ describe('once weigh-ins are saved', () => {
   }
 
   it('says so, and offers openScale’s history where openScale is', async () => {
-    useScale.setState({ saving })
     await page()
     expect(text()).toContain('is saved by itself')
     expect(text()).not.toContain('openScale')
@@ -220,11 +218,10 @@ describe('once weigh-ins are saved', () => {
   })
 
   it('asks whose it is, on the card and on the page', async () => {
-    useScale.setState({ on: true, scale: MINE, saving, card: { is: 'reading', reading: asked }, last: asked })
+    useScale.setState({ on: true, scale: MINE, card: { is: 'reading', reading: asked }, last: asked })
     await card()
     expect(host.querySelector('[role=status]')?.textContent).toBe('On the scale: 60.0 kg. Is this you?')
     expect(text()).toContain('Far from your last weigh-in, 80.0 kg on')
-    expect(text()).not.toContain('Try-out')
     await press('No')
     await page()
     await press('Yes, save it')
@@ -233,7 +230,7 @@ describe('once weigh-ins are saved', () => {
 
   it('has an Undo beside Saved, and a way back from it', async () => {
     const show = (fate: ShownReading['fate']) => {
-      useScale.setState({ on: true, scale: MINE, saving, card: { is: 'reading', reading: { ...READING, fate } } })
+      useScale.setState({ on: true, scale: MINE, card: { is: 'reading', reading: { ...READING, fate } } })
       return card()
     }
     await show('saved')
@@ -268,7 +265,7 @@ describe('the card', () => {
     expect(text()).toContain('80.0 kg')
     expect(host.querySelector('[role=status]')?.textContent).toBe('')
     await act(async () => useScale.setState({ card: { is: 'reading', reading: READING } }))
-    expect(host.querySelector('[role=status]')?.textContent).toBe('On the scale: 85.35 kg')
+    expect(host.querySelector('[role=status]')?.textContent).toBe('On the scale: 85.35 kg. Saved')
     expect(values()).toEqual({
       'Body fat': '20.0 %',
       'Body water': '58.5 %',
@@ -279,10 +276,8 @@ describe('the card', () => {
       'Resting energy': '1,733 kcal',
       Resistance: '435 Ω'
     })
-    expect(text()).toContain('Try-out: nothing is saved')
     // What a problem report notes of a tap is the button's name, never the weight.
     expect(host.querySelector('.scale-shut')?.getAttribute('aria-label')).toBe('Close')
-    expect(host.querySelector('.scale-fate')).toBeNull()
     await press('85.35')
     expect(useScale.getState().card).toBeNull()
   })
@@ -296,12 +291,12 @@ describe('the card', () => {
   })
 
   it('says why there is only a weight', async () => {
-    const show = (r: Omit<ShownReading, 'fate' | 'before'>) => {
-      const reading: ShownReading = { ...r, fate: 'tryout', before: null }
+    const show = (r: Omit<ShownReading, 'fate' | 'before'>, fate: ShownReading['fate'] = 'saved') => {
+      const reading: ShownReading = { ...r, fate, before: { d: '2026-01-02', kg: 80 } }
       useScale.setState({ on: true, scale: MINE, card: { is: 'reading', reading } })
       return card()
     }
-    await show({ kg: 60, ohm: 0, mine: false, at: 0 })
+    await show({ kg: 60, ohm: 0, mine: false, at: 0 }, 'asked')
     expect(text()).toContain('Far from your last weigh-in')
     expect(values()).toEqual({})
     await show({ kg: 85, ohm: 0, body: { bmi: 24 }, mine: true, at: 0 })

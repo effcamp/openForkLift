@@ -1,14 +1,12 @@
 // Weigh-ins of our own scale and of openScale's history on their way into the log.
 import { describe, expect, it } from 'vitest'
 import {
-  isOursAlready,
-  editWithValues,
-  removeWithValues,
-  restoreWithValues,
-  sameWeighIn,
+  isDeleted,
   scaleValues,
   takeIn,
   undoTaken,
+  valuesHere,
+  weighInsHere,
   type ScaleWeighIn,
   type WeighInLog
 } from '../scale-log.ts'
@@ -19,8 +17,10 @@ import {
   hashId,
   readingsOf,
   removeWeighIn,
-  restoreWeighIn
+  restoreWeighIn,
+  sameWeighIn
 } from '../weigh-ins.ts'
+import { convertStateUnit } from '../units.ts'
 import { instantAt } from '../time.ts'
 
 const DAY = '2026-03-10'
@@ -37,7 +37,7 @@ const old = (t: number, kg: number, values: ScaleWeighIn['values'] = {}): ScaleW
   src: 'openscale'
 })
 /** As lib/health-read.ts makes them. */
-const hubId = (t: number) => 'h' + hashId('hc|r' + t)
+const hubId = (t: number, d = DAY) => d + '.h' + hashId('hc|r' + t)
 /** A weigh-in and its values as they came through the health hub (the app's lib/health-read.ts). */
 function hub(log: WeighInLog, t: number, kg: number, values: Record<string, number> = {}): WeighInLog {
   const lb = log.unit === 'lb'
@@ -48,7 +48,10 @@ function hub(log: WeighInLog, t: number, kg: number, values: Record<string, numb
   return log
 }
 const readings = (log: WeighInLog) => allReadings(log.bodyweight).map(r => [r.d, r.at, r.w, r.src])
-const values = (log: WeighInLog) => Object.fromEntries(Object.entries(log.bodyComp ?? {}).map(([k, v]) => [k, v?.v]))
+/** What the hub has beside the weigh-ins. */
+const hubs = (log: WeighInLog) => Object.fromEntries(Object.entries(log.bodyComp ?? {}).map(([k, v]) => [k, v?.v]))
+const bodies = (log: WeighInLog) => allReadings(log.bodyweight).map(r => r.body)
+const isOursAlready = (log: WeighInLog, at: { t: number; kg: number }) => weighInsHere(log)(at)
 const copy = (log: WeighInLog) => JSON.parse(JSON.stringify(log)) as WeighInLog
 
 describe('what is kept', () => {
@@ -82,82 +85,113 @@ describe('the same weigh-in', () => {
 })
 
 describe('a weigh-in of our scale', () => {
-  it('is a reading of its day, with one value each', () => {
+  const T = at('07:30')
+  const id = 's' + T.toString(36)
+
+  it('is one reading of its day, with all its values on it', () => {
     const log: WeighInLog = {}
-    const got = takeIn(log, [scale(at('07:30'), 81.35, { fat: 20, ohm: 520 })], { now: 5 })
+    const got = takeIn(log, [scale(T, 81.35, { fat: 20, ohm: 520 })])
     expect(got).toMatchObject({ completed: 0, known: 0, added: [{ kg: 81.35 }] })
-    const id = 's' + at('07:30').toString(36)
-    expect(readingsOf(log.bodyweight?.[0])).toEqual([
-      { id, at: '07:30', w: 81.4, t: at('07:30'), src: 'scale', seen: { t: at('07:30'), kg: 81.35 } }
-    ])
-    expect(log.bodyComp).toEqual({
-      [id + '-fat']: { k: 'fat', t: at('07:30'), v: 20, d: DAY, src: 'scale', _ts: 5 },
-      [id + '-ohm']: { k: 'ohm', t: at('07:30'), v: 520, d: DAY, src: 'scale', _ts: 5 }
+    expect(log).toEqual({
+      bodyweight: [
+        {
+          d: DAY,
+          w: 81.4,
+          t: T,
+          src: 'scale',
+          ins: [
+            {
+              id,
+              d: DAY,
+              at: '07:30',
+              w: 81.4,
+              t: T,
+              src: 'scale',
+              seen: { t: T, kg: 81.35 },
+              body: { fat: 20, ohm: 520 }
+            }
+          ]
+        }
+      ]
     })
   })
 
   it('gets the resistance that came late, and is still one', () => {
     const log: WeighInLog = {}
-    takeIn(log, [scale(at('07:30'), 81.4, { bmr: 1700 })])
-    const got = takeIn(log, [scale(at('07:30') + 8000, 81.45, { bmr: 1701, fat: 20, ohm: 520 })])
+    takeIn(log, [scale(T, 81.4, { bmr: 1700 })])
+    const got = takeIn(log, [scale(T, 81.85, { bmr: 1701, fat: 20, ohm: 520 })])
     expect(got).toMatchObject({ added: [], completed: 1 })
-    expect(readings(log)).toEqual([[DAY, '07:30', 81.5, 'scale']])
-    const id = 's' + at('07:30').toString(36)
-    expect(values(log)).toMatchObject({ [id + '-bmr']: 1701, [id + '-fat']: 20, [id + '-ohm']: 520 })
+    expect(readings(log)).toEqual([[DAY, '07:30', 81.9, 'scale']])
+    expect(bodies(log)).toEqual([{ bmr: 1701, fat: 20, ohm: 520 }])
   })
 
   it('stands beside another one of the day', () => {
     const log: WeighInLog = {}
-    takeIn(log, [
-      scale(at('07:30'), 81.4, { fat: 20 }),
-      scale(at('07:33'), 81.9, { fat: 20.2 }),
-      scale(at('21:00'), 82.3)
-    ])
+    takeIn(log, [scale(T, 81.4, { fat: 20 }), scale(at('07:33'), 81.9, { fat: 20.2 }), scale(at('21:00'), 82.3)])
     expect(readings(log).map(r => r[2])).toEqual([81.4, 81.9, 82.3])
     expect(log.bodyweight?.[0]?.w).toBe(81.4)
-    expect(Object.values(values(log))).toEqual([20, 20.2])
+    expect(bodies(log)).toEqual([{ fat: 20 }, { fat: 20.2 }, undefined])
   })
 
-  it('wins over the copy from the health hub, its values too, in place', () => {
-    const log = hub({}, at('07:32'), 81.4, { fat: 21, bone: 3.2 })
-    takeIn(log, [scale(at('07:30'), 81.5, { fat: 20, bone: 3.21, ohm: 520 })])
+  it('wins over the copy from the health hub, in place, and what the hub said twice goes', () => {
+    const log = hub({}, at('07:32'), 81.4, { fat: 21, lean: 64 })
+    takeIn(log, [scale(T, 81.5, { fat: 20, ohm: 520 })])
     expect(readings(log)).toEqual([[DAY, '07:32', 81.5, 'scale']])
-    const t = at('07:32')
-    const key = hubId(t) + '@' + DAY
-    expect(values(log)).toEqual({ [key + '-fat']: 20, ['bbone' + t]: 3.2, [key + '-ohm']: 520 })
-    expect(log.bodyComp?.[key + '-fat']).toMatchObject({ src: 'scale', t })
+    expect(allReadings(log.bodyweight)[0]?.id).toBe(hubId(at('07:32')))
+    expect(bodies(log)).toEqual([{ fat: 20, ohm: 520 }])
+    expect(hubs(log)).toEqual({ ['blean' + at('07:32')]: 64 })
+  })
+
+  it('leaves the values of another weigh-in of these minutes alone', () => {
+    const log = hub({}, at('07:32'), 62, { fat: 30 })
+    takeIn(log, [scale(T, 81.4, { fat: 20 })])
+    expect(readings(log)).toHaveLength(2)
+    expect(Object.values(hubs(log))).toEqual([30])
   })
 
   it('leaves a weight typed by hand alone and adds its values', () => {
     const log: WeighInLog = {}
     addWeighIn(log, { d: DAY, at: '07:31', w: 81.3 })
-    expect(takeIn(log, [scale(at('07:30'), 81.4, { fat: 20 })])).toMatchObject({ added: [], completed: 1 })
+    expect(takeIn(log, [scale(T, 81.4, { fat: 20 })])).toMatchObject({ added: [], completed: 1 })
     expect(readings(log)).toEqual([[DAY, '07:31', 81.3, undefined]])
-    expect(Object.values(values(log))).toEqual([20])
+    expect(allReadings(log.bodyweight)[0]).toMatchObject({ seen: { t: T, kg: 81.4 }, body: { fat: 20 } })
+    expect(takeIn(log, [scale(T, 81.4, { fat: 20 })])).toMatchObject({ added: [], known: 1 })
   })
 
-  it('is written in pounds where the profile is, its values in kg', () => {
+  it('is written in pounds where the profile is, its values and what was measured in kg', () => {
     const log: WeighInLog = hub({ unit: 'lb' }, at('07:32'), 81.4)
-    takeIn(log, [scale(at('07:30'), 81.4, { water: 47.6 }), scale(at('21:00'), 80)])
+    takeIn(log, [scale(T, 81.4, { water: 47.6 }), scale(at('21:00'), 80)])
     expect(readings(log)).toEqual([
-      [DAY, '07:32', 179.5, 'hc'],
+      [DAY, '07:32', 179.5, 'scale'],
       [DAY, '21:00', 176.4, 'scale']
     ])
-    expect(Object.values(values(log))).toEqual([47.6])
+    expect(allReadings(log.bodyweight)).toMatchObject([
+      { seen: { kg: 81.4 }, body: { water: 47.6 } },
+      { seen: { kg: 80 } }
+    ])
   })
 
   it('refuses what is no weigh-in', () => {
     const log: WeighInLog = {}
-    const got = takeIn(log, [scale(at('07:30'), 4), scale(NaN, 80), scale(at('07:30'), NaN)])
+    const got = takeIn(log, [scale(T, 4), scale(NaN, 80), scale(T, NaN)])
     expect(got.refused).toBe(3)
     expect(log).toEqual({})
+  })
+
+  it('changes nothing that was in the log in place', () => {
+    const log = hub(hub({}, at('07:32'), 81.4, { fat: 21 }), at('21:00'), 82)
+    removeWeighIn(log, DAY, hubId(at('21:00')))
+    const [was, now] = [copy(log), { ...log }]
+    takeIn(now, [scale(T, 81.5, { fat: 20 }), scale(at('21:00'), 82)], { again: true })
+    expect(log).toEqual(was)
+    expect(now).not.toEqual(was)
   })
 })
 
 describe('taking it back', () => {
   const taken = (log: WeighInLog, ...steps: ScaleWeighIn[][]) => {
     const before = copy(log)
-    const all = steps.map(s => takeIn(log, s, { now: 5 }))
+    const all = steps.map(s => takeIn(log, s))
     expect(log).not.toEqual(before)
     for (const s of all.reverse()) undoTaken(log, s)
     return before
@@ -176,7 +210,16 @@ describe('taking it back', () => {
     expect(log).toEqual(taken(log, [scale(at('07:30'), 81.5, { fat: 20, ohm: 520 })]))
     const empty: WeighInLog = {}
     taken(empty, [scale(at('07:30'), 81.5, { fat: 20 })])
-    expect(empty).toEqual({ bodyweight: [], bodyComp: {} })
+    expect(empty).toEqual({ bodyweight: [] })
+  })
+
+  it('takes the values off a typed one, whatever its weight is by now', () => {
+    const log: WeighInLog = {}
+    const typed = addWeighIn(log, { d: DAY, at: '07:31', w: 81.3, t: 1 })
+    const got = takeIn(log, [scale(at('07:30'), 81.4, { fat: 20 })])
+    editWeighIn(log, DAY, typed?.id ?? '', { w: 81 }, 2)
+    undoTaken(log, got)
+    expect(allReadings(log.bodyweight)).toEqual([{ id: typed?.id, d: DAY, at: '07:31', w: 81, t: 2 }])
   })
 
   it('keeps a weight that was corrected since', () => {
@@ -185,6 +228,27 @@ describe('taking it back', () => {
     editWeighIn(log, DAY, got.readings[0]?.id ?? '', { w: 80 })
     undoTaken(log, got)
     expect(readings(log)).toEqual([[DAY, '07:30', 80, undefined]])
+  })
+
+  it('counts as deleted where that is asked for, so that no copy of it comes', () => {
+    const log: WeighInLog = { unit: 'lb' }
+    const T = at('07:30')
+    undoTaken(log, takeIn(log, [scale(T, 81.35, { fat: 20 })]), T + MIN)
+    expect(log).toMatchObject({ bodyweight: [], weighInsGone: { ['s' + T.toString(36)]: { t: T, kg: 81.35 } } })
+    expect(isDeleted(log, T)).toBe(true)
+    expect(takeIn(log, [old(T + 20_000, 81.4)])).toMatchObject({ added: [], removed: 1 })
+    expect(valuesHere(log)('fat', T + 20_000)).toBe(true)
+    expect(takeIn(log, [scale(T, 81.35)], { again: true }).added).toHaveLength(1)
+    expect(log.weighInsGone).toEqual({})
+  })
+
+  it('puts the weight back in pounds after a switch', () => {
+    let log: WeighInLog = hub({ unit: 'kg' }, at('07:32'), 81.3)
+    const got = takeIn(log, [scale(at('07:30'), 81.5, { fat: 20 })])
+    log = convertStateUnit(log as Parameters<typeof convertStateUnit>[0], 'lb') as WeighInLog
+    expect(allReadings(log.bodyweight)[0]).toMatchObject({ w: 179.7, seen: { kg: 81.5 }, body: { fat: 20 } })
+    undoTaken(log, got)
+    expect(readings(log)).toEqual([[DAY, '07:32', 179.2, 'hc']])
   })
 })
 
@@ -202,23 +266,21 @@ describe("openScale's history", () => {
     expect(first).toMatchObject({ completed: 1, known: 0 })
     expect(first.added).toHaveLength(3)
     const after = copy(log)
-    expect(takeIn(log, list)).toMatchObject({ added: [], completed: 0, known: 4, readings: [], values: [] })
+    expect(takeIn(log, list)).toMatchObject({ added: [], completed: 0, known: 4, readings: [], copies: [] })
     expect(log).toEqual(after)
   })
 
-  it('gives what the hub brought only what it lacks', () => {
+  it('gives what the hub brought its values, and each is there once', () => {
     const log = hub({}, at('07:30'), 81.4, { fat: 21 })
-    const before = copy(log)
     const got = takeIn(log, list)
     expect(got.added.map(w => w.kg)).toEqual([84, 82])
-    expect(log.bodyweight?.find(b => b?.d === DAY)?.ins?.[0]).toEqual(before.bodyweight?.[0]?.ins?.[0])
-    const id = hubId(at('07:30')) + '@' + DAY
-    expect(values(log)).toMatchObject({
-      ['bfat' + at('07:30')]: 21,
-      [id + '-muscle']: 42,
-      [id + '-ohm']: 500,
-      [id + '-visceral']: 8
-    })
+    expect(bodies(log)).toEqual([
+      { fat: 23, muscle: 41, ohm: 510 },
+      { fat: 21.01, muscle: 42, ohm: 500, visceral: 8 },
+      undefined
+    ])
+    expect(hubs(log)).toEqual({})
+    expect(allReadings(log.bodyweight)[1]).toMatchObject({ id: hubId(at('07:30')), src: 'openscale' })
   })
 
   it('changes nothing of our own scale', () => {
@@ -226,24 +288,18 @@ describe("openScale's history", () => {
     takeIn(log, [scale(at('07:30'), 81.5, { fat: 20, ohm: 520 })])
     takeIn(log, [old(at('07:30'), 81.4, { fat: 21, muscle: 42 })])
     expect(readings(log)).toEqual([[DAY, '07:30', 81.5, 'scale']])
-    expect(Object.values(values(log))).toEqual([20, 520, 42])
+    expect(bodies(log)).toEqual([{ fat: 20, ohm: 520, muscle: 42 }])
   })
 
-  it('leaves out what was deleted in ForkLift', () => {
+  it('leaves out what was deleted in ForkLift, a whole day too', () => {
     const log: WeighInLog = {}
     takeIn(log, list)
-    const evening = readingsOf(log.bodyweight?.[1]).at(-1)?.id ?? ''
-    removeWithValues(log, DAY, evening)
-    removeWithValues(log, '2024-01-05', readingsOf(log.bodyweight?.[0])[0]?.id ?? '')
+    for (const { d, id } of allReadings(log.bodyweight).filter(r => r.at !== '07:30' || r.d !== DAY))
+      removeWeighIn(log, d, id)
+    expect(takeIn(log, list)).toMatchObject({ added: [], removed: 2 })
+    // One from before that was noted for each.
     const deletedAt = (d: string) => (d === '2024-01-05' ? Date.now() : undefined)
-    expect(takeIn(log, list, { deletedAt })).toMatchObject({ added: [], removed: 2 })
-    expect(takeIn(log, list).added).toHaveLength(1)
-  })
-
-  it('finds body values of the hub without their weight', () => {
-    const log: WeighInLog = { bodyComp: { b1: { k: 'fat', t: at('07:30'), v: 21, d: DAY, src: 'hc' } } }
-    takeIn(log, [old(at('07:30'), 81.4, { fat: 21 })])
-    expect(values(log)).toEqual({ b1: 21 })
+    expect(takeIn({}, list, { deletedAt })).toMatchObject({ removed: 1 })
   })
 
   it('knows a weigh-in near midnight by its moment, not its day', () => {
@@ -253,58 +309,51 @@ describe("openScale's history", () => {
     expect(takeIn(log, [old(t, 81.4)])).toMatchObject({ added: [], known: 1 })
   })
 
-  it('takes years of it in a moment', () => {
+  it('takes years of it in a moment, also where the hub has all of it', () => {
     const years = Array.from({ length: 3000 }, (_, i) =>
       old(at('07:30', '2018-01-01') + i * 86_400_000, 80 + (i % 7) / 10, { fat: 20, ohm: 500 })
     )
-    const log: WeighInLog = {}
+    const log: WeighInLog = { bodyComp: Object.fromEntries(years.map(w => ['b' + w.t, { k: 'fat', t: w.t, v: 20 }])) }
     const from = performance.now()
-    expect(takeIn(log, years).added).toHaveLength(3000)
+    const got = takeIn(log, years)
+    expect(got.added).toHaveLength(3000)
+    expect(hubs(log)).toEqual({})
     expect(takeIn(log, years).known).toBe(3000)
-    expect(performance.now() - from).toBeLessThan(4000)
-  })
-})
-
-describe('a weigh-in changed by hand', () => {
-  const log = (): WeighInLog => {
-    const l = hub({}, at('21:00'), 82, { fat: 21 })
-    takeIn(l, [scale(at('07:30'), 81.4, { fat: 20, ohm: 520 })])
-    return l
-  }
-  const id = 's' + at('07:30').toString(36)
-
-  it('goes with its values, and comes back with them', () => {
-    const l = log()
-    const undo = removeWithValues(l, DAY, id)
-    expect(values(l)).toEqual({ ['bfat' + at('21:00')]: 21 })
-    expect(restoreWithValues(l, undo)).toBe(true)
-    expect(Object.values(values(l))).toEqual([21, 20, 520])
-    expect(readings(l)).toHaveLength(2)
-    expect(removeWithValues(l, DAY, 'nope')).toBeNull()
-    expect(restoreWithValues(l, null)).toBe(false)
-  })
-
-  it('takes its values to another day', () => {
-    const l = log()
-    editWithValues(l, DAY, id, { d: '2026-03-09', at: '08:00', w: 81.4 })
-    expect(l.bodyComp?.[id + '-fat']).toMatchObject({ d: '2026-03-09', t: at('08:00', '2026-03-09') })
+    undoTaken(log, got)
+    expect(Object.keys(hubs(log))).toHaveLength(3000)
+    expect(performance.now() - from).toBeLessThan(6000)
   })
 })
 
 describe('the hub, after us', () => {
-  it('has nothing new to say about a weigh-in of ours', () => {
+  const T = at('07:30')
+
+  it('has nothing new to say about a weigh-in of ours, or one that was typed', () => {
     const log = hub({ unit: 'lb' }, at('21:00'), 82)
-    takeIn(log, [scale(at('07:30'), 81.4)])
+    takeIn(log, [scale(T, 81.4)])
+    addWeighIn(log, { d: DAY, at: '12:00', w: 180 })
     expect(isOursAlready(log, { t: at('07:33'), kg: 81.4 })).toBe(true)
     expect(isOursAlready(log, { t: at('07:33'), kg: 83 })).toBe(false)
     expect(isOursAlready(log, { t: at('07:40'), kg: 81.4 })).toBe(false)
+    expect(isOursAlready(log, { t: at('12:02'), kg: 81.6 })).toBe(true)
     expect(isOursAlready(log, { t: at('21:01'), kg: 82 })).toBe(false) // the hub's own
-    expect(isOursAlready({}, { t: at('07:30'), kg: 82 })).toBe(false)
+    expect(isOursAlready({}, { t: T, kg: 82 })).toBe(false)
+  })
+
+  it('has values of its own only where the weigh-in lacks them', () => {
+    const log = hub({}, at('07:33'), 62)
+    takeIn(log, [scale(T, 81.4, { fat: 20 })])
+    const isHere = valuesHere(log)
+    expect(isHere('fat', T + MIN)).toBe(true)
+    expect(isHere('lean', T + MIN)).toBe(false)
+    expect(isHere('fat', at('07:33'))).toBe(false) // that of the other one
+    expect(isHere('fat', at('08:00'))).toBe(false)
   })
 })
 
 describe('what was measured stays known', () => {
   const T = at('07:30')
+  const id = 's' + T.toString(36)
 
   it('of a copy of the hub that ours corrected', () => {
     const log = hub({}, T, 81.34999)
@@ -316,30 +365,24 @@ describe('what was measured stays known', () => {
     expect(takeIn(log, [scale(T + 3000, 81.4)]).added).toEqual([])
   })
 
-  it('of one of ours that was corrected by hand', () => {
+  it('of one of ours that was corrected by hand, its values too', () => {
     const log: WeighInLog = {}
     takeIn(log, [scale(T, 81.4, { fat: 20 })])
-    const id = 's' + T.toString(36)
-    editWithValues(log, DAY, id, { d: DAY, at: '07:30', w: 80.9 })
+    editWeighIn(log, DAY, id, { w: 80.9 })
     expect(isOursAlready(log, { t: T + MIN, kg: 81.4 })).toBe(true)
     expect(takeIn(log, [old(T - 2000, 81.4)]).added).toEqual([])
-    editWithValues(log, DAY, id, { d: '2026-03-08', at: '12:00', w: 80.9 })
+    editWeighIn(log, DAY, id, { d: '2026-03-08', at: '12:00', w: 80.9 })
     expect(isOursAlready(log, { t: T + MIN, kg: 81.4 })).toBe(true)
+    expect(takeIn(log, [old(T, 81.4)]).added).toEqual([])
     expect(readings(log)).toEqual([['2026-03-08', '12:00', 80.9, undefined]])
+    expect(bodies(log)).toEqual([{ fat: 20 }])
   })
 
   it('of one of the hub that was corrected, or deleted and put back', () => {
     const log = hub(hub({}, T, 81.4), at('19:00'), 82)
-    editWithValues(log, DAY, hubId(at('19:00')), { d: DAY, at: '19:00', w: 81 })
-    restoreWithValues(log, removeWithValues(log, DAY, hubId(T), at('20:00')), at('20:01'))
+    editWeighIn(log, DAY, hubId(at('19:00')), { w: 81 })
+    restoreWeighIn(log, removeWeighIn(log, DAY, hubId(T), at('20:00')))
     expect(takeIn(log, [old(T, 81.4), old(at('19:00'), 82)])).toMatchObject({ added: [], known: 2 })
-    expect(log.bodyweight?.[0]).not.toHaveProperty('gone')
-  })
-
-  it('of one put back before that was noted', () => {
-    const log = hub(hub({}, T, 81.4), at('19:00'), 82)
-    restoreWeighIn(log, removeWeighIn(log, DAY, hubId(T), at('20:07')), at('20:07'))
-    expect(takeIn(log, [old(T, 81.4)])).toMatchObject({ added: [], known: 1 })
   })
 
   it('in the time zone the phone was in then', () => {
@@ -356,61 +399,41 @@ describe('one that was deleted', () => {
 
   it('stays away in every copy, while the other of its day stays', () => {
     const log = hub(hub({}, T, 81.4), evening, 82)
-    removeWithValues(log, DAY, hubId(T))
+    removeWeighIn(log, DAY, hubId(T))
     expect(takeIn(log, [old(T, 81.4, { fat: 20 }), old(evening, 82)])).toMatchObject({
       added: [],
       removed: 1,
       known: 1
     })
-    expect(isOursAlready(log, { t: T + MIN, kg: 81.4 })).toBe(true)
     const ours: WeighInLog = {}
     takeIn(ours, [scale(T, 81.4), scale(evening, 82)])
-    removeWithValues(ours, DAY, 's' + T.toString(36))
-    expect(isOursAlready(ours, { t: T + MIN, kg: 81.4 })).toBe(true)
+    removeWeighIn(ours, DAY, 's' + T.toString(36))
     expect(takeIn(ours, [old(T + 3000, 81.4)]).removed).toBe(1)
   })
 
   it('comes back when somebody asks for it', () => {
     const log: WeighInLog = {}
     takeIn(log, [scale(T, 81.4), scale(evening, 82)])
-    removeWithValues(log, DAY, 's' + T.toString(36))
+    removeWeighIn(log, DAY, 's' + T.toString(36))
     expect(takeIn(log, [scale(T, 81.4)], { again: true }).added).toHaveLength(1)
-    expect(log.bodyweight?.[0]).not.toHaveProperty('gone')
-  })
-
-  it('leaves no trace when it was typed: the scale may bring it yet', () => {
-    const log = hub({}, evening, 82)
-    const typed = addWeighIn(log, { d: DAY, at: '07:00', w: 81.4 })
-    removeWithValues(log, DAY, typed?.id ?? '')
-    expect(takeIn(log, [old(T, 81.4)]).added).toHaveLength(1)
+    expect(log.weighInsGone).toEqual({})
   })
 })
 
 describe('days from before readings', () => {
-  const days = () => [
-    { d: '2026-01-05', w: 80, t: at('07:30', '2026-01-05') },
-    { d: '2026-01-06', w: 80.5, t: at('07:30', '2026-01-06') }
-  ]
-
   it('each have their own values', () => {
-    const log: WeighInLog = { bodyweight: days() }
-    takeIn(log, [old(at('07:30', '2026-01-05'), 80, { fat: 20 }), old(at('07:30', '2026-01-06'), 80.5, { fat: 25 })])
-    expect(values(log)).toEqual({ '0@2026-01-05-fat': 20, '0@2026-01-06-fat': 25 })
-    removeWithValues(log, '2026-01-06', '0')
-    expect(values(log)).toEqual({ '0@2026-01-05-fat': 20 })
-    editWithValues(log, '2026-01-05', '0', { d: '2026-01-04', at: '07:30', w: 80 })
-    expect(values(log)).toEqual({ '0@2026-01-04-fat': 20 })
-  })
-})
-
-describe('Undo after a switch to pounds', () => {
-  it('puts the weight back in pounds', () => {
-    const log = hub({ unit: 'kg' }, at('07:32'), 81.3)
-    const got = takeIn(log, [scale(at('07:30'), 81.5)])
-    log.unit = 'lb'
-    for (const r of log.bodyweight?.[0]?.ins ?? []) if (r) r.w = 179.7
-    undoTaken(log, got)
-    expect(readings(log)).toEqual([[DAY, '07:32', 179.2, 'hc']])
+    const [a, b] = [at('07:30', '2026-01-05'), at('07:30', '2026-01-06')]
+    const log: WeighInLog = {
+      bodyweight: [
+        { d: '2026-01-05', w: 80, t: a },
+        { d: '2026-01-06', w: 80.5, t: b }
+      ]
+    }
+    takeIn(log, [old(a, 80, { fat: 20 }), old(b, 80.5, { fat: 25 })])
+    expect(allReadings(log.bodyweight).map(r => [r.id, r.body])).toEqual([
+      ['2026-01-05.0', { fat: 20 }],
+      ['2026-01-06.0', { fat: 25 }]
+    ])
   })
 })
 
@@ -419,7 +442,7 @@ describe('whatever comes in whatever order', () => {
   const dice = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 
   it('is there once, and Undo leaves nothing of it', () => {
-    for (let seed = 1; seed <= 400; seed++) {
+    for (let seed = 1; seed <= 1500; seed++) {
       const next = dice(seed * 7919)
       const pick = (n: number) => Math.floor(next() * n)
       const log: WeighInLog = { unit: seed % 2 ? 'kg' : 'lb' }
@@ -444,16 +467,5 @@ describe('whatever comes in whatever order', () => {
       undoTaken(log, got)
       expect({ bodyComp: {}, ...log }, 'seed ' + seed).toEqual({ bodyComp: {}, ...before })
     }
-  })
-})
-
-describe('one that was deleted and put back', () => {
-  it('is still known by the moment it was taken', () => {
-    const log: WeighInLog = { unit: 'kg', bodyweight: [] }
-    takeIn(log, [scale(at('07:00'), 80), scale(at('19:00'), 81)])
-    const id = allReadings(log.bodyweight)[0]?.id ?? ''
-    restoreWithValues(log, removeWithValues(log, DAY, id, at('20:00')), at('21:00'))
-    expect(isOursAlready(log, { t: at('07:01'), kg: 80 })).toBe(true)
-    expect(takeIn(log, [old(at('07:01'), 80)])).toMatchObject({ added: [], known: 1 })
   })
 })

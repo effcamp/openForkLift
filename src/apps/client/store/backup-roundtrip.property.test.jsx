@@ -16,6 +16,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(async () => { throw new Error('offl
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { DEF, useStore } from './useStore.ts'
+import { inFixedIds } from './profile/fixed-ids.ts'
 import { exportBackupZip, readBackupFile } from '../lib/backup-media.ts'
 import { savedCopy } from '../test/utils/saved.ts'
 
@@ -59,7 +60,8 @@ const strip = o => JSON.parse(JSON.stringify(o, (k, v) => (k === '_ts' || k === 
 const view = S => strip({ unit: S.unit, restSec: S.restSec, favEx: S.favEx, workouts: S.workouts, routines: S.routines, bodyweight: S.bodyweight, customEx: S.customEx })
 
 // Another device with its own, different history: the import must replace it, not mix it in.
-const otherDevice = () => Object.assign(clone(DEF), { unit: 'kg', _ts: 1.6e12, workouts: [{ id: 'old', d: '2024-01-01', start: 1, end: 2, entries: [] }] })
+// In the same unit: one in the other is converted (useStore.unit-devices.test.jsx).
+const otherDevice = (unit = 'kg') => Object.assign(clone(DEF), { unit, _ts: 1.6e12, workouts: [{ id: 'old', d: '2024-01-01', start: 1, end: 2, entries: [] }] })
 
 beforeEach(() => { localStorage.clear(); useStore.setState({ S: otherDevice(), user: null, ready: true }) })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
@@ -74,26 +76,26 @@ const restore = async file => {
 describe('a backup brings back everything it was made from', () => {
   it('as JSON (Export backup), and still after a restart', async () => {
     await fc.assert(fc.asyncProperty(profile, async P => {
-      useStore.setState({ S: otherDevice() })
+      useStore.setState({ S: otherDevice(P.unit) })
       const json = JSON.stringify(P, null, 2)   // Settings.jsx doExport
       const S = await restore(new File([json], 'opengym-backup.json', { type: 'application/json' }))
-      expect(view(S)).toEqual(view(P))
-      expect(view(savedCopy())).toEqual(view(P))
+      expect(view(S)).toEqual(view(inFixedIds(P)))
+      expect(view(savedCopy())).toEqual(view(inFixedIds(P)))
     }), RUNS)
   })
 
   it('as a zip with photos and videos', async () => {
     await fc.assert(fc.asyncProperty(profile, async P => {
-      useStore.setState({ S: otherDevice() })
+      useStore.setState({ S: otherDevice(P.unit) })
       const { blob } = await exportBackupZip(P, { media: memoryMedia(), now: new Date(1.79e12) })
       const S = await restore(new File([blob], 'opengym-backup.zip'))
-      expect(view(S)).toEqual(view(P))
+      expect(view(S)).toEqual(view(inFixedIds(P)))
     }), RUNS)
   })
 
   it('a backup of a backup is the same backup', async () => {
     await fc.assert(fc.asyncProperty(profile, async P => {
-      useStore.setState({ S: otherDevice() })
+      useStore.setState({ S: otherDevice(P.unit) })
       const once = await restore(new File([JSON.stringify(P)], 'a.json'))
       const twice = await restore(new File([JSON.stringify(once)], 'b.json'))
       expect(view(twice)).toEqual(view(once))

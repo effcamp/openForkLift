@@ -1,6 +1,5 @@
 // Settings → Your scale: the switch, finding the scale once, and what it did. The Android app on
-// Android 12 and later only (settings-pages.ts). And openScale's history. While weigh-ins have no place
-// to go (lib/weigh-in-place.ts), it is a try-out: what the scale measures is shown and not kept.
+// Android 12 and later only (settings-pages.ts). And openScale's history.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t } from '@forklift/core/i18n'
@@ -9,7 +8,6 @@ import type { ScaleWhere } from '../lib/scale.ts'
 import { openAppSettings } from '../lib/app-settings.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { openScaleStatus } from '../lib/openscale.ts'
-import { weighInPlace } from '../lib/weigh-in-place.ts'
 import { useScalePerson } from '../lib/scale-person.ts'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { ScaleFate, scaleNote, ScaleValues, scaleWeight } from '../components/ScaleValues.tsx'
@@ -40,7 +38,7 @@ const DOES: Partial<Record<ScaleWhere, () => string>> = {
 }
 
 export default function ScaleSettings() {
-  const { on, scale, supported, saving } = useScale()
+  const { on, scale, supported } = useScale()
   useEffect(() => {
     void refreshScale()
     return () => void endSearch()
@@ -49,11 +47,9 @@ export default function ScaleSettings() {
     <>
       <Section
         footer={
-          (saving === 'no'
-            ? t('A try-out: ForkLift shows what your scale measures and saves nothing.')
-            : t(
-                'A weigh-in close to your last one is saved by itself. When it is far off, ForkLift asks first whether it is you.'
-              )) +
+          t(
+            'A weigh-in close to your last one is saved by itself. When it is far off, ForkLift asks first whether it is you.'
+          ) +
           ' ' +
           t(
             'For Renpho and other scales that call themselves “QN-Scale”. It listens only while ForkLift is on the screen, and not during a workout.'
@@ -72,7 +68,7 @@ export default function ScaleSettings() {
       {on && supported && <InTheWay />}
       {on && supported && (scale ? <Mine /> : <Search />)}
       {on && <LastReading />}
-      {saving !== 'no' && <History />}
+      <History />
       {on && <Details />}
     </>
   )
@@ -220,17 +216,10 @@ function Mine() {
   )
 }
 
-const LASTS = {
-  no: () => t('Try-out: nothing is saved. This is gone when ForkLift closes.'),
-  pretend: () => t('Test build: what it saves is not in your log, and gone when ForkLift closes.'),
-  yes: () => t('What it measured is in Stats, under Body measurements.')
-}
-
 function LastReading() {
   const last = useScale(s => s.last)
   const unit = useStore(s => s.S.unit) ?? 'kg'
   const signedIn = useStore(s => !!s.user)
-  const saving = useScale(s => s.saving)
   const { missing } = useScalePerson()
   const nav = useNavigate()
   const note = last && scaleNote(last, missing, unit)
@@ -252,7 +241,7 @@ function LastReading() {
         </Section>
       )}
       {last && (
-        <Section title={t('Last weigh-in')} footer={LASTS[saving]()}>
+        <Section title={t('Last weigh-in')} footer={t('What it measured is in Stats, under Body measurements.')}>
           <div className="scale-last">
             <span className="row between">
               <b>
@@ -284,7 +273,7 @@ function History() {
         iconTint="var(--blue)"
         title={t('Bring in openScale’s history')}
         accessory="chevron"
-        onClick={() => void weighInPlace().then(place => place && openScaleSheet(place))}
+        onClick={openScaleSheet}
       />
     </Section>
   )

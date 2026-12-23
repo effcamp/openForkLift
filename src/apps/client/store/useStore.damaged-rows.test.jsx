@@ -158,12 +158,13 @@ describe('a row that lost its id', () => {
     })
 
   it('was the first of two of one day: the other does not take its place', async () => {
-    const bodyweight = [{ d: '2026-12-02', w: 80 }, { d: '2026-12-02', w: 82 }]
-    await edit(b, S => { S.bodyweight = bodyweight })
+    await edit(b, S => { S.bodyweight = [{ d: '2026-12-02', w: 80 }, { d: '2026-12-02', w: 82 }] })
     await b.push()
     await settle()
+    const bodyweight = server.doc().bodyweight
+    expect(bodyweight[0].ins).toHaveLength(2)
     server.posts.length = 0
-    await damage(S => { S.bodyweight[0] = null })
+    await damage(S => { S.bodyweight[0].ins[0] = null })
     await settle()
     expect(server.sent()).toEqual([])
     expect(server.doc().bodyweight).toEqual(bodyweight)
@@ -210,7 +211,7 @@ describe('part of a record the sync does not know yet', () => {
 
   it('does not win over the server\'s', async () => {
     await both()
-    expect(last(server.doc())).toMatchObject({ w: 81, ins: [{ id: 'i1', w: 81 }] })
+    expect(last(server.doc())).toMatchObject({ w: 81, ins: [{ id: '2026-12-05.i1', w: 81 }] })
     expect(last(a.S)).toEqual(last(server.doc()))
   })
   it('nor when what the sync knows is older than the copy', async () => {
@@ -227,25 +228,26 @@ describe('part of a record the sync does not know yet', () => {
     await settle()
     expect(server.doc().bodyweight.map(x => x.w)).toEqual([80, 85])
   })
-  it('goes up when the server has none', async () => {
+  it('goes nowhere when nothing is left of it, and what there was is set aside', async () => {
     await offline(async () => {
       await edit(a, day(70, { ins: [{ id: 'i2', w: 70 }] }))
       await damage(S => { S.bodyweight.at(-1).ins = [null] })
     })
     await settle()
-    expect(last(server.doc())).toMatchObject({ d: '2026-12-05', w: 70 })
+    expect(last(server.doc())).toMatchObject({ d: '2026-12-01', w: 80 })
+    expect(await a.on(() => listSetAside('me').pieces.map(p => p.data))).toContainEqual({ d: '2026-12-05', w: 70, ins: [null] })
   })
 })
 
 describe('what is not damage', () => {
   it('a weigh-in given another time, an earlier version closed before its save was numbered', async () => {
     await offline(async () => {
-      await edit(a, S => { S.bodyweight = [{ ...S.bodyweight[0], t: 8 }] })
+      await edit(a, S => { S.bodyweight = [{ ...S.bodyweight[0], ins: [{ ...S.bodyweight[0].ins[0], t: 8 }], t: 8 }] })
       await a.on(() => putOldSave(saved()))
       await a.restart()
     })
     await settle()
-    expect(server.doc().bodyweight).toEqual([{ d: '2026-12-01', w: 80, t: expect.any(Number) }])
+    expect(server.doc().bodyweight).toMatchObject([{ d: '2026-12-01', w: 80, t: expect.any(Number), ins: [{ w: 80 }] }])
     expect(server.doc().bodyweight[0].t).not.toBe(7)
   })
 

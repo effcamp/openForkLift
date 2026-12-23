@@ -42,6 +42,7 @@ vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= awa
 import { EDITS, sheets } from './simulator/app.js'
 import { FAULTS } from './simulator/faults.js'
 import { KNOWN, causeOf, playKnown } from './simulator/known-failures.js'
+import { PUT_RIGHT } from './simulator/put-right.js'
 import * as game from './simulator/play.js'
 import { Filesystem, SaveFile, SecureStorage, installWorld, request, thisApp } from './simulator/world.js'
 
@@ -154,6 +155,13 @@ describe.skipIf(VITE_SIM_OUT)('whatever happens', () => {
   })
 })
 
+describe.skipIf(VITE_SIM_OUT)('what went wrong once', () => {
+  it.each(Object.entries(PUT_RIGHT))('no longer does: %s', async (_what, run) => {
+    const { problems, log } = await play(run)
+    expect(problems, log.join('\n')).toEqual([])
+  })
+})
+
 describe.skipIf(VITE_SIM_OUT)('the simulator itself', () => {
   it('plays a run the same way each time', async () => {
     for (const seed of [4, 5, 11, 14]) {
@@ -169,7 +177,7 @@ describe.skipIf(VITE_SIM_OUT)('the simulator itself', () => {
     expect(found?.kind).toBe(fault.kind)
   })
 
-  it.each(KNOWN.map(k => [k.cause, k]))('still finds the known failure: %s', async (_cause, known) => {
+  for (const known of KNOWN) it(`still finds the known failure: ${known.cause}`, async () => {
     const got = await playKnown(known, play)
     expect(got, 'This run ends well now. If your change put that right, take the entry out of store/simulator/known-failures.js, so that it counts as a new failure from here on (docs/design/SYNC_SIMULATOR.md).').not.toBeNull()
     expect((await causeOf(got.run, got.problems, play))?.cause).toBe(known.cause)

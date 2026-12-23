@@ -2,9 +2,10 @@
 // and arrives exactly once; one whose answer was lost and that is then deleted is gone from the server
 // too; and a change that waited on this device does not undo a newer one made on another.
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { device, makeOwner, type Device } from '../device.ts'
+import { PASSWORD, device, makeOwner, type Device } from '../device.ts'
 import { openApp } from '../open-app.ts'
 import { openMeals } from '../open-meal.ts'
+import { rpcPath } from '../rpc.ts'
 
 interface Entry {
   id: string
@@ -18,7 +19,7 @@ const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-$
 
 /** The entries of today with this name, as the server has them. */
 async function onServer(page: Page, name: string): Promise<Entry[]> {
-  const r = await page.request.get('/api/trpc/food.diary.day', { params: { input: JSON.stringify({ date: today }) } })
+  const r = await page.request.get(rpcPath('food.diary.day'), { params: { input: JSON.stringify({ date: today }) } })
   expect(r.ok()).toBe(true)
   const day = (await r.json()) as { result: { data: { meals: { entries: Entry[] }[] } } }
   return day.result.data.meals.flatMap(m => m.entries).filter(e => e.name === name)
@@ -116,7 +117,7 @@ test('a change that waited does not undo a newer one from another device', async
   // the other device, a moment later
   const id = (await onServer(page, name))[0]?.id
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
-  const other = await page.request.post('/api/trpc/food.diary.update', { headers, data: { id, amount: 3 } })
+  const other = await page.request.post(rpcPath('food.diary.update'), { headers, data: { id, amount: 3 } })
   expect(other.ok()).toBe(true)
   await online()
   await expect(waiting(page)).toHaveCount(0)
@@ -128,4 +129,30 @@ test('a change that waited does not undo a newer one from another device', async
   await expect(waiting(page)).toBeVisible()
   await online()
   await expect.poll(amount).toBe(4)
+})
+
+test('signed out while it waits, it is asked about and goes at the next sign-in', async ({ browser, baseURL }) => {
+  const { page, offline, online } = await start(browser, baseURL)
+  const name = `Signed out ${Date.now()}`
+  await offline()
+  await quickEntry(page, name)
+  await expect(waiting(page)).toBeVisible()
+
+  await page.goto('/#/settings/account')
+  await expect(page.getByText(/1 change/).first()).toBeVisible()
+  await expect(page.getByText('All synced')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('button', { name: 'Sign out anyway' }).click()
+  const signIn = page.getByRole('button', { name: 'Sign in', exact: true })
+  await expect(signIn).toBeVisible()
+
+  await online()
+  await signIn.click()
+  const sheet = page.getByRole('dialog', { name: 'Sign in' })
+  await sheet.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
+  await sheet.getByRole('button', { name: 'Sign in' }).click()
+  await expect.poll(() => onServer(page, name)).toHaveLength(1)
+  await page.goto('/#/settings/account')
+  await expect(page.getByText('All synced')).toBeVisible()
 })

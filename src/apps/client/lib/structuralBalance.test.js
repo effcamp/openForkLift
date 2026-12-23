@@ -538,7 +538,7 @@ describe('exercise override', () => {
   })
 })
 
-// How an override is stored: `{ id, _ts }`, a clear as `id: null` (see sync-merge.ts).
+// How an override is stored: `{ id, _ts }`, a clear as `id: null`.
 describe('stored overrides', () => {
   const template = TEMPLATES.atg
   const key = overrideKey(template, findRole(template, 'nordicCurl'))

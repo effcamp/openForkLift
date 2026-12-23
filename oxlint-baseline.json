@@ -480,8 +480,7 @@
    "typescript(no-non-null-assertion)": 15
   },
   "src/apps/client/lib/food-outbox.ts": {
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unsafe-assignment)": 1
+   "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/lib/food-plan.test.ts": {
    "typescript(no-non-null-assertion)": 3
@@ -536,14 +535,14 @@
    "typescript(no-base-to-string)": 2,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 4,
-   "typescript(prefer-nullish-coalescing)": 9,
+   "typescript(prefer-nullish-coalescing)": 6,
    "typescript(restrict-plus-operands)": 1
   },
   "src/apps/client/lib/health-read.ts": {
    "typescript(no-base-to-string)": 4,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
-   "typescript(prefer-optional-chain)": 2,
+   "typescript(prefer-optional-chain)": 1,
    "unicorn(prefer-string-starts-ends-with)": 1
   },
   "src/apps/client/lib/health-segments.test.js": {
@@ -1204,18 +1203,7 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/store/profile/adopting.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "src/apps/client/store/profile/adoption.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/store/profile/backups.ts": {
-   "promise(always-return)": 1,
-   "typescript(no-unsafe-argument)": 1,
-   "typescript(prefer-nullish-coalescing)": 3
+   "typescript(no-unnecessary-type-conversion)": 1
   },
   "src/apps/client/store/profile/boot.ts": {
    "promise(always-return)": 1
@@ -1224,10 +1212,7 @@
    "typescript(prefer-nullish-coalescing)": 6
   },
   "src/apps/client/store/profile/kept.ts": {
-   "typescript(prefer-nullish-coalescing)": 3
-  },
-  "src/apps/client/store/profile/merging.ts": {
-   "unicorn(no-useless-fallback-in-spread)": 1
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/store/profile/start.ts": {
    "typescript(no-misused-promises)": 2
@@ -1612,7 +1597,7 @@
    "react(no-unstable-nested-components)": 18,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 2,
-   "typescript(no-floating-promises)": 10,
+   "typescript(no-floating-promises)": 9,
    "typescript(no-misused-promises)": 24,
    "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 8,
@@ -2000,16 +1985,6 @@
    "typescript(no-base-to-string)": 1,
    "typescript(prefer-nullish-coalescing)": 3
   },
-  "src/packages/core/sync-merge.ts": {
-   "typescript(no-base-to-string)": 2,
-   "typescript(no-dynamic-delete)": 6,
-   "typescript(no-unnecessary-type-conversion)": 3,
-   "typescript(no-unsafe-assignment)": 1,
-   "typescript(prefer-nullish-coalescing)": 12,
-   "typescript(prefer-optional-chain)": 10,
-   "typescript(restrict-template-expressions)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 2
-  },
   "src/packages/core/test/backfill.test.js": {
    "typescript(no-unnecessary-boolean-literal-compare)": 1
   },
@@ -2037,13 +2012,6 @@
   "src/packages/core/test/session-start.test.js": {
    "typescript(restrict-template-expressions)": 2
   },
-  "src/packages/core/test/sync-merge.property.test.js": {
-   "vitest(expect-expect)": 1,
-   "vitest(no-conditional-expect)": 4
-  },
-  "src/packages/core/test/sync-merge.test.js": {
-   "typescript(require-array-sort-compare)": 2
-  },
   "src/packages/core/units.ts": {
    "typescript(prefer-nullish-coalescing)": 3,
    "typescript(prefer-optional-chain)": 2
@@ -2066,11 +2034,8 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/packages/db/records.ts": {
-   "typescript(no-base-to-string)": 1,
    "typescript(no-dynamic-delete)": 1,
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(no-non-null-assertion)": 2,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "src/packages/db/server-store.ts": {

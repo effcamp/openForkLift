@@ -9,7 +9,6 @@ import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { syncMedia } from '../lib/media-sync.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
 import type { readBackupFile } from '../lib/backup-media.ts'
-import type { ImportConflict } from '../store/useStore.ts'
 import type { State } from '@forklift/core/model'
 
 /** What lib/backup-media.ts readBackupFile answered. */
@@ -21,7 +20,11 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
   const { importConflict, importBackup } = useStore.getState()
   // The file's profile as read; importBackup cleans what it keeps.
   const backup = read.state as Partial<State>
-  const apply = async (mergeWith: ImportConflict | null) => {
+  // Signed in, this device is brought in step with the server first: a workout logged since the backup was made, or on
+  // another device meanwhile, would be deleted from the profile by the replace. That is said, with the choice to merge
+  // the backup in instead (store/profile/backups.ts).
+  const conflict = await importConflict(backup)
+  const apply = async (merge: boolean) => {
     if (read.files.length) {
       // The photos first: when they cannot be kept (storage full), nothing is imported, and it says so.
       const { storeBackupMedia, backupImportError } = await import('../lib/backup-media.ts')
@@ -32,7 +35,7 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
         return
       }
     }
-    importBackup(backup, { mergeWith })
+    importBackup(backup, { merge, asked: conflict })
     // The photos it brought are pending here and maybe gone from the server (a reset): sent now,
     // not after the ten-minute dedupe of the run before the reset.
     if (read.files.length) syncMedia({ force: true })
@@ -49,35 +52,38 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
     else toast(t('Backup imported'))
     onDone?.()
   }
-  // Signed in, the server is asked first: a workout logged since the backup was made, or on
-  // another device meanwhile, would be deleted from the profile by the replace — said, with the
-  // choice to merge those in instead (useStore importConflict / importBackup).
-  const conflict = await importConflict(backup)
   const foodStays = t(
     'Food is not restored from the file. Your diary, recipes, saved meals and supplements stay as they are now.'
   )
-  if (conflict) {
-    const n = conflict.workouts
+  const unheard =
+    conflict.account && !conflict.heard ? t('Your server cannot be reached now. What only it has stays.') : ''
+  const said = (...parts: string[]) => parts.filter(Boolean).join(' ')
+  const n = conflict.workouts
+  if (n) {
     menuSheet({
       title: t('Import backup?'),
-      subtitle: `${
-        conflict.device
+      subtitle: said(
+        conflict.heard
           ? t(
-              n === 1
-                ? 'This device has 1 workout that is not in this backup. Replacing deletes it.'
-                : 'This device has {0} workouts that are not in this backup. Replacing deletes them.',
-              n
-            )
-          : t(
               n === 1
                 ? 'The server has 1 workout that is not in this backup, logged since it was made or on another device. Replacing deletes it.'
                 : 'The server has {0} workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.',
               n
             )
-      } ${t('Replacing also swaps your routines, body data and settings for those in the backup.')} ${foodStays}`,
+          : t(
+              n === 1
+                ? 'This device has 1 workout that is not in this backup. Replacing deletes it.'
+                : 'This device has {0} workouts that are not in this backup. Replacing deletes them.',
+              n
+            ),
+        t('Replacing also swaps your routines, body data and settings for those in the backup.'),
+        t('Merging adds what is missing here and leaves everything else as it is.'),
+        unheard,
+        foodStays
+      ),
       items: [
-        { icon: 'trash', label: t('Replace anyway'), danger: true, onClick: () => apply(null) },
-        { icon: 'merge', label: t('Merge them in'), onClick: () => apply(conflict) },
+        { icon: 'trash', label: t('Replace anyway'), danger: true, onClick: () => apply(false) },
+        { icon: 'merge', label: t('Merge them in'), onClick: () => apply(true) },
         { icon: 'xmark', label: t('Cancel'), onClick: () => {} }
       ]
     })
@@ -85,9 +91,13 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
   }
   confirmSheet({
     title: t('Import backup?'),
-    message: `${t('This replaces your workouts, routines, body data and settings with those in the backup file.')} ${foodStays}`,
+    message: said(
+      t('This replaces your workouts, routines, body data and settings with those in the backup file.'),
+      unheard,
+      foodStays
+    ),
     confirmText: t('Import'),
     danger: true,
-    onConfirm: () => apply(null)
+    onConfirm: () => apply(false)
   })
 }

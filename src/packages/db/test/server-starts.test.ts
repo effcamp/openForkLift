@@ -116,10 +116,10 @@ void test('put back to a backup that does not know the start the device heard of
 
 void test('put back to a backup from before starts were noted, and a new server', async () => {
   const { name, db, heard } = await server()
-  await db.$client`drop table core.server_starts`
+  await db.$client`drop table core.server_starts, core.record_moves`
   for (const table of Object.values(TABLE_NAMES)) await db.$client.unsafe(`alter table ${table} drop column moved_at`)
   await db.$client`delete from drizzle.forklift_migrations where created_at in
-    (select created_at from drizzle.forklift_migrations order by created_at desc limit 2)`
+    (select created_at from drizzle.forklift_migrations order by created_at desc limit 3)`
   await db.$client.end()
   const back = await start(name)
   assert.equal((await serverStart(back, heard)).putBackTo, heard.read)

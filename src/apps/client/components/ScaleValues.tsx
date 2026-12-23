@@ -62,7 +62,6 @@ export function scaleNote(r: ShownReading, missing: ScaleMissing[], unit: Weight
         )
       : t('There is no earlier weigh-in to tell by.')
   if (r.fate === 'left') return null
-  if (!r.mine) return t('Far from your last weigh-in, so this is only the weight.')
   if (missing.length) return t('To see body fat and the rest, fill in {0}.', listed(missing))
   // The person was not known yet when the scale was done (the food setup still on its way).
   if (!r.body) return t('Step on again to see body fat and the rest.')
@@ -90,7 +89,6 @@ export function ScaleValues({ reading, unit }: { reading: ShownReading; unit: We
 
 /** What became of the weigh-in, and what can be done about it. */
 export function ScaleFate({ reading }: { reading: ShownReading }) {
-  if (reading.fate === 'tryout') return null
   if (reading.fate === 'asked')
     return (
       <div className="scale-fate asks">

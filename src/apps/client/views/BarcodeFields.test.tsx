@@ -6,12 +6,17 @@ import type { Food, OwnFoodBody, Supplement, SupplementBody } from '@forklift/co
 import type { BarcodeFormat } from '@forklift/contract/food/barcode'
 import { foodScreen, serveFood } from '../test/utils/food-screen.tsx'
 import { aFood, id } from '../test/utils/food-fixtures.ts'
+import { formFromSupplement } from '../lib/supplements.ts'
 
 const phone = vi.hoisted(() => ({
   app: true,
   /** what the scanner, or the picture, answers */
   read: async (): Promise<{ code: string; format: string } | null> => null,
-  picture: null as File | null
+  picture: null as File | null,
+  /** what was kept while the scanner was open: the form's address and the name typed in it */
+  kept: [] as [string, string][],
+  /** the supplement form that was kept when Android closed the app */
+  back: null as object | null
 }))
 vi.mock('../lib/food-scan.ts', async original => ({
   ...(await original<object>()),
@@ -21,6 +26,11 @@ vi.mock('../lib/food-scan.ts', async original => ({
 }))
 vi.mock('../lib/label-scan.ts', async original => ({
   ...(await original<object>()),
+  keepingTyped: async (to: string, form: { name: string }, run: () => Promise<unknown>) => {
+    phone.kept.push([to, form.name])
+    return run()
+  },
+  keptSupplement: () => phone.back,
   askPhoto: async () => phone.picture
 }))
 
@@ -72,6 +82,8 @@ beforeEach(() => {
   phone.app = true
   phone.read = async () => null
   phone.picture = null
+  phone.kept = []
+  phone.back = null
   s = serve()
 })
 
@@ -88,6 +100,8 @@ describe.each([
     await screen.until(async () => expect(await screen.value('Barcode')).toBe(PENCIL))
     expect(await screen.value('Name')).toBe('Granola')
     expect(await screen.value('Protein')).toBe('4.2')
+    // Android may close the app behind the scanner: what is typed is kept till it answers
+    expect(phone.kept).toEqual([[path, 'Granola']])
     // and it can still be typed
     await screen.type('Barcode', '96385074')
     expect(await screen.value('Barcode')).toBe('96385074')
@@ -160,4 +174,17 @@ describe('a product that is there already', () => {
     await screen.until(() => expect(screen.said()).toBe('Saved'))
     expect(s.sent('food.supplements.update')).toMatchObject([{ name: 'Zinc', brand: 'Own', barcode: PENCIL }])
   })
+})
+
+it('has a supplement that was being changed back as typed, and saves it once the product is there', async () => {
+  phone.back = { ...formFromSupplement(ZINC, []), name: 'Zinc forte' }
+  await open(`/food/supplements/${ZINC.id}`)
+  await screen.until(async () => expect(await screen.value('Name')).toBe('Zinc forte'))
+  await screen.tap('Save')
+  await screen.until(() =>
+    expect(s.calls.find(c => c.path === 'food.supplements.update')?.input).toMatchObject({
+      id: ZINC.id,
+      name: 'Zinc forte'
+    })
+  )
 })

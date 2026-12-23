@@ -302,17 +302,18 @@ function useDraft(): { path: string; draft: RecipeDraft | null; leave: (to: stri
 function waysOf(
   path: string,
   keep: () => RecipeDraft,
+  changed: boolean,
   addEntries: (es: DiaryEntry[]) => void,
   nav: (to: string) => void
 ): PickMore {
   return {
     entries: addEntries,
     barcode: () => {
-      leaveRecipe(path, keep())
+      leaveRecipe(path, keep(), changed)
       void startBarcode(nav, { date: null, meal: null, for: path })
     },
     label: (button, close) => {
-      leaveRecipe(path, keep())
+      leaveRecipe(path, keep(), changed)
       startLabel(
         button,
         to => {
@@ -373,7 +374,8 @@ export default function RecipeEditor({
   const [replace, setReplace] = useState(false)
   // against what is saved, or an empty form: not the draft, which is what was changed before it left
   const [saved] = useState(() => ({ ...firstOf(null, start, meal), source: '' }))
-  useUnsaved(!sameForm({ name, servings, cooked, from, ings, unplaced, source: source.trim() }, saved))
+  const changed = !sameForm({ name, servings, cooked, from, ings, unplaced, source: source.trim() }, saved)
+  useUnsaved(changed)
   // portions typed or read from a page stay when the meal's foods come in
   const portionsGiven = useRef(first.servings !== 2) // 2 is where an empty form starts
   const givePortions = (v: number | null) => {
@@ -401,7 +403,7 @@ export default function RecipeEditor({
     // the meal is one portion
     if (!portionsGiven.current) setServings(d.servings)
   }
-  const ways = waysOf(path, () => ({ name, servings, cooked, from, ings, unplaced }), addEntries, leave)
+  const ways = waysOf(path, () => ({ name, servings, cooked, from, ings, unplaced }), changed, addEntries, leave)
 
   const running = useRef(false)
   const reading = useSave(

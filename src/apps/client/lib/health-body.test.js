@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { bodyCompSummary, addBodyComp, bodyCompLists, bodyCompKey } from './health-read.ts'
-import { mergeStates, STAMPED_MAPS } from '@forklift/core/sync-merge'
 import { splitProfile } from './profile-records.ts'
 import { bodyCompValue } from '../components/HealthBodyCard.tsx'
 
@@ -74,12 +73,9 @@ describe('S.bodyComp (synced)', () => {
     expect(bodyCompLists(undefined).fat).toEqual([])
   })
 
-  it('syncs: a stamped map, a map_entry record per reading, and a merge keeps both phones\' readings', () => {
-    expect(STAMPED_MAPS).toContain('bodyComp')
-    const a = { _ts: 2, bodyComp: {} }, b = { _ts: 1, bodyComp: {} }
+  it('syncs: a map_entry record per reading', () => {
+    const a = { _ts: 2, bodyComp: {} }
     addBodyComp(a, [{ kind: 'fat', t: T, v: 18, id: 'x' }], { src: 'hc', now: 2 })
-    addBodyComp(b, [{ kind: 'bmr', t: T, v: 1800, id: 'y' }], { src: 'hc', now: 1 })
-    expect(Object.keys(mergeStates(a, b).bodyComp)).toHaveLength(2)
     const recs = splitProfile(a).filter(r => r.kind === 'map_entry' && r.id.startsWith('bodyComp:'))
     expect(recs).toHaveLength(1)
   })

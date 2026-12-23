@@ -47,6 +47,23 @@ afterEach(() => { act(() => root.unmount()); host.remove() })
 
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.includes(text))
 
+describe('OwedSheet with food waiting', () => {
+  const sheet = props => { act(() => root.render(<OwedSheet kind="signout" exportBackup={vi.fn()} exportBackupZip={vi.fn()} done={vi.fn()} close={vi.fn()} {...props} />)) }
+  it('names it, and offers no backup where only that waits: a backup has no food', () => {
+    sheet({ count: 0, food: 2 })
+    expect(host.textContent).toContain('2 changes to your food have not reached your server yet.')
+    expect(host.textContent).not.toContain('Some changes on this device')
+    expect(host.textContent).not.toContain('backup')
+    expect(button('Sign out anyway')).toBeTruthy()
+  })
+  it('beside the changes', () => {
+    sheet({ count: 3, food: 1 })
+    expect(host.textContent).toContain('Not on your server yet: 3 changes')
+    expect(host.textContent).toContain('1 change to your food has not reached your server yet.')
+    expect(button('Export')).toBeTruthy()
+  })
+})
+
 describe('OwedSheet with photos and videos waiting', () => {
   it('names them, and exports the backup that carries them', () => {
     const zip = vi.fn(), json = vi.fn()

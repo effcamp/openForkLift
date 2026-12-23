@@ -467,6 +467,18 @@ test('a switch of the unit that an answer told of counts as read, while its reco
   assert.equal(told.putBackTo, first.read)
 })
 
+test('put back between two pages to before an edit of a record that was on the first: the device hears of it', async () => {
+  const backup = await say([routine('r1', 'before', T), routine('r2', 'two', T, 1), routine('r3', 'three', T, 2)])
+  await say([routine('r1', 'lost with the server', T + 1)])
+  const page = await say([], { limit: 2 })
+  assert.deepEqual([page.more, page.records.some(r => r.id === 'r1')], [true, false])
+  assert.ok(page.cursor <= backup.read, 'the page itself is all in the backup')
+  await db.$client`insert into core.server_starts (id, cursor) values (${`${Date.now() + 1}-back`}, ${backup.read})`
+  const told = await say([], { since: page.cursor, heard: { start: page.start as string, read: page.read } })
+  assert.equal(told.putBackTo, backup.read)
+  assert.ok(told.records.some(r => r.id === 'r1'))
+})
+
 test('a lost switch is made again with its time, also to the unit the profile is in, and an older one is not', async () => {
   const { unit } = await say([routine('r1', 'one', T)])
   const at = (unit?.at ?? 0) + 5

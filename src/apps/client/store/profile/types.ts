@@ -2,7 +2,9 @@ import { type Marks } from '../../lib/edit-list.ts'
 import { type UnitSwitch } from '../../lib/sync-transport.ts'
 import type { listSetAside } from '../../lib/set-aside.ts'
 import { type State, type Workout } from '@forklift/core/model'
-import { type Doc, type LocalExtras } from '@forklift/core/sync-merge'
+
+/** A copy of the profile, as storage, a backup or the server hands it over. */
+export type Doc = Record<string, unknown>
 
 /** The account signed in on this device. */
 export interface User {
@@ -47,6 +49,7 @@ export interface Unsynced {
   owed: boolean
   count: number | null
   media?: number
+  food?: number
 }
 
 /** What signing out or disconnecting answers (signOut). */
@@ -54,6 +57,7 @@ export interface LeaveResult {
   owed: boolean
   count?: number | null
   media?: number
+  food?: number
   stashed?: boolean
 }
 
@@ -65,17 +69,28 @@ export interface AdoptResult {
   stale?: boolean
 }
 
+/** What this device has that the profile has not, by the number of each; `setup`: the rest of a plan, notes, gym cards. */
+export interface LocalExtras {
+  workouts: number
+  bodyweight: number
+  customEx: number
+  routines: number
+  setup: number
+}
+
 /** The question about this device's own entries at a sign-in: true adds them to the profile. */
 export type AskDeviceData = (extras: LocalExtras) => unknown
 
-/** importConflict's answer: what a backup import would delete, and the server copy it read. */
+/** importConflict's answer: what a backup import would delete. */
 export interface ImportConflict {
+  /** How many workouts the profile has that the backup has not. */
   workouts: number
-  state: Doc
-  /** What the check read of the server, for the import to go by. */
-  doc?: ServerDoc
-  local?: boolean
-  device?: boolean
+  /** Someone is signed in, so that the profile is the server's too. */
+  account: boolean
+  /** The server was asked and told all it has. */
+  heard: boolean
+  /** The records there were as the question came, for the import to leave alone what comes in while it is open. */
+  known: ReadonlySet<string>
 }
 
 /** A copy kept on this device for an account (keptChanges). */
@@ -84,6 +99,10 @@ export interface KeptCopy {
   uid: string
   name: string
   at: number
+  /** How many changes to food wait for that account as well (lib/food-waiting.ts). */
+  food?: number
+  /** It is of the account that is signed in here, whose server had another address then (takeKept). */
+  elsewhere?: true
 }
 
 /** What became of a unit switch (setUnit): 'offline', not asked for, since this device is not in step with the server;
@@ -123,25 +142,25 @@ export interface StoreState {
   discardHistoryEdit: () => void
   deleteHistoryEdit: () => boolean
   setUnit: (to: 'kg' | 'lb', opts?: { convert?: boolean }) => Promise<UnitAnswer>
-  resetEverything: () => Promise<void>
-  importConflict: (backup: Partial<State> | null | undefined) => Promise<ImportConflict | null>
-  importBackup: (backup: Partial<State>, opts?: { mergeWith?: ImportConflict | null }) => void
-  replaceState: (S: State, push?: boolean, opts?: { doc?: ServerDoc | null }) => void
+  resetEverything: () => void
+  importConflict: (backup: Partial<State> | null | undefined) => Promise<ImportConflict>
+  importBackup: (backup: Partial<State>, opts?: { merge?: boolean; asked?: ImportConflict }) => void
   autoBackupNow: () => void
   isGuest: () => boolean
   setGuest: (v: boolean) => void
   loadConfig: () => Promise<Config | null>
   refreshConfig: () => Promise<Config | null>
-  setUser: (u: User | null, opts?: { adopt?: boolean | { alwaysAsk?: boolean } }) => void
+  setUser: (u: User | null, opts?: { adopt?: boolean }) => void
   pushState: () => Promise<void>
   pullState: () => Promise<void>
   syncNow: () => Promise<Sync>
   unsyncedChanges: () => Unsynced
   keptChanges: () => Promise<KeptCopy[]>
-  keptState: (server: string | null | undefined, uid: string) => Promise<State | null>
-  dropKept: (server: string | null | undefined, uid: string) => Promise<boolean>
+  keptState: (server: string | null | undefined, uid: string, at?: number) => Promise<State | null>
+  takeKept: (server: string | null, uid: string) => Promise<boolean>
+  dropKept: (server: string | null | undefined, uid: string, at?: number) => Promise<boolean>
   savedMediaHashes: () => Promise<Set<string>>
-  adoptProfile: (ask?: AskDeviceData | null, opts?: { alwaysAsk?: boolean }) => Promise<AdoptResult>
+  adoptProfile: (ask?: AskDeviceData | null) => Promise<AdoptResult>
   resumeAdoption: (ask?: AskDeviceData | null) => Promise<AdoptResult | null>
   signOut: (opts?: { force?: boolean }) => Promise<LeaveResult>
   connectToServer: (
@@ -186,6 +205,9 @@ export interface Save extends Device {
   S: State
   sync: Recs | null
   user: User | null
+  /** All that the version of the app that wrote it knew to be synced (core/synced.ts declaredNow). After an update that knows
+      more, everything is read once: the one before may have passed over it, or taken it for something else. */
+  knows?: string
   /** When this device and the server last held the same copy. */
   lastSynced: number
   /** The server's clock minus this device's. */
@@ -215,9 +237,11 @@ export interface Recs extends Marks {
   /** What the last answer said to send along, for the server to tell when it was put back to an earlier backup. */
   start: string | null
   read: number
-  /** The last switch of the unit this device heard of, or made with a backup or a reset and the server is to hear of
-      (`kept`: that one held on to the unit there was here). */
-  unit: (UnitSwitch & { kept?: true }) | null
+  /** The last switch of the unit this device heard of, or made once its session had ended and the server is to hear of. */
+  unit: UnitSwitch | null
+  /** Everything was reset here then: what the server has from before it is deleted as it comes in, until all of it was
+      read (exchange.ts). */
+  reset?: number
   /** The server was put back: how many records go back there, until all of them have and it is said. `all`: all that it has
       was read since, so that is their number. */
   back?: { n: number; all: boolean }
@@ -236,12 +260,12 @@ export interface Stash extends KeptCopy {
 
 export type Stashes = Record<string, Stash | undefined>
 
-/** A sign-in's open question; `pre` the names of what the copy held when it began. */
+/** A sign-in's open question; `had`: what the copy held when it began (since.ts). One of v0.71 or earlier has none, and then
+    all of the copy counts as from before. */
 export interface AdoptMark {
   uid: string
   rejoined: boolean
-  alwaysAsk: boolean
-  pre?: Record<string, string[]>
+  had?: Record<string, string>
 }
 
 /** The server's whole profile (serverDoc): null when it has none, and where a copy of it stands with the server. */

@@ -85,6 +85,13 @@
       "when": 1797914163958,
       "tag": "0011_edit-times-and-places",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798018851522,
+      "tag": "0012_weigh-in-ids",
+      "breakpoints": true
     }
   ]
 }

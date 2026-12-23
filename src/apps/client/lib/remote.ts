@@ -13,6 +13,7 @@ import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { dropFile, readFile, writeFile } from './save-file.ts'
 import { clearCfAccess } from './cf-access.ts'
+import { pauseFood } from './food-waiting.ts'
 import { httpsOnlyBuild } from './build-info.ts'
 import { t } from '@forklift/core/i18n'
 
@@ -46,32 +47,45 @@ const READ_RETRY_MS = 1000
 
 const TOKEN_FILE = 'forklift-token.json'
 
-/** Keeps the token for the next start: in the secure store, and only when that did not take it in the file. */
-export async function keepToken(token: string): Promise<void> {
-  await secureSet(TOKEN_KEY, token, { access: AFTER_FIRST_UNLOCK })
+/** Keeps the token for the next start, with the server it is for: in the secure store, and only when that did not take it in
+    the file. The save names the server too, a moment later: an app closed in between has another one there. */
+export async function keepToken(token: string, server: string): Promise<void> {
+  await secureSet(TOKEN_KEY, JSON.stringify({ token, server }), { access: AFTER_FIRST_UNLOCK })
   if (await securePersisted(TOKEN_KEY)) await dropFile(TOKEN_FILE).catch(() => {})
-  else await writeFile(TOKEN_FILE, JSON.stringify({ token })).catch(() => {}) // no room: signed in until the app closes
+  else await writeFile(TOKEN_FILE, JSON.stringify({ token, server })).catch(() => {}) // no room: signed in until the app closes
 }
 
-// A read that fails once is tried again after a moment. If it still fails there is no token: the server then
-// refuses this phone and the app says so, with the pairing and everything owed kept, so signing in again
-// picks up from there.
-export async function readToken(): Promise<string> {
+/** What `keepToken` kept, for `server`: '' when it is another one's. The versions up to v0.71 kept the token by itself. */
+function tokenFor(server: string, kept: string): string {
+  let of: { token?: unknown; server?: unknown } = { token: kept }
+  try {
+    const read: unknown = JSON.parse(kept)
+    if (read && typeof read === 'object') of = read
+  } catch {
+    // the token by itself
+  }
+  return typeof of.token === 'string' && (of.server === undefined || of.server === server) ? of.token : ''
+}
+
+/** The token for `server`, '' when this phone has none. A read that fails is tried once more after a moment. Rejects when that fails too:
+    a secure store that is slow or locked does not say that there is none, so the caller asks again (lib/api.ts). */
+export async function readToken(server: string): Promise<string> {
+  let failed: unknown = null
   for (let i = 0; i < 2; i++) {
     try {
-      const token = await secureRead(TOKEN_KEY)
+      const kept = await secureRead(TOKEN_KEY)
+      const token = tokenFor(server, kept ?? '')
       if (token) return token
+      failed = null // none, or another server's: this one's may be in the file
       break
-    } catch {
+    } catch (e) {
+      failed = e
       if (i === 0) await new Promise(r => setTimeout(r, READ_RETRY_MS))
     }
   }
-  try {
-    const { token } = JSON.parse((await readFile(TOKEN_FILE)) ?? '{}') as { token?: unknown }
-    return typeof token === 'string' ? token : ''
-  } catch {
-    return ''
-  }
+  const token = tokenFor(server, (await readFile(TOKEN_FILE).catch(() => null)) ?? '')
+  if (!token && failed) throw failed as Error
+  return token
 }
 
 // Unpairs the phone (Disconnect): the connect screen comes next. The server's Cloudflare Access
@@ -105,7 +119,10 @@ export async function connect(
     name: String(name || '').trim(),
     label: deviceLabel()
   })
+  await keepToken(token, base)
+  // Last: until the account is switched over, right after this, requests are still the one's before. Food that waits may
+  // go again once the store has said whose it is.
+  pauseFood()
   setRemoteAuth(base, token)
-  await keepToken(token)
   return user
 }

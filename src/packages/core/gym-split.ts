@@ -7,7 +7,7 @@
 //
 //   S.exGym = { [exId]: { split: true, brands: { [gymId]: 'Life Fitness' }, _ts } }
 //
-// a stamped map (sync-merge.ts STAMPED_MAPS), so each
+// a map with one synced record per key, so each
 // exercise's choice syncs on its own. A gym is an equipment profile (lib/equipment.ts), the one
 // a session runs at is `active.gym` and every saved workout keeps it (`w.gym`, #808). A split
 // exercise also keeps the brand it was done on with each logged entry (`entry.brand`).

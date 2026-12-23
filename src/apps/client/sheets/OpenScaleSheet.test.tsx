@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { WeighInLog } from '@forklift/core/scale-log'
+import { addWeighIn } from '@forklift/core/weigh-ins'
 import type { OpenScaleHistory, OpenScaleStatus, OpenScaleUser } from '../lib/openscale.ts'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -14,7 +15,9 @@ const m = vi.hoisted(() => ({
   history: {} as Record<number, OpenScaleHistory>,
   fails: null as string | null,
   asked: [] as string[],
-  sheet: null as ((close: () => void) => ReactElement) | null
+  sheet: null as ((close: () => void) => ReactElement) | null,
+  log: {} as WeighInLog,
+  full: false
 }))
 vi.mock('../lib/openscale.ts', async real => ({
   ...(await real<object>()),
@@ -33,6 +36,13 @@ vi.mock('../lib/openscale.ts', async real => ({
     return m.history[id]
   }
 }))
+vi.mock('../store/useStore.ts', () => ({ useStore: { getState: () => ({ S: m.log }) } }))
+vi.mock('../store/gym-records.ts', () => ({
+  saveGymRecords: async (edit: (log: WeighInLog) => void) => {
+    edit(m.log)
+    return !m.full
+  }
+}))
 vi.mock('../lib/app-settings.ts', () => ({ openAppSettings: async () => m.asked.push('settings') }))
 vi.mock('./shared.ts', () => ({ ui: () => ({ openSheet: (r: typeof m.sheet) => (m.sheet = r), toast: () => {} }) }))
 import { openScaleSheet } from './OpenScaleSheet.tsx'
@@ -46,10 +56,9 @@ const at = (day: number, kg: number, fat = 20) => ({
 const names = { 'builtin.waist': { name: 'Waist', derived: false } }
 let host: HTMLElement
 let root: Root
-let log: WeighInLog
 const text = () => host.textContent
 const open = () => {
-  openScaleSheet({ log: () => log, edit: change => change(log), deletedAt: () => undefined })
+  openScaleSheet()
   return act(async () => root.render(m.sheet?.(() => m.asked.push('close'))))
 }
 const press = (words: string) =>
@@ -65,9 +74,10 @@ beforeEach(() => {
     users: [{ id: 1, name: 'Robin' }],
     history: { 1: history, 2: { weighIns: [], names } },
     fails: null,
-    asked: []
+    asked: [],
+    log: { unit: 'kg', bodyweight: [], bodyComp: {} },
+    full: false
   })
-  log = { unit: 'kg', bodyweight: [], bodyComp: {} }
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -98,19 +108,31 @@ it('leads to the settings when Android does not ask any more, and goes on when i
 
 it('shows what would come, saves it only then, and takes it back', async () => {
   // The first came through Health Connect.
-  log.bodyweight = [{ d: '2026-01-05', w: 80, ins: [{ id: 'h1', at: null, w: 80, t: T, src: 'com.example.scale' }] }]
-  const was = structuredClone(log)
+  addWeighIn(m.log, { d: '2026-01-05', at: null, w: 80, t: T, src: 'com.example.scale', id: 'h1' })
+  const was = structuredClone(m.log)
   await open()
   expect(text()).toContain('New')
   expect(text()).toMatch(/6 Jan\S* 2026 to .*7 Jan\S* 2026/)
   expect(text()).toContain('get more values')
   expect(text()).toContain('Stays in openScale: Waist')
-  expect(log).toEqual(was)
+  expect(m.log).toEqual(was)
   await press('Bring in 2 weigh-ins')
   expect(text()).toContain('Brought in 2 weigh-ins')
-  expect(log.bodyweight).toHaveLength(3)
+  expect(m.log.bodyweight).toHaveLength(3)
   await press('Undo')
-  expect(log).toEqual(was)
+  expect(m.log).toEqual(was)
+})
+
+it('leaves nothing of it behind when the phone is full', async () => {
+  await open()
+  m.full = true
+  await press('Bring in 3 weigh-ins')
+  expect(text()).toContain('Nothing was brought in')
+  expect(m.log.bodyweight).toEqual([])
+  m.full = false
+  await press('Try again')
+  await press('Bring in 3 weigh-ins')
+  expect(m.log.bodyweight).toHaveLength(3)
 })
 
 it('has nothing to do the second time', async () => {

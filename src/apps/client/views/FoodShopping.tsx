@@ -11,7 +11,7 @@ import { fmtNum, todayISO } from '@forklift/core/format'
 import { copyText } from '../lib/clipboard.ts'
 import { shoppingAmount, shoppingKey, shoppingRange, shoppingText } from '../lib/food-plan.ts'
 import { trpc } from '../lib/query.ts'
-import { readTicks, tick } from '../lib/shopping-ticks.ts'
+import { readTicks, tick, toBuy } from '../lib/shopping-ticks.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
@@ -79,14 +79,15 @@ export default function FoodShopping() {
         <div className="sect-b fnum-shop">
           {items.map(i => {
             const k = shoppingKey(i)
-            const on = k in done
+            const open = toBuy(done, i, items, today)
+            const on = !open
             return (
               <button
                 key={k}
                 type="button"
                 className={'lrow tap fnum-row' + (on ? ' fnum-done' : '')}
                 aria-pressed={on}
-                onClick={() => setDone(tick(done, k, days.to))}
+                onClick={() => setDone(tick(done, i, items, today, days.to))}
               >
                 <span className={'fnum-box' + (on ? ' on' : '')} aria-hidden="true">
                   {on && <Icon name="check" />}
@@ -94,7 +95,7 @@ export default function FoodShopping() {
                 <span className="lrow-m">
                   <span className="lrow-t">{i.name}</span>
                 </span>
-                <span className="lrow-v fnum-v">{shoppingAmount(i, fmtNum, system)}</span>
+                <span className="lrow-v fnum-v">{shoppingAmount(open ?? i, fmtNum, system)}</span>
               </button>
             )
           })}

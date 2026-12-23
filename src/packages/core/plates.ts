@@ -61,8 +61,7 @@ const unitOf = (S: Profile): WeightUnit => (S?.unit === 'lb' ? 'lb' : 'kg')
 // Balance override is: S.loadKind[exId] is `{ kind, _ts }` and S.plates[unit] is
 // `{ [size]: pairs, …, _ts }`. Going back to the default — the equipment's own loading, the
 // standard plate set — is written as a stamped entry too (`kind: null`; a list with no sizes)
-// rather than a deleted key, so it wins a sync against the other device's older choice instead
-// of coming back from it (sync-merge.ts keeps whichever side set a key last).
+// rather than a deleted key.
 
 /** The sizes of a stored plate list with their counts, `_ts` and junk keys left out. */
 const sizesOf = (entry: unknown): [string, unknown][] =>

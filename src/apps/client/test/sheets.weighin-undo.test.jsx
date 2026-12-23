@@ -4,10 +4,10 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
+import { takeIn } from '@forklift/core/scale-log'
+import { readingsOf } from '@forklift/core/weigh-ins'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { mergeStates } from '@forklift/core/sync-merge'
-import { takeIn } from '@forklift/core/scale-log'
 import { bwSheet, weighInsSheet } from '../sheets.tsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -64,14 +64,14 @@ describe('deleting a weigh-in can be undone (#756)', () => {
     expect(days()).toContain('2026-09-03')
   })
 
-  // What our own scale gave with it is about whoever stood there, so it goes and comes back with it.
-  it('takes the body values of a weigh-in from the scale along', () => {
+  // What the scale gave with it is about whoever stood there, so it goes and comes back with it.
+  it('takes the values of a weigh-in from the scale along', () => {
     act(() => {
       useStore.getState().update(s => {
-        takeIn(s, [{ t: Date.parse('2026-09-14T07:00:00Z'), kg: 79.2, src: 'scale', values: { fat: 20, ohm: 500 } }])
+        takeIn(s, [{ t: Date.parse('2026-09-14T12:00:00Z'), kg: 79.2, src: 'scale', values: { fat: 20, ohm: 500 } }])
       })
     })
-    const values = () => Object.values(useStore.getState().S.bodyComp ?? {}).map(v => v.k)
+    const values = () => useStore.getState().S.bodyweight.flatMap(b => readingsOf(b)).flatMap(r => Object.keys(r.body ?? {}))
     expect(values()).toEqual(['fat', 'ohm'])
     bwSheet()
     const log = mountTopSheet()
@@ -81,21 +81,6 @@ describe('deleting a weigh-in can be undone (#756)', () => {
     act(() => { useUI.getState().runToastAction() })
     expect(days()).toContain('2026-09-14')
     expect(values()).toEqual(['fat', 'ohm'])
-  })
-
-  // The removal is on record (S.deleted) the moment it happens, and a device that synced it must
-  // not take the weigh-in away again after the Undo.
-  it('survives a merge with a copy that only saw the removal', () => {
-    bwSheet()
-    const log = mountTopSheet()
-    act(() => { log.querySelector('button[aria-label^="Delete weigh-in, "]').click() })
-    const server = clone(useStore.getState().S)
-    expect(server.deleted.bodyweight['2026-09-13']).toBeGreaterThan(0)
-    act(() => { useUI.getState().runToastAction() })
-    const local = useStore.getState().S
-    expect(local.deleted.bodyweight['2026-09-13']).toBeLessThan(0)
-    expect(mergeStates(local, server).bodyweight.map(b => b.d)).toContain('2026-09-13')
-    expect(mergeStates(server, local).bodyweight.map(b => b.d)).toContain('2026-09-13')
   })
 
   it('does not overwrite a weigh-in logged for that day since', () => {

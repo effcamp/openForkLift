@@ -1,15 +1,18 @@
 import type { AskDeviceData } from './types.ts'
 import { connect, normalizeServerUrl } from '../../lib/remote.ts'
 import { trpcClient } from '../../lib/trpc.ts'
-import { noteAdopt, preOf } from './adoption.ts'
+import { asideOldFood } from '../../lib/food-waiting.ts'
+import { adoptOwed, noteAdopt } from './adoption.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
-import { keepForPrevious } from './kept.ts'
+import { keepForPrevious, tellKeptElsewhere } from './kept.ts'
 import { isOwnCopy } from './records.ts'
 import { save, saveNow, stopTimer } from './save.ts'
 import { persist } from './saving.ts'
-import { newSession, setPairedBase } from './session.ts'
+import { newSession, setPairedBase, tellFood } from './session.ts'
+import { tellOldFood } from './set-aside.ts'
+import { hadIn } from './since.ts'
 import { type Config, type User } from './types.ts'
 
 // Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
@@ -52,9 +55,9 @@ export async function refreshConfig(ctx: Ctx) {
   return ctx.configFetch
 }
 
-// `adopt` (a sign-in, a pairing — { alwaysAsk } for a device link): adoptProfile follows and
+// `adopt` (a sign-in, a pairing): adoptProfile follows and
 // decides what becomes of this copy; until it has, nothing is pulled or pushed (Device.adopt).
-export function setUser(ctx: Ctx, u: User | null, { adopt }: { adopt?: Adopt } = {}) {
+export function setUser(ctx: Ctx, u: User | null, { adopt = false }: { adopt?: boolean } = {}) {
   const was = ctx.get().user?.id ?? null
   if (u) takeAccount(ctx, u, adopt)
   else {
@@ -65,17 +68,17 @@ export function setUser(ctx: Ctx, u: User | null, { adopt }: { adopt?: Adopt } =
   save(ctx)
   // Another account, or none: what is in flight was for the previous one (GHSA-656w-p99j-x8hf).
   if ((u?.id ?? null) !== was) newSession(ctx)
+  tellFood(ctx)
+  if (u) tellOldFood(ctx, asideOldFood(u.id))
   setSync(ctx, { held: ctx.adoptHold })
 }
-
-type Adopt = boolean | { alwaysAsk?: boolean }
 
 // The local copy belongs to whoever last signed in here. When a session expires or is
 // revoked elsewhere, boot() only drops the user and the data stays; a different profile
 // signing in next must not inherit it (handOver). A proper sign-out clears the owner, so a guest's
 // data still moves into a freshly created profile. The same account coming back — a
 // phone paired again, a browser signed in again — is remembered for adoptProfile.
-function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
+function takeAccount(ctx: Ctx, u: User, adopt: boolean) {
   const { owner, adopt: m } = ctx.device
   // Not while a sign-in's question is still open: the copy is the guest's then, whoever is written as its owner.
   ctx.rejoined = owner === u.id && (m?.uid !== u.id || m.rejoined)
@@ -84,14 +87,13 @@ function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
   const own = other && isOwnCopy(ctx, owner)
   holdFor(ctx, u, adopt) // before anything else can run: a poll, a resume, a debounced push
   if (other) handOver(ctx, owner, { wasHeld, own })
-  // The mark, with the names of what this copy holds now (`pre`) — what the question is
-  // about; whatever is logged later belongs to the account (runAdopt).
+  // The mark, with what this copy holds now: what the question is about. Whatever is edited later is the
+  // account's own (since.ts).
   if (adopt)
     noteAdopt(ctx, {
       uid: u.id,
       rejoined: ctx.rejoined,
-      alwaysAsk: typeof adopt === 'object' && !!adopt.alwaysAsk,
-      pre: preOf(ctx.get().S)
+      had: hadIn(ctx.get().S)
     })
   // This sign-in's cookie replaced the one a failed sign-out left behind.
   ctx.device = { ...ctx.device, owner: u.id, ownerName: u.name || '', guest: false, logoutOwed: false }
@@ -106,7 +108,7 @@ function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
 // A sign-in that asks about this copy holds sync until it is answered. Boot signing the account back
 // in holds it only for an adoption the account still owes (resumeAdoption); one another account left
 // behind is void.
-function holdFor(ctx: Ctx, u: User, adopt: Adopt | undefined) {
+function holdFor(ctx: Ctx, u: User, adopt: boolean) {
   if (adopt) {
     ctx.adoptHold = true
     stopTimer(ctx.pushTm)
@@ -150,7 +152,10 @@ export async function afterConnect(ctx: Ctx, user: unknown, url: string, ask?: A
   setPairedBase(ctx, normalizeServerUrl(url))
   setSync(ctx, { server: ctx.device.pairing?.base ?? null })
   await ctx.get().refreshConfig() // what this server offers (guest mode, tokens) — see boot()
-  await ctx.get().adoptProfile(ask)
+  // The check of every half minute goes on with a sign-in too (resumeAdoption). Where it was through before that answer, this
+  // copy is the account's already: asked about again, it would be taken for a guest's.
+  if (adoptOwed(ctx)) await ctx.get().adoptProfile(ask)
+  tellKeptElsewhere(ctx)
   await saveNow(ctx) // this account's copy is saved before anything else can happen
   // Paired from the first-launch screen: the permission steps come next. From Settings later
   // on, nothing new is asked here.

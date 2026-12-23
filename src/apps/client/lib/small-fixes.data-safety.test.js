@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from './profile-records.ts'
-import { mergeStates } from '@forklift/core/sync-merge'
+import { inFixedIds } from '../store/profile/fixed-ids.ts'
 import { exportBackupZip, readBackupFile } from './backup-media.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'
@@ -48,18 +48,12 @@ describe('a profile from before the new fields', () => {
   it('loads as it was, and gains none of them', () => {
     const old = OLD()
     const loaded = fromServer(structuredClone(old))
-    for (const k of Object.keys(old)) if (k !== '_ts') expect(loaded[k], k).toEqual(old[k])   // the stamp is the copy's, not a record
+    const was = inFixedIds(old)
+    for (const k of Object.keys(old)) if (k !== '_ts') expect(loaded[k], k).toEqual(was[k])   // the stamp is the copy's, not a record
     // the records give every map its place, empty when it has none
     const { dayPhotos, ...rest } = loaded
     expect(dayPhotos ?? {}).toEqual({})
     expect(JSON.stringify(rest)).not.toMatch(NEW_KEYS)
-  })
-  it('merges with itself and with a copy of itself unchanged', () => {
-    const a = OLD(), b = OLD()
-    const m = mergeStates(a, b)
-    for (const k of ['customEx', 'routines', 'week', 'workouts', 'bodyweight', 'dayNotes', 'exWeights']) expect(m[k], k).toEqual(a[k])
-    expect(JSON.stringify(m)).not.toMatch(NEW_KEYS)
-    expect(a).toEqual(OLD())   // the inputs are never written to
   })
   it('goes through a backup with photos and comes back the same', async () => {
     const media = createMediaStore(memoryBackend())
@@ -80,17 +74,6 @@ describe('a profile with them', () => {
     const loaded = fromServer(NEW())
     expect(loaded.routines).toEqual(NEW().routines)
     expect(loaded.dayPhotos).toEqual(NEW().dayPhotos)
-  })
-  it('keeps them through a merge with a copy from before them, either way round', () => {
-    const fresh = NEW(), old = OLD()
-    for (const m of [mergeStates(fresh, old), mergeStates(old, fresh)]) {
-      expect(m.dayPhotos).toEqual(fresh.dayPhotos)
-      // the same routine, the copy with the fields edited last
-      fresh.routines[0]._ts = 99
-    }
-    const m = mergeStates({ ...NEW(), routines: [{ ...NEW().routines[0], _ts: 99 }] }, OLD())
-    expect(m.routines[0].ex[0]).toMatchObject({ warmupRestOff: true, subs: ['0047', '0289'] })
-    expect(m.routines[0].ex[1].sideRestSec).toBe(20)
   })
   it('keeps them through a backup', async () => {
     const S = NEW()

@@ -24,12 +24,13 @@ const mocks = vi.hoisted(() => {
   state.signOutAll = vi.fn()
   state.shareExport = vi.fn(async () => {})
   state.dropKept = vi.fn(async () => true)
+  state.takeKept = vi.fn(async () => true)
   state.snapshot = () => ({
     S: state.S, user: state.user, sync: state.sync, coachLocal: null,
     update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
     syncNow: state.syncNow, unsyncedChanges: () => state.unsynced, keptChanges: async () => state.kept,
     disconnectServer: state.disconnectServer, signOut: state.signOut, signOutAll: state.signOutAll,
-    adoptProfile: vi.fn(), dropKept: state.dropKept,
+    adoptProfile: vi.fn(), dropKept: state.dropKept, takeKept: state.takeKept,
   })
   return state
 })
@@ -62,6 +63,7 @@ vi.mock('../sheets.tsx', () => ({
   equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(), askAddDeviceData: vi.fn(),
 }))
 
+const { useFoodWaiting } = await import('../lib/food-waiting.ts')
 globalThis.__APP_VERSION__ ??= 'test'
 
 const BASE = 'https://gym.example.com'
@@ -109,6 +111,18 @@ describe('Server & sync', () => {
     await act(async () => { rowByTitle(b, 'Sync now').click() })
     expect(mocks.syncNow).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All synced')
+  })
+
+  it('in step but for food that waits: not "All synced", also after Sync now', async () => {
+    useFoodWaiting.setState({ count: 2 })
+    try {
+      const b = block(mount(<Settings page="account" />))
+      const line = '2 changes to your food have not reached your server yet.'
+      expect(rowByTitle(b, 'All synced')).toBeUndefined()
+      expect(rowByTitle(b, line)).toBeTruthy()
+      await act(async () => { rowByTitle(b, 'Sync now').click() })
+      expect(mocks.toast).toHaveBeenCalledWith(line)
+    } finally { act(() => useFoodWaiting.setState({ count: 0 })) }
   })
 
   it('refused by the server: says so, how much is waiting, and offers "Sign in" with the address filled in', async () => {
@@ -185,8 +199,26 @@ describe('Server & sync', () => {
     expect(ask.message).toContain('gone for good')
     expect(mocks.dropKept).not.toHaveBeenCalled()
     await act(async () => { await ask.onConfirm() })
-    expect(mocks.dropKept).toHaveBeenCalledWith(BASE, 'u1')
+    expect(mocks.dropKept).toHaveBeenCalledWith(BASE, 'u1', 1)
     expect(mocks.toast).toHaveBeenCalledWith('Kept changes removed')
+  })
+
+  // Two servers can hold the same account, when one is a copy of the other: only the person knows which this is.
+  it('the ones kept at an address its server had before are added once the person says that it has moved', async () => {
+    mocks.user = { id: 'u1', name: 'andi' }
+    mocks.sync = sync('ok', { server: 'https://new.example.com' })
+    mocks.kept = [{ server: BASE, uid: 'u1', name: 'andi', at: 1, food: 2, elsewhere: true }]
+    const page = mount(<Settings page="account" />)
+    await settle()
+    act(() => { rowByTitle(page, 'Changes kept for andi').click() })
+    const moved = menuSheet.mock.calls.at(-1)[0].items.find(i => i.label === 'My server has moved here')
+    act(() => { moved.onClick() })
+    const ask = mocks.confirmSheet.mock.calls.at(-1)[0]
+    expect(ask).toMatchObject({ title: 'Has your server moved?', message: expect.stringContaining('now at new.example.com') })
+    expect(mocks.takeKept).not.toHaveBeenCalled()
+    await act(async () => { await ask.onConfirm() })
+    expect(mocks.takeKept).toHaveBeenCalledWith(BASE, 'u1')
+    expect(mocks.toast).toHaveBeenCalledWith('Added to your account')
   })
 
   it('signed in as another account, the changes kept for the first are listed in the block', async () => {

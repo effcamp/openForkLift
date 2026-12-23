@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import { takeIn } from '@forklift/core/scale-log'
 import type { State } from '@forklift/core/model'
+import { addWeighIn, dayOf, removeWeighIn, timeOf } from '@forklift/core/weigh-ins'
 import { addBodyComp, mergeWeighIns } from './health-read.ts'
 
 const T = Date.parse('2026-10-15T07:00:20Z')
@@ -27,4 +28,20 @@ it('but one of an hour later is, and so is another weight', () => {
   mergeWeighIns(S, weight(T + 120_000, 62), {})
   expect(S.bodyweight?.[0]?.ins).toHaveLength(3)
   expect(addBodyComp(S, fat(T + 3_600_000, 20))).toHaveLength(1)
+})
+
+it('nor beside one that was typed from the display of the scale', () => {
+  const S = withOurs('scale')
+  addWeighIn(S, { d: dayOf(T), at: timeOf(T + 7_200_000), w: 79.8 })
+  const was = structuredClone(S)
+  mergeWeighIns(S, weight(T + 7_260_000, 79.75), {})
+  expect(S).toEqual(was)
+})
+
+it('stays away with its values once ours was taken back or deleted', () => {
+  const S = withOurs('scale')
+  removeWeighIn(S, dayOf(T), 's' + T.toString(36))
+  mergeWeighIns(S, weight(T + 40_000, 80.1), {})
+  expect(addBodyComp(S, fat(T + 40_000, 19.8))).toEqual([])
+  expect(S.bodyweight).toEqual([])
 })

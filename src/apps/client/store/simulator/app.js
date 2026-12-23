@@ -107,6 +107,9 @@ export async function keptOn(p) {
   return Promise.all((await s.keptChanges()).map(async k => ({ ...k, state: await s.keptState(k.server, k.uid) })))
 }
 
+/** What this device set aside of a record, as text. */
+export const asideOn = (p, key) => p.app.state().setAsideList().pieces.filter(x => x.key === key).map(x => JSON.stringify(x.data))
+
 /** What the app itself says: that nothing here is still to be sent, and the server answers. */
 export const inStep = p => p.app.state().sync.status === 'ok' && !p.app.state().unsyncedChanges().owed
 
@@ -131,13 +134,11 @@ export function shown(S, who) {
   return out
 }
 const noteAndWeight = w => ({ t: w.note ?? 'no note', n: w.entries?.[0]?.sets?.[0]?.w })
-// Two devices that weighed in on one day may each have left one for it. Of a day with two readings, also in one record, the
-// weight is that of the first, which need not be the one that was edited last.
+// Each reading by itself, with its day and time. A day's value is the one of its first reading, and a day is there once.
 function addDay(out, b) {
-  const day = out.get('weigh-in ' + b.d)
   const read = readingsOf(b)
-  const times = read.map(r => r.at).join('+')
-  out.set('weigh-in ' + b.d, day ? { t: day.t + '+' + times } : { t: times, n: read.length > 1 ? undefined : b.w })
+  for (const r of read) out.set('weigh-in ' + r.id, { t: `${b.d} ${r.at}`, n: r.w })
+  if (out.has('day ' + b.d) || b.w !== (read[0]?.w ?? null)) out.set('day ' + b.d, { t: 'is wrong' })
 }
 export const routineOrder = S => (S.routines ?? []).map(r => r.id)
 
@@ -186,16 +187,18 @@ export const EDITS = {
     S.routines.splice((from + 1 + (y % (n - 1))) % n, 0, r)
     return true
   },
-  'weigh in'(S, { n, kg, x, now }) {
+  // A first one on a day, another one, or one of them corrected or moved to another day.
+  'weigh in'(S, { n, kg, x, y, now }) {
     const d = '2026-12-0' + (1 + (x % 4))
-    const day = S.bodyweight.find(b => b.d === d)
-    if (day) editWeighIn(S, d, readingsOf(day)[0].id, { at: timeOf(n), w: bodyWeight(S, kg) }, now)
-    else addWeighIn(S, { d, at: timeOf(n), w: bodyWeight(S, kg), t: now })
+    const read = readingsOf(S.bodyweight.find(b => b.d === d))
+    const to = { d: y % 5 ? d : '2026-12-0' + (1 + (y % 4)), at: timeOf(n), w: bodyWeight(S, kg) }
+    if (read.length && y % 3) editWeighIn(S, d, at(read, y).id, to, now)
+    else addWeighIn(S, { ...to, id: 'm' + n, t: now })
   },
-  'delete weigh-in'(S, { x, now }) {
+  'delete weigh-in'(S, { x, y, now }) {
     const day = at(S.bodyweight, x)
     if (!day) return false
-    removeWeighIn(S, day.d, readingsOf(day)[0].id, now)
+    removeWeighIn(S, day.d, at(readingsOf(day), y).id, now)
     return true
   },
   'write note': (S, { name, x }) => { S.exNotes[['bench', 'squat'][x % 2]] = name },
@@ -234,7 +237,7 @@ export const PROFILE = {
   restSec: 90,
   workouts: ['w1', 'w2', 'w3'].map((id, i) => ({ ...session(id, 'first ' + id, 60 + 10 * i), end: 2 })),
   routines: ['r1', 'r2', 'r3'].map((id, i) => ({ id, name: 'first ' + id, ex: [{ id: 'bench', sets: 3, reps: 5, weight: 50 + 10 * i }] })),
-  bodyweight: [{ d: '2026-12-01', w: 80, t: 1, ins: [{ id: 'a', at: '00:01', w: 80, t: 1 }] }],
+  bodyweight: [{ d: '2026-12-01', w: 80, t: 2, ins: [{ id: 'a', d: '2026-12-01', at: '00:01', w: 80, t: 1 }, { id: 'b', d: '2026-12-01', at: '00:02', w: 81, t: 2 }] }],
   exNotes: { bench: 'first note' },
 }
 
