@@ -143,7 +143,16 @@ export const mapEntryWeights = <T extends Partial<Entry> | null | undefined>(
     ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc) } : {}),
     // The plan the entry was built from (session-start.ts) carries the routine's weight too.
     ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc) } : {}),
-    ...(Array.isArray(e.sets) ? { sets: e.sets.map((s, i) => mapSetWeights(s, c, p.sets?.[i])) } : {})
+    ...(Array.isArray(e.sets) ? { sets: e.sets.map((s, i) => mapSetWeights(s, c, p.sets?.[i])) } : {}),
+    // The sets an easy session leaves to you (easy-session.ts).
+    ...(Array.isArray(e.optional?.sets)
+      ? {
+          optional: {
+            ...e.optional,
+            sets: e.optional.sets.map((s, i) => mapSetWeights(s, c, p.optional?.sets?.[i]))
+          }
+        }
+      : {})
   }
 }
 // A bar is a stamped object, not a number: the 45 lb bar IS the 20 kg bar (44.1 lb), so an

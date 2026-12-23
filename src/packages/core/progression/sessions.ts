@@ -13,7 +13,7 @@ import {
 import { isAssisted, isLoadedEq } from '../exercises.ts'
 import { isWarmupRow, isSideSet, isRestPauseSet } from '../workout-model.ts'
 import { backoffAt } from '../backoff.ts'
-import { isShort, judgedRows, saysNothing } from '../cut-sets.ts'
+import { isShort, judgedRows, leavesNoTrace, saysNothing } from '../cut-sets.ts'
 import { overTarget, rpeOf, rpeTargetOf } from '../effort-target.ts'
 import type { Entry, ExCfg, SetRow, Workout } from '../model.ts'
 import type { Maybe, PastSession, Planned, ProgressionRule, ProgState, SessionRead } from './types.ts'
@@ -308,6 +308,8 @@ function sessionsIn(S: ProgState, exId: string, fallback: Maybe<Cfg>, rid: strin
     // only its own. `noProg` is frozen onto the entry at build time, so later routine edits
     // never rewrite it. This is the only progression-exclusion path in the file.
     if (entryExcluded(w, entry)) return
+    // Made easier for the day (easy-session.ts): the next target is the one there was.
+    if (leavesNoTrace(w, entry)) return
     if (!entry.sets.some(s => s.done && !isWarmupRow(s))) return
     const slot = entryRoutineId(w, entry)
     out.push({

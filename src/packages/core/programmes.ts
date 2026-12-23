@@ -33,6 +33,7 @@ import { todayISO, uid, weekKey, weekStartOf } from './format.ts'
 import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.ts'
 import { best1RM } from './onerm.ts'
+import { withoutTraceless } from './cut-sets.ts'
 import { t } from './i18n.ts'
 import type { Best1RM } from './onerm.ts'
 import type { ProgrammeRun, State } from './model.ts'
@@ -467,7 +468,8 @@ export function pctWeight(
     floor = 0
   }: { step?: number; owned?: readonly number[] | null; floor?: number | null } = {}
 ): number | null {
-  const best: Best1RM | null = best1RM(S, exId)
+  // An easy session moves no target (easy-session.ts), this one included.
+  const best: Best1RM | null = best1RM(withoutTraceless(S), exId)
   if (!best || !(best.est > 0) || !(pct > 0)) return null
   const ideal = (best.est * pct) / 100
   let w: number

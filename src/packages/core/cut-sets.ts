@@ -14,7 +14,7 @@
 //             Progression keeps weight and aim after a session with one (progression/sessions.ts).
 import { isAssisted } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import type { Entry, ExCfg, SetRow, Workout } from './model.ts'
+import type { Entry, ExCfg, SetRow, State, Workout } from './model.ts'
 
 type Rows = readonly SetRow[]
 type Skippable = { skipped?: unknown; sets?: readonly (Pick<SetRow, 'done'> | null)[] | null } | null | undefined
@@ -97,18 +97,23 @@ export const withOpenSetsCut = (active: Workout): Workout => ({
   entries: active.entries.map(entry => (hasOpenSets(entry) ? { ...entry, skipped: true } : entry))
 })
 
-/* ---------- short on time (short-session.ts) ---------- */
+/* ---------- short on time (short-session.ts) and easy (easy-session.ts) ---------- */
 
 /** Whether a workout, running or saved, was done short on time. */
 export const isShort = (w: { short?: unknown } | null | undefined): boolean => Number(w?.short) > 0
 
+/** Whether a workout, running or saved, was made easy for the day (easy-session.ts). */
+export const isEasy = (w: { easy?: unknown } | null | undefined): boolean => w?.easy === true
+
 /**
  * Whether a short workout says nothing about an exercise's next targets: a set was cut, or not everything asked for
  * was done. One fresh set to failure is no measure of three, and a rushed one no miss. Only an exercise done
- * in full counts, and that can only help. In every other workout the session speaks for itself.
+ * in full counts, and that can only help. The same goes for an easy workout (easy-session.ts), where an exercise that
+ * was made easier never counts. In every other workout the session speaks for itself.
  */
-export function saysNothing(w: { short?: unknown } | null | undefined, entry: Entry): boolean {
-  if (!isShort(w)) return false
+export function saysNothing(w: { short?: unknown; easy?: unknown } | null | undefined, entry: Entry): boolean {
+  if (entry.easy === true) return true
+  if (!isShort(w) && !isEasy(w)) return false
   if ((Number(entry.cut) || 0) > 0) return true
   const rows = judgedRows(entry.sets)
   const asked = entry.target ?? {}
@@ -120,6 +125,24 @@ export function saysNothing(w: { short?: unknown } | null | undefined, entry: En
     (s.r == null || s.r >= repsAsked(asked, k)) &&
     (s.sec == null || s.sec >= (asked.sec ?? 0))
   return count(rows, false) < (plannedSetCount(entry) ?? 1) || !rows.every(met) || lighterThanAsked(entry, rows)
+}
+
+/**
+ * Whether what a workout says about an exercise is passed over as if it had never been done: an easy one is no reason to
+ * change the next targets, and no last time either. Records, volume and the week do count it.
+ */
+export const leavesNoTrace = (w: { easy?: unknown } | null | undefined, entry: Entry): boolean =>
+  entry.easy === true || (isEasy(w) && saysNothing(w, entry))
+
+/** `S` without what leaves no trace, for whatever works the next targets out of the whole log. The very same one when there is none. */
+export function withoutTraceless<T extends Partial<State>>(S: T): T {
+  if (!S.workouts?.some(w => isEasy(w))) return S
+  return {
+    ...S,
+    workouts: S.workouts.map(w =>
+      isEasy(w) ? { ...w, entries: w.entries.filter(entry => !leavesNoTrace(w, entry)) } : w
+    )
+  }
 }
 
 function repsAsked(asked: ExCfg, k: number): number {
