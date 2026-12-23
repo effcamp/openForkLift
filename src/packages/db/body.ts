@@ -34,12 +34,18 @@ export async function weightsKg(db: Db, from: string, to: string): Promise<{ dat
     select to_char(date, 'YYYY-MM-DD') as date, data, weight, unit
       from gym.weigh_ins
      where deleted_at is null and weight > 0 and date between ${from} and ${to}`
-  const inKg = rows.map(r => ({ ...r.data, d: r.date, w: (r.unit ?? unit) === 'lb' ? r.weight / LB_PER_KG : r.weight }))
+  // The day's value is worked out in the unit of its readings, as the app does. Where those are of both, in kg.
+  const inKg = (w: number, u: string) => (u === 'lb' ? w / LB_PER_KG : w)
+  const units = new Set(rows.map(r => r.unit ?? unit))
+  const one = units.size === 1 ? [...units].join('') : null
   const days = daysFrom(
-    inKg.map((data, i) => ({ id: String(i), data })),
+    rows.map((r, i) => ({
+      id: String(i),
+      data: { ...r.data, d: r.date, w: one ? r.weight : inKg(r.weight, r.unit ?? unit) }
+    })),
     dailyModeOf({ bwDaily: chosen?.data })
   )
-  return days.map(day => ({ date: day.d, weightKg: Math.round((day.w ?? 0) * 100) / 100 }))
+  return days.map(day => ({ date: day.d, weightKg: Math.round(inKg(day.w ?? 0, one ?? 'kg') * 100) / 100 }))
 }
 
 /** The scale's body fat of each day from `from` to `to`, in %, oldest first: the day's first reading. It is on a weigh-in
