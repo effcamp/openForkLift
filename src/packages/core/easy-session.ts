@@ -139,7 +139,7 @@ export function bringBack<E extends Entry>(entry: E): E {
   if (!optional?.sets?.length) return entry
   const work = rest.sets.flatMap((row, i) => (isWork(row) ? [i] : []))
   const at = work[optional.at] ?? rest.sets.length
-  const out: Entry = { ...rest, sets: rest.sets.toSpliced(at, 0, ...optional.sets) }
+  const out: Entry = { ...rest, sets: [...rest.sets.slice(0, at), ...optional.sets, ...rest.sets.slice(at)] }
   noteCut(out, [])
   return out as E
 }
