@@ -283,8 +283,15 @@ export function routineAdditions(
   return [...groups.values()].map(({ routine, entries }) => ({
     routineId: routine.id,
     name: routine.name,
-    ex: groupIds(entries.map(e => copiedEntry(e, routine)))
+    ex: groupIds(entries.map(e => withoutLostClock(copiedEntry(e, routine), e, sessionEntries(active), entries)))
   }))
+}
+
+// The clock of a superset is not one exercise's own: it stays behind with the others (#568).
+function withoutLostClock(slot: RoutineSlot, entry: Entry, all: readonly Maybe<Entry>[], kept: readonly Entry[]) {
+  const others = (list: readonly Maybe<Entry>[]) => list.some(e => e && e !== entry && e.sg === entry.sg)
+  if (entry.sg && others(all) && !others(kept)) delete slot.sgCircuit
+  return slot
 }
 
 /** Append those exercises to the routine (a store draft), skipping any it has by now. Returns how many. */

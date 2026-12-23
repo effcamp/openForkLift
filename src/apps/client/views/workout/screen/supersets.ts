@@ -28,6 +28,8 @@ const nameOf = (A: Active, unit: readonly number[]) =>
 // The clock of a superset has run: its stations and its result go by who was in it from the start.
 const clockStarted = (A: Active, unit: readonly number[]): boolean => {
   const sg = A.entries[unit[0] ?? -1]?.sg
+  const { run } = useCircuit.getState()
+  if (sg && run?.sg === sg && run.wid === A.id) return true
   return !!sg && ((A.circuits ?? []) as { sg?: string | null }[]).some(c => c.sg === sg)
 }
 
@@ -43,7 +45,11 @@ function change(flow: Flow, apply: (A: Active, opts: { parked: boolean }) => Mov
   if (whyNot()) return false
   let moved: Moved | null = null
   const was = liveState().active.cur
-  // An old timed callback writes by index too. A running rest goes on: it belongs to its exercise.
+  // A clock that ran out and still asks for its last reps writes by index: it ends without them, as at the finish.
+  if (useCircuit.getState().ask) useCircuit.getState().finish(0)
+  // So does an old timed callback. A running rest goes on: it belongs to its exercise.
+  const counting = !!useUI.getState().countIn
+  useUI.getState().stopCountIn()
   useUI.getState().stopWork()
   update((s: Live) => {
     const A = s.active
@@ -52,6 +58,8 @@ function change(flow: Flow, apply: (A: Active, opts: { parked: boolean }) => Mov
     if (moved && moved.indices[A.cur] !== was) flow.current.reveal = true
   }, true)
   useUI.getState().rebookRest()
+  // Holds that start by themselves go on with who is next now.
+  if (counting) useUI.getState().autoAfterRest()
   return !!moved
 }
 

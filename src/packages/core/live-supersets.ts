@@ -81,7 +81,10 @@ function link(entries: readonly Entry[], unit: readonly number[], joins: Entry):
   // An exercise on its own has no name or rest to give, only what an old superset left on it.
   const { name, rest } =
     unit.length > 1 || clock ? supersetMeta(entries, unit, { onTarget: true }) : { name: '', rest: 0 }
-  const sg = members[0]?.sg ?? freshId(entries)
+  // A routine and a copy of it done together share their ids: then two supersets of one id could end up side by side.
+  const { sg: own } = members[0] ?? {}
+  const taken = entries.some(e => e.sg === own && e !== joins && !members.includes(e))
+  const sg = own && !taken ? own : freshId(entries)
   for (const entry of [...members, joins]) {
     const { ahead } = entry
     release(entry)

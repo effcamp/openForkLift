@@ -1810,7 +1810,7 @@ describe('workout list view', () => {
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
-  it('renders a superset as one grouped unit with its own unpair control', async () => {
+  it('renders a superset as one grouped unit', async () => {
     await mount([
       exercise('bench', [false], { sg: 'g1', asked: true }),
       exercise('row', [false], { sg: 'g1', asked: true }),

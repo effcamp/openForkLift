@@ -183,16 +183,41 @@ describe('Take out of superset', () => {
     expect(A().entries[1].sg).toBe('b')
   })
 
+  it('ends a clock that ran out and still asks for its last reps, before anything moves', () => {
+    const sgCircuit = { mode: 'amrap', sec: 60 }
+    open([lift(ROWS), lift(CALVES), lift(FACES, [true, false], 'b', { sgCircuit }), lift(CRUNCH, [false], 'b', { sgCircuit })])
+    const seen = vi.fn(() => expect(A().entries.map(e => e.id)).toEqual([ROWS, CALVES, FACES, CRUNCH]))
+    const { finish } = useCircuit.getState()
+    const run = { sg: 'b', wid: 'ss-test', unit: [2, 3], stations: [], ended: 'time' }
+    useCircuit.setState({ run, ask: { m: 0 }, finish: n => { seen(n); useCircuit.setState({ ask: null }) } })
+    expect(menuOf(FACES)['Take out of superset'].textContent).toContain('Not once its clock has run')
+    act(() => useUI.setState({ sheets: [] }))
+    tap(menuOf(ROWS)['Superset with…'])
+    tap(Object.values(topSheet())[0])
+    expect(seen).toHaveBeenCalledWith(0)
+    expect(units()).toEqual([`${CALVES}+${ROWS}`, `${FACES}+${CRUNCH}`])
+    useCircuit.setState({ finish })
+  })
+
+  it('stops the count-in of a hold that is no longer next', () => {
+    open([lift(FACES, [false], 'b'), lift(CRUNCH, [false], 'b')], { cur: 1 })
+    act(() => useUI.setState({ countIn: { owner: { idx: 1, i: 0, id: CRUNCH, plan: 30 }, total: 3, left: 3, endsAt: Date.now() + 3000, paused: true } }))
+    tap(menuOf(CRUNCH)['Take out of superset'])
+    expect(useUI.getState().countIn).toBeNull()
+    expect(current()).toBe(FACES)
+  })
+
   it('waits for a clock that runs, and leaves a superset alone whose clock has run', () => {
     const sgCircuit = { mode: 'emom', every: 60, count: 5 }
-    open([lift(ROWS), lift(FACES, [false], 'b', { sgCircuit }), lift(CRUNCH, [false], 'b', { sgCircuit })])
-    useCircuit.setState({ run: { sg: 'b', wid: 'ss-test', unit: [1, 2], stations: [], ended: null } })
+    open([lift(ROWS), lift(CALVES), lift(FACES, [false], 'b', { sgCircuit }), lift(CRUNCH, [false], 'b', { sgCircuit })])
+    useCircuit.setState({ run: { sg: 'b', wid: 'ss-test', unit: [2, 3], stations: [], ended: null } })
     expect(menuOf(ROWS)['Superset with…'].textContent).toContain('Not while the clock runs')
     act(() => {
       useCircuit.setState({ run: null })
       useStore.getState().update(s => { s.active.circuits = [{ sg: 'b' }] })
     })
-    expect(menuOf(ROWS)['Superset with…']).toBeUndefined()
+    tap(menuOf(ROWS)['Superset with…'])
+    expect(Object.keys(topSheet())).toHaveLength(1)
     expect(menuOf(FACES)['Take out of superset'].textContent).toContain('Not once its clock has run')
   })
 })

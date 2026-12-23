@@ -119,6 +119,13 @@ describe('joinSuperset', () => {
     expect(tick(A, 13).opens).toBe(false)
   })
 
+  it('keeps two supersets of one id apart: a routine and its copy done together', () => {
+    const [a, b, d, e] = ['a', 'b', 'd', 'e'].map(id => lift(id, [null], 'x'))
+    const A = { cur: 0, entries: [a, b, lift('c', [null]), d, e] as Entry[] }
+    joinSuperset(A, 2, 3)
+    expect(ids(A)).toEqual(['a+b', 'd+e+c'])
+  })
+
   it('takes the clock of a superset that has not started', () => {
     const sgCircuit = { mode: 'emom', every: 60, count: 10 }
     const A = { cur: 0, entries: [lift('a', [null]), lift('b', [null], 'c', { sgCircuit })] }
