@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { fmtNum } from '@forklift/core/format'
 import { EFFORT, type EffortKind, capEffort, stepEffort } from '@forklift/core/history'
-import { toScale, rirOf, EFFORT_PRESETS, effortColor } from '../lib/effort.ts'
+import { toScale, rirOf, LIFT_PRESETS, CARDIO_PRESETS, EXACT_START_RIR, effortColor } from '../lib/effort.ts'
 import { t } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
 import Icon from '../components/Icon.tsx'
@@ -32,8 +32,8 @@ function EffortPicker({
   // Local mirror so the ticked preset and the exact field track typing live.
   const [v, setV] = useState(value ?? null)
   // The exact field used to write through on every change, and onPick concludes the set (issue
-  // #64): it ticks the set, beeps and starts the rest. Since stepEffort(kind, null, 1) returns
-  // the band's minimum, one tap of + — or typing the `1` of `10` — was a committed rating, fired
+  // #64): it ticks the set, beeps and starts the rest. Since + on an unrated set gives a value at
+  // once, one tap of it — or typing the `1` of `10` — was a committed rating, fired
   // under the sheet you were still typing into, and on the last set of the last exercise it
   // stacked workoutCompleteSheet on top of the picker. So typing moves the mirror only, and the
   // rating is written once, when the sheet goes away: Done, the backdrop, a swipe or Escape all
@@ -62,6 +62,9 @@ function EffortPicker({
     onPick(nv)
   }
   const pick = (rir: number) => commit(toScale(kind, rir))
+  // The list has everything down to 3 reps left, so + on an unrated set goes on from there: RPE 6 is
+  // where that scale starts anyway, but RIR starts at 0, eight taps from 4 (#567).
+  const step = (dir: number) => set(v == null && dir > 0 ? toScale(kind, EXACT_START_RIR) : stepEffort(kind, v, dir))
   const hd = EFFORT[kind].hd
   // Same list the ⋯ menus use: a tinted square with the value where the icon goes, the sentence
   // as the row title, a tick on the current one. The exact field is the app's own stepper,
@@ -75,19 +78,19 @@ function EffortPicker({
           : t('Tap how many reps you had left, or type an exact {0}.', hd)}
       </div>
       <div className="list menu-list effpick">
-        {EFFORT_PRESETS.map(p => {
+        {(cardio ? CARDIO_PRESETS : LIFT_PRESETS).map(p => {
           const label = fmtNum(toScale(kind, p.rir)) + (p.tail ? '+' : '')
           const on = curRir != null && curRir === p.rir
           return (
             <div
               key={p.rir}
               className={'item menu-item' + (on ? ' on' : '')}
-              style={{ '--bc': p.color } as CSSProperties}
+              style={{ '--bc': effortColor(p.rir) } as CSSProperties}
               {...tappable(() => pick(p.rir))}
             >
               <span className="lrow-i effpick-n">{label}</span>
               <div className="grow">
-                <div className="tt">{t(cardio ? p.cardioFeel : p.feel)}</div>
+                <div className="tt">{t(p.feel)}</div>
               </div>
               <span className={'menu-on' + (on ? ' is-on' : '')}>
                 <Icon name="check" />
@@ -107,7 +110,7 @@ function EffortPicker({
                 : undefined
             }
           >
-            <button aria-label={nameIn(hd, t('Decrease'))} onClick={() => set(stepEffort(kind, v, -1))}>
+            <button aria-label={nameIn(hd, t('Decrease'))} onClick={() => step(-1)}>
               <Icon name="minus" />
             </button>
             <span className="val">
@@ -119,7 +122,7 @@ function EffortPicker({
                 onChange={nv => set(capEffort(kind, nv))}
               />
             </span>
-            <button aria-label={nameIn(hd, t('Increase'))} onClick={() => set(stepEffort(kind, v, 1))}>
+            <button aria-label={nameIn(hd, t('Increase'))} onClick={() => step(1)}>
               <Icon name="plus" />
             </button>
           </div>
@@ -146,7 +149,7 @@ function EffortPicker({
 }
 // kind is 'rir' | 'rpe'; value is the set's current rating on that scale (or null); onPick
 // receives the new value on that same scale (null to clear). The caller stores it exactly as
-// weight/reps are stored — a null drops the key rather than writing a zero. `cardio` words the
+// weight/reps are stored — a null drops the key rather than writing a zero. `cardio` shows the
 // presets for a run or a ride (the caller passes 'rpe' then: reps in reserve mean nothing there).
 export const effortPickerSheet = (
   kind: EffortKind,

@@ -252,55 +252,52 @@ export const isHardSet = (s: Maybe<SetRow>): boolean => {
 // get the same colour. The scale runs from "nothing left" (purple, past red — the far end,
 // not just "very hard") through to "easy, warm-up range" (green).
 //
-// The named buckets are also the quick-pick presets: one tap logs the middle of a band. They
-// are deliberately coarse where estimation is coarse — nobody reliably tells 5 RIR from 7, so
-// everything from 4 up shares one bucket — and fine near failure, where the difference between
-// 0, 0.5 and 1 actually changes the training. A typed value between presets still colours by
-// the band it falls in, so the flexibility of a free number is never lost.
+// The bands are deliberately coarse where estimation is coarse (nobody reliably tells 5 RIR from 7, so
+// everything past 3.5 shares one) and fine near failure, where the difference between 0, 0.5 and 1
+// actually changes the training. Every value falls in one, typed or picked: `max` is the easiest it holds.
 export const EFFORT_BANDS = [
-  {
-    rir: 0,
-    max: 0.25,
-    color: 'var(--purple)',
-    feel: 'Nothing left, went to failure',
-    cardioFeel: 'All out, nothing left'
-  },
-  { rir: 0.5, max: 0.75, color: 'var(--red)', feel: 'Maybe half a rep left', cardioFeel: 'Nearly all out' },
-  {
-    rir: 1,
-    max: 1.5,
-    color: 'var(--orange)',
-    feel: 'One more rep in the tank',
-    cardioFeel: 'Very hard, one word at a time'
-  },
-  { rir: 2, max: 2.5, color: 'var(--yellow)', feel: 'Two more reps', cardioFeel: 'Hard, short sentences only' },
-  { rir: 3, max: 3.5, color: 'var(--green)', feel: 'Three more reps', cardioFeel: 'Working, but steady' },
-  {
-    rir: 4,
-    max: Infinity,
-    color: 'var(--acc-2)',
-    feel: 'Easy, warm-up territory',
-    cardioFeel: 'Easy, you could chat the whole way'
-  }
+  { max: 0.25, color: 'var(--purple)' },
+  { max: 0.75, color: 'var(--red)' },
+  { max: 1.5, color: 'var(--orange)' },
+  { max: 2.5, color: 'var(--yellow)' },
+  { max: 3.5, color: 'var(--green)' },
+  { max: Infinity, color: 'var(--acc-2)' }
 ]
-// The presets shown in the picker, hardest first — the order they read on the scale and the
-// order the colours run. `tail` is the collapsed top bucket ("4+"): its value is the floor it
-// stands for, so a tap logs a concrete 4, not a range nothing downstream could average.
-// Cardio rates on the same bands in RPE (a run has no reps left), so it gets its own words:
-// the talk test instead of reps in the tank. `cardioFeel` is that sentence.
-export const EFFORT_PRESETS = EFFORT_BANDS.map((b, i) => ({
-  rir: b.rir,
-  color: b.color,
-  feel: b.feel,
-  cardioFeel: b.cardioFeel,
-  tail: i === EFFORT_BANDS.length - 1
-}))
+
+// What the picker offers with one tap, hardest first, in RIR. Not one per band: RPE 8.5 (1.5 left) is
+// rated often enough to have a row, in the colour of its band (#567).
+export interface EffortPreset {
+  rir: number
+  feel: string
+  /** Stands for everything from here down ("6+"); a tap logs this value, a number that can be averaged. */
+  tail?: boolean
+}
+// Six rows fit without scrolling, so a lift's list ends at 3 left; easier than that is the exact field's.
+export const LIFT_PRESETS: readonly EffortPreset[] = [
+  { rir: 0, feel: 'Nothing left, went to failure' },
+  { rir: 0.5, feel: 'Maybe half a rep left' },
+  { rir: 1, feel: 'One more rep in the tank' },
+  { rir: 1.5, feel: 'One more rep, maybe two' },
+  { rir: 2, feel: 'Two more reps' },
+  { rir: 3, feel: 'Three more reps' }
+]
+// Cardio is rated in RPE (a run has no reps left) and in its own words, the talk test. Most of it is
+// easy, so the easy row stays.
+export const CARDIO_PRESETS: readonly EffortPreset[] = [
+  { rir: 0, feel: 'All out, nothing left' },
+  { rir: 0.5, feel: 'Nearly all out' },
+  { rir: 1, feel: 'Very hard, one word at a time' },
+  { rir: 2, feel: 'Hard, short sentences only' },
+  { rir: 3, feel: 'Working, but steady' },
+  { rir: 4, feel: 'Easy, you could chat the whole way', tail: true }
+]
+/** Where the exact field's + starts on an unrated set: the first value past the lift's list, RIR 4 or RPE 6. */
+export const EXACT_START_RIR = 4
 
 /**
  * The colour for one effort value, given in RIR (use rirOf to convert a set first). Picks the
- * band the value falls into: an exact preset lands on its own band, a typed in-between value
- * (RIR 1.5) takes the band it sits within so it is never left uncoloured. null (unrated) has
- * no colour — the caller shows a neutral control, not a green one.
+ * band the value falls into, so an in-between value (RIR 1.5) takes the band it sits within and
+ * is never left uncoloured. null (unrated) has no colour — the caller shows a neutral control, not a green one.
  */
 export const effortColor = (rir: Maybe<number>): string | null => {
   if (rir == null) return null
