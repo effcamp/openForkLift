@@ -30,7 +30,7 @@ import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
-import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
+import { addToDraft, backToRecipe, recipeFor, useWaitingRecipe } from '../lib/recipe-draft.ts'
 import { correcting, detailsPath, foodListPath, forPantry, pantryPath } from '../lib/food-tabs.ts'
 import { keptFood } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
@@ -234,7 +234,7 @@ function DetailFields({ form, set }: { form: OwnFoodForm; set: (p: Partial<OwnFo
         />
       </FormRow>
       <FormRow label={t('Barcode')} htmlFor="of-bc">
-        <BarcodeField id="of-bc" value={form.barcode ?? ''} onChange={v => set({ barcode: v || null })} />
+        <BarcodeField id="of-bc" value={form.barcode ?? ''} form={form} onChange={v => set({ barcode: v || null })} />
       </FormRow>
       <FormRow label={t('Category')} htmlFor="of-cat">
         <TextField
@@ -522,6 +522,7 @@ export default function OwnFood() {
     })
   }
   useUnsaved(!!edited && !sameForm(edited, opened))
+  useWaitingRecipe(scanCtx.for)
   const code = digitsOnly(form?.barcode ?? '')
   const badCode = !!code && !canonicalBarcode(code)
   const problem = problemOf(form, badCode, !id === !food)

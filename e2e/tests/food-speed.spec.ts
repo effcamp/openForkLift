@@ -227,10 +227,11 @@ test('a favourite, a recipe or a saved meal: ≤ 4 taps', async ({ baseURL }) =>
     await add('Search foods')
     await tap(page.getByRole('button', { name: chip, exact: true }))
     await tap(page.getByRole('button', { name: `Log ${name}, ` }).first())
+    // a long name is cut to keep the message on two lines (lib/food-name.ts loggedText): its start says which food
     await expect(
       page
         .getByRole('status')
-        .filter({ hasText: `Logged ${name}` })
+        .filter({ hasText: `Logged ${name.slice(0, 'Bananas, ripe'.length)}` })
         .first()
     ).toBeVisible()
     expect(taps).toBeLessThanOrEqual(4)

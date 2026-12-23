@@ -21,7 +21,16 @@ vi.mock('@capacitor/filesystem', () => ({
   }
 }))
 
-import { askPhoto, forgetScan, keptFood, keptNote, keptScan, keptSupplement, resumeScan } from './label-scan.ts'
+import {
+  askPhoto,
+  forgetScan,
+  keepingTyped,
+  keptFood,
+  keptNote,
+  keptScan,
+  keptSupplement,
+  resumeScan
+} from './label-scan.ts'
 import { emptyForm } from './own-food.ts'
 import { emptySupplementForm } from './supplements.ts'
 
@@ -88,6 +97,23 @@ describe('the app is closed while the camera is open', () => {
 
     void askPhoto('camera', FORM)
     vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ['Date'] })
+    await resumeScan()
+    expect(location.hash).toBe('#/home')
+  })
+})
+
+describe('the scanner, and the gallery behind it', () => {
+  it('starts on the form with what was typed when the app is closed meanwhile', async () => {
+    void keepingTyped(FORM, emptyForm('Peanut butter'), () => new Promise(() => {}))
+    await resumeScan()
+    expect(location.hash).toBe('#' + FORM)
+    expect(keptFood()?.name).toBe('Peanut butter')
+    expect(keptScan().photo).toBeNull()
+  })
+  it('leaves nothing to resume once it has answered, or failed', async () => {
+    expect(await keepingTyped(FORM, emptyForm('Peanut butter'), async () => 'code')).toBe('code')
+    const failed = keepingTyped(FORM, emptyForm('Peanut butter'), () => Promise.reject(new Error('no camera')))
+    await expect(failed).rejects.toThrow('no camera')
     await resumeScan()
     expect(location.hash).toBe('#/home')
   })

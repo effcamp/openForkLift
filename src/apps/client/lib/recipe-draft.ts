@@ -3,10 +3,12 @@
 // the editor (components/RecipeEditor.tsx) picks up where it was. It is in localStorage, as Android
 // may close the app behind its camera. Those screens know they are finding an ingredient from
 // `?for=`, the editor's address; it comes back with `?draft=1`.
+import { useState } from 'react'
 import * as z from 'zod/mini'
 import { uid } from '@forklift/core/format'
 import { readStored } from './stored.ts'
 import { ingredientOf, type Ingredient } from './recipe.ts'
+import { useUnsaved } from './unsaved.ts'
 import type { Food } from '@forklift/contract/food/types'
 
 const KEY = 'forklift.food.recipeDraft'
@@ -36,7 +38,8 @@ const Draft = z.object({
   cooked: num,
   from: z.nullable(z.string()),
   ings: z.array(IngredientShape),
-  unplaced: z.array(z.object({ line: z.string(), query: z.string() }))
+  unplaced: z.array(z.object({ line: z.string(), query: z.string() })),
+  changed: z.optional(z.boolean())
 })
 
 /** What the editor holds. */
@@ -49,7 +52,7 @@ export interface RecipeDraft {
   ings: Ingredient[]
   unplaced: { line: string; query: string }[]
 }
-type Kept = RecipeDraft & { to: string; at: number }
+type Kept = RecipeDraft & { to: string; at: number; changed?: boolean | undefined }
 
 /** The editor's address without what says it came back. */
 export function editorPath(pathname: string, search: string): string {
@@ -81,9 +84,9 @@ function keep(d: Kept): void {
   }
 }
 
-/** Keeps what the editor at `to` holds while another screen finds an ingredient. */
-export function leaveRecipe(to: string, d: RecipeDraft): void {
-  keep({ ...d, to, at: Date.now() })
+/** Keeps what the editor at `to` holds while another screen finds an ingredient. `changed`: some of it is not saved. */
+export function leaveRecipe(to: string, d: RecipeDraft, changed = false): void {
+  keep({ ...d, to, at: Date.now(), changed })
 }
 
 const kept = (to?: string): Kept | null => {
@@ -96,8 +99,14 @@ const kept = (to?: string): Kept | null => {
 export function draftFor(to: string): RecipeDraft | null {
   const d = kept(to)
   if (!d) return null
-  const { to: _to, at: _at, ...draft } = d
+  const { to: _to, at: _at, changed: _changed, ...draft } = d
   return draft
+}
+
+/** The screen that finds an ingredient for the editor at `to` asks before it is left for good, as the editor does. */
+export function useWaitingRecipe(to: string | null): void {
+  const [changed] = useState(() => !!to && !!kept(to)?.changed)
+  useUnsaved(changed, true)
 }
 
 /** Adds a food found for the editor at `to`; false when its draft is gone. */

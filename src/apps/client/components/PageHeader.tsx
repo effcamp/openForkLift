@@ -33,7 +33,7 @@ export function PageHeader({
         className="iconbtn"
         data-back={back}
         data-tour={tour}
-        onClick={() => leave(() => void nav(back))}
+        onClick={() => leave(() => void nav(back), true)}
         aria-label={from}
       >
         <Icon name="chevronLeft" />

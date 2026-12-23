@@ -6,7 +6,11 @@ import { t } from '@forklift/core/i18n'
 import { confirmSheet } from '../sheets/ConfirmSheet.tsx'
 import { onSheetEntry } from './nav.ts'
 
-const forms = new Set<object>()
+/** `waits`: it is not on screen but one step back, waiting for what this screen finds for it (lib/recipe-draft.ts). */
+interface Form {
+  waits: boolean
+}
+const forms = new Set<Form>()
 let question: { close: () => void } | null = null
 
 /** Whether two states of a form say the same: a field left empty is one that is not there, and a row's key says nothing. */
@@ -16,11 +20,11 @@ export function sameForm(a: unknown, b: unknown): boolean {
   return said(a) === said(b)
 }
 
-/** The form on screen holds changes that would be lost. */
-export function useUnsaved(changed: boolean): void {
+/** The form on screen, or the one that `waits` for it, holds changes that would be lost. */
+export function useUnsaved(changed: boolean, waits = false): void {
   useEffect(() => {
     if (!changed) return undefined
-    const form = {}
+    const form = { waits }
     forms.add(form)
     return () => {
       forms.delete(form)
@@ -28,12 +32,15 @@ export function useUnsaved(changed: boolean): void {
       question?.close()
       question = null
     }
-  }, [changed])
+  }, [changed, waits])
 }
 
-/** Does what leaves the page, once the person has agreed to lose what is not saved. */
-export function leave(go: () => void): void {
-  if (!forms.size) {
+/**
+ * Does what leaves the page, once the person has agreed to lose what is not saved. `back`: it goes one step
+ * back, where a form that waits is found as it was.
+ */
+export function leave(go: () => void, back = false): void {
+  if (![...forms].some(f => !(back && f.waits))) {
     go()
     return
   }
