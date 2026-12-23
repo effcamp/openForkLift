@@ -619,7 +619,7 @@ export function KeptChangesRows() {
   // A copy kept for an account that may never come back here (its server lost it, or it was
   // deleted) is saved as a backup file, to import into another profile with "Merge them in".
   const save = async (k: KeptCopy) => {
-    const state = await store().keptState(k.server, k.uid)
+    const state = await store().keptState(k.server, k.uid, k.at)
     if (!state) return
     const json = JSON.stringify(state, null, 2)
     const name = 'opengym-kept-' + (k.name || k.uid).replace(/[^\w-]+/g, '_') + '-' + todayISO() + '.json'
@@ -650,18 +650,21 @@ export function KeptChangesRows() {
       confirmText: t('Remove'),
       danger: true,
       onConfirm: async () => {
-        const ok = await store().dropKept(k.server, k.uid)
+        const ok = await store().dropKept(k.server, k.uid, k.at)
         useUI.getState().toast(ok ? t('Kept changes removed') : t('Something went wrong. Try again.'))
       }
     })
   return rows.map(k => (
     <Row
-      key={(k.server || '') + '|' + k.uid}
+      key={k.uid + '|' + k.at}
       icon="history"
       iconTint="var(--orange)"
       title={t('Changes kept for {0}', k.name || k.uid)}
       subtitle={
-        (k.server ? hostOf(k.server) + ' · ' : '') + t('Added back when this device connects as that account again.')
+        k.uid.startsWith('device-')
+          ? t('Not in your profile. Save it as a backup file to import it.')
+          : (k.server ? hostOf(k.server) + ' · ' : '') +
+            t('Added back when this device connects as that account again.')
       }
       accessory="chevron"
       onClick={() =>

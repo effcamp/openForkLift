@@ -1,6 +1,6 @@
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { type Ctx } from './context.ts'
-import { hasData } from './defaults.ts'
+import { isWorthKeeping } from './adding.ts'
 import { loadRecs, neverSynced, recsOf } from './records.ts'
 import { countWaiting } from '../../lib/edit-list.ts'
 
@@ -10,7 +10,7 @@ export function localChanged(ctx: Ctx) {
   const uid = ctx.get().user?.id ?? ctx.device.owner
   if (!uid) return false
   const r = recsOf(ctx, uid)
-  return r ? countWaiting(r) > 0 : hasData(ctx.get().S)
+  return r ? countWaiting(r) > 0 : isWorthKeeping(ctx.get().S)
 }
 
 // Whether anything here is still on its way to the server: what waits, sent or not, or a reset the server has not heard of.
@@ -22,7 +22,7 @@ export function owesOwn(ctx: Ctx) {
 // reached no server yet: with any data in it, it is owed, so a sign-out asks and keeps it aside
 // instead of wiping the guest's history and what was logged during the hold.
 export function owes(ctx: Ctx) {
-  return owesOwn(ctx) || (ctx.adoptHold && hasData(ctx.get().S))
+  return owesOwn(ctx) || (ctx.adoptHold && isWorthKeeping(ctx.get().S))
 }
 
 // What this device holds that the server has not seen: `owed` when anything would be lost by

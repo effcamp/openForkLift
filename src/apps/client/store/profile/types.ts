@@ -2,7 +2,7 @@ import { type Marks } from '../../lib/edit-list.ts'
 import { type UnitSwitch } from '../../lib/sync-transport.ts'
 import type { listSetAside } from '../../lib/set-aside.ts'
 import { type State, type Workout } from '@forklift/core/model'
-import { type Doc, type LocalExtras } from '@forklift/core/sync-merge'
+import { type Doc } from '@forklift/core/sync-merge'
 
 /** The account signed in on this device. */
 export interface User {
@@ -63,6 +63,15 @@ export interface AdoptResult {
   added: boolean
   merged?: boolean
   stale?: boolean
+}
+
+/** What this device has that the profile has not, by the number of each; `setup`: the rest of a plan, notes, gym cards. */
+export interface LocalExtras {
+  workouts: number
+  bodyweight: number
+  customEx: number
+  routines: number
+  setup: number
 }
 
 /** The question about this device's own entries at a sign-in: true adds them to the profile. */
@@ -132,16 +141,16 @@ export interface StoreState {
   setGuest: (v: boolean) => void
   loadConfig: () => Promise<Config | null>
   refreshConfig: () => Promise<Config | null>
-  setUser: (u: User | null, opts?: { adopt?: boolean | { alwaysAsk?: boolean } }) => void
+  setUser: (u: User | null, opts?: { adopt?: boolean }) => void
   pushState: () => Promise<void>
   pullState: () => Promise<void>
   syncNow: () => Promise<Sync>
   unsyncedChanges: () => Unsynced
   keptChanges: () => Promise<KeptCopy[]>
-  keptState: (server: string | null | undefined, uid: string) => Promise<State | null>
-  dropKept: (server: string | null | undefined, uid: string) => Promise<boolean>
+  keptState: (server: string | null | undefined, uid: string, at?: number) => Promise<State | null>
+  dropKept: (server: string | null | undefined, uid: string, at?: number) => Promise<boolean>
   savedMediaHashes: () => Promise<Set<string>>
-  adoptProfile: (ask?: AskDeviceData | null, opts?: { alwaysAsk?: boolean }) => Promise<AdoptResult>
+  adoptProfile: (ask?: AskDeviceData | null) => Promise<AdoptResult>
   resumeAdoption: (ask?: AskDeviceData | null) => Promise<AdoptResult | null>
   signOut: (opts?: { force?: boolean }) => Promise<LeaveResult>
   connectToServer: (
@@ -236,12 +245,12 @@ export interface Stash extends KeptCopy {
 
 export type Stashes = Record<string, Stash | undefined>
 
-/** A sign-in's open question; `pre` the names of what the copy held when it began. */
+/** A sign-in's open question; `pre` the names of the records the copy held when it began (up to v0.71 in another form,
+    which counts for none). */
 export interface AdoptMark {
   uid: string
   rejoined: boolean
-  alwaysAsk: boolean
-  pre?: Record<string, string[]>
+  pre?: string[]
 }
 
 /** The server's whole profile (serverDoc): null when it has none, and where a copy of it stands with the server. */

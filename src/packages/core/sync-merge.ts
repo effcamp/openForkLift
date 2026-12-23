@@ -75,7 +75,7 @@
  */
 import { beatsWeight } from './exercises.ts'
 import { bestWeightForEntry } from './history.ts'
-import { convertStateUnit, convertBodyWeight } from './units.ts'
+import { inUnitOf, convertBodyWeight } from './units.ts'
 import { sanitizeAccent } from './accent.ts'
 import { readDayNote as readNote } from './day-notes.ts'
 import { mergeDay, dailyModeOf, settleAll, type WeighInDay, type WeighInState } from './weigh-ins.ts'
@@ -624,18 +624,6 @@ interface UnitSet {
 const unitSetOf = (S: Doc | null | undefined): UnitSet | undefined => (isMap(S?.unitSet) ? S.unitSet : undefined)
 const unitOf = (S: Doc | null | undefined): 'kg' | 'lb' => (S?.unit === 'lb' ? 'lb' : 'kg')
 const unitStamp = (S: Doc | null | undefined): number => Number(unitSetOf(S)?.at) || 0
-
-/**
- * `follow` in the unit of `lead`: converted, or only relabelled when `lead`'s last switch kept the
- * numbers (see the file's header). Returns `follow` itself when the units already agree.
- */
-export function inUnitOf<T extends Doc | null | undefined>(follow: T, lead: Doc | null | undefined): T {
-  const to = unitOf(lead)
-  if (!follow || unitOf(follow) === to) return follow
-  if (unitSetOf(lead)?.convert === false) return { ...follow, unit: to }
-  // convertStateUnit reads only what a copy holds, whatever it holds.
-  return convertStateUnit({ ...follow, unit: unitOf(follow) } as unknown as State, to) as unknown as T
-}
 
 /** When the entries of a copy were made — what sinceReset holds against a reset without ids. */
 const workoutTime = (w: Rec | null | undefined): number => Number(w?._ts) || Number(w?.end) || Number(w?.start) || 0
@@ -1750,69 +1738,4 @@ export function stampCustomEx<T>(prev: unknown = [], next: T = [] as T, now: num
 /** stampCustomEx for any list of entries with ids: equipment profiles, gym cards. */
 export function stampEntries<T>(prev: unknown = [], next: T = [] as T, now: number = Date.now()): T {
   return stampCustomEx(prev, next, now)
-}
-
-// What `local` holds that `server` does not: the workouts and weigh-ins a device logged while it
-// was signed out, and the custom exercises they use. Sign-in asks about these before the server's
-// profile replaces the local copy; zero of each means there is nothing to ask about.
-// A weigh-in on a day the server has one too counts when it differs and was entered later — the
-// one "Add them" keeps (mergeBodyweight). Counted only on days the server lacked, a weigh-in
-// made on the phone on a day the profile already had one was dropped without the question ever
-// being asked. Weights are compared in the server's unit.
-export interface LocalExtras {
-  workouts: number
-  bodyweight: number
-  customEx: number
-  routines?: number
-  setup?: number
-}
-export function localExtras(local: Doc | null | undefined, server: Doc | null | undefined): LocalExtras {
-  const have = new Set(list(server?.workouts).map(workoutKey))
-  const days = new Map(
-    list(server?.bodyweight)
-      .filter(e => e && e.d != null)
-      .map(e => [e.d, e])
-  )
-  const ex = new Set(list(server?.customEx).map(e => e?.id))
-  const from = unitOf(local),
-    to = unitOf(server)
-  const differs = (mine: Rec, theirs: Rec) =>
-    (Number(mine.t) || 0) > (Number(theirs.t) || 0) && Number(convertBodyWeight(mine.w, from, to)) !== Number(theirs.w)
-  // Routines, and the rest of what a device sets up (plan days, exercise notes, gym cards,
-  // equipment profiles), count too: a guest who only built a plan was never asked, and signing in
-  // dropped it. Present only when there are any.
-  const ids = (f: string) => new Set(list(server?.[f]).map(x => x?.id))
-  const routines = list(local?.routines).filter(r => r && r.id != null && !ids('routines').has(r.id)).length
-  const keysNew = (f: string) => {
-    const lm = local?.[f],
-      sm = server?.[f]
-    return Object.entries(isMap(lm) ? lm : {}).filter(
-      ([k, v]) => v != null && !(Array.isArray(v) && !v.length) && !(isMap(sm) && k in sm)
-    ).length
-  }
-  const measured = new Set(list(server?.measurements).map(e => e?.d))
-  const setup =
-    ['gymCards', 'equipProfiles'].reduce(
-      (n, f) => n + list(local?.[f]).filter(x => x && x.id != null && !ids(f).has(x.id)).length,
-      0
-    ) +
-    list(local?.measurements).filter(e => e && e.d != null && !measured.has(e.d)).length +
-    Object.entries(isMap(local?.dayNotes) ? local.dayNotes : {}).filter(
-      ([k, v]) => readNote(v) && !readNote(isMap(server?.dayNotes) ? server.dayNotes[k] : undefined)
-    ).length +
-    keysNew('week') +
-    keysNew('dayPlan') +
-    keysNew('exNotes') +
-    keysNew('exAliases') +
-    keysNew('exShownName') +
-    keysNew('programmes')
-  return {
-    workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w))).length,
-    bodyweight: list(local?.bodyweight).filter(
-      e => e && e.d != null && (!days.has(e.d) || differs(e, days.get(e.d) as Rec))
-    ).length,
-    customEx: list(local?.customEx).filter(e => e && !ex.has(e.id)).length,
-    ...(routines ? { routines } : {}),
-    ...(setup ? { setup } : {})
-  }
 }

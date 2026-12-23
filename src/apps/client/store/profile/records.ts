@@ -25,7 +25,7 @@ import { readableRecords } from './set-aside.ts'
 import { type Recs, type ServerDoc, type Session } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
-import { inUnitOf } from '@forklift/core/sync-merge'
+import { inUnitOf } from '@forklift/core/units'
 
 export function serverNow(ctx: Pick<Ctx, 'clockSkew'>) {
   return Date.now() + ctx.clockSkew

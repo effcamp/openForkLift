@@ -185,7 +185,7 @@ describe('Server & sync', () => {
     expect(ask.message).toContain('gone for good')
     expect(mocks.dropKept).not.toHaveBeenCalled()
     await act(async () => { await ask.onConfirm() })
-    expect(mocks.dropKept).toHaveBeenCalledWith(BASE, 'u1')
+    expect(mocks.dropKept).toHaveBeenCalledWith(BASE, 'u1', 1)
     expect(mocks.toast).toHaveBeenCalledWith('Kept changes removed')
   })
 

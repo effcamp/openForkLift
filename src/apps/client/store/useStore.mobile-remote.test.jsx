@@ -708,14 +708,18 @@ describe('a paired phone with no room for its files (#502)', () => {
     expect((await useStore.getState().keptChanges()).map(k => k.uid)).toEqual(['b'])
   })
 
-  it('what is kept takes in what an older sign-out kept for the same account', async () => {
+  it('is kept beside what an older sign-out kept for the same account', async () => {
     await offlineWith('w2')
     const old = { server: BASE, uid: 'u1', name: 'andi', at: 1, state: { ...clone(DEF), workouts: [workout('old', '2026-09-01')] } }
     useStore = await openPhone(h.files, { stashes: { [BASE + '|u1']: old } })
     stores.push(useStore)
     await useStore.getState().boot()
     expect(await useStore.getState().disconnectServer({ force: true })).toMatchObject({ stashed: true })
-    expect(ids((await useStore.getState().keptState(BASE, 'u1')).workouts)).toEqual(['old', 'w1', 'w2'])
+    const { keptChanges, keptState } = useStore.getState()
+    const kept = await keptChanges()
+    expect(kept.map(k => [k.server, k.uid])).toEqual([[BASE, 'u1'], [BASE, 'u1']])
+    const all = await Promise.all(kept.map(async k => ids((await keptState(k.server, k.uid, k.at)).workouts)))
+    expect(all).toEqual([['old'], ['w1', 'w2']])
   })
 })
 

@@ -1,7 +1,8 @@
 import type { AskDeviceData } from './types.ts'
 import { connect, normalizeServerUrl } from '../../lib/remote.ts'
 import { trpcClient } from '../../lib/trpc.ts'
-import { noteAdopt, preOf } from './adoption.ts'
+import { recordsIn } from '../../lib/edit-list.ts'
+import { noteAdopt } from './adoption.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
@@ -52,9 +53,9 @@ export async function refreshConfig(ctx: Ctx) {
   return ctx.configFetch
 }
 
-// `adopt` (a sign-in, a pairing — { alwaysAsk } for a device link): adoptProfile follows and
+// `adopt` (a sign-in, a pairing): adoptProfile follows and
 // decides what becomes of this copy; until it has, nothing is pulled or pushed (Device.adopt).
-export function setUser(ctx: Ctx, u: User | null, { adopt }: { adopt?: Adopt } = {}) {
+export function setUser(ctx: Ctx, u: User | null, { adopt = false }: { adopt?: boolean } = {}) {
   const was = ctx.get().user?.id ?? null
   if (u) takeAccount(ctx, u, adopt)
   else {
@@ -68,14 +69,12 @@ export function setUser(ctx: Ctx, u: User | null, { adopt }: { adopt?: Adopt } =
   setSync(ctx, { held: ctx.adoptHold })
 }
 
-type Adopt = boolean | { alwaysAsk?: boolean }
-
 // The local copy belongs to whoever last signed in here. When a session expires or is
 // revoked elsewhere, boot() only drops the user and the data stays; a different profile
 // signing in next must not inherit it (handOver). A proper sign-out clears the owner, so a guest's
 // data still moves into a freshly created profile. The same account coming back — a
 // phone paired again, a browser signed in again — is remembered for adoptProfile.
-function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
+function takeAccount(ctx: Ctx, u: User, adopt: boolean) {
   const { owner, adopt: m } = ctx.device
   // Not while a sign-in's question is still open: the copy is the guest's then, whoever is written as its owner.
   ctx.rejoined = owner === u.id && (m?.uid !== u.id || m.rejoined)
@@ -90,8 +89,7 @@ function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
     noteAdopt(ctx, {
       uid: u.id,
       rejoined: ctx.rejoined,
-      alwaysAsk: typeof adopt === 'object' && !!adopt.alwaysAsk,
-      pre: preOf(ctx.get().S)
+      pre: [...recordsIn(ctx.get().S, { confirmed: {}, pending: {} }).keys()]
     })
   // This sign-in's cookie replaced the one a failed sign-out left behind.
   ctx.device = { ...ctx.device, owner: u.id, ownerName: u.name || '', guest: false, logoutOwed: false }
@@ -106,7 +104,7 @@ function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
 // A sign-in that asks about this copy holds sync until it is answered. Boot signing the account back
 // in holds it only for an adoption the account still owes (resumeAdoption); one another account left
 // behind is void.
-function holdFor(ctx: Ctx, u: User, adopt: Adopt | undefined) {
+function holdFor(ctx: Ctx, u: User, adopt: boolean) {
   if (adopt) {
     ctx.adoptHold = true
     stopTimer(ctx.pushTm)

@@ -264,3 +264,14 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
   if (S.active) out.active = convSession(S.active)
   return out
 }
+
+type Loose = Record<string, unknown>
+/** A copy in the unit of `lead`: converted, or only relabelled where the last switch of `lead` kept the numbers
+    (`unitSet.convert === false`). The very same one when the units agree already. */
+export function inUnitOf<T extends Loose | null | undefined>(copy: T, lead: Loose | null | undefined): T {
+  const [from, to] = [copy, lead].map(S => (S?.unit === 'lb' ? 'lb' : 'kg'))
+  if (!copy || from === to) return copy
+  if ((lead?.unitSet as { convert?: boolean } | null | undefined)?.convert === false) return { ...copy, unit: to }
+  // convertStateUnit reads only what a copy holds, whatever it holds.
+  return convertStateUnit({ ...copy, unit: from } as unknown as State, to as 'kg' | 'lb') as unknown as T
+}

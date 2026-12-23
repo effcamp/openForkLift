@@ -102,22 +102,6 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(useStore.getState().S.unit).toBe('kg')
   })
 
-  // A profile joined with a code from somewhere else (#95): whoever sent the code chose it, so a
-  // guest's workouts are not moved into it unasked, even when it has nothing yet.
-  it('alwaysAsk: asks before moving the device data into an empty profile, and moves nothing when declined', async () => {
-    emptyServer()
-    signedIn(clone(guest))
-    const ask = vi.fn(async () => false)
-    const r = await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
-    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
-    expect(srv.posts).toHaveLength(0)
-    const S = useStore.getState().S
-    expect(S.workouts).toEqual([])
-    expect(S.routines).toEqual([])
-    expect(S.active).toEqual({ id: 'running' })   // the in-progress session stays with the device
-    expect(r).toEqual({ adopted: true, added: false })
-  })
-
   // QA, v1.3.9: a guest whose only data was a custom exercise (with its photo) created a profile;
   // the files went up, but the state stayed empty on the server for the next poll to find while
   // Settings said "All synced" — and the server counted the uploaded files as unreferenced.
@@ -138,22 +122,13 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(srv.doc().customEx.map(c => c.id)).toEqual(['c1'])
   })
 
-  it('alwaysAsk: moves the device data into an empty profile once the user says so', async () => {
-    emptyServer()
-    signedIn(clone(guest))
-    const ask = vi.fn(async () => true)
-    await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
-    expect(ask).toHaveBeenCalledTimes(1)
-    expect(wids(srv.doc())).toEqual(['w9'])
-  })
-
-  it('alwaysAsk: the account this copy already belongs to is not asked about its own data', async () => {
+  it('the account this copy already belongs to is not asked about its own data', async () => {
     emptyServer()
     await reload({ owner: 'user-1' })
     useStore.setState({ S: clone(guest), ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
     useStore.getState().setUser({ id: 'user-1', name: 'Ana' })
     const ask = vi.fn(async () => false)
-    await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
+    await useStore.getState().adoptProfile(ask)
     expect(ask).not.toHaveBeenCalled()
     expect(wids(srv.doc())).toEqual(['w9'])
   })
