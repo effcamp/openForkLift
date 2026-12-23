@@ -87,9 +87,18 @@ better source counts: a weight typed or corrected by hand, then our own scale, t
 hub. So a copy that openScale Sync puts into Health Connect does not come in beside ours, before or after it, and
 its body values do not either. A weigh-in that is there already gets what it lacks.
 
-A weigh-in of ours has the moment it was taken in its id (`s…` from the scale, `o…` from openScale, then the
-milliseconds in base 36), and each of its values the key `<that id>-<kind>`. So the same one can come any number of
-times. One that was deleted in ForkLift stays deleted; one taken back with Undo may come again.
+How the log remembers it, all inside what a day and a value already are:
+
+- a weigh-in of ours has its moment in its id: `s…` from the scale, `o…` from openScale, then the milliseconds in base 36;
+- a reading that a scale gave has `seen: { t, kg }`, the moment and the kilograms measured. It stays when somebody corrects
+  the weight or the time, so that another copy is still known;
+- each value has the key `<reading>-<kind>`; a reading whose id is unique only within its day has the day in it
+  (`0@2026-01-05-fat`). It goes, moves and comes back with its weigh-in;
+- a deleted reading leaves its moment and weight in the day's `gone`, so no copy of it comes back from anywhere. One taken
+  back with Undo leaves nothing and may come again.
+
+Two things it can't tell: a weigh-in **typed** in another time zone has only its minute, so openScale's copy of it is taken
+for another one; and one of the health hub that was corrected by hand before this existed has lost what was measured.
 
 ## openScale's history
 
@@ -122,12 +131,13 @@ and everything on this page works as it does in a debug build. Step 8 has to off
 3. **The body values with their reading.** Today each is an entry of its own in `bodyComp`. That works, and is
    large: 1,000 weigh-ins with all eight values are 8,000 records and 900 KB in the save, which is written whole on each
    change. The same numbers on the reading they belong to are 110 KB and no more records. Recommended before the history
-   comes in, since moving them later means moving them on every device. `scale-log.ts` then changes in one place (`Run.values` and
-   its undo); the hub's values have no reading and stay in `bodyComp`.
-4. **The names above**: the kinds `muscle`, `visceral` and `ohm`, and the sources `scale` and `openscale`, on
-   readings and on values. They must pass the checks on saved data, in the app and on the server.
+   comes in, since moving them later means moving them on every device. `scale-log.ts` then changes where it has `valueKey`;
+   the hub's values have no reading and stay in `bodyComp`.
+4. **The names above**: the kinds `muscle`, `visceral` and `ohm`, the sources `scale` and `openscale`, on
+   readings and on values, and `seen` on a reading. They must pass the checks on saved data, in the app and on the server.
 5. **When a day was deleted**, for `deletedAt`: an old weigh-in must not come back with the history. A single reading's
-   deletion is in the day's `gone`.
+   deletion is in the day's `gone`, which goes when the whole day does, and a day that was deleted and then weighed on
+   again has forgotten it. A deletion kept for each reading, with its moment and weight, would settle that too.
 6. **An answer for a full or failing store**: `edit` throws, and the card says *Could not save it*.
 
 ## The unit on the scale's own display

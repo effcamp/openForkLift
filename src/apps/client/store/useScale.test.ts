@@ -3,7 +3,7 @@
 // is shown, what is saved, asked or taken back, and that a try-out keeps nothing. The Bluetooth side is ScaleSessionTest.java's.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ScaleEvents, ScaleState } from '../lib/scale.ts'
-import type { WeighInLog } from '@forklift/core/scale-log'
+import { removeWithValues, type WeighInLog } from '@forklift/core/scale-log'
 import type { WeighInPlace } from '../lib/weigh-in-place.ts'
 import type * as Store from './useScale.ts'
 
@@ -390,6 +390,28 @@ describe('with a log to save to', () => {
     expect(last()).toMatchObject({ at: NOW, ohm: 500, fate: 'saved' })
     s.leaveReading()
     expect(log).toEqual(was)
+  })
+
+  it('is one weigh-in when its weight settles a little with the resistance, also after an Undo', () => {
+    const was = structuredClone(log)
+    step(80.4)
+    m.on.reading?.({ kg: 80.75, ohm: 500, body })
+    expect(weights()).toEqual([80.8])
+    s.leaveReading()
+    expect(log).toEqual(was)
+    m.on.reading?.({ kg: 80.4, ohm: 501, body })
+    expect(last()?.fate).toBe('left')
+    expect(log).toEqual(was)
+  })
+
+  it('is saved when asked for, also after it was deleted in the list', () => {
+    log.bodyweight?.push({ d: '2026-03-02', w: 81, t: 1, ins: [{ id: 'x', at: '20:00', w: 81, t: 1 }] })
+    step(80.4, 500)
+    removeWithValues(log, '2026-03-02', 's' + NOW.toString(36))
+    s.leaveReading()
+    s.keepReading()
+    expect(last()?.fate).toBe('saved')
+    expect(weights()).toEqual([80.4, 81])
   })
 
   it('is one weigh-in when somebody steps on twice', () => {

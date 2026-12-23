@@ -9,7 +9,7 @@
 // asks whether this phone can do it at all (refresh).
 import { create } from 'zustand'
 import { lastWeighIn, whoseWeight, type ScalePerson } from '@forklift/core/scale'
-import { sameWeighIn, scaleValues, type Taken } from '@forklift/core/scale-log'
+import { SAME_MS, sameWeighIn, scaleValues, type Taken } from '@forklift/core/scale-log'
 import type { Weighin, WeightUnit } from '@forklift/core/model'
 import {
   readScaleFile,
@@ -87,6 +87,9 @@ export const READING_MS = 30_000
 /** A question stays longer: the phone may lie on the floor. */
 export const ASKED_MS = 120_000
 
+/** What a weight may still move between two results of one weigh-in (QnScale.java has the same). */
+const LATE_KG = 0.5
+
 let context: ScaleContext = { paused: true, unit: 'kg', person: null, weighIns: undefined, user: null }
 let hooked = false
 /** The card was put away: this weigh-in stays away, the next one may show. */
@@ -129,10 +132,10 @@ function put(last: ShownReading, card = true): void {
 }
 
 /** Into the log, or on top of what this weigh-in put there already. */
-function save(r: ScaleReading, at: number): Fate {
+function save(r: ScaleReading, at: number, again = false): Fate {
   if (!place) return 'tryout'
   try {
-    const did = saveWeighIn(place, { t: at, kg: r.kg, src: 'scale', values: scaleValues(r) })
+    const did = saveWeighIn(place, { t: at, kg: r.kg, src: 'scale', values: scaleValues(r) }, again)
     if (did.removed || did.refused) return 'left'
     taken.push(did)
     return 'saved'
@@ -146,8 +149,8 @@ function heardReading(r: ScaleReading): void {
   const at = Date.now()
   // The same weigh-in, with the resistance that came late: nobody stepped on in between, or it is saved
   // already and somebody stood on it once more. After a "No" the next one asks again.
-  const again = was && whole && sameWeighIn({ t: was.at, kg: was.kg }, { t: at, kg: r.kg })
-  if (again && (finished || was.fate === 'saved')) {
+  const late = was && finished && at - was.at <= SAME_MS && Math.abs(was.kg - r.kg) <= LATE_KG
+  if (was && whole && (late || (was.fate === 'saved' && sameWeighIn({ t: was.at, kg: was.kg }, { t: at, kg: r.kg })))) {
     const fate = was.fate === 'saved' || was.fate === 'failed' ? save(r, was.at) : was.fate
     // Unless it was deleted from the log since.
     if (fate !== 'left' || was.fate === 'left') {
@@ -178,7 +181,7 @@ function heardReading(r: ScaleReading): void {
 export function keepReading(): void {
   const { last } = get()
   if (!last || !whole || last.fate === 'saved' || last.fate === 'tryout') return
-  put(shown(whole, last.at, save(whole, last.at), true, last.before), get().card !== null)
+  put(shown(whole, last.at, save(whole, last.at, true), true, last.before), get().card !== null)
 }
 /** "No": nothing is saved. Or Undo: what was saved is taken back. */
 export function leaveReading(): void {
@@ -285,10 +288,10 @@ export function setScaleContext(next: ScaleContext): void {
   const was = context
   context = next
   // Another account: what is still here of the one before is not theirs to see.
-  if (was.user && was.user !== next.user) {
+  if (was.user !== next.user) {
     show(null)
     drop()
-    if (hooked)
+    if (was.user && hooked)
       void scalePlugin()
         .then(h => h?.p.clear())
         .catch(() => {})

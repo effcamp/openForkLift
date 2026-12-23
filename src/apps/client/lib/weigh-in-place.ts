@@ -32,16 +32,19 @@ let place: Promise<WeighInPlace | null> | null = null
 export const weighInPlace = (): Promise<WeighInPlace | null> =>
   (place ??= (async () => ((await debugBuild()) ? (await import('./weigh-in-stand-in.ts')).standIn() : null))())
 
-/** Saves one weigh-in, or adds to the one it is the same as. Returns what undoes it. */
-export function saveWeighIn(at: WeighInPlace, w: ScaleWeighIn): TakenIn {
-  return importWeighIns(at, [w])
+/**
+ * Saves one weigh-in, or adds to the one it is the same as. Returns what undoes it. `again`: somebody asks for it, so
+ * also when it was deleted from the log.
+ */
+export function saveWeighIn(at: WeighInPlace, w: ScaleWeighIn, again = false): TakenIn {
+  return importWeighIns(at, [w], again)
 }
 
 /** Saves many in one edit. */
-export function importWeighIns(at: WeighInPlace, weighIns: readonly ScaleWeighIn[]): TakenIn {
+export function importWeighIns(at: WeighInPlace, weighIns: readonly ScaleWeighIn[], again = false): TakenIn {
   let taken: TakenIn | undefined
   at.edit(log => {
-    taken = takeIn(log, weighIns, { deletedAt: day => at.deletedAt(day) })
+    taken = takeIn(log, weighIns, { deletedAt: day => at.deletedAt(day), again })
   })
   if (!taken) throw new Error('the log was not there')
   return taken
