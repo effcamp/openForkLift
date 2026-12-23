@@ -1,6 +1,6 @@
 // The recovery hint on Home: one kind line about what has rested and what is still recovering.
 import { describe, expect, it } from 'vitest'
-import { recoveryHint, lastWorked, HINT_NEGLECT_DAYS, hintText, hintDay } from './recovery-hint.ts'
+import { recoveryHint, lastWorked, HINT_NEGLECT_DAYS, REGIONS, hintText, hintDay } from './recovery-hint.ts'
 import { fatigueOf } from './recovery.ts'
 import { activityStimuli } from './activities.ts'
 
@@ -81,7 +81,11 @@ describe('recoveryHint', () => {
   })
 
   it('both regions recovering in freestyle: no idea to offer, so nothing', () => {
-    expect(hint(state([legs(12), upper(10), upper(1), legs(1)]))).toBeNull()
+    const S = state([legs(12), upper(10), workout(1, [BENCH, ROW, OHP], 8), legs(1)])
+    // Null for this reason, and not because neither region is.
+    const fatigue = fatigueOf(S.workouts, NOW, { unit: 'kg' })
+    for (const r of ['legs', 'upper']) expect(Math.max(...REGIONS[r].map(m => fatigue[m])), r).toBeGreaterThan(0.5)
+    expect(hint(S)).toBeNull()
   })
 
   it('reads when each muscle had real work', () => {
