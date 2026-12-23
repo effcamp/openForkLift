@@ -8,6 +8,7 @@ import {
   moveActiveWorkoutUnit,
   moveActiveWorkoutUnitTo
 } from '../../../lib/active-workout-order.ts'
+import { useCircuit } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
 import type { Active, Live } from '../types.ts'
 import type { Flow } from './flow.ts'
@@ -18,6 +19,7 @@ export const remapMoved = (flow: Flow, s: Live, moved: { indices: number[] } | n
   if (!moved) return
   // The marker follows its unit: the superset card's scroll must not read that as a move.
   flow.current.lastCur = s.active.cur
+  useCircuit.getState().follow(idx => moved.indices.indexOf(idx))
   flow.current.marks = moved.indices.map((index: number) => flow.current.marks[index] ?? 0)
   const rest = useUI.getState().timer
   if (rest?.forIdx != null) {

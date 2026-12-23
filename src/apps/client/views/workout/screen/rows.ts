@@ -13,7 +13,9 @@ import { bringBack, replaceRows } from '@forklift/core/easy-session'
 import { cleanupSg, copyRowAt, copySpanAt, insertRowAt, removeRowAt, setSpanAt } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import type { SetRow } from '@forklift/core/model'
+import { isSameEntry } from '@forklift/core/routines'
 import { isWarmupRow } from '@forklift/core/workout-model'
+import { endAsking, useCircuit } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
 import { setNumberAt } from '../names.ts'
 import { type Live, type LiveEntry, useLiveStore as useStore } from '../types.ts'
@@ -22,7 +24,7 @@ import { type Live, type LiveEntry, useLiveStore as useStore } from '../types.ts
 interface UndoToken {
   activeId: string
   idx: number
-  entryId: string
+  entry: Partial<LiveEntry>
   i: number
   rows?: SetRow[]
   row?: SetRow
@@ -149,7 +151,7 @@ export function deleteActiveSet(idx: number, i: number, { editing = false } = {}
   const token = {
     activeId: A.id,
     idx,
-    entryId: e.id,
+    entry: { id: e.id, place: e.place },
     i: start,
     rows: structuredClone(e.sets.slice(start, start + count)),
     ...(e.cut ? { cut: e.cut } : {}),
@@ -172,7 +174,7 @@ export function deleteActiveSet(idx: number, i: number, { editing = false } = {}
 }
 
 /** Puts a removed set back exactly as it was, at its old place in the same exercise. If the
- *  exercise moved, it is found by its id; if it is gone, or the workout is, there is nothing to
+ *  exercise moved, it is found again; if it is gone, or the workout is, there is nothing to
  *  put it back into. */
 export function undoDeleteSet(token: UndoToken) {
   const A = useStore.getState().S.active
@@ -180,9 +182,9 @@ export function undoDeleteSet(token: UndoToken) {
   const at =
     !A || A.id !== token.activeId
       ? -1
-      : A.entries[token.idx]?.id === token.entryId
+      : isSameEntry(A.entries[token.idx], token.entry)
         ? token.idx
-        : A.entries.findIndex((en: LiveEntry) => en.id === token.entryId)
+        : A.entries.findIndex((en: LiveEntry) => isSameEntry(en, token.entry))
   if (at < 0) {
     ui.toast(t('Too late, that one’s gone'))
     return false
@@ -218,6 +220,7 @@ export function copyActiveSet(idx: number, i: number) {
 }
 
 export function removeActiveExercise(idx: number) {
+  endAsking(idx)
   // Clear the work callback before indexes can shift. This also protects a confirmation sheet
   // that was opened first and confirmed after a timed hold started.
   useUI.getState().stopWork()
@@ -232,6 +235,7 @@ export function removeActiveExercise(idx: number) {
     if (!s.active || !Array.isArray(s.active.entries)) return
     if (idx < 0 || idx >= s.active.entries.length) return
     s.active.entries.splice(idx, 1)
+    useCircuit.getState().follow(i => (i === idx ? -1 : i > idx ? i - 1 : i))
     cleanupSg(s.active.entries)
     if (idx < s.active.cur) s.active.cur--
     if (s.active.cur >= s.active.entries.length) s.active.cur = Math.max(0, s.active.entries.length - 1)

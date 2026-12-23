@@ -20,6 +20,7 @@ import { routineAdditions } from '../lib/session-routines.ts'
 import { uid } from '@forklift/core/format'
 import { backfillEnd, completeBackfill } from '@forklift/core/backfill'
 import { rebuildPrHistory } from '@forklift/core/workout-date'
+import { hasCompletedWork } from '@forklift/core/workout-model'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { saveWorkoutEdits } from './EditedWorkout.tsx'
 import { FinishSummary } from './FinishSummary.tsx'
@@ -172,6 +173,8 @@ function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
   }
   // Read before the session is gone: the summary offers these to their routines (#592).
   const additions = past ? [] : routineAdditions(A, st.routines)
+  // The saved workout doesn't keep these. It has the exercises with something logged, in the same order.
+  const places = A.entries.filter(e => e.sets.some(hasCompletedWork)).map(e => e.place)
   let shown = w
   editGymRecords(s => {
     if (past) {
@@ -216,7 +219,7 @@ function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
   // The workout is saved: a sheet still open about it (the watch's Finish lands while "That's the
   // whole workout!" shows) would ask to finish it again once the summary closes.
   useUI.getState().closeAll()
-  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, {
+  ui().openSheet(close => <FinishSummary {...{ w: shown, prs, e1prs, additions, places, close }} />, {
     kind: 'center',
     locked: true,
     wide: true

@@ -67,13 +67,15 @@ export function carriesLine(sets: readonly CarrySet[], unit: string) {
   if (sets.every(s => s.w === w0)) return (w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(far).join(', ')
   return sets.map(s => (s.w > 0 ? fmtNum(s.w) + '×' : '') + far(s)).join(' · ')
 }
+/** Which exercise of its routine each of the workout's was (finishCompare). */
+type Places = Parameters<typeof finishCompare>[2]
 const TREND: Record<Trend, readonly [icon: string, color: string]> = {
   1: ['arrowUp', 'var(--green)'],
   0: ['minus', 'var(--text-2)'],
   [-1]: ['arrowDown', 'var(--orange)']
 }
-function LastAndNext({ st, w }: { st: State; w: Workout }) {
-  const rows = finishCompare(st, w)
+function LastAndNext({ st, w, places }: { st: State; w: Workout; places?: Places | undefined }) {
+  const rows = finishCompare(st, w, places)
   if (!rows.length) return null
   const nextWord: Partial<Record<string, string>> = {
     up: t('step up'),
@@ -253,12 +255,14 @@ export function FinishSummary({
   prs,
   e1prs = [],
   additions = [],
+  places,
   close
 }: {
   w: Workout
   prs: string[]
   e1prs?: E1rmPr[]
   additions?: Addition[]
+  places?: Places
   close: () => void
 }) {
   const st = useStore(s => s.S)
@@ -336,7 +340,7 @@ export function FinishSummary({
         </Button>
       </div>
       <div style={{ height: 14 }} />
-      <LastAndNext st={st} w={w} />
+      <LastAndNext st={st} w={w} places={places} />
       <h4 className="sec" style={{ textAlign: 'start' }}>
         {t('What you just trained')}
       </h4>

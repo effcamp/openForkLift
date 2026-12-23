@@ -36,10 +36,11 @@ import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.ts'
 import { circuitUnitAt } from '../store/useCircuit.ts'
 import { modeOf, fmtMetres } from '@forklift/core/history'
+import { routineSlotIndex } from '@forklift/core/routines'
 import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type { State } from '@forklift/core/model'
+import type { RoutineSlot, State } from '@forklift/core/model'
 
 const nameOf = (id: string | null | undefined) => (id && EXIDX[id] ? exerciseNameText(EXIDX[id]) : (id ?? ''))
 
@@ -179,6 +180,17 @@ function levelUp(run: Run, result: CircuitResult): number | null {
 
 type Suggestion = ReturnType<typeof stationSuggestions>[number]
 
+// The slot of the routine a station came from.
+function slotOf(S: State, run: Run, { idx, id }: Suggestion): RoutineSlot | undefined {
+  const { active, routines } = S
+  const entries = active?.entries ?? []
+  const rid = entries[run.unit[0] ?? -1]?.rid || active?.routineId || active?.routineIds?.[0]
+  const r = routines.find(x => x.id === rid)
+  if (entries[idx]?.place !== undefined) return r?.ex[routineSlotIndex(r, entries, idx)]
+  // A workout from before exercises knew their place in the routine goes by the superset.
+  return r?.ex.find(e => e.id === id && e.sg === run.sg) ?? r?.ex.find(e => e.id === id)
+}
+
 // What the clock suggests for the routine's next session, and the button that writes it there.
 function NextTime({ sugg, applied, apply }: { sugg: Suggestion[]; applied: boolean; apply: () => void }) {
   return (
@@ -213,14 +225,11 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
   const A = S.active
   const last = previousResult<CircuitResult>(S.workouts, result)
   const cmp = compareLine(compareResult(result, last))
-  const sugg = A ? stationSuggestions(run, A.entries) : []
+  const sugg = A ? stationSuggestions(run, A.entries).filter(x => slotOf(S, run, x)) : []
   const apply = () => {
     update((s: State) => {
-      const rid = s.active?.entries?.[run.unit[0] ?? -1]?.rid || s.active?.routineId || (s.active?.routineIds || [])[0]
-      const r = (s.routines || []).find(x => x.id === rid)
-      if (!r) return
       for (const x of sugg) {
-        const slot = r.ex.find(e => e.id === x.id && e.sg === run.sg) ?? r.ex.find(e => e.id === x.id)
+        const slot = slotOf(s, run, x)
         if (slot) slot[x.field] = x.to
       }
     })

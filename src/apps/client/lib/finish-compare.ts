@@ -7,7 +7,8 @@ import { isWarmupRow, isFailureSet } from '@forklift/core/workout-model'
 import { buildPlannedEntry } from '@forklift/core/session-start'
 import { workoutAt, modeOf } from '@forklift/core/history'
 import { setBandsOf } from '@forklift/core/bands'
-import type { Entry, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
+import { routineSlotIndex } from '@forklift/core/routines'
+import type { Entry, ExCfg, Routine, RoutineSlot, SetRow, State, Workout } from '@forklift/core/model'
 
 type MaybeEntry = Pick<Entry, 'sets'> | null | undefined
 /** One lifted set as the summary shows it. */
@@ -128,12 +129,14 @@ function carryTrendOf(today: CarrySet[], last: CarrySet[] | null): Trend | null 
  * side } where the routine's progression has one. An exercise that was done both ways in one
  * session (reps, then switched to time) carries both `today` and `holds` in its one row.
  * A carry or a sled has `carries` and `lastCarries`, and nothing next: no rule progresses a distance.
+ * `places`: which exercise of its routine each of `w.entries` was, as the running session knew (routines.ts).
  */
-export function finishCompare(st: State, w: Workout): CompareRow[] {
+export function finishCompare(st: State, w: Workout, places: readonly Entry['place'][] = []): CompareRow[] {
   const workouts = (st?.workouts || []).filter(x => x && x !== w && x.id !== w?.id && workoutAt(x) < workoutAt(w))
   const rows: CompareRow[] = []
   const seen = new Set<string>()
-  for (const entry of w?.entries || []) {
+  const planned = (w?.entries || []).map((entry, i) => ({ ...entry, place: places[i] }))
+  for (const [i, entry] of (w?.entries || []).entries()) {
     if (!entry?.id || seen.has(entry.id)) continue
     // An entry from before targets were stamped carries its mode and cardio fields itself.
     const mode = modeOf(entry.target || (entry as unknown as ExCfg))
@@ -151,7 +154,9 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
     const { last, lastHolds } = lastTime(workouts, entry.id, today, holds)
-    const { next, nextHold } = nextTime(st, w, entry, today, holds)
+    // One that was swapped in or added has no slot of its own, and shows that of the same exercise in the routine.
+    const slotIn = (r: Routine) => r.ex?.[routineSlotIndex(r, planned, i)] ?? r.ex?.find(c => c?.id === entry.id)
+    const { next, nextHold } = nextTime(st, w, { entry, today, holds }, slotIn)
     const trend = trendFor(isShort(w), { today, last, holds, lastHolds })
     rows.push(
       easyRow(entry, {
@@ -223,14 +228,16 @@ function lastTime(workouts: Workout[], id: string, today: WorkSet[], holds: Hold
 }
 
 /** What the next session opens at: a lift's or a hold's, when the routine still progresses it. */
-function nextTime(st: State, w: Workout, entry: Entry, today: WorkSet[], holds: HoldSet[]) {
+function nextTime(
+  st: State,
+  w: Workout,
+  { entry, today, holds }: { entry: Entry; today: WorkSet[]; holds: HoldSet[] },
+  slotIn: (routine: Routine) => RoutineSlot | undefined
+) {
   let next: NextLift | null = null,
     nextHold: NextHold | null = null
   const routine = entry.rid ? (st.routines || []).find(r => r.id === entry.rid) : null
-  const cfg =
-    routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg
-      ? (routine.ex || []).find(c => c?.id === entry.id)
-      : null
+  const cfg = routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg ? slotIn(routine) : null
   try {
     if (cfg && modeOf(cfg) === 'time')
       nextHold = holds.length ? nextHoldOf(buildPlannedEntry(st, cfg, routine), entry, holds) : null
