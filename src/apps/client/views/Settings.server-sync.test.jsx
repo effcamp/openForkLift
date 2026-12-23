@@ -62,6 +62,7 @@ vi.mock('../sheets.tsx', () => ({
   equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(), askAddDeviceData: vi.fn(),
 }))
 
+const { useFoodWaiting } = await import('../lib/food-waiting.ts')
 globalThis.__APP_VERSION__ ??= 'test'
 
 const BASE = 'https://gym.example.com'
@@ -109,6 +110,18 @@ describe('Server & sync', () => {
     await act(async () => { rowByTitle(b, 'Sync now').click() })
     expect(mocks.syncNow).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All synced')
+  })
+
+  it('in step but for food that waits: not "All synced", also after Sync now', async () => {
+    useFoodWaiting.setState({ count: 2 })
+    try {
+      const b = block(mount(<Settings page="account" />))
+      const line = '2 changes to your food have not reached your server yet.'
+      expect(rowByTitle(b, 'All synced')).toBeUndefined()
+      expect(rowByTitle(b, line)).toBeTruthy()
+      await act(async () => { rowByTitle(b, 'Sync now').click() })
+      expect(mocks.toast).toHaveBeenCalledWith(line)
+    } finally { act(() => useFoodWaiting.setState({ count: 0 })) }
   })
 
   it('refused by the server: says so, how much is waiting, and offers "Sign in" with the address filled in', async () => {

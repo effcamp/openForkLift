@@ -85,16 +85,16 @@ function joinDay(out: Found, l: Local): boolean {
   if (at < 0) return false
   const mine = list[at] as unknown as WeighInDay
   const both = l.kind === 'weigh_in' ? (mergeDay(mine, day, dailyModeOf(out.joined)) ?? mine) : mine
-  const change = !sameData(both, mine)
+  // Said again later, it is no other weigh-in.
+  const said = ({ t: _, ...rest }: WeighInDay) => rest
+  const change = !sameData(said(both), said(mine))
   if (change) {
     Object.assign(out.joined, { [field]: list.map((x, i) => (i === at ? both : x)) })
     out.weighIns++
   }
   // From before a day had readings, it is the one or the other.
-  const said = ({ t: _, ...rest }: Doc) => rest
   const whole = both === mine || both === day
-  if (whole && !sameData(said(mine as unknown as Doc), said(day as unknown as Doc)))
-    out.lost.push({ key: keyFor(l), data: change ? mine : day })
+  if (whole && !sameData(said(mine), said(day))) out.lost.push({ key: keyFor(l), data: change ? mine : day })
   return true
 }
 
@@ -145,6 +145,13 @@ interface From {
 }
 const all = () => true
 
+/** The workout that goes on, where two copies become one: the first's. Another one of the second is lost there. */
+export function oneRunning(first: State, second: State, lost: Lost) {
+  if (first.active && second.active && first.active.id !== second.active.id)
+    lost.push({ key: 'active', data: second.active })
+  return first.active ?? second.active ?? null
+}
+
 /** `from` added to the copy here, which stands with the server. Without an await, so that it is saved in one go with what
     comes before it. */
 export function addTo(ctx: Ctx, from: State, { own = false, only = all }: From = {}): void {
@@ -173,8 +180,7 @@ export function addTo(ctx: Ctx, from: State, { own = false, only = all }: From =
     l => !again.includes(l) && !over.includes(l) && !isKeptByApp(l) && (own || l.kind !== 'setting')
   )
   const lost = [...found.lost, ...out.map(l => ({ key: keyFor(l), data: l.data }))]
-  next.active = S.active ?? copy.active ?? null
-  if (S.active && copy.active && S.active.id !== copy.active.id) lost.push({ key: 'active', data: copy.active })
+  next.active = oneRunning(S, copy, lost)
   persist(ctx, next, false, true, false)
   if (lost.length) keepLost(ctx, lost, own ? LATER : OTHER_VERSION)
 }

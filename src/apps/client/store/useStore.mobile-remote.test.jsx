@@ -15,14 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
 import { hashOf } from '../lib/set-aside.ts'
 import { openPhone, savedIn } from '../test/utils/saved.ts'
-import { trpcHttpOverRest } from '../test/utils/trpc.ts'
+import { fakeTrpcFetch, trpcHttpOverRest } from '../test/utils/trpc.ts'
 
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.ts: MOBILE = import.meta.env.VITE_MOBILE === '1'
   // `refuse`: file names whose writes fail, like a full disk.
   const refuse = new Set()
   const at = (step, path) => { if (step === 'written' && refuse.has(path.replace('.next.', '.'))) throw new Error('No space left on device') }
-  return { files: new Map(), server: null, calls: [], refuse, at, rings: new Set() }
+  return { files: new Map(), server: null, food: null, calls: [], refuse, at, rings: new Set() }
 })
 
 vi.mock('@capacitor/filesystem', async () => (await import('../test/utils/phone-files.ts')).phoneFiles(h))
@@ -51,6 +51,7 @@ function installFetch() {
   h.calls = []
   const answer = async (url, init = {}) => {
     const path = String(url).slice(BASE.length)
+    if (h.food && String(url).includes('/api/trpc/food.')) return h.food(String(url), init)
     if (String(url).startsWith(BASE) && path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(BASE + p, i))
     const method = (init.method || 'GET').toUpperCase()
     h.calls.push({ url: String(url), method, auth: init.headers?.Authorization || null, body: init.body ? JSON.parse(init.body) : null })
@@ -1031,6 +1032,60 @@ describe('a secure storage that is slow or fails', () => {
     await signedIn
     expect(during.base).toBe(BASE)
     expect((await import('../lib/api.ts')).remoteAuth().base).toBe(OTHER)
+  })
+})
+
+// lib/food-waiting.ts; the rest of it in useStore.food.test.jsx.
+describe('food that waits, as the phone signs in somewhere else', () => {
+  afterEach(() => { h.food = null })
+  const NEW = 'https://new.example.com'
+  const entry = name => ({ date: '2026-12-14', mealSlot: 'breakfast', amount: 1, unit: 'serving', custom: { name, nutrients: {} } })
+  /** A phone with food for its server that did not arrive, about to sign in at NEW as `user`. */
+  async function moving(user) {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const sent = []
+    let up = false
+    h.food = async (url, init) => {
+      if (!up) throw new TypeError('Failed to fetch')
+      return fakeTrpcFetch((path, input) => {
+        if (path === 'food.diary.add') sent.push([new URL(url).origin, init.headers.Authorization, input.custom.name])
+        return { entry: { id: 'e1', date: '2026-12-14' } }
+      })(url, init).then(async a => new Response(JSON.stringify(await a.json())))
+    }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const { diary, flushOutbox } = await import('./useFood.ts')
+    await diary.add(entry('Egg'))
+    const { fetch } = globalThis
+    globalThis.fetch = window.fetch = vi.fn(async (url, init) => {
+      if (!String(url).startsWith(NEW) || String(url).includes('food.')) return fetch(url, init)
+      if (!String(url).endsWith('/api/login/device')) return fetch(String(url).replace(NEW, BASE), init)
+      // The flush runs right as the sign-in is through.
+      up = true
+      return { ...json(200, {}), json: async () => { void flushOutbox(); return { token: 'TOKEN-NEW', user } } }
+    })
+    return { useStore, sent, srv, flushOutbox }
+  }
+
+  it('as another account: none of it goes there', async () => {
+    const { useStore, sent, flushOutbox } = await moving({ id: 'u2', name: 'bea' })
+    await useStore.getState().connectToServer(NEW, 'pw', async () => false)
+    await flushOutbox()
+    await sleep(31_000)
+    expect(sent.filter(([to]) => to === NEW)).toEqual([])
+    expect(sent.every(([, token]) => token === 'Bearer TOKEN-OLD')).toBe(true)
+  })
+
+  it('as the same account, whose server has moved: it goes along', async () => {
+    const { useStore, sent, flushOutbox } = await moving(USER)
+    const { food } = h
+    h.food = async (url, init) => { if (url.startsWith(BASE)) throw new TypeError('Failed to fetch'); return food(url, init) }
+    await useStore.getState().connectToServer(NEW, 'pw', async () => false)
+    await flushOutbox()
+    await sleep(31_000)
+    expect(sent).toEqual([[NEW, 'Bearer TOKEN-NEW', 'Egg']])
+    expect(useStore.getState().unsyncedChanges().owed).toBe(false)
   })
 })
 

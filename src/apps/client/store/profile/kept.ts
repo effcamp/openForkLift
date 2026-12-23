@@ -16,7 +16,7 @@ import { inNewDays } from '../../lib/new-days.ts'
 import { readSave } from '../../lib/save-file.ts'
 import { listSetAside } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
-import { addTo, isWorthKeeping } from './adding.ts'
+import { addTo, isWorthKeeping, oneRunning } from './adding.ts'
 import { DEF, asState, clone } from './defaults.ts'
 import { mended, standing } from './loading.ts'
 import { oldMedia } from './move.ts'
@@ -147,11 +147,9 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
     const key = keyOf(x.kind, x.id)
     if (waited.has(key) && !sameData(x.data, now.get(key)?.data)) lost.push({ key, data: x.data })
   }
-  if (mine.active && theirs.active && mine.active.id !== theirs.active.id)
-    lost.push({ key: 'active', data: mine.active })
-  if (lost.length) keepLost(ctx, lost, LATER)
   const state = asState(Object.assign(clone(DEF), S))
-  state.active = theirs.active ?? mine.active ?? null
+  state.active = oneRunning(theirs, mine, lost)
+  if (lost.length) keepLost(ctx, lost, LATER)
   state.unitSet = lead.state.unitSet // of the switch it went over by, for the next time it is joined
   state._ts = Math.max(Number(a.state._ts) || 0, Number(b.state._ts) || 0)
   return { state, sync: r }

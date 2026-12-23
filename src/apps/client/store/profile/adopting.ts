@@ -65,31 +65,17 @@ interface SignIn {
 
 // Any other copy. Null when another sign-in overtook this one.
 async function takeProfile(ctx: Ctx, { ask, tok, mark, own }: SignIn): Promise<AdoptResult | null> {
-  let doc = await readServer(ctx, tok, mark)
-  if (!doc) return null
+  const first = await readServer(ctx, tok, mark)
+  if (!first) return null
   // The question is about what this copy held when the sign-in began (`pre`). What was logged since, while a server that
   // could not be reached kept sync held, is this account's own already: never offered as "logged while signed out", and
   // never dropped by "Keep profile as is".
   const pre = Array.isArray(mark?.pre) ? new Set(mark.pre) : null
   // A profile that has nothing yet takes this device's data without a question, as creating one always did.
-  let [asked, add] = [false, own || !doc.state]
-  if (!add && typeof ask === 'function') {
-    const more = onlyIn(
-      ctx.get().S,
-      profileOf(doc),
-      { confirmed: doc.at.confirmed, pending: {} },
-      pre ? k => pre.has(k) : undefined
-    )
-    if (Object.values(more).some(n => n > 0)) {
-      asked = true
-      add = !!(await ask(more))
-      if (!isCurrent(ctx, tok)) return null
-      // It can stay open for minutes: what is applied is the server's profile once it closes. Unreachable by then, the one
-      // read before it stands: its cursor is older than the server's, so the next pull still brings in what changed.
-      doc = (await serverDoc(ctx, tok).catch(() => null)) ?? doc
-      if (!isCurrent(ctx, tok)) return null
-    }
-  }
+  const sure = own || !first.state
+  const said = sure ? { asked: false, add: true, doc: first } : await answerTo(ctx, { ask, tok, doc: first, pre })
+  if (!said) return null
+  const { asked, add, doc } = said
   const { S } = ctx.get()
   releaseAdopt(ctx)
   if (asked && !add) keepDeviceCopy(ctx)
@@ -100,6 +86,25 @@ async function takeProfile(ctx: Ctx, { ask, tok, mark, own }: SignIn): Promise<A
   if (waiting(ctx) || !doc.state) await ctx.get().pushState()
   else confirmed(ctx)
   return { adopted: true, added: asked && add, ...(own ? { merged: true } : {}) }
+}
+
+/** The question, where this copy has anything to ask about, and the server's profile as it is once that closes. Null when
+    another sign-in overtook this one. */
+async function answerTo(
+  ctx: Ctx,
+  { ask, tok, doc, pre }: Pick<SignIn, 'ask' | 'tok'> & { doc: ServerDoc; pre: Set<string> | null }
+) {
+  const none = { asked: false, add: false, doc }
+  if (typeof ask !== 'function') return none
+  const marks = { confirmed: doc.at.confirmed, pending: {} }
+  const more = onlyIn(ctx.get().S, profileOf(doc), marks, pre ? k => pre.has(k) : undefined)
+  if (!Object.values(more).some(n => n > 0)) return none
+  const add = !!(await ask(more))
+  if (!isCurrent(ctx, tok)) return null
+  // It can stay open for minutes. Unreachable by then, the profile read before it stands: its cursor is older than the
+  // server's, so the next pull still brings in what changed.
+  const now = (await serverDoc(ctx, tok).catch(() => null)) ?? doc
+  return isCurrent(ctx, tok) ? { asked: true, add, doc: now } : null
 }
 
 /** What was logged since the sign-in began, with the custom exercises that its workouts use. */

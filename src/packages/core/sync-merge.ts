@@ -75,13 +75,12 @@
  */
 import { beatsWeight } from './exercises.ts'
 import { bestWeightForEntry } from './history.ts'
-import { inUnitOf, convertBodyWeight } from './units.ts'
+import { inUnitOf } from './units.ts'
 import { sanitizeAccent } from './accent.ts'
-import { readDayNote as readNote } from './day-notes.ts'
 import { mergeDay, dailyModeOf, settleAll, type WeighInDay, type WeighInState } from './weigh-ins.ts'
 import { applyExerciseMerges } from './exercise-merge.ts'
 
-import type { Entry, State } from './model.ts'
+import type { Entry } from './model.ts'
 import { DAY_MS } from './time.ts'
 
 /**

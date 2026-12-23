@@ -113,12 +113,14 @@ export function writeRunWithBackups(seed) {
   some(rnd(5) < 1 ? 1 : 0, () => ({ do: 'other account' }))
   const before = rnd(10)
   const kinds = Object.keys(EDITS).filter(what => !RUNNING.includes(what))
+  // `stop`: the app is stopped at that write after the answer.
+  const alone = () => ({ by: pick(['phone', 'other']), answer: pick(['add', 'keep']), later: !rnd(3), edits: Array.from({ length: 2 + rnd(5) }, () => ({ what: pick(kinds), x: rnd(100), y: rnd(100), kg: 40 + 2.5 * rnd(60) })), lb: !rnd(3), stop: rnd(2) ? rnd(12) : null })
   return {
     ...run,
     backups: true,
     steps: steps.map((s, i) => ({ ...s, n: i + 1 })),
     ...(before < 3 ? { old: { release: pick(OLD.releases), state: pick(OLD.states), got: !rnd(2), link: pick(['up', 'down']) } } : {}),
-    ...(before > 6 ? { guest: { by: pick(['phone', 'other']), answer: pick(['add', 'keep']), later: !rnd(3), edits: Array.from({ length: 2 + rnd(5) }, () => ({ what: pick(kinds), x: rnd(100), y: rnd(100), kg: 40 + 2.5 * rnd(60) })) } } : {}),
+    ...(before > 6 ? { guest: alone() } : {}),
   }
 }
 
@@ -194,11 +196,12 @@ function leftBy(game, d, { server, phones }, { old, skew }) {
 }
 
 // Before anybody signs in here. What of it counts, the question at the sign-in decides.
-function useWithoutAccount(game, d, { answer, edits }) {
-  d.answer = answer
+function useWithoutAccount(game, d, { answer, edits, lb, stop }) {
+  Object.assign(d, { answer, stopAnswer: stop ?? null })
   const p = d.process
+  if (lb) game.w.inside(p, () => edit(p, S => { S.unit = 'lb' }))
   game.w.inside(p, () => edits.forEach(({ what, ...s }, i) => edit(p, S => { EDITS[what](S, args({ ...s, by: d.name + ' alone', n: 1100 + i }, Date.now())) })))
-  game.log.push(`     ${d.name}: was used without an account: ${describe(shown(copyOf(p)), new Map())}`)
+  game.log.push(`     ${d.name}: was used without an account${lb ? ', in lb' : ''}: ${describe(shown(copyOf(p)), new Map())}`)
 }
 
 const said = ms => (ms < 60_000 ? ms / 1000 + ' s' : ms / 60_000 + ' min')
@@ -315,6 +318,37 @@ function noticed(game, d) {
   wrongIn(game, `the question of an import on the ${d.name}`, untrue(game.w.fault.says?.() ?? p.app.question.says, { backup, here, asked: there }))
 }
 
+// The question at a sign-in.
+async function answerSignIn(game, d, { was, how, say, answer }) {
+  const { w } = game
+  const p = d.process
+  say(`answers "${d.answer === 'add' ? 'Add them' : 'Keep profile as is'}"`)
+  const profile = w.server.profile()
+  const unit = profile.unit ?? 'kg'
+  const [here, server] = [shownIn(was, unit), byServer(game, unit)]
+  let put = []
+  if (d.answer === 'add') {
+    // It goes into the profile as that is: the switches it has been through are none of this copy's.
+    put = game.history.put(added({ here, server }), { was: shown(profile).get('unit'), is: shown(profile).get('unit') }, how)
+    d.unsaved.push(...put)
+    if (routineOrder(was).length) game.order.sure = false
+  } else d.keeps = shown(was)
+  const { stopAnswer } = d
+  d.stopAnswer = null
+  if (stopAnswer != null) w.stopIn(d, stopAnswer)
+  w.inside(p, () => answerIt(p, answer))
+  await w.idle()
+  if (stopAnswer == null) return
+  if (!p.dead) await w.pass(3000)
+  p.stopIn = null
+  if (!p.dead) return
+  await reopen(game, d, 'is stopped in the middle of that, and opened again')
+  await w.pass(3000)
+  // The answer and what follows from it are saved as one: it asks again, or is through with it.
+  if (asked(d.process)) await answerQuestion(game, d)
+  else if (usable(d.process)) for (const e of put) e.firm = true
+}
+
 // Somebody answers what the app asks, an import or a sign-in.
 async function answerQuestion(game, d) {
   const p = d.process
@@ -324,20 +358,7 @@ async function answerQuestion(game, d) {
   const how = { at: w.clock, by: d.name, timed: d.clockKnown }
   const faulty = w.fault.answer ?? (a => a)
   const say = text => game.log.push(`     ${d.name}: ${text}`)
-  if (p.app.question.add) {
-    say(`answers "${d.answer === 'add' ? 'Add them' : 'Keep profile as is'}"`)
-    const profile = w.server.profile()
-    const unit = profile.unit ?? 'kg'
-    const [here, server] = [shownIn(was, unit), byServer(game, unit)]
-    if (d.answer === 'add') {
-      // It goes into the profile as that is: the switches it has been through are none of this copy's.
-      d.unsaved.push(...game.history.put(added({ here, server }), { was: shown(profile).get('unit'), is: shown(profile).get('unit') }, how))
-      if (routineOrder(was).length) game.order.sure = false
-    } else d.keeps = shown(was)
-    w.inside(p, () => answerIt(p, faulty(d.answer)))
-    await w.idle()
-    return
-  }
+  if (p.app.question.add) return answerSignIn(game, d, { was, how, say, answer: faulty(d.answer) })
   const q = d.importing
   d.importing = null
   // It came late: this device was signed out meanwhile, or is on its way.

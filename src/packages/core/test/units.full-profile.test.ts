@@ -4,8 +4,7 @@
 // number, so a new one does not compile here until it is in them, and fails here until it is
 // converted or listed. A field the model does not name, or one deeper down, has to be added by hand.
 import { describe, expect, it } from 'vitest'
-import { convertExact, convertStateUnit } from '../units.ts'
-import { inUnitOf } from '../sync-merge.ts'
+import { convertExact, convertStateUnit, inUnitOf } from '../units.ts'
 import { workoutVolume } from '../history.ts'
 import type { Entry, ExCfg, SetRow, State, Workout } from '../model.ts'
 

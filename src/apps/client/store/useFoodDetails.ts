@@ -142,9 +142,10 @@ export function flushDetails(): Promise<void> {
   flushing ??= (async () => {
     const stuck = new Set<string>()
     const turn = foodTurn()
-    while (turn && !turn.signal.aborted) {
+    if (!turn) return
+    for (;;) {
       const w = waiting().find(x => !stuck.has(x.id))
-      if (!w) return
+      if (!w || turn.signal.aborted) return
       try {
         const now = await send(w, turn.signal)
         if (!turn.signal.aborted) queryClient.setQueryData(trpc.food.foods.details.queryKey({ id: w.foodId }), now)

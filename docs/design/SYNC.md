@@ -8,8 +8,8 @@ column. The apps from before it use `sync.push` and `sync.pull`, which stay unti
 The tables are Drizzle's (`src/packages/db/schema.ts`): `gym` holds the training profile, `core` what
 belongs to no single domain (the day note, the owner, the sessions, the sequence every synced write takes
 its place from). Food has its own schema, `nutrition`, and is not synced this way: the app asks for it
-and keeps only the diary writes that wait for a connection (`src/apps/client/lib/food-outbox.ts`). A
-write leaves that list only when the server took it or refused it for good (400, 404, 422). A change that
+and keeps only the writes that wait for a connection ([below](#food-that-waits)). A
+write leaves its list only when the server took it or refused it for good (400, 404, 422). A change to the diary that
 waited is sent with its age (`agoMs`), and the server keeps the entry's last change made, by its own clock.
 
 Random orders of edits check all of this from the outside: [SYNC_SIMULATOR.md](SYNC_SIMULATOR.md).
@@ -324,10 +324,10 @@ The copy of the profile is one document, and beside it are two lists of times by
 - `pending`: what was edited here and is not confirmed yet.
 
 **An edit is written down when it is made.** `update()` compares the copy from before it with the one after it, only the fields that
-changed, and puts what differs in `pending` with the time (`noteEdits`). A whole copy that is put in place on purpose (a backup, a reset, the answer to a sign-in's question, a kept
-copy) is compared the same way, then and there (`standOn`). Nothing is worked out later, and **a record that is
+changed, and puts what differs in `pending` with the time (`noteEdits`). A whole copy that is put in place on purpose (a backup, a reset)
+is compared the same way, then and there (`standOn`). Nothing is worked out later, and **a record that is
 missing is never a deletion**: only one that says so is. What waits without being an edit: all that a server put back may have lost (`allAgain`), and what
-the server never heard of (`noteUnknown`). Up to v0.69.0 the app compared its copy with hashes of what the server had, each time it synced, and
+the server never heard of (`noteUnknown`, and [what a sign-in adds](#signing-in)). Up to v0.69.0 the app compared its copy with hashes of what the server had, each time it synced, and
 took what was missing for deleted. A bug, damage or half a save could then delete on the server.
 
 ### One save
@@ -413,10 +413,6 @@ of what went wrong at a stop or a full disk came from two of them that did not m
     (`useStore.other-copy.test.jsx`).
 - **When**: a second and a half after an edit, every half minute, on focus and when the connection comes back. One call at a time. What is edited while one is
   on its way goes with the next.
-- **Signed out with something unsent** (#451, `store/profile/kept.ts`): the copy is kept on the device with its two lists beside it. The next
-  sign-in puts both back and syncs, as if the device had only been offline (`goOn`): what waits goes out with its own time.
-  What the copy in its place holds unsent goes along: of each record the later edit (`joinCopies`). A kept copy without its lists (from an older version, or a guest's
-  under an open sign-in question) cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
 - **A server put back to an earlier backup** (#502): with `putBackTo` everything this device has waits again, each record and deletion with the time it
   had. So the server takes what it lost, and what was written after the restore stays, whichever device comes first.
   - `back` counts what the server took, until it is all there and said: "Your server was put back to an earlier copy. This
@@ -424,6 +420,52 @@ of what went wrong at a stop or a full disk came from two of them that did not m
   - A sign-out with nothing to send asks the server once more first. When it does not answer, or refuses the phone (it
     was put back to before the phone was paired), a phone keeps the whole copy aside, as for unsent changes. A browser, which
     may be shared, does not.
+
+### Signing in
+
+The account's profile takes the place of the copy that is here, and what only this device has is added to it, or not (`store/profile/adopting.ts`). No two
+profiles are merged: what goes in is an edit like any other, by the rule of every edit (`adding.ts`).
+
+- **"Add them"**: what only this device has waits as edited by nobody (`at: 0`). What both have stays as the account has it. A record that was deleted in the
+  account comes back, as an edit of now, since that is what was asked for. A day with a weigh-in on both sides gets the readings of both, a day of
+  the plan with nothing in it takes this device's, and favourites are of both.
+- **The other version** of what both have is set aside (Settings, Data & backup), and that is said. Settings and what the app works out from the workouts are not.
+- **Numbers are converted** into the account's unit, never relabelled, also where the account once switched only its label (#470).
+- **"Keep profile as is"** keeps the whole copy on the device, also when it holds only notes or a plan. It can be saved as a backup file.
+- What was logged after the sign-in began, while the server could not be reached, is the account's own and goes in whatever the answer (`pre`).
+- **The same account back** on a copy that has its lists: there is nothing to ask, and it syncs as after any time offline. A copy of the
+  account's without lists is added by the time it was last changed (`_ts`).
+- A profile with nothing in it takes all of this device's, with its unit, and nobody is asked.
+- **The answer and what follows from it are one save.** Stopped before it, the app asks again. Stopped after it, there is only something left to send.
+  `useStore.sign-in.test.jsx` stops the app at every save of every one of these.
+
+**A token that cannot be read is no refusal.** The phone's secure storage can be slow or locked for a while. Nothing is sent without the token
+meanwhile, since the server would answer that it does not know this phone. It counts as having no connection, and every request tries to read it
+again (`lib/api.ts` `onceRead`). Only a server that refused a token that was sent, or a phone that has none, asks for the password.
+
+### Signing out
+
+A sign-out sends first what waits. With nothing left, the copy goes, but for a workout that runs. Otherwise **the whole save is kept as it is** (#451,
+`store/profile/kept.ts`), under its server and account, with its two lists. An account can have more than one of those. The next sign-in as that account
+on that server goes on from it, as if the device had only been offline (`goOn`): what waits goes out with its own time. What the copy in its place
+holds unsent goes along: of each record the later edit (`joinCopies`). A kept copy without its lists (from an older version, or a guest's under an open
+sign-in question) cannot say what was not sent, and is added as at a sign-in. A workout that was kept alone comes back alone.
+
+### Food that waits
+
+The diary, the pantry, and notes and pictures each have a list of what did not reach the server yet (`lib/food-outbox.ts`, `food-pantry.ts`,
+`food-details.ts`). They are in localStorage, beside the save. **Each account has lists of its own**, by server and account (`lib/food-waiting.ts`), so food of
+one account is never sent as another's:
+
+- The profile's store says whose lists count (`tellFood`), and the food is sent only while that one is signed in. As that ends, what is on its way is let go
+  of (`Turn.signal`), and an answer that still comes settles the list it was sent from. On the phone nothing is sent from the moment a new
+  token is in place until the account has been switched over (`pauseFood`).
+- What waits counts: Settings does not say "All synced", and a sign-out sends it first, or says that it did not go. Signed out anyway, it stays
+  for that account and goes at its next sign-in. "Changes kept for ..." names it, and removing those removes it too.
+- An account whose server has moved to another address takes its lists along, as it does the copy.
+- What a guest logged goes with the answer at the sign-in: sent with "Add them", set aside with "Keep profile as is".
+- Up to v0.71 the lists did not say whose they are. At the first start they go to the account that the device is of. With nobody signed in
+  that is not known: at the next sign-in they are set aside, and not sent.
 
 ### From the version before
 
@@ -455,7 +497,9 @@ remembers between calls, such as the timers and the request in flight).
 | The check of each save, in tests | `save-check.ts` |
 | When to ask the server again | `checks.ts` |
 | What this device still owes the server | `owed.ts` |
-| A merge with another copy | `merging.ts` |
+| Adding what another copy has | `adding.ts` |
+| Another copy's numbers in this one's unit, for a backup | `in-unit.ts` |
+| Whose the food is that waits | `lib/food-waiting.ts` |
 | What the screens say about the connection | `connection.ts` |
 | The start: a paired phone, an unpaired one, a browser, the demo | `boot.ts`, `start.ts` |
 | Signing in, and what becomes of the data already here | `signing-in.ts`, `adoption.ts`, `adopting.ts` |

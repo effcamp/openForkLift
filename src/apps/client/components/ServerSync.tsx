@@ -397,6 +397,44 @@ export async function leaveServer(kind: LeaveKind, { exportBackup, exportBackupZ
   done(r)
 }
 
+function WhatIsOwed({ count, media, food }: { count: number | null | undefined; media: number; food: number }) {
+  return (
+    <>
+      {(count !== 0 || !(media + food)) && (
+        <div style={{ marginBottom: 6, fontWeight: 600 }}>
+          {count != null && count > 0
+            ? t('Not on your server yet: {0}', changeCount(count))
+            : t('Some changes on this device have not reached your server.')}
+        </div>
+      )}
+      {media > 0 && (
+        <div style={{ marginBottom: 6, fontWeight: 600 }}>
+          {tn(
+            '{0} photo or video has not reached your server yet.',
+            '{0} photos or videos have not reached your server yet.',
+            media
+          )}
+        </div>
+      )}
+      {food > 0 && <div style={{ marginBottom: 6, fontWeight: 600 }}>{foodOwed(food)}</div>}
+    </>
+  )
+}
+// It names the button below it: Try again, or Sign in where the server refuses.
+function advice(onlyFood: boolean, refused: boolean) {
+  if (onlyFood)
+    return t(
+      'Going ahead anyway keeps it on this device until it connects to this server as this account again. Then it’s sent.'
+    )
+  return refused
+    ? t(
+        'Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
+      )
+    : t(
+        'Try again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
+      )
+}
+
 // `media`: photos or videos of custom exercises the server has not confirmed (useStore
 // unsyncedChanges). They are owed like any change, so the sheet names them; while there are any,
 // its export writes the backup with them (the plain JSON would leave exactly those out).
@@ -462,41 +500,14 @@ export function OwedSheet({
   return (
     <div style={{ textAlign: 'center', padding: '4px 0' }}>
       <h3 style={{ marginBottom: 8 }}>{t('Not everything is on your server yet')}</h3>
-      {(count !== 0 || !(media + food)) && (
-        <div style={{ marginBottom: 6, fontWeight: 600 }}>
-          {count != null && count > 0
-            ? t('Not on your server yet: {0}', changeCount(count))
-            : t('Some changes on this device have not reached your server.')}
-        </div>
-      )}
-      {media > 0 && (
-        <div style={{ marginBottom: 6, fontWeight: 600 }}>
-          {tn(
-            '{0} photo or video has not reached your server yet.',
-            '{0} photos or videos have not reached your server yet.',
-            media
-          )}
-        </div>
-      )}
-      {food > 0 && <div style={{ marginBottom: 6, fontWeight: 600 }}>{foodOwed(food)}</div>}
+      <WhatIsOwed count={count} media={media} food={food} />
       {(tried || refused) && view && view.tone !== 'ok' && (
         <div className="small" style={{ color: 'var(--red)', marginBottom: 6 }}>
           {view.line}
         </div>
       )}
-      {/* It names the button below it: Try again, or Sign in where the server refuses. */}
       <div className="muted small" style={{ marginBottom: 18, lineHeight: 1.5 }}>
-        {onlyFood
-          ? t(
-              'Going ahead anyway keeps it on this device until it connects to this server as this account again. Then it’s sent.'
-            )
-          : refused
-            ? t(
-                'Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
-              )
-            : t(
-                'Try again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
-              )}
+        {advice(onlyFood, refused)}
       </div>
       {refused && (
         <>
@@ -560,6 +571,7 @@ export function ServerSyncSection({ children }: { children?: ReactNode }) {
   const sync = useStore(s => s.sync)
   useStore(s => s.S) // the count of waiting changes follows every edit
   const unsynced = useStore(s => s.unsyncedChanges)
+  const food = useFoodWaiting(s => s.count)
   const online = useOnline()
   const [busy, setBusy] = useState(false)
   // "Last synced: 3 minutes ago" goes stale on an open screen; a re-render now and then keeps it true.
@@ -569,7 +581,6 @@ export function ServerSyncSection({ children }: { children?: ReactNode }) {
     return () => clearInterval(iv)
   }, [])
   if (!user || !sync) return null
-  const food = useFoodWaiting(s => s.count)
   const view = connectionView(sync, { online, food })
   if (!view) return null
   // While everything is fine, a change still in its short debounce is not news; once anything
