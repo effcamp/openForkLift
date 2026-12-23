@@ -3,7 +3,7 @@ import {
   BODYWEIGHT_REF_LOAD,
   CARDIO_MINUTES_PER_SET,
   FATIGUE_MAX_SETS_PER_SESSION,
-  FATIGUE_NOVICE_WEEKLY_SETS,
+  FATIGUE_PRIOR_WEEKLY_SETS,
   FATIGUE_RATIO_MAX,
   FATIGUE_RATIO_MIN,
   FATIGUE_RIR_FLOOR_WEIGHT,
@@ -68,17 +68,16 @@ const floorStrength = () => Object.fromEntries(MUSCLES.map(slug => [slug, STRENG
 const stableFloat = value => Number(value.toFixed(12))
 
 // Expected saturated fatigue for uniform-load sessions (every set its entry's best,
-// so RIR is 0 and sets count full). Mirrors the production gain: the acute:chronic
-// ratio over the same session list, novice prior included, clamped like production.
-const effGain = eff => Math.min(
-  FATIGUE_RATIO_MAX,
-  Math.max(FATIGUE_RATIO_MIN, (eff + FATIGUE_NOVICE_WEEKLY_SETS) / (eff / 4 + FATIGUE_NOVICE_WEEKLY_SETS)),
-);
-const expectedSets = (sets, weight, slug, age = 0, gainEff = null) => {
+// so RIR is 0 and sets count full). A session alone in the log has no acute:chronic gain.
+const expectedSets = (sets, weight, slug, age = 0) => {
   const eff = Math.min(sets * weight, FATIGUE_MAX_SETS_PER_SESSION)
-  const gain = gainEff === null ? effGain(eff) : gainEff
-  return 1 - Math.exp(-eff / FATIGUE_SETS_PER_UNIT * gain * halfLifeDecay(age, fatigueHalfLifeOf(slug)))
+  return 1 - Math.exp(-eff / FATIGUE_SETS_PER_UNIT * halfLifeDecay(age, fatigueHalfLifeOf(slug)))
 };
+// The production gain: acute sets against the chronic ones averaged over `weeks`, clamped.
+const gainOf = (acute, chronic, weeks) => Math.min(
+  FATIGUE_RATIO_MAX,
+  Math.max(FATIGUE_RATIO_MIN, (acute + FATIGUE_PRIOR_WEEKLY_SETS) / (chronic / weeks + FATIGUE_PRIOR_WEEKLY_SETS)),
+);
 
 describe('recovery constants', () => {
   it('exports the pinned windows, half-lives, floor, and state labels', () => {
@@ -295,9 +294,8 @@ describe('fatigue state boundaries', () => {
     const weight = WEIGHTED_WEIGHTS[SECONDARY_SLUG]
     const sets = 8
     const eff = sets * weight
-    const gain = effGain(eff)
     const valueAt = target => {
-      const age = halfLife * Math.log2(eff / FATIGUE_SETS_PER_UNIT * gain / rawAt(target))
+      const age = halfLife * Math.log2(eff / FATIGUE_SETS_PER_UNIT / rawAt(target))
       const value = fatigueOf([doneWorkoutAt(WEIGHTED.id, NOW - age, sets)], NOW)[SECONDARY_SLUG]
       expect(value).toBeCloseTo(target, 10)
       return stableFloat(value)
@@ -310,16 +308,15 @@ describe('fatigue state boundaries', () => {
   it('classifies exactly .5 as recovering, .5001 as fatigued, and hooks only fatigued muscles', () => {
     const halfLife = fatigueHalfLifeOf(SINGLE_SLUG)
     const sets = 8
-    const gain = effGain(sets)
     const atHalf = [doneWorkoutAt(
       SINGLE.id,
-      NOW - halfLife * Math.log2(sets / FATIGUE_SETS_PER_UNIT * gain / rawAt(0.4999)),
+      NOW - halfLife * Math.log2(sets / FATIGUE_SETS_PER_UNIT / rawAt(0.4999)),
       sets,
     )]
     const aboveHalf = [
       doneWorkoutAt(
         SINGLE.id,
-        NOW - halfLife * Math.log2(sets / FATIGUE_SETS_PER_UNIT * gain / rawAt(0.5001)),
+        NOW - halfLife * Math.log2(sets / FATIGUE_SETS_PER_UNIT / rawAt(0.5001)),
         sets,
       ),
     ]
@@ -343,18 +340,19 @@ describe('causal session scoring', () => {
 
   it('adds each session on top of decayed earlier ones, each with its own acute:chronic gain', () => {
     const halfLife = fatigueHalfLifeOf(SINGLE_SLUG)
+    const first = doneWorkoutAt(SINGLE.id, NOW - 29 * DAY)
     const old = doneWorkoutAt(SINGLE.id, NOW - DAY)
     const today = doneWorkoutAt(SINGLE.id, NOW)
-    // The old session trained alone (gain over its own single set); today sees both
-    // sets in its acute window, hence the higher gain: adaptation is history-dependent.
-    const oldGain = effGain(1)
-    const todayGain = (2 + FATIGUE_NOVICE_WEEKLY_SETS) / (0.5 + FATIGUE_NOVICE_WEEKLY_SETS)
+    // Four weeks of log. Yesterday has the first set in its chronic window (exactly 28 days
+    // back) and only itself in the acute one; today sees two in the acute window, hence the
+    // higher gain: adaptation is history-dependent.
     const expected = 1 - Math.exp(-(
-      1 / FATIGUE_SETS_PER_UNIT * oldGain * halfLifeDecay(DAY, halfLife)
-      + 1 / FATIGUE_SETS_PER_UNIT * todayGain
+      1 / FATIGUE_SETS_PER_UNIT * halfLifeDecay(29 * DAY, halfLife)
+      + 1 / FATIGUE_SETS_PER_UNIT * gainOf(1, 2, 4) * halfLifeDecay(DAY, halfLife)
+      + 1 / FATIGUE_SETS_PER_UNIT * gainOf(2, 2, 4)
     ))
 
-    expect(fatigueOf([old, today], NOW)[SINGLE_SLUG]).toBeCloseTo(expected, 10)
+    expect(fatigueOf([first, old, today], NOW)[SINGLE_SLUG]).toBeCloseTo(expected, 10)
     expect(fatigueOf([today], NOW)[SINGLE_SLUG]).toBeCloseTo(expectedSets(1, 1, SINGLE_SLUG), 10)
   })
 
@@ -373,14 +371,14 @@ describe('causal session scoring', () => {
     }
   })
 
-  it('ignores imports older than the scan', () => {
-    const today = loadedWorkout(NOW, 100, 5)
-    const baseline = fatigueOf([today], NOW).chest
+  it('ignores imports older than the scan in a log that already covers the chronic window', () => {
+    const log = [loadedWorkout(NOW - 60 * DAY, 100, 1), loadedWorkout(NOW, 100, 5)]
+    const baseline = fatigueOf(log, NOW).chest
     const heavyImport = loadedWorkout(NOW - 90 * DAY, 140, 10)
     const highVolumeImport = loadedWorkout(NOW - 90 * DAY, 100, 20)
 
-    expect(fatigueOf([heavyImport, today], NOW).chest).toBe(baseline)
-    expect(fatigueOf([highVolumeImport, today], NOW).chest).toBe(baseline)
+    expect(fatigueOf([heavyImport, ...log], NOW).chest).toBe(baseline)
+    expect(fatigueOf([highVolumeImport, ...log], NOW).chest).toBe(baseline)
   })
 
   // Phase-2 contract: anchors and gains are history-dependent by design, so only the
@@ -444,6 +442,125 @@ describe('causal session scoring', () => {
     const light = loadedWorkout(NOW, 50, 8)
     const heavy = loadedWorkout(NOW, 100, 8)
     expect(fatigueOf([light], NOW).chest).toBeCloseTo(fatigueOf([heavy], NOW).chest, 10)
+  })
+})
+
+// The chronic side is averaged over the weeks the log covers: before the first workout nothing is
+// known, which is not the same as no training.
+describe('a log shorter than the chronic window', () => {
+  const session = (start, count = 8, id = SINGLE.id) => doneWorkoutAt(id, start, count)
+  const fatigue = (workouts, now = NOW, opts) => fatigueOf(workouts, now, opts)[SINGLE_SLUG]
+  // Same load everywhere, so every set counts full and the model fits in a few lines. `weeksAt`
+  // says over how many weeks a session's chronic side is averaged.
+  const reference = (list, weeksAt, now = NOW) => 1 - Math.exp(-list
+    .filter(x => x.at > now - FATIGUE_SCAN_MS)
+    .reduce((sum, x) => {
+      const within = days => list
+        .filter(y => y.at <= x.at && x.at - y.at <= days * DAY)
+        .reduce((n, y) => n + y.sets, 0)
+      return sum + x.sets / FATIGUE_SETS_PER_UNIT * gainOf(within(7), within(28), weeksAt(x.at))
+        * halfLifeDecay(now - x.at, fatigueHalfLifeOf(SINGLE_SLUG))
+    }, 0))
+  const build = list => list.map(x => session(x.at, x.sets))
+  // Another muscle's exercise, to start a log without touching SINGLE_SLUG.
+  const OTHER = EXDB.find(ex => drawable(ex) && !musclesOf(ex)[SINGLE_SLUG])
+  const OTHER_SLUG = Object.keys(musclesOf(OTHER))[0]
+
+  it('scores the only session, and the whole first week, without a gain', () => {
+    expect(fatigue([session(NOW)])).toBeCloseTo(1 - Math.exp(-1), 12)
+    const week = [{ at: NOW - 6 * DAY, sets: 8 }, { at: NOW - 3 * DAY, sets: 8 }, { at: NOW, sets: 8 }]
+    const raw = week.reduce((sum, x) => sum + halfLifeDecay(NOW - x.at, fatigueHalfLifeOf(SINGLE_SLUG)), 0)
+    expect(fatigue(build(week))).toBeCloseTo(1 - Math.exp(-raw), 12)
+  })
+
+  it('averages over the weeks begun since the first workout, up to four', () => {
+    for (const [days, weeks, weeksBefore] of [[7, 1, 1], [8, 2, 1], [14, 2, 2], [15, 3, 2], [21, 3, 3], [22, 4, 3], [28, 4, 4]]) {
+      const list = [{ at: NOW - days * DAY, sets: 8 }, { at: NOW - 3 * DAY, sets: 8 }, { at: NOW, sets: 8 }]
+      const weeksAt = at => at === NOW ? weeks : at === list[0].at ? 1 : weeksBefore
+      expect(fatigue(build(list)), `${days} days`).toBeCloseTo(reference(list, weeksAt), 12)
+    }
+    // Dividing by four whatever the log covers read this as a jump in training.
+    const second = [{ at: NOW - 3 * DAY, sets: 8 }, { at: NOW, sets: 8 }]
+    expect(fatigue(build(second))).toBeLessThan(reference(second, () => 4))
+  })
+
+  it('reads the same day every week as constant training from the start', () => {
+    // An hour later each week, so a session never sees the one of a week before in its own week.
+    const weekly = n => Array.from({ length: n }, (_, i) => session(NOW - (n - 1 - i) * (7 * DAY + HOUR)))
+    const settled = fatigue(weekly(12))
+    for (let n = 2; n < 12; n += 1) expect(Math.abs(fatigue(weekly(n)) - settled), `${n} weeks`).toBeLessThan(0.02)
+  })
+
+  it('changes nothing with 28 days of log or more before the sessions that count', () => {
+    let seed = 7
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 50; i += 1) {
+      // Every scored session is at most 30 days old, so 58 days covers the window of them all.
+      const start = NOW - (58 + Math.floor(random() * 100)) * DAY
+      const list = [{ at: start, sets: 8 }]
+      // One in each stretch of 100 hours, so no two are at the same moment.
+      for (let n = 0; n < 13; n += 1) {
+        list.push({ at: NOW - Math.floor((n + random()) * 100) * HOUR, sets: 1 + Math.floor(random() * 12) })
+      }
+      list.sort((a, b) => a.at - b.at)
+      expect(fatigue(build(list))).toBeCloseTo(reference(list, () => 4), 12)
+    }
+  })
+
+  it('reads a session as before from the fourth week of the log on', () => {
+    const at = days => fatigue([doneWorkoutAt(OTHER.id, NOW - days * DAY), session(NOW)])
+    const before = 1 - Math.exp(-gainOf(8, 8, 4))
+    for (const days of [22, 28, 60, 200]) expect(at(days)).toBeCloseTo(before, 12)
+    expect(at(21)).toBeLessThan(before - 1e-6)
+  })
+
+  it('still gives a muscle that is new in the log its higher gain', () => {
+    const others = [-20, -13, -6].map(days => doneWorkoutAt(OTHER.id, NOW + days * DAY, 8))
+    expect(fatigue([...others, session(NOW)])).toBeCloseTo(1 - Math.exp(-gainOf(8, 8, 3)), 12)
+    expect(fatigue([...others, session(NOW)])).toBeGreaterThan(fatigue([session(NOW)]))
+  })
+
+  it('does not take an activity, or a workout without a stimulus, for the start of the log', () => {
+    const alone = fatigue([session(NOW)])
+    const old = NOW - 40 * DAY
+    const none = [
+      { start: old, d: '2025-11-22', entries: [] },
+      { start: old, d: '2025-11-22' },
+      workoutAt(SINGLE.id, old, [{ done: false, w: 80, r: 8 }]),
+      workoutAt('an-import-nobody-knows', old, [{ done: true, w: 80, r: 8 }]),
+      { ...session(old), start: undefined, d: 'no day' },
+    ]
+    for (const workout of none) expect(fatigue([workout, session(NOW)])).toBe(alone)
+    const activities = [{ timestamp: NOW - 20 * DAY, sets: { [OTHER_SLUG]: 3 } }]
+    expect(fatigue([session(NOW)], NOW, { activities })).toBe(alone)
+  })
+
+  it('never rises while resting, also when the first workout leaves the pool', () => {
+    const histories = [
+      [session(NOW)],
+      [session(NOW - 9 * DAY), session(NOW - 2 * DAY), session(NOW)],
+      // 118 days old: out of the 120-day pool two days from now, but still the start of the log.
+      [session(NOW - 118 * DAY), session(NOW - 5 * DAY), session(NOW)],
+    ]
+    for (const history of histories) {
+      let previous = fatigue(history)
+      for (let hour = 1; hour <= 32 * 24; hour += 1) {
+        const value = fatigue(history, NOW + hour * HOUR)
+        expect(value).toBeLessThanOrEqual(previous + Number.EPSILON)
+        previous = value
+      }
+    }
+    const [first, , last] = histories[2]
+    const later = NOW + 3 * DAY
+    const decayed = 1 - Math.exp(-gainOf(8, 8, 4) * halfLifeDecay(3 * DAY, fatigueHalfLifeOf(SINGLE_SLUG)))
+    expect(fatigue([first, last], later)).toBeCloseTo(decayed, 12)
+  })
+
+  it('never rises when the latest workout is deleted', () => {
+    const history = [-12, -9, -5, -2, 0].map(days => session(NOW + days * DAY))
+    for (let n = history.length; n > 0; n -= 1) {
+      expect(fatigue(history.slice(0, n - 1))).toBeLessThanOrEqual(fatigue(history.slice(0, n)))
+    }
   })
 })
 
@@ -522,11 +639,9 @@ describe('accumulation and purity', () => {
     const halfLife = fatigueHalfLifeOf(SINGLE_SLUG)
     const ages = [64 * HOUR, 40 * HOUR]
     const workouts = ages.map(age => doneWorkoutAt(SINGLE.id, NOW - age))
-    // The older session trained alone; the newer one sees both sets in its windows.
-    const firstGain = effGain(1)
-    const secondGain = (2 + FATIGUE_NOVICE_WEEKLY_SETS) / (0.5 + FATIGUE_NOVICE_WEEKLY_SETS)
-    const raw = 1 / FATIGUE_SETS_PER_UNIT * firstGain * halfLifeDecay(ages[0], halfLife)
-      + 1 / FATIGUE_SETS_PER_UNIT * secondGain * halfLifeDecay(ages[1], halfLife)
+    // Both in the log's first week, so neither has a gain.
+    const raw = 1 / FATIGUE_SETS_PER_UNIT * halfLifeDecay(ages[0], halfLife)
+      + 1 / FATIGUE_SETS_PER_UNIT * halfLifeDecay(ages[1], halfLife)
     const expected = 1 - Math.exp(-raw)
 
     expect(fatigueOf(workouts, NOW)[SINGLE_SLUG]).toBeCloseTo(expected, 10)

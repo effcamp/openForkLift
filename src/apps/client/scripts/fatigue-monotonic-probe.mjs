@@ -26,8 +26,10 @@ let deletionComparisons = 0
 let largestIncrease = -Infinity
 for (let historyIndex = 0; historyIndex < 100; historyIndex += 1) {
   const sessionCount = 3 + Math.floor(random() * 10)
+  // Every other history is a log that began less than four weeks ago.
+  const spanDays = historyIndex % 2 ? 27 : 120
   const history = Array.from({ length: sessionCount }, () => {
-    const ageHours = Math.floor(random() * 120 * 24)
+    const ageHours = Math.floor(random() * spanDays * 24)
     const weight = 40 + Math.floor(random() * 141)
     const count = 1 + Math.floor(random() * 12)
     return workout(BASE - ageHours * HOUR, weight, count)
@@ -68,10 +70,12 @@ for (let historyIndex = 0; historyIndex < 100; historyIndex += 1) {
 if (comparisons !== 108000) throw new Error(`expected 108000 comparisons, got ${comparisons}`)
 
 // Pin the two history-edit invariants alongside the randomized property probes.
-const today = workout(BASE, 100, 5)
-const baseline = fatigueOf([today], BASE).chest
+// The log starts before both imports: an import that is the first workout makes the log longer,
+// which is meant to count (docs/design/FATIGUE_SETS_MODEL.md, "A short log").
+const log = [workout(BASE - 100 * DAY, 100, 1), workout(BASE, 100, 5)]
+const baseline = fatigueOf(log, BASE).chest
 for (const oldImport of [workout(BASE - 90 * DAY, 140, 10), workout(BASE - 90 * DAY, 100, 20)]) {
-  if (fatigueOf([oldImport, today], BASE).chest !== baseline) {
+  if (fatigueOf([oldImport, ...log], BASE).chest !== baseline) {
     throw new Error('an import older than the scan changed current fatigue')
   }
 }
