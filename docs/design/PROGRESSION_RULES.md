@@ -60,6 +60,7 @@ A workout with `short` (#476, [SHORT_ON_TIME.md](SHORT_ON_TIME.md)) can help, ne
 An exercise with `easy` (#549, [EASY_SESSION.md](EASY_SESSION.md)) is no session for progression at all: `sessions.ts`
 passes over it (`cut-sets.ts` `leavesNoTrace`), so the next target is what it was before. In such a workout an exercise that
 was not made easier, such as one with its top set brought back, counts when it was done in full, and otherwise leaves no trace either.
+In a plan that steps down, in full means every set at its own weight (`backoff.ts` `heavyEnough`).
 
 ## Adding a rule
 

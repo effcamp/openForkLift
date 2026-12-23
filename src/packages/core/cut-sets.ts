@@ -12,6 +12,8 @@
 //   cut       how many planned sets were cut, on the running session and in the finished workout.
 //             Only the sets progression reads: never a warm-up, a back-off set or one added on top.
 //             Progression keeps weight and aim after a session with one (progression/sessions.ts).
+import { heavyEnough } from './backoff.ts'
+import { overTarget, rpeOf, rpeTargetOf } from './effort-target.ts'
 import { isAssisted } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import type { Entry, ExCfg, SetRow, State, Workout } from './model.ts'
@@ -109,7 +111,8 @@ export const isEasy = (w: { easy?: unknown } | null | undefined): boolean => w?.
  * Whether a short workout says nothing about an exercise's next targets: a set was cut, or not everything asked for
  * was done. One fresh set to failure is no measure of three, and a rushed one no miss. Only an exercise done
  * in full counts, and that can only help. The same goes for an easy workout (easy-session.ts), where an exercise that
- * was made easier never counts. In every other workout the session speaks for itself.
+ * was made easier never counts, and one whose top set came back after lighter sets were done only as far as they were at
+ * their planned weight. In every other workout the session speaks for itself.
  */
 export function saysNothing(w: { short?: unknown; easy?: unknown } | null | undefined, entry: Entry): boolean {
   if (entry.easy === true) return true
@@ -126,7 +129,23 @@ export function saysNothing(w: { short?: unknown; easy?: unknown } | null | unde
     paced(s) &&
     (s.r == null || s.r >= repsAsked(asked, k)) &&
     (s.sec == null || s.sec >= (asked.sec ?? 0))
-  return count(rows, false) < (plannedSetCount(entry) ?? 1) || !rows.every(met) || lighterThanAsked(entry, rows)
+  return (
+    count(rows, false) < (plannedSetCount(entry) ?? 1) ||
+    !rows.every(met) ||
+    lighterThanAsked(entry, rows) ||
+    (isEasy(w) && !steppedDown(entry, rows))
+  )
+}
+
+// A step is stored as the other unit's usual one (units.ts convertStep), so for an exercise in a unit of its own it is up
+// to a tenth off what the sets are apart: 2.5 kg is 5 lb there, not 5.5. A set that was too light is a whole step off.
+const STEP_SLACK = 0.15
+
+// Whether the sets of a plan that steps down were at the weight of their step, as progression reads them.
+function steppedDown(entry: Entry, rows: Rows): boolean {
+  const asked = rows.slice(0, plannedSetCount(entry) ?? rows.length)
+  const rpe = rpeOf(asked.find(s => !s.failure && rpeOf(s) != null))
+  return asked.every(heavyEnough(entry, asked, overTarget(rpe, rpeTargetOf(entry.target)), 0, STEP_SLACK))
 }
 
 /**

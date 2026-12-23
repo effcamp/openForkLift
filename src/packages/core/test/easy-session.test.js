@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bringBack, easeEntry, easySession, replaceRows, stopsEarly } from '../easy-session.ts'
-import { viewEntry, withExUnit } from '../ex-unit.ts'
+import { exView, viewEntry, withExUnit } from '../ex-unit.ts'
 import { EXDB, isAssisted } from '../exercises.ts'
 import { buildCompletedWorkout } from '../finish-workout.ts'
 import { lastEntryFor, lastWarmupsFor } from '../history.ts'
@@ -185,6 +185,125 @@ describe('a lift without one', () => {
   })
 })
 
+describe('last time', () => {
+  // What was done last time, `rows` as [weight, reps] or whole rows, before today's plan.
+  const after = (cfg, rows, { extra = {}, entry = {}, ...mark } = {}) => {
+    const sets = rows.map(r => ({ ...(Array.isArray(r) ? { w: r[0], r: r[1] } : r), done: true }))
+    return state([cfg], { workouts: [{ id: 'a', d: '2026-02-01', start: 1, routineIds: ['r'], entries: [{ id: cfg.id, rid: 'r', sets, ...entry }], ...mark }], ...extra })
+  }
+  // Today as its plan has it, whatever the rule would make of last time.
+  const today = (cfg, ws) => ({ id: cfg.id, rid: 'r', target: cfg, sets: ws.map(w => (typeof w === 'object' ? { r: 8, done: false, ...w } : { w, r: 8, done: false })) })
+  const ws = e => work(e).map(s => s.w)
+  const eased = (cfg, last, plan, opts) => ws(easeEntry(after(cfg, last, opts), today(cfg, plan)))
+  const back = w => ({ w, backoff: true })
+  const topped = top(SQUAT)
+
+  it('is where a lift with equal sets starts from after a step up, and today’s plan where that is lighter', () => {
+    const cfg = lift(BENCH, { inc: 2.5 })
+    expect(eased(cfg, [[50, 8], [50, 8], [50, 8]], [55, 55, 55])).toEqual([45, 45])
+    expect(eased(cfg, [[50, 8], [50, 8], [50, 8]], [40, 40, 40])).toEqual([35, 35])
+    expect(eased(cfg, [[50, 8], [45, 8]], [55, 55, 55, 55])).toEqual([45, 40, 40])
+    // The curl that is 10% lighter than a step up, and so was no lighter than last time.
+    expect(eased(lift(RAISE, { inc: 1 }), [[10, 8], [10, 8]], [11, 11])).toEqual([9])
+  })
+
+  it('is what the lighter sets after a top set are, with the top set as planned', () => {
+    const S = after(topped, [[100, 5], { ...back(77.5), r: 8 }, { ...back(75), r: 8 }])
+    const plan = today(topped, [102.5, back(80), back(80)])
+    const e = easeEntry(S, plan)
+    expect(ws(e)).toEqual([77.5, 75])
+    expect(e.optional.sets).toMatchObject([{ w: 102.5 }])
+    expect(bringBack(e)).toEqual(plan)
+    expect(eased(topped, [[100, 5], back(85), back(85)].map(r => ({ r: 8, ...(Array.isArray(r) ? { w: r[0] } : r) })), [90, back(72.5), back(72.5)])).toEqual([72.5, 72.5])
+  })
+
+  it('has no back-off sets to go by after a day without any, and goes by the sets it had', () => {
+    expect(eased(topped, [[60, 8], [60, 8]], [100, back(85), back(85)])).toEqual([60, 60])
+    expect(eased(topped, [[100, 5]], [100, back(85), back(85)])).toEqual([85, 85])
+  })
+
+  it('is set by set in a plan that steps down and in a pyramid', () => {
+    expect(eased(lift(BENCH, { backoffStep: 2.5 }), [[57.5, 8], [55, 8], [52.5, 8]], [60, 57.5, 55])).toEqual([55, 52.5])
+    expect(eased(lift(BENCH, { pyramid: [12, 10, 8], prog: 'off' }), [[50, 12], [55, 10], [60, 8]], [52.5, 57.5, 62.5])).toEqual([50, 55])
+  })
+
+  it('goes by the heaviest set once sets were taken off, whose places say nothing', () => {
+    const cfg = lift(BENCH, { pyramid: [12, 10, 8], prog: 'off' })
+    expect(ws(easeEntry(after(cfg, [[50, 12], [55, 10], [60, 8]]), { ...today(cfg, [62.5]), cut: 2 }))).toEqual([55])
+  })
+
+  it('is the one with more help on an assistance machine', () => {
+    const cfg = lift(ASSISTED, { inc: 5 })
+    expect(eased(cfg, [[40, 8], [40, 8]], [35, 35])).toEqual([45])
+    expect(eased(cfg, [[40, 8], [40, 8]], [50, 50])).toEqual([55])
+    expect(eased(cfg, [[5, 8], [5, 8]], [0, 0])).toEqual([10])
+  })
+
+  it('is without added weight for a bodyweight exercise done without any, and says nothing for a lift with none logged', () => {
+    expect(eased(lift(BODY, { bodyweight: true }), [[0, 8], [0, 8]], [5, 5])).toEqual([0])
+    expect(eased(lift(BENCH), [[0, 8], [0, 8]], [60, 60])).toEqual([55])
+  })
+
+  it('is each side’s own, there and back', () => {
+    const cfg = lift(PULLDOWN, { side: true })
+    const sides = (l, r, more = {}) => ({ w: Math.max(l, r), r: 8, done: false, sides: { L: { w: l, r: 4, done: false }, R: { w: r, r: 4, done: false } }, ...more })
+    const S = after(cfg, [sides(40, 50), sides(40, 50)])
+    expect(work(easeEntry(S, today(cfg, [sides(55, 55), sides(55, 55)])))[0].sides).toMatchObject({ L: { w: 35 }, R: { w: 45 } })
+    const T = after({ ...cfg, sets: 1 }, [sides(80, 80), sides(40, 50, { backoff: true })])
+    const plan = today({ ...cfg, sets: 1 }, [sides(85, 85), sides(55, 55, { backoff: true })])
+    const e = easeEntry(T, plan)
+    expect(work(e)).toMatchObject([{ w: 50, sides: { L: { w: 40 }, R: { w: 50 } } }])
+    expect(bringBack(e)).toEqual(plan)
+  })
+
+  it('is read in the unit of the exercise, and comes back to the gram', () => {
+    const kg = lb => lb * 0.45359237
+    const cfg = { ...topped, id: BENCH }
+    const S = after(cfg, [[kg(200), 5], { ...back(kg(160)), r: 8 }], { extra: { exUnit: withExUnit({}, BENCH, 'lb', 1) } })
+    const plan = today(cfg, [kg(205), back(kg(165))])
+    const e = easeEntry(S, plan)
+    expect(ws(viewEntry(S, e))).toEqual([160])
+    expect(bringBack(e)).toEqual(plan)
+  })
+
+  it('is on the weights the gym has today, and means what a dumbbell weight means today', () => {
+    const stack = { stackWeights: { [PULLDOWN]: { unit: 'kg', weights: [40, 47, 54, 61], _ts: 1 } } }
+    expect(eased({ ...topped, id: PULLDOWN }, [[60, 5], { ...back(50), r: 8 }], [61, back(54)], { extra: stack })).toEqual([47])
+    const cfg = lift(RAISE, { dbLoad: 'each', inc: 1 })
+    expect(eased(cfg, [[20, 8], [20, 8]], [12, 12], { entry: { target: { ...cfg, dbLoad: 'total' } } })).toEqual([9])
+  })
+
+  it('is no easy day, and no day kept out of progression', () => {
+    const cfg = lift(BENCH)
+    for (const opts of [{ easy: true, entry: { easy: true } }, { excludeFromProgression: true }]) expect(eased(cfg, [[40, 8]], [60, 60], opts)).toEqual([55])
+  })
+
+  it('is from before the day of a workout that is logged later', () => {
+    const cfg = lift(BENCH)
+    const S = after(cfg, [[40, 8]])
+    expect(ws(easeEntry({ ...S, active: { id: 'b', d: '2026-01-15', start: 0, entries: [], backfill: { durationMin: 60 } } }, today(cfg, [60, 60])))).toEqual([55])
+  })
+
+  it('gives a weight typed before it was made easy back with the top set', () => {
+    const S = after(topped, [[100, 5], { ...back(77.5), r: 8 }])
+    const e = easeEntry(S, today(topped, [102.5, { ...back(82.5), weightOrigin: 'manual' }, back(80)]))
+    expect(ws(e)).toEqual([77.5, 77.5])
+    expect(ws(bringBack(e))).toEqual([102.5, 82.5, 80])
+  })
+
+  it('leaves what is done, and a weight of your own, when the top set comes back', () => {
+    const S = after(topped, [[100, 5], { ...back(75), r: 8 }])
+    const e = easeEntry(S, today(topped, [102.5, back(82.5), back(80), back(77.5)]))
+    expect(ws(e)).toEqual([75, 75, 75])
+    e.sets[0] = { ...e.sets[0], done: true }
+    expect(ws(bringBack(e))).toEqual([102.5, 75, 80, 77.5])
+    e.sets[1] = { ...e.sets[1], weightOrigin: 'manual' }
+    expect(ws(bringBack(e))).toEqual([102.5, 75, 75, 77.5])
+    e.sets[2] = { ...e.sets[2], w: 70, rpeFrom: 75 }
+    expect(work(bringBack(e))[3]).toMatchObject({ w: 70, rpeFrom: 77.5 })
+  })
+})
+
 describe('what stays as planned', () => {
   it('cardio, holds, carries, circuits and a routine kept out of progression', () => {
     const S = state([
@@ -334,6 +453,42 @@ describe.each(Object.entries(RULES).filter(([, cfg]) => cfg.backoffSets || cfg.b
   })
 })
 
+describe('a plan that steps down in a unit of its own', () => {
+  it('counts when the top set is back and every set is done, whichever unit it is read in', () => {
+    const lb = kg => kg / 0.45359237
+    const exUnit = withExUnit({}, BENCH, 'kg', 1)
+    for (const [first, counts] of [[60, true], [57.5, false]]) {
+      const sets = [62.5, first, 57.5].map(kg => ({ w: lb(kg), r: 8, done: true }))
+      const entry = { id: BENCH, rid: 'r', sets, target: { sets: 3, reps: 8, weight: lb(62.5), backoff: true, backoffStep: 5 } }
+      const S = state([], { unit: 'lb', exUnit, workouts: [{ id: 'a', d: '2026-02-01', entries: [entry], easy: true }] })
+      expect(!!lastEntryFor(S, BENCH, 'r')).toBe(counts)
+      expect(!!lastEntryFor(exView(S, BENCH), BENCH, 'r')).toBe(counts)
+    }
+  })
+})
+
+describe('a lighter set done before the top set is back', () => {
+  const run = cfg => {
+    const r = log(cfg)
+    r.full()
+    const before = r.next()
+    // The step up is not in the lighter sets, and the first of them stays as it was done.
+    r.easy(hit, e => bringBack(tick(e)))
+    return [r, before]
+  }
+
+  it('is no miss in a plan that steps down, and leaves no trace', () => {
+    const [r, before] = run(lift(BENCH, { backoff: true, prog: 'linear' }))
+    expect(work(r.S().workouts.at(-1).entries[0]).map(s => s.w)).toEqual([62.5, 57.5, 57.5])
+    expect(r.next()).toEqual(before)
+  })
+
+  it('has no say with back-off sets, so the top set counts', () => {
+    const [r] = run(top(BENCH, { prog: 'linear' }))
+    expect(r.next().plan).toMatchObject({ kind: 'up', weight: 105 })
+  })
+})
+
 describe('an easy workout in the log', () => {
   it('says so, and keeps no set that was left', () => {
     const r = log(top(BENCH))
@@ -374,7 +529,11 @@ describe('an easy workout in the log', () => {
 
   it('has its optional set in pounds after a switch', () => {
     const S = state([top(BENCH)])
-    const T = convertStateUnit({ ...S, active: { id: 'a', d: '2026-02-01', entries: easy(S), easy: true } }, 'lb')
-    expect(T.active.entries[0].optional.sets[0].w).toBe(220.5)
+    const [e] = easy(S)
+    e.optional.lighter = [{ w: 85, from: 87.5 }, { w: 85, from: 87.5 }]
+    const T = convertStateUnit({ ...S, active: { id: 'a', d: '2026-02-01', entries: [e], easy: true } }, 'lb')
+    const [lb] = T.active.entries
+    expect(lb.optional.sets[0].w).toBe(220.5)
+    expect(work(bringBack(lb)).map(s => s.w)).toEqual([220.5, 193, 193])
   })
 })

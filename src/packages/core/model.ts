@@ -118,8 +118,11 @@ export interface Entry {
   cut?: number
   /** Made easier for the day (easy-session.ts): it says nothing about the next targets (cut-sets.ts leavesNoTrace). */
   easy?: boolean
-  /** In a running easy session: the planned top sets, taken out until they are brought back, and how many work sets go before them. */
-  optional?: { at: number; sets: SetRow[] } | null
+  /**
+   * In a running easy session: the planned top sets, taken out until they are brought back, and how many work sets go
+   * before them. `lighter`: the weight each other set was given and its planned one, when a planned step up was left out.
+   */
+  optional?: { at: number; sets: SetRow[]; lighter?: { w: number; from: number }[] | null } | null
   /** A legacy record's top weight, from before every row carried its load. */
   topW?: number | null
   /** The coach's or planner's rows it was built from, as stored (session-targets.ts). */

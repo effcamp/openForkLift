@@ -294,7 +294,12 @@ export function reRoundOpenSets(S: GymState | null | undefined): number {
     const sets = e.sets.map(move)
     moved += sets.filter((s, i) => s !== e.sets[i]).length
     // The optional set of an easy session waits outside the rows (core/easy-session.ts).
-    const optional = e.optional ? { ...e.optional, sets: e.optional.sets.map(move) } : null
+    // Its other sets' planned weights too, also when no set itself has to move.
+    const lighter = e.optional?.lighter?.map(x => ({ w: Number(snap(x.w)), from: Number(snap(x.from)) }))
+    const optional = e.optional
+      ? { ...e.optional, sets: e.optional.sets.map(move), ...(lighter ? { lighter } : {}) }
+      : null
+    touched ||= !!lighter?.some((x, i) => x.w !== e.optional?.lighter?.[i]?.w || x.from !== e.optional.lighter[i]?.from)
     changed ||= touched
     return touched ? { ...e, sets, ...(optional ? { optional } : {}) } : e
   })
