@@ -58,6 +58,16 @@ describe('the lists', () => {
     expect(listsInFixedIds(r, inFixedIds(S))).toEqual(r)
   })
 
+  it('take only what was touched since the server had the day for an edit, and one that was read in always', () => {
+    const [d, was] = ['2026-11-05', 'weigh_in:2026-11-05|20']
+    const ins = [read('old', 80, 20), read('new', 81, 21), { ...read('hub', 82, 3), src: 'hc' }]
+    const day = asState({ bodyweight: [{ d, w: 80, t: 21, ins }] })
+    const pending = { [was]: { at: 90, deleted: true as const }, [`weigh_in:${d}|21`]: { at: 90 } }
+    const r = listsInFixedIds(recs({ confirmed: { [was]: { at: 10 } }, pending }), day)
+    const key = (id: string) => `weigh_in:${d}.${id}`
+    expect(r.pending).toEqual({ [key('old')]: { at: 10 }, [key('new')]: { at: 90 }, [key('hub')]: { at: 90 } })
+  })
+
   it('remember a day that was deleted until the server says what was in it, and take nothing else', () => {
     const r = listsInFixedIds(
       recs({

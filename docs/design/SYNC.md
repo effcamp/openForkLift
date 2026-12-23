@@ -98,7 +98,7 @@ server and each phone come to the same one by themselves:
 - **A weigh-in without a time** (only those of before) comes first on its day. What the moment of typing tells depends on the zone it is read
   in, and every side has to come to one value.
 - **The app** does it wherever a copy of then turns up: the save, a kept copy, the open question of a sign-in, a backup (`store/profile/fixed-ids.ts`). An
-  edit of a day that waits becomes one of each of its readings. What was in a day that was deleted the lists do not say. So they
+  edit of a day that waits becomes one of each reading that was touched since, which the times in them tell. What was in a day that was deleted the lists do not say. So they
   remember the day (`days`), and what the server then tells of it, as it was last known here, is deleted.
 - An app from before is of another [contract](../API_CONTRACT.md): it waits, with its edits, until it is updated.
 
@@ -318,8 +318,6 @@ move one of them again.
 - A device that slept through two switches, one of them with only the label, goes by the last.
 - After a restore, with one of the lost switches having changed only the label, a number can be off by the factor between kg and lb: the
   devices make the switches again in the order they come back, around records that were written meanwhile.
-- A day of weigh-ins that was edited with v0.71 and had not been sent before the update counts as edited in each of its readings. A
-  correction of another one of them, made elsewhere before that, loses.
 - An old app sends moved records whole. When it had not heard of an edit or a deletion of one of those, its older copy still
   wins over that, also over one a newer device made. That is so until the old calls go (step 9).
 

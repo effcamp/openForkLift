@@ -494,6 +494,21 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
     expect(read(copyOf(d.process)).map(([id]) => id)).toEqual(ids)
   })
 
+  it('and what it did to a reading that was not touched here, on a day that was edited here', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting')
+    const S = w.server.profile()
+    const next = JSON.parse(JSON.stringify(S))
+    // "b" of the 21st is deleted there and "g" of the 26th corrected, before the edits of this phone.
+    next.bodyweight.find(b => b.d === '2026-11-21').ins.splice(1, 1)
+    next.bodyweight.find(b => b.d === '2026-11-26').ins[0].w = 70
+    w.server.writeDiff(S, next, w.server.recs.get('weigh_in:2026-11-21.b').at + 1)
+    await start(w, d)
+    await online(w, d)
+    const want = READINGS.filter(([id]) => id !== '2026-11-21.b').map(r => (r[0] === '2026-11-26.g' ? [r[0], r[1], 70] : r))
+    expect(read(w.server.profile())).toEqual(want)
+    expect(read(copyOf(d.process))).toEqual(want)
+  })
+
   it('a day whose correction was never answered, and that was deleted then, does not come back', async () => {
     const { w, d } = phone('v0.71.4', 'waiting')
     const FILE = 'DATA/forklift-save.json'
