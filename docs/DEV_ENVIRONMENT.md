@@ -114,9 +114,10 @@ start from. It needs nothing but Docker.
 
 ## Running only the tests a change touches
 
-The app's full Vitest run takes a minute or more, mostly
-per-file start-up: every file gets its own isolated worker. In the inner loop, run only what your
-change can affect, and leave the full run for before you push. From `src/apps/client`:
+Here you run what your change can affect; CI runs everything on every PR, on GitHub's machines, in about 4
+minutes. The app's full run is over 700 files, each with its own isolated worker: with several agents on one machine it
+took 5 to 8 minutes and failed on timeouts (measured 2026-12-23), so don't run it here, not even once before you push.
+From `src/apps/client`:
 
 | Command | Runs |
 | --- | --- |
@@ -127,8 +128,14 @@ change can affect, and leave the full run for before you push. From `src/apps/cl
 | `pnpm exec vitest run lib/foo.test.js` | One file (add `-t "name"` for one test). |
 
 "Affected" follows the import graph, so a change to a widely used module (`lib/api.ts`, the
-store, `test/setup.js`, the Vite config) still runs most or all of the suite. `pnpm test` runs
-everything.
+store, `test/setup.js`, the Vite config) still runs most or all of the suite. Then name the files that matter
+(`pnpm exec vitest run store/ lib/api.test.js`) and leave the rest to CI. `pnpm test` runs everything.
+
+**Six at a time.** Outside CI, Vitest runs at most 6 test files at once in the app, food and the MCP server
+(`maxWorkers` in their configs), so that one run doesn't take the whole machine. `--maxWorkers=12` overrides it.
+
+**What stays here.** `pnpm sim:sync` after a change to the sync (below), and the emulator for what only a phone shows
+(e2e/README.md): CI does neither.
 
 **Time zones.** `pnpm test:tz [files]` (here and in `src/packages/core`) runs tests in UTC, America/Halifax and
 Australia/Lord_Howe, one after the other; run it on what you change around dates and times. `TZ_ZONES=Asia/Tokyo`

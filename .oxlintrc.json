@@ -112,7 +112,7 @@
     {
       // A service's settings come from its config.ts, checked when it starts (docs/ENV.md).
       "files": ["src/services/**/*.ts", "src/packages/**/*.ts"],
-      "excludeFiles": ["**/config.ts", "**/test/**", "src/packages/test-postgres/**"],
+      "excludeFiles": ["**/config.ts", "**/vitest.config.ts", "**/test/**", "src/packages/test-postgres/**"],
       "rules": { "node/no-process-env": "error" }
     },
     {
