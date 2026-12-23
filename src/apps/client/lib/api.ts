@@ -35,16 +35,51 @@ let pairingRead = () => {}
 const readingPairing = new Promise<void>(resolve => {
   pairingRead = resolve
 })
-/** Says which server this phone is paired with; without one (`''`), that it has none. */
-export function setRemoteAuth(base: string | null | undefined, token: string | null | undefined): void {
+// How to read the token of the server above from the phone's secure storage, while that has not been done. It can be slow
+// or fail for a while, and then the phone is as good as offline: no request goes without the token, since the server would
+// answer that it does not know this phone.
+let readToken: (() => Promise<string>) | null = null
+let reading: Promise<void> | null = null
+/** Says which server this phone is paired with; without one (`''`), that it has none. Its token, or how to read that
+    (lib/remote.ts readToken: '' when there is none, and it rejects when that cannot be told). */
+export function setRemoteAuth(
+  base: string | null | undefined,
+  token: string | (() => Promise<string>) | null | undefined
+): void {
   remoteBase = base || ''
-  remoteToken = token || null
+  remoteToken = typeof token === 'string' ? token || null : null
+  readToken = typeof token === 'function' ? token : null
+  reading = null
   pairingKnown = true
   pairingRead()
 }
+/** Paired, and the token could not be read so far. */
+export const tokenUnread = (): boolean => !!remoteBase && !!readToken
+async function readOnce(read: () => Promise<string>): Promise<void> {
+  const token = await read()
+  if (read !== readToken) return // signed in, or away, meanwhile
+  remoteToken = token || null
+  readToken = null
+}
+/** A phone's request that has no token to go with: made once that is read. */
+async function onceRead<R>(request: () => Promise<R>): Promise<R> {
+  if (!readToken) throw notPaired()
+  reading ??= readOnce(readToken)
+  const mine = reading
+  try {
+    await mine
+  } catch {
+    if (reading === mine) reading = null // the next one tries again
+    // No status, as for a server that could not be reached: what is waiting goes on waiting.
+    throw failure(t('This phone can’t read its saved sign-in right now.'), 'token-unread')
+  }
+  return request()
+}
 /** A phone's request with no server to go to: refused, or made once the phone knows its server. */
 const withoutServer = <R>(request: () => Promise<R>): Promise<R> =>
-  pairingKnown ? Promise.reject(notPaired()) : readingPairing.then(request)
+  !pairingKnown ? readingPairing.then(request) : remoteBase ? onceRead(request) : Promise.reject(notPaired())
+/** A phone with no server, or with no token for it. */
+const isUnready = () => MOBILE && !(remoteBase && remoteToken)
 // A Cloudflare Access service token (lib/cf-access.ts): sent only to the origin it was entered
 // for, never on a same-origin request, where the browser's own Access session cookie already
 // does the job, and never to a server that merely happens to be paired or typed in.
@@ -121,7 +156,7 @@ function send<R>(
   // server, which answers ANY path, PUT included, with index.html and a 200, so a push "landed"
   // there and the change was marked as synced while the server never saw it. status 0, not
   // undefined: this is not "offline", and the store must not show it as such.
-  if (MOBILE && !remoteBase) return withoutServer(() => send(path, init, timeout, read))
+  if (isUnready()) return withoutServer(() => send(path, init, timeout, read))
   const headers: Headers_ = Object.assign(
     { 'Content-Type': 'application/json' },
     init.headers as Headers_ | undefined,
@@ -435,7 +470,7 @@ export async function apiBlob(
   path: string,
   opts: { expectSize?: number; idleMs?: number; fetchImpl?: typeof fetch } = {}
 ): Promise<Blob> {
-  if (MOBILE && !remoteBase) return withoutServer(() => apiBlob(path, opts))
+  if (isUnready()) return withoutServer(() => apiBlob(path, opts))
   const { expectSize, idleMs = 30000, fetchImpl = globalThis.fetch } = opts
   const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
@@ -489,7 +524,7 @@ export function apiUpload(
     headers?: Headers_ | null
   } = {}
 ): Promise<ApiBody> {
-  if (MOBILE && !remoteBase) return withoutServer(() => apiUpload(path, blob, mime, opts))
+  if (isUnready()) return withoutServer(() => apiUpload(path, blob, mime, opts))
   const { onProgress, idleMs = 60000, XHR = globalThis.XMLHttpRequest, headers = null } = opts
   return new Promise((resolve, reject) => {
     const xhr = new XHR()

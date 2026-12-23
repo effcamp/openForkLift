@@ -956,6 +956,84 @@ describe('the device token', () => {
   })
 })
 
+// Reported as "Your server no longer accepts this phone" right after a start: the token had not come out of the phone's
+// secure storage in time, and the requests went without it.
+describe('a secure storage that is slow or fails', () => {
+  // `answers`: what each read of it does, the last one from then on.
+  async function phoneWith(...answers) {
+    pairedPhone()
+    const before = await freshStore()
+    await before.getState().boot()
+    await before.getState().saveNow()
+    const files = [...h.files]
+    before.setState({ user: null, ready: false })
+    await sleep(1000)
+    h.files.clear()
+    for (const [k, v] of files) h.files.set(k, v)
+    installFetch()
+    const reads = { n: 0 }
+    vi.doMock('@aparajita/capacitor-secure-storage', () => ({
+      SecureStorage: { get: async k => (k === 'forklift.deviceToken' ? answers[Math.min(reads.n++, answers.length - 1)]() : null), set: async () => {}, remove: async () => {} },
+    }))
+    return { useStore: await freshStore(), reads }
+  }
+  afterEach(() => { vi.doUnmock('@aparajita/capacitor-secure-storage') })
+  const never = () => new Promise(() => {})
+  const busy = () => { throw new Error('keystore busy') }
+  const token = () => 'TOKEN-OLD'
+  const auths = () => [...new Set(serverCalls().map(c => c.auth))]
+
+  it.each([['is slow', never], ['fails', busy]])('that %s is no refusal: nothing goes out without the token, and it is tried again', async (_name, bad) => {
+    const srv = serverWith(SERVER_STATE)
+    const { useStore } = await phoneWith(bad, bad, bad, bad, token)
+    const booted = useStore.getState().boot()
+    const food = (await import('../lib/api.ts')).api('/api/me').catch(e => e) // a screen that asks before the start is through
+    await sleep(10_000)
+    await booted
+    expect(await food).toMatchObject({ code: 'token-unread' })
+    expect(serverCalls()).toEqual([])
+    expect(useStore.getState().user).toMatchObject({ id: USER.id })
+    expect(useStore.getState().sync).toMatchObject({ status: 'offline', auth: false, lastError: { code: 'token-unread' } })
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await sleep(15_000)
+    expect(serverCalls()).toEqual([])
+    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 1 })
+
+    await useStore.getState().syncNow() // as the app does every half minute
+    expect(useStore.getState().sync.status).toBe('ok')
+    expect(auths()).toEqual(['Bearer TOKEN-OLD'])
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2'])
+  })
+
+  it('that has no token says that the phone has to sign in again', async () => {
+    serverWith(SERVER_STATE)
+    const { useStore } = await phoneWith(() => null)
+    await useStore.getState().boot()
+    expect(serverCalls()).toEqual([])
+    expect(useStore.getState().sync).toMatchObject({ status: 'auth', server: BASE, lastError: { code: 'not-paired' } })
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+  })
+
+  it('signing in on another server: until the account is switched over, requests still go to the old one', async () => {
+    serverWith(SERVER_STATE)
+    const { useStore } = await phoneWith(token)
+    await useStore.getState().boot()
+    const { connect } = await import('../lib/remote.ts')
+    const OTHER = 'https://other.example.com'
+    const { fetch } = globalThis
+    let during
+    globalThis.fetch = window.fetch = vi.fn(async (url, init) => {
+      if (!String(url).startsWith(OTHER)) return fetch(url, init)
+      during = (await import('../lib/api.ts')).remoteAuth()
+      return json(200, { token: 'T2', user: { id: 'u2', name: 'bea' } })
+    })
+    const signedIn = connect(OTHER, 'pw')
+    await signedIn
+    expect(during.base).toBe(BASE)
+    expect((await import('../lib/api.ts')).remoteAuth().base).toBe(OTHER)
+  })
+})
+
 describe('a request that never answers', () => {
   it('gives up after its timeout: the change stays owed, the phone says it is offline, and the next push goes out', async () => {
     pairedPhone()

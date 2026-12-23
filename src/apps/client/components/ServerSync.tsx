@@ -80,6 +80,16 @@ type Err = NonNullable<SyncInfo['lastError']>
 
 // No network on the device, or no answer from the server.
 function offlineView(online: boolean, err: Err, pending: SyncInfo['pending']): ConnectionView {
+  // The phone's secure storage is slow or locked (lib/remote.ts): tried again by itself, and signing in again helps where
+  // it stays that way.
+  if (err.code === 'token-unread')
+    return {
+      tone: 'off',
+      icon: 'cloudSlash',
+      action: 'pair',
+      line: t('This phone can’t read its saved sign-in right now.'),
+      banner: t('This phone can’t read its saved sign-in right now. It keeps trying, and your changes are kept here.')
+    }
   if (online)
     return {
       tone: 'off',

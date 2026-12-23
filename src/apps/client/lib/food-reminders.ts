@@ -35,7 +35,7 @@ import {
 } from '@forklift/core/food-reminders'
 import type { DiaryDay, MealPlanItem, StackItem } from '@forklift/contract/food/types'
 import { MOBILE } from './mobile.ts'
-import { remoteAuth } from './api.ts'
+import { remoteAuth, tokenUnread } from './api.ts'
 import { plannedOn } from './food-plan.ts'
 import { mealLabel } from './food-labels.ts'
 import { servingUnitLabel } from './supplement-labels.ts'
@@ -294,7 +294,7 @@ const plugin = (): Promise<{ p: FoodRemindersPlugin } | null> =>
 export async function armFoodReminders(r: Handover): Promise<boolean> {
   const pl = await plugin()
   const auth = remoteAuth()
-  if (!pl) return false
+  if (!pl || (!auth && tokenUnread())) return false // what the phone has stays right
   try {
     if (!auth) {
       await pl.p.clear()
