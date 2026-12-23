@@ -131,7 +131,7 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/components/FoodSupplements.tsx": {
-   "typescript(no-misused-promises)": 3
+   "typescript(no-misused-promises)": 2
   },
   "src/apps/client/components/FoodTraining.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 3

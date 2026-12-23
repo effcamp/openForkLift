@@ -51,15 +51,21 @@ export function dueDoses(items: StackItem[]): Dose[] {
 }
 
 /** Doses by time of day, so a morning stack can be taken in one tap. */
-export function dosesByTime(doses: Dose[]): { time: string; doses: Dose[]; open: Dose[] }[] {
-  const out: { time: string; doses: Dose[]; open: Dose[] }[] = []
+export function dosesByTime(doses: Dose[]): { time: string; doses: Dose[] }[] {
+  const out: { time: string; doses: Dose[] }[] = []
   for (const d of doses) {
-    let g = out.find(x => x.time === d.time)
-    if (!g) out.push((g = { time: d.time, doses: [], open: [] }))
-    g.doses.push(d)
-    if (!d.taken) g.open.push(d)
+    const g = out.find(x => x.time === d.time)
+    if (g) g.doses.push(d)
+    else out.push({ time: d.time, doses: [d] })
   }
   return out
+}
+
+/** The day with the next one to take on top: the doses still open, then those taken, each in the order of dueDoses (#546). */
+export function nextFirst(items: StackItem[], intakes: Intake[]): { open: Dose[]; taken: Dose[] } {
+  const doses = dueDoses(items)
+  const isTaken = (d: Dose) => d.taken || intakeOf(d, intakes) !== undefined
+  return { open: doses.filter(d => !isTaken(d)), taken: doses.filter(isTaken) }
 }
 
 /** How many of the day's doses are taken, of how many due. */
