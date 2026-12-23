@@ -478,9 +478,10 @@ describe('a log shorter than the chronic window', () => {
       const list = [{ at: NOW - days * DAY, sets: 8 }, { at: NOW - 3 * DAY, sets: 8 }, { at: NOW, sets: 8 }]
       const weeksAt = at => at === NOW ? weeks : at === list[0].at ? 1 : weeksBefore
       expect(fatigue(build(list)), `${days} days`).toBeCloseTo(reference(list, weeksAt), 12)
-      // Dividing by four whatever the log covers read these as a jump in training.
-      if (days <= 21) expect(fatigue(build(list))).toBeLessThan(reference(list, () => 4))
     }
+    // Dividing by four whatever the log covers read this as a jump in training.
+    const second = [{ at: NOW - 3 * DAY, sets: 8 }, { at: NOW, sets: 8 }]
+    expect(fatigue(build(second))).toBeLessThan(reference(second, () => 4))
   })
 
   it('reads the same day every week as constant training from the start', () => {
