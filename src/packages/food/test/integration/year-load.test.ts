@@ -2,7 +2,7 @@
 // API answers in reasonable time and the year views stay complete.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
-import { exported, freshDb, run, signUp, userOf } from '../helpers'
+import { exported, freshDb, run, signUp, userOf, weighed } from '../helpers'
 import type { FoodOp } from '@forklift/contract/food/ops'
 import { rings } from '@/modules/analytics/service'
 import { upsertFoods } from '@/modules/foods/service'
@@ -33,7 +33,7 @@ beforeAll(async () => {
     select e.user_id, (${FROM}::date + d), (array['breakfast','lunch','dinner','snacks'])[1 + (n % 4)], n, e.food_id, e.source_kind, e.name, e.amount, e.unit, e.equivalent_quantity, e.equivalent_unit, e.nutrients, e.nutrient_flags, e.snapshot
     from diary_entries e, generate_series(0, 364) d, generate_series(1, 9) n
     where e.id = ${first.json.entry.id}`)
-  await h.db.execute(sql`insert into body_weights (user_id, date, weight_kg, source) select ${u.id}::uuid, (${FROM}::date + d), 80 - d * 0.01, 'manual' from generate_series(0, 364) d`)
+  weighed(FROM, 365, (d) => 80 - d * 0.01)
   const n = await h.db.execute(sql`select count(*)::int as n from diary_entries where user_id = ${u.id}`)
   expect((((n as unknown as { rows?: { n: number }[] }).rows ?? (n as unknown as { n: number }[]))[0]).n).toBeGreaterThan(3000)
 }, 120_000)
