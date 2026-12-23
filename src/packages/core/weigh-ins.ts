@@ -1,58 +1,65 @@
 // Several weigh-ins a day, each with its time (#859).
 //
-// S.bodyweight stays what it always was to everything that reads it: one entry per day,
-// `{ d, w, t, src? }`, sorted by day, `w` that day's weight and `t` when the day was last edited.
-// What is new rides inside the day, where an older app keeps it without knowing it:
+// To everything that reads it, S.bodyweight is one entry per day, `{ d, w, t, src? }`, sorted by day, with the day's
+// readings in it:
 //
-//   { d: '2026-10-28', w: 80.1, t: 1761630000000,
-//     ins: [ { id: 'k3x9a', at: '07:12', w: 80.1, t: 1761630000000 },
-//            { id: 'p0q2c', at: '21:40', w: 81.0, t: 1761675000000, src: 'health', sid: '…' } ],
-//     gone: { r8a1d: 1761650000000 } }
+//   { d: '2026-10-28', w: 80.1, t: 1761675000000,
+//     ins: [ { id: 'k3x9a', d: '2026-10-28', at: '07:12', w: 80.1, t: 1761630000000 },
+//            { id: 'p0q2c', d: '2026-10-28', at: '21:40', w: 81.0, t: 1761675000000, src: 'health', sid: '…' } ] }
 //
-//   - `ins`, the readings of the day: a stable id (unique within the day), `at` the local time
-//     of day ('HH:MM', null when it is not known), the weight in the profile's unit, `t` when the
-//     reading was last edited, `src` when it was read from the health hub or a file (the same
-//     mark the day used to carry), `sid` the hub's own id of the sample.
-//   - `gone`, the readings removed from a day that still has others: id → when. A reading edited
-//     after its removal comes back, as everywhere else in the sync.
-//   - `w` is a mirror: the day's one value as the profile's "Daily value" setting
-//     (S.bwDaily: 'first', the default, since a morning weight is the one worth comparing,
-//     'avg' or 'last') picks it from the readings. Every chart, the trend, the goal line, the
-//     widgets, Wrapped, the Coach and the MCP server read `w` and so all agree.
-//   - `t` is the latest stamp of the day: of its readings and of its removals.
+//   - `ins` is what is kept: each reading is a record of its own in the sync, by an `id` that never changes (root
+//     docs/design/SYNC.md). `at` is the local time of day ('HH:MM', null when it is not known), `w` the weight in the
+//     profile's unit, `t` when it was typed, or taken where it was read in, `src` where from, `sid` the health hub's own id
+//     of the sample. A reading that a scale gave has `seen: { t, kg }`, the moment and the kilograms measured, which stay
+//     when somebody corrects it, and in `body` what else it measured (body-values.ts), its masses in kg.
+//   - The rest of the day is worked out from its readings (dayFrom) and kept nowhere. `w` is the day's one value as the
+//     profile's "Daily value" setting (S.bwDaily: 'first', the default, since a morning weight is the one worth
+//     comparing, 'avg' or 'last') picks it. Every chart, the trend, the goal line, the widgets and the MCP server
+//     read `w` and so all agree.
+//   - A reading that somebody deletes leaves its moment and weight in S.weighInsGone, by its id, so that no copy of it
+//     comes back from the health hub or an import.
 //
-// A day with no `ins` is a weigh-in from before: one reading, no time, id '0' (readingsOf).
-//
-// Older apps (1.4.3 and before) merge whole days, the later `t` winning, and edit a day in place
-// (`ex.w = n; ex.t = now`). So a day they did not touch travels through them whole, `ins` and all.
-// A day they edited has a `t` its readings do not explain and a `w` that is not the daily value:
-// that edit is taken as a correction of the reading the daily value came from (absorbLegacyEdit),
-// the way that app's user saw it. Deleting a day there deletes the whole day, as it did.
+// Up to v0.71 the day was the record, and a reading's id was unique only within it. reading-ids.ts gives those their ids,
+// wherever such a day turns up (a save, a backup, a day written by a script).
 
-import type { ISODate, Millis } from './model.ts'
-import { clockOf, dayOf as calendarDayOf, instantAt, isDay } from './time.ts'
+import type { BodyValues } from './body-values.ts'
+import type { ISODate, Millis, WeighInGone } from './model.ts'
+import { dailyValue, fixedIds, isFixed } from './reading-ids.ts'
+import { clockOf, dayOf as calendarDayOf, instantAt, isDay, isInstant } from './time.ts'
 
+export { dailyValue }
 export type DailyMode = 'first' | 'avg' | 'last'
 export const DAILY_MODES: readonly DailyMode[] = ['first', 'avg', 'last']
 export const DEFAULT_TIME = '08:00'
-const LEGACY_ID = '0'
+const LB_PER_KG = 2.2046226218
 
 /** One weigh-in of a day (see the header). */
 export interface Reading extends ReadingFields {
   id: string
 }
 interface ReadingFields {
+  /** Its day. */
+  d?: ISODate
   /** Local time of day, 'HH:MM', or null when it is not known. */
-  at: string | null
+  at?: string | null
   /** In the profile's unit. */
   w: number
-  /** When it was last edited. */
+  /** When it was typed or last corrected; when it was taken, for one that was read in. */
   t?: Millis
-  /** 'health' or a file it was read from. */
+  /** 'health', 'scale', 'openscale', or a file it was read from. */
   src?: string
   /** The health hub's own id of the sample. */
   sid?: string
+  /** What a scale measured, and when, however the reading was corrected since. */
+  seen?: Seen
+  /** What else the scale measured (body-values.ts). */
+  body?: BodyValues
   [key: string]: unknown
+}
+/** The moment and the weight of a weigh-in as measured. Always in kg. */
+export interface Seen {
+  t: Millis
+  kg: number
 }
 
 /** A reading as stored: an older or hand-edited profile can hold a number for its id. */
@@ -68,8 +75,6 @@ export interface WeighInDay {
   t?: Millis
   src?: string
   ins?: StoredReading[]
-  /** Readings removed from the day: id → when. */
-  gone?: Record<string, number>
   [key: string]: unknown
 }
 
@@ -82,32 +87,31 @@ export interface ReadingInput {
   id?: string | null
   src?: string | null
   sid?: string | null
+  seen?: Seen | null
+  body?: BodyValues | null
 }
 
 /** What these helpers read and write of the profile. */
 export interface WeighInState {
   bodyweight?: (WeighInDay | null)[]
   bwDaily?: unknown
+  unit?: unknown
+  weighInsGone?: Record<string, WeighInGone | null | undefined>
 }
 
 /** What Undo needs to put a removed reading back. */
 export interface WeighInUndo {
   d: ISODate
   reading: Reading
-  day: WeighInDay | null
 }
 
 type Obj = Record<string, unknown>
 const list = <T>(v: readonly T[] | null | undefined): readonly T[] => (Array.isArray(v) ? (v as readonly T[]) : [])
-const drop = (map: object, key: string): void => {
-  Reflect.deleteProperty(map, key)
-}
 const isMap = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
 const num = (v: unknown): number => Number(v) || 0
 const round1 = (n: unknown): number => Math.round(Number(n) * 10) / 10
 const round2 = (n: number): number => Math.round(n * 100) / 100
 const p2 = (n: number): string => String(n).padStart(2, '0')
-const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
 /** The profile's choice of daily value; anything unknown reads as 'first'. */
 export const dailyModeOf = (S: { bwDaily?: unknown } | null | undefined): DailyMode =>
@@ -141,203 +145,193 @@ export function hashId(str: string): string {
   return (h >>> 0).toString(36)
 }
 
-/** A new reading id: short, random, unique enough within a day. */
-export const newReadingId = (): string => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3)
+/** A new reading id: short, random, unique enough within a profile. */
+export const newReadingId = (): string => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
 // Readings by time of day; one without a time first (an old weigh-in was nearly always the
-// morning's), then by when it was entered.
+// morning's), then by when it was entered. Never a tie: every device has them in one order.
 const byTime = (a: Reading, b: Reading): number => {
   const x = a.at || ''
   const y = b.at || ''
-  return x < y ? -1 : x > y ? 1 : num(a.t) - num(b.t)
+  return x < y ? -1 : x > y ? 1 : num(a.t) - num(b.t) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 }
 
+/** The time of a reading. One from before a day had several says none: the moment it was typed is it, when that was on its
+    own day. Worked out where it is read, since only the device knows the zone. */
+function clockIn(r: Obj): string | null {
+  if (r.at !== undefined) return cleanTime(r.at)
+  const t = num(r.t)
+  return t > 0 && r.d !== undefined && dayOf(t) === r.d ? timeOf(t) : null
+}
 function cleanReading(r: unknown): Reading | null {
   if (!isMap(r) || r.id == null || !(Number(r.w) > 0)) return null
   // oxlint-disable-next-line typescript/no-base-to-string -- an id is a string or a number
-  const out: Reading = { ...r, id: String(r.id), at: cleanTime(r.at), w: Number(r.w) }
+  const out: Reading = { ...r, id: String(r.id), at: clockIn(r), w: Number(r.w) }
   if (out.t != null) out.t = num(out.t)
   return out
 }
 const readingOrNot = (r: Reading | null): r is Reading => r !== null
 
-/**
- * The readings of one day, sorted by time. A day from before (`ins` absent) is one reading with
- * id '0', its time the moment it was typed when that was on its own day.
- */
+/** The readings of one day, sorted by time, whichever version of the app wrote it. */
 export function readingsOf(e: unknown): Reading[] {
   if (!isMap(e)) return []
-  if (Array.isArray(e.ins)) return (e.ins as unknown[]).map(cleanReading).filter(readingOrNot).sort(byTime)
-  if (!(Number(e.w) > 0)) return []
-  const t = num(e.t)
-  const r: Reading = { id: LEGACY_ID, at: t > 0 && dayOf(t) === e.d ? timeOf(t) : null, w: Number(e.w), t }
-  if (typeof e.src === 'string' && e.src) r.src = e.src
-  return [r]
+  const kept = isFixed(e) ? (e.ins as unknown[]) : fixedIds([e]).map(x => x.data)
+  return kept.map(cleanReading).filter(readingOrNot).sort(byTime)
 }
 
-/** The one value of a day from its readings: the first, the average or the last. */
-export function dailyValue(
-  readings: readonly ({ w?: unknown } | null | undefined)[] | null | undefined,
-  mode: string = 'first'
-): number | null {
-  const rs = list(readings).filter(r => Number(r?.w) > 0)
-  const first = rs[0]
-  const last = rs.at(-1)
-  if (!first || !last) return null
-  if (mode === 'last') return Number(last.w)
-  if (mode === 'avg') return round2(rs.reduce((s, r) => s + Number(r?.w), 0) / rs.length)
-  return Number(first.w)
+/* ---- the days and their records ---- */
+
+/** A reading as a record: its id, and all that is kept of it. What is no reading goes by its place in the list. */
+export interface ReadingRecord {
+  id: string
+  data: unknown
 }
 
-/** The latest stamp a day's readings and removals explain. */
-export function stampOf(e: Partial<WeighInDay> | null | undefined): number {
-  let m = 0
-  for (const r of list(e?.ins)) m = Math.max(m, num((r as StoredReading | null)?.t))
-  if (isMap(e?.gone)) for (const v of Object.values(e.gone)) m = Math.max(m, num(v))
-  return m
+/** S.bodyweight as records, one for each reading. */
+export function readingRecords(days: readonly unknown[], mode?: string): ReadingRecord[] {
+  if (!days.every(isFixed)) return fixedIds(days, mode)
+  const all = days.flatMap(day => day.ins)
+  const ids = new Set(all.map(r => r.id))
+  // Two that say one id: the second gets another.
+  return ids.size === all.length ? all.map(data => ({ id: data.id, data })) : fixedIds(days, mode)
 }
 
-/**
- * An older app's edit of a day that has readings (see the header): its `t` moved past what the
- * readings explain and its `w` is not the daily value. The new weight goes to the reading the
- * daily value is read from (the first, or the last for 'last'), as an edit made then. Mutates `e`.
- */
-export function absorbLegacyEdit<T>(e: T, mode: string = 'first'): T {
-  if (!isMap(e) || !Array.isArray(e.ins) || !e.ins.length) return e
-  const day = e as unknown as WeighInDay & { ins: StoredReading[] }
-  const st = stampOf(day)
-  const t = num(day.t)
-  if (t === st || !(Number(day.w) > 0)) return e
-  const rs = readingsOf(day)
-  if (!rs.length || Number(day.w) === dailyValue(rs, mode)) return e
-  const pick = mode === 'last' ? rs.at(-1) : rs[0]
-  const r = day.ins.find(x => String(x?.id) === pick?.id)
-  if (!r) return e
-  r.w = round1(day.w)
-  r.t = Math.max(t, st + 1)
-  if (day.src) r.src = day.src
-  else delete r.src
-  day.t = r.t
-  return e
+/** The day that these readings make. The readings themselves go in as they are. */
+export function dayFrom(d: ISODate, readings: readonly unknown[], mode: string): WeighInDay {
+  // By the time they say themselves. What only the moment of typing tells of one depends on the zone it is read in, and
+  // the server and every device have to come to one value.
+  const clean = new Map(readings.map(r => [r, cleanReading(isMap(r) && r.at === undefined ? { ...r, at: null } : r)]))
+  // One that can't be read has no time either; it is set aside where the profile is read.
+  const none: Reading = { id: '', w: 0 }
+  const ins = [...readings].sort((a, b) => byTime(clean.get(a) ?? none, clean.get(b) ?? none)) as StoredReading[]
+  const t = Math.max(0, ...ins.map(r => num(r?.t)))
+  const day: WeighInDay = { d, w: dailyValue(ins, mode), ...(t ? { t } : {}), ins }
+  const src = ins[0]?.src
+  if (src && ins.every(r => r?.src)) day.src = src
+  return day
 }
 
-/**
- * Brings a day's mirror up to date with its readings: `w` the daily value, `t` the latest stamp,
- * `src` only when every reading was read in. Readings removed after their last edit are dropped.
- * A day with readings stays in the readings form. Returns the day, or null when nothing is left.
- * Mutates `e`.
- */
-export function settleDay<T>(e: T, mode: string = 'first', { absorb = true }: { absorb?: boolean } = {}): T | null {
-  if (!isMap(e)) return null
-  if (!Array.isArray(e.ins)) return Number(e.w) > 0 ? e : null
-  if (absorb) absorbLegacyEdit(e, mode)
-  const day = e as unknown as WeighInDay & { ins: Reading[] }
-  const gone: Record<string, unknown> = isMap(day.gone) ? day.gone : {}
-  const rs = (day.ins as unknown[])
-    .map(cleanReading)
-    .filter((r): r is Reading => r !== null && !(num(gone[r.id]) > 0 && num(gone[r.id]) >= num(r.t)))
-    .sort(byTime)
-  // One id once: the later edit of it.
-  const seen = new Map<string, Reading>()
-  for (const r of rs) {
-    const cur = seen.get(r.id)
-    if (!cur || num(r.t) > num(cur.t)) seen.set(r.id, r)
+/** Records as S.bodyweight. `was`: the days before, of which the ones that stay the same are taken. */
+export function daysFrom(
+  records: Iterable<ReadingRecord>,
+  mode: string,
+  was: readonly (WeighInDay | null)[] = []
+): WeighInDay[] {
+  const by = new Map<string, unknown[]>()
+  for (const { data } of records) {
+    // What is no reading is no part of a day; it is set aside where the profile is read.
+    if (!isMap(data) || typeof data.d !== 'string' || !data.id) continue
+    const { d } = data
+    const has = by.get(d)
+    if (has) has.push(data)
+    else by.set(d, [data])
   }
-  day.ins = [...seen.values()].sort(byTime)
-  if (!day.ins.length) return null
-  if (isMap(day.gone)) {
-    const g = day.gone
-    for (const k of Object.keys(g)) if (!(num(g[k]) > 0)) drop(g, k)
-    if (!Object.keys(g).length) delete day.gone
-  }
-  day.w = dailyValue(day.ins, mode)
-  day.t = Math.max(stampOf(day), day.ins.some(r => r.t == null) ? num(day.t) : 0)
-  const src = day.ins[0]?.src
-  if (day.ins.every(r => r.src)) day.src = src
-  else delete day.src
-  return e
+  const before = new Map(was.map(day => [day?.d, day]))
+  const days = [...by].map(([d, readings]) => {
+    const day = dayFrom(d, readings, mode)
+    const old = before.get(d)
+    const same =
+      old?.w === day.w && old.ins?.length === day.ins?.length && old.ins?.every((r, i) => r === day.ins?.[i]) === true
+    return same && old && old.t === day.t && old.src === day.src ? old : day
+  })
+  return days.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
 }
 
-/** settleDay on every day of S.bodyweight (S mutated), for a change of S.bwDaily and after merges. */
+/** The value of every day worked out anew (S mutated), for a change of S.bwDaily. */
 export function settleAll<S extends WeighInState | null | undefined>(S: S, mode: string = dailyModeOf(S)): S {
-  if (!S || !Array.isArray(S.bodyweight)) return S
-  S.bodyweight = S.bodyweight
-    .map(e => (isMap(e) && Array.isArray(e.ins) ? settleDay(e, mode) : e))
-    .filter(e => e != null)
+  if (S && Array.isArray(S.bodyweight)) S.bodyweight = daysFrom(readingRecords(S.bodyweight, mode), mode)
   return S
 }
 
-/**
- * A day turned into the readings form, keeping what it had as reading '0'; a day an older app
- * edited takes that edit in first (absorbLegacyEdit). The writers below change a day only after
- * this, and settle it without looking for such an edit again: their own change is not one.
- * Mutates `e`.
- */
-// The day's `ins`, made a list; a stored one may hold nulls, which the callers step over.
-type Ins = (StoredReading | null | undefined)[]
-function toReadings(e: WeighInDay, mode: string): Ins {
-  absorbLegacyEdit(e, mode)
-  if (!Array.isArray(e.ins)) {
-    e.ins = readingsOf(e)
-    delete e.src
-  }
-  return e.ins
-}
+/* ---- changing them ---- */
 
-const OWN = { absorb: false }
-const sortDays = (S: { bodyweight: (WeighInDay | null)[] }): void => {
-  // A day is never null here: every writer below finds its day first, and saved-data drops nulls.
-  ;(S.bodyweight as WeighInDay[]).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
+/** Writes the readings of these days (S mutated); a day left without any goes. */
+function putDays(S: WeighInState, days: Map<ISODate, readonly StoredReading[]>, mode: string): void {
+  const rest = list(S.bodyweight).filter(b => b && !days.has(b.d)) as WeighInDay[]
+  const made = [...days].filter(([, ins]) => ins.length).map(([d, ins]) => dayFrom(d, ins, mode))
+  S.bodyweight = [...rest, ...made].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
 }
-const days = (S: WeighInState): (WeighInDay | null)[] => (S.bodyweight ??= [])
+/** The readings a day keeps, as they are stored. */
+const storedOn = (S: WeighInState | null | undefined, d: ISODate): StoredReading[] =>
+  readingRecords(list(S?.bodyweight).filter(b => b?.d === d)).map(r => r.data as StoredReading)
+
+/** Takes an id off the list of deleted ones: it is here again. */
+function isBack(S: WeighInState, id: string): void {
+  if (!isMap(S.weighInsGone) || !Object.hasOwn(S.weighInsGone, id)) return
+  S.weighInsGone = Object.fromEntries(Object.entries(S.weighInsGone).filter(([k]) => k !== id))
+}
 
 /**
  * Adds a reading to S.bodyweight (mutated): on day `d` at time `at` ('HH:MM'). A reading at the
  * same time on that day is corrected instead (a second save of the same weigh-in), unless one of
- * them was read in from elsewhere. `t` is when it was entered; `id`, `src` and `sid` as in the
+ * them was read in from elsewhere. `t` is when it was entered; the rest as in the
  * header. Returns the reading, or null when the weight is no weight.
  */
 export function addWeighIn(
   S: WeighInState,
-  { d, at = null, w, t = Date.now(), id = null, src = null, sid = null }: ReadingInput,
+  { d, at = null, w, t = Date.now(), id = null, src = null, sid = null, seen = null, body = null }: ReadingInput,
   mode: string = dailyModeOf(S)
 ): Reading | null {
   const n = round1(w)
   if (!(n > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return null
-  if (!Array.isArray(S.bodyweight)) S.bodyweight = []
   const tm = cleanTime(at)
-  const r: Reading = { id: id || newReadingId(), at: tm, w: n, t: num(t) }
-  if (src) r.src = src
-  if (sid) r.sid = sid
-  let day = days(S).find(b => b?.d === d)
-  let kept = r.id
-  if (!day) {
-    day = { d, w: n, t: r.t, ins: [r] }
-    days(S).push(day)
-  } else {
-    const ins = toReadings(day, mode)
-    const same = ins.find(x => x != null && (String(x.id) === r.id || (!src && !x.src && tm && cleanTime(x.at) === tm)))
-    if (same) {
-      kept = String(same.id)
-      Object.assign(same, r, { id: same.id })
-      if (!src) {
-        delete same.src
-        delete same.sid
-      }
-    } else ins.push(r)
-    if (isMap(day.gone)) drop(day.gone, r.id)
-    day.t = Math.max(num(day.t), num(r.t))
+  const r: Reading = {
+    id: id || newReadingId(),
+    d,
+    at: tm,
+    w: n,
+    t: num(t),
+    ...(src ? { src } : {}),
+    ...(sid ? { sid } : {}),
+    ...(seen ? { seen } : {}),
+    ...(body ? { body } : {})
   }
-  settleDay(day, mode, OWN)
-  sortDays({ bodyweight: days(S) })
-  // Settled, every id on the day is a string.
-  return (day.ins?.find(x => x.id === kept) as Reading | undefined) ?? r
+  const had = storedOn(S, d)
+  const same = had.find(x => String(x.id) === r.id || (!src && !x.src && tm && clockIn(x) === tm))
+  const next = same ? { ...same, ...r, id: String(same.id) } : r
+  if (same && !src) {
+    delete next.src
+    delete next.sid
+  }
+  putDays(S, new Map([[d, [...had.filter(x => x !== same), next]]]), mode)
+  isBack(S, next.id)
+  return next
 }
 
+/** What was measured, as far as it is known, for telling whether another copy is of the same weigh-in: a typed one has only
+    its minute, and one without a time nothing. */
+export function measured(r: Reading, unit: unknown): Seen | null {
+  const { seen } = r
+  if (seen && isInstant(seen.t) && seen.kg > 0) return { t: seen.t, kg: seen.kg }
+  const at = cleanTime(r.at)
+  const minute = at && r.d && isDay(r.d) ? instantAt(r.d, at) : null
+  const t = r.src && isInstant(r.t) && isMoment(r.t, minute) ? r.t : minute
+  return t === null ? null : { t, kg: unit === 'lb' ? r.w / LB_PER_KG : r.w }
+}
+const QUARTER_MS = 15 * 60_000
+/** Whether `t` of a reading that was read in is when it was taken: an Undo of an earlier version put its own moment there.
+    The minutes agree, and the hours only where the phone is still in the same time zone. */
+function isMoment(t: Millis, minute: Millis | null): boolean {
+  if (minute === null) return true
+  const off = t - minute
+  return Math.abs(off) < 15 * 60 * 60_000 && ((off % QUARTER_MS) + QUARTER_MS) % QUARTER_MS < 60_000
+}
+/** Two readings this close together, of about the same weight, are one weigh-in. */
+export const SAME_MS = 5 * 60_000
+export const SAME_KG = 0.2
+/** Whether two readings are of the same weigh-in. */
+export const sameWeighIn = (a: Seen, b: Seen): boolean =>
+  Math.abs(a.t - b.t) <= SAME_MS && round2(Math.abs(a.kg - b.kg)) <= SAME_KG
+
+/** Whether a weigh-in like this was deleted here, whichever copy of it. */
+export const wasRemoved = (S: WeighInState | null | undefined, w: Seen): boolean =>
+  Object.values(S?.weighInsGone ?? {}).some(
+    g => !!g && isInstant(g.t) && Number(g.kg) > 0 && sameWeighIn({ t: g.t, kg: Number(g.kg) }, w)
+  )
+
 /**
- * Removes one reading (S mutated). The last reading of a day takes the whole day with it, which
- * the store notes as a deleted day. Returns what Undo needs to put it back:
- * { d, reading, day } (`day` the whole day when it went), or null.
+ * Removes one reading (S mutated), and notes that it is gone. The last reading of a day takes the day with it.
+ * Returns what Undo needs to put it back, or null when it is not there.
  */
 export function removeWeighIn(
   S: WeighInState | null | undefined,
@@ -346,63 +340,32 @@ export function removeWeighIn(
   now: Millis = Date.now(),
   mode: string = dailyModeOf(S)
 ): WeighInUndo | null {
-  const all = S?.bodyweight
-  const i = list(all).findIndex(b => b?.d === d)
-  const day = all?.[i]
-  if (!all || i < 0 || !day) return null
-  const rs = readingsOf(day)
-  const reading = rs.find(r => r.id === String(id))
-  if (!reading) return null
-  if (rs.length <= 1) {
-    all.splice(i, 1)
-    return { d, reading, day: clone(day) }
-  }
-  const ins = toReadings(day, mode)
-  const at = Math.max(num(now), stampOf(day) + 1, num(day.t) + 1)
-  day.ins = ins.filter((r): r is StoredReading => r != null && String(r.id) !== reading.id)
-  day.gone = { ...(isMap(day.gone) ? day.gone : {}), [reading.id]: at }
-  settleDay(day, mode, OWN)
-  day.t = at
-  return { d, reading, day: null }
+  const had = storedOn(S, d)
+  const it = had.find(r => String(r.id) === String(id))
+  const reading = cleanReading(it)
+  if (!S || !it || !reading) return null
+  putDays(S, new Map([[d, had.filter(r => r !== it)]]), mode)
+  S.weighInsGone = { ...S.weighInsGone, [reading.id]: { ...measured(reading, S.unit), _ts: num(now) } }
+  return { d, reading: { ...it, id: reading.id } }
 }
 
-/**
- * Undo of removeWeighIn: the reading back on its day, stamped as edited now so a device that
- * synced the removal keeps it too. A whole day comes back as it was (the store marks it as added
- * back). Mutates S.
- */
+/** Undo of removeWeighIn: the reading back on its day, as it was. Mutates S. */
 export function restoreWeighIn(
   S: WeighInState,
   undo: WeighInUndo | null | undefined,
-  now: Millis = Date.now(),
   mode: string = dailyModeOf(S)
 ): boolean {
   if (!undo?.reading) return false
-  if (!Array.isArray(S.bodyweight)) S.bodyweight = []
-  const day = days(S).find(b => b?.d === undo.d)
-  if (!day) {
-    if (undo.day) {
-      days(S).push(clone(undo.day))
-      sortDays({ bodyweight: days(S) })
-      return true
-    }
-    addWeighIn(S, { ...undo.reading, d: undo.d, t: Math.max(num(now), num(undo.reading.t) + 1) }, mode)
-    return true
-  }
-  if (readingsOf(day).some(r => r.id === undo.reading.id)) return false
-  const ins = toReadings(day, mode)
-  const t = Math.max(num(now), stampOf(day) + 1, num(day.t) + 1)
-  ins.push({ ...undo.reading, t })
-  if (isMap(day.gone)) drop(day.gone, undo.reading.id)
-  settleDay(day, mode, OWN)
-  sortDays({ bodyweight: days(S) })
+  const had = storedOn(S, undo.d)
+  if (had.some(r => String(r.id) === undo.reading.id)) return false
+  putDays(S, new Map([[undo.d, [...had, undo.reading]]]), mode)
+  isBack(S, undo.reading.id)
   return true
 }
 
 /**
- * Changes one reading: its weight, its time, its day. Moving it to another day takes it off the
- * first (as removeWeighIn) and adds it there under the same id. Returns the reading's day and id,
- * or null. Mutates S.
+ * Changes one reading: its weight, its time, its day. It stays the same reading, by its id. What was measured, for one that
+ * was read in, is noted on it. Returns the reading's day and id, or null. Mutates S.
  */
 export function editWeighIn(
   S: WeighInState | null | undefined,
@@ -412,52 +375,26 @@ export function editWeighIn(
   now: Millis = Date.now(),
   mode: string = dailyModeOf(S)
 ): { d: ISODate; id: string } | null {
-  const day = list(S?.bodyweight).find(b => b?.d === d)
-  const old = day && readingsOf(day).find(r => r.id === String(id))
-  if (!S || !day || !old) return null
-  const next = { w: w ?? old.w, at: at !== undefined ? at : old.at }
-  if (to !== d) {
-    removeWeighIn(S, d, id, now, mode)
-    const r = addWeighIn(S, { ...old, ...next, d: to, t: now, src: null, id: old.id }, mode)
-    return r ? { d: to, id: r.id } : null
+  const had = storedOn(S, d)
+  const it = had.find(r => String(r.id) === String(id))
+  const old = cleanReading(it)
+  if (!S || !it || !old) return null
+  const seen = old.src || old.seen ? measured({ ...old, d }, S.unit) : null
+  const { src: _, sid: __, ...rest } = it
+  const next: StoredReading = {
+    ...rest,
+    id: old.id,
+    d: to,
+    at: cleanTime(at !== undefined ? at : old.at),
+    w: round1(w ?? old.w),
+    t: num(now),
+    ...(seen ? { seen } : {})
   }
-  const r = toReadings(day, mode).find(x => x != null && String(x.id) === old.id)
-  if (!r) return null
-  r.w = round1(next.w)
-  r.at = cleanTime(next.at)
-  r.t = Math.max(num(now), stampOf(day) + 1)
-  delete r.src
-  delete r.sid
-  settleDay(day, mode, OWN)
-  return { d, id: String(r.id) }
-}
-
-/**
- * Two copies of one day, merged: a backup's or a guest's with the profile's (store/profile/adding.ts). Two days from before
- * (no readings) keep the old rule: the one edited later, a typed one over one read in. Otherwise
- * the readings of both, by id, each as edited last; the removals of both; nothing removed after
- * its last edit. Returns the merged day, or null when no reading is left.
- */
-export function mergeDay(a: WeighInDay, b: WeighInDay, mode: string = 'first'): WeighInDay | null {
-  if (!Array.isArray(a.ins) && !Array.isArray(b.ins)) {
-    return !!a.src !== !!b.src ? (a.src ? b : a) : num(b.t) > num(a.t) ? b : a
-  }
-  const A = absorbLegacyEdit(clone(a), mode)
-  const B = absorbLegacyEdit(clone(b), mode)
-  const gone: Record<string, number> = {}
-  for (const g of [A.gone, B.gone]) {
-    if (isMap(g)) for (const [k, v] of Object.entries(g)) if (num(v) > num(gone[k])) gone[k] = num(v)
-  }
-  const by = new Map<string, Reading>()
-  for (const r of [...readingsOf(A), ...readingsOf(B)]) {
-    const cur = by.get(r.id)
-    if (!cur || num(r.t) > num(cur.t)) by.set(r.id, r)
-  }
-  const base = num(B.t) > num(A.t) ? B : A
-  const out: WeighInDay = { ...base, ins: [...by.values()], t: Math.max(num(A.t), num(B.t)) }
-  delete out.gone
-  if (Object.keys(gone).length) out.gone = gone
-  return settleDay(out, mode)
+  const others = had.filter(r => r !== it)
+  // On another day at the minute of one that is typed there: that one is corrected, as in addWeighIn.
+  const there = to === d ? others : storedOn(S, to).filter(r => r.src || !next.at || clockIn(r) !== next.at)
+  putDays(S, new Map([...(to === d ? [] : [[d, others] as const]), [to, [...there, next]]]), mode)
+  return { d: to, id: old.id }
 }
 
 /** Every reading of S.bodyweight as one flat list, oldest first: [{ d, id, at, w, t, src }]. */

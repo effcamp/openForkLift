@@ -3,6 +3,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { device, makeOwner } from '../device.ts'
 import { openApp } from '../open-app.ts'
+import { rpcPath } from '../rpc.ts'
 
 interface Details {
   note: string | null
@@ -15,12 +16,12 @@ interface Details {
   }[]
 }
 async function ask<T>(page: Page, path: string, input: object): Promise<T> {
-  const r = await page.request.get(`/api/trpc/food.${path}?input=${encodeURIComponent(JSON.stringify(input))}`)
+  const r = await page.request.get(`${rpcPath('food.' + path)}&input=${encodeURIComponent(JSON.stringify(input))}`)
   expect(r.ok(), await r.text()).toBe(true)
   return ((await r.json()) as { result: { data: T } }).result.data
 }
 async function addFood(page: Page, name: string): Promise<string> {
-  const r = await page.request.post('/api/trpc/food.foods.create', {
+  const r = await page.request.post(rpcPath('food.foods.create'), {
     headers: { Origin: new URL(page.url()).origin, 'Sec-Fetch-Site': 'same-origin' },
     data: {
       name,

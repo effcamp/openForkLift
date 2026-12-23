@@ -191,11 +191,10 @@ test('writeDiff writes only what the writer changed, and places a new item betwe
     {
       opId: 'dev-x',
       kind: 'weigh_in',
-      id: '2026-12-09',
+      id: 'w9',
       baseVersion: 0,
       at: 8000,
-      ord: 10,
-      data: { d: '2026-12-09', w: 80 }
+      data: { id: 'w9', d: '2026-12-09', w: 80 }
     }
   ])
   assert.equal(dev!.status, 'ok')

@@ -177,13 +177,16 @@ describe('what the question counts', () => {
       dayNotes: { '2026-10-03': { text: 'slept badly' } }, week: { mon: ['g'], wed: ['g'] }
     })).toEqual({ workouts: 1, bodyweight: 1, customEx: 1, routines: 1, setup: 2 })
   })
-  it('a weigh-in on a day the account has one of counts where it says more, in the account’s unit', async () => {
+  it('a weigh-in on a day the account has one of counts where it is another one', async () => {
     const day = (w, t) => [{ d: '2026-10-01', w, t }]
     expect(await more({ bodyweight: day(80, 1000) })).toBeNull()
     expect(await more({ bodyweight: day(80, 9000) })).toBeNull()
     expect(await more({ unit: 'lb', bodyweight: day(convertBodyWeight(80, 'kg', 'lb'), 9000) })).toBeNull()
     expect(await more({ bodyweight: day(79, 500) })).toBeNull()
-    expect(await more({ bodyweight: day(81, 9000) })).toEqual({ ...none, bodyweight: 1 })
+    // From before a day had several: another version of the account's, which stays.
+    expect(await more({ bodyweight: day(81, 9000) })).toBeNull()
+    const own = { id: 'g', d: '2026-10-01', at: '21:00', w: 81, t: 9000 }
+    expect(await more({ bodyweight: [{ d: '2026-10-01', w: 81, t: 9000, ins: [own] }] })).toEqual({ ...none, bodyweight: 1 })
   })
   it('nothing of a note that is empty or that the account has', async () => {
     const account = { ...ACCOUNT, dayNotes: { '2026-10-03': { text: 'slept badly' } } }

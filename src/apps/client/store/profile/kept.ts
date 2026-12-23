@@ -19,6 +19,7 @@ import { listSetAside } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { addTo, isWorthKeeping, oneRunning } from './adding.ts'
 import { DEF, asState, clone } from './defaults.ts'
+import { goWithDays, inFixedIds } from './fixed-ids.ts'
 import { mended, standing } from './loading.ts'
 import { oldMedia } from './move.ts'
 import { owesOwn } from './owed.ts'
@@ -121,8 +122,8 @@ interface Copy {
 /** A kept copy as this version of the app can read it, its check-ins in today's form. */
 function readKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
-  const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
   const { sync } = standing(e.sync, e.state, broken, { skew: ctx.clockSkew })
+  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))), e.state, sync)
   return { state: inNewDays(S), sync: sync && mended(S, sync, broken) }
 }
 
@@ -134,15 +135,14 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const lead = (b.sync.unit?.at ?? 0) > (a.sync.unit?.at ?? 0) ? b : a
   const unit = lead.sync.unit ?? { unit: lead.state.unit || 'kg', convert: true, at: 0 }
   const [mine, theirs] = [a, b].map(x => inUnitOf(x.state, { unit: unit.unit, unitSet: unit })) as [State, State]
-  const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
-  const reset = Math.max(a.sync.reset ?? 0, b.sync.reset ?? 0)
-  if (reset) r.reset = reset
+  const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0, ...stillToTake(a.sync, b.sync) }
   allAgain(r) // so that each is weighed by its time
   // A time that is a guess is weighed against nothing but another guess: an edit is later, and whichever of two confirmed
   // versions the later is, the server will say.
   for (const key of Object.keys(b.sync.pending))
     if (isGuess(a.sync, key)) r.pending[key] = { ...r.pending[key], ...UNSURE }
   const all = recordsOf({ state: theirs, sync: b.sync })
+  goWithDays(mine, r, all)
   const others = all.filter(x => !undecided(a.sync, b.sync, keyOf(x.kind, x.id)))
   const { S, lost } = takeRecords(mine, r, others, a.sync)
   const waited = new Set(joinWaiting(r, a.sync, b.sync))
@@ -157,6 +157,12 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   state.unitSet = lead.state.unitSet // of the switch it went over by, for the next time it is joined
   state._ts = Math.max(Number(a.state._ts) || 0, Number(b.state._ts) || 0)
   return { state, sync: r }
+}
+
+/** What each of the two is still to do with what the server has. */
+function stillToTake(a: Recs, b: Recs): Pick<Recs, 'reset' | 'days'> {
+  const reset = Math.max(a.reset ?? 0, b.reset ?? 0)
+  return { ...(reset ? { reset } : {}), ...(a.days || b.days ? { days: { ...a.days, ...b.days } } : {}) }
 }
 
 const UNSURE = { at: 0, movedAt: 0 }

@@ -121,7 +121,7 @@ describe('a broken piece and the sync around it', () => {
     const bodyweight = [{ d: '2026-12-01', w: 80 }, { d: '2026-12-01', w: 81 }]
     await start({ ...clone(DEF), ...PROFILE(), bodyweight: [{ d: '2026-12-01', w: 'x' }, bodyweight[1]] }, { synced: { ...PROFILE(), bodyweight } })
     expect(server.sent()).toEqual([])
-    expect(useStore.getState().S.bodyweight).toEqual(bodyweight)
+    expect(useStore.getState().S.bodyweight.map(b => b.ins.map(r => r.w))).toEqual([[80, 81]])
   })
 
   it('a sign-in does not write the default over a setting it could not read', async () => {

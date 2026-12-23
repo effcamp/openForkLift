@@ -16,6 +16,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(async () => { throw new Error('offl
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { DEF, useStore } from './useStore.ts'
+import { inFixedIds } from './profile/fixed-ids.ts'
 import { exportBackupZip, readBackupFile } from '../lib/backup-media.ts'
 import { savedCopy } from '../test/utils/saved.ts'
 
@@ -78,8 +79,8 @@ describe('a backup brings back everything it was made from', () => {
       useStore.setState({ S: otherDevice(P.unit) })
       const json = JSON.stringify(P, null, 2)   // Settings.jsx doExport
       const S = await restore(new File([json], 'opengym-backup.json', { type: 'application/json' }))
-      expect(view(S)).toEqual(view(P))
-      expect(view(savedCopy())).toEqual(view(P))
+      expect(view(S)).toEqual(view(inFixedIds(P)))
+      expect(view(savedCopy())).toEqual(view(inFixedIds(P)))
     }), RUNS)
   })
 
@@ -88,7 +89,7 @@ describe('a backup brings back everything it was made from', () => {
       useStore.setState({ S: otherDevice(P.unit) })
       const { blob } = await exportBackupZip(P, { media: memoryMedia(), now: new Date(1.79e12) })
       const S = await restore(new File([blob], 'opengym-backup.zip'))
-      expect(view(S)).toEqual(view(P))
+      expect(view(S)).toEqual(view(inFixedIds(P)))
     }), RUNS)
   })
 

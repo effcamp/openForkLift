@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { convertExact, convertStateUnit, inUnitOf } from '../units.ts'
 import { workoutVolume } from '../history.ts'
+import { SYNCED, isMany } from '../synced.ts'
 import type { Entry, ExCfg, SetRow, State, Workout } from '../model.ts'
 
 /** The fields a type names, all of them there, but for the ones that hold only words or a yes or no. */
@@ -182,7 +183,15 @@ const profile = {
   liftKind: { '0025': { kind: 'main', _ts: 1 } },
   exNotes: { '0025': 'Seat 4' },
   bandEx: ['0025'],
-  bodyweight: [{ d: '2026-12-01', w: 80, t: 1000, ins: [{ id: 'a', w: 80.4, t: 1000 }] }],
+  bodyweight: [
+    {
+      d: '2026-12-01',
+      w: 80.4,
+      t: 1000,
+      ins: [{ id: 'a', d: '2026-12-01', w: 80.4, t: 1000, seen: { t: 1000, kg: 80.35 }, body: { fat: 21, water: 45 } }]
+    }
+  ],
+  weighInsGone: { b: { t: 1000, kg: 80, _ts: 1000 } },
   barWeights: { '0025': 15 },
   avatar: { m: { m: 'photo', w: 640, h: 480 } },
   birthYear: 1990,
@@ -232,6 +241,10 @@ const OWN_UNIT = [
   'sessionTargets',
   'bands',
   'bodyComp',
+  // What a scale measured, and what was deleted.
+  'seen',
+  'body',
+  'weighInsGone',
   'measurements',
   // An entry's `plan` is the reason for today's weight, with the unit in the sentence.
   'plan'
@@ -266,6 +279,15 @@ describe('the unit switch over a full profile', () => {
   it('converts every weight', () => {
     const missed = [...before].filter(([path, v]) => isWeight(path) && !((after.get(path) ?? 0) / v > 1.9))
     expect(missed.map(([path]) => path)).toEqual([])
+  })
+
+  // A list or map that is declared without a line here would be switched without anyone having looked.
+  it('has everything that is declared, or says here that there is no weight in it', () => {
+    const none =
+      `dayNotes dayForm gymCards balanceOverrides loadKind exMerged exGym exMedia recoverySessions activities gymNotes
+      journalFolders dayPhotos`.split(/\s+/)
+    const many = Object.keys(SYNCED).filter(field => isMany(SYNCED[field]))
+    expect(many.filter(field => !(field in profile) && !none.includes(field))).toEqual([])
   })
 
   it('leaves everything that is no weight as it was', () => {

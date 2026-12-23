@@ -535,14 +535,14 @@
    "typescript(no-base-to-string)": 2,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 4,
-   "typescript(prefer-nullish-coalescing)": 7,
+   "typescript(prefer-nullish-coalescing)": 6,
    "typescript(restrict-plus-operands)": 1
   },
   "src/apps/client/lib/health-read.ts": {
    "typescript(no-base-to-string)": 4,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
-   "typescript(prefer-optional-chain)": 2,
+   "typescript(prefer-optional-chain)": 1,
    "unicorn(prefer-string-starts-ends-with)": 1
   },
   "src/apps/client/lib/health-segments.test.js": {
@@ -2034,11 +2034,8 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/packages/db/records.ts": {
-   "typescript(no-base-to-string)": 1,
    "typescript(no-dynamic-delete)": 1,
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(no-non-null-assertion)": 2,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "src/packages/db/server-store.ts": {

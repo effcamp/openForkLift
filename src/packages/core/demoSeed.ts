@@ -2,6 +2,8 @@
 // out of the bundle self-hosters ship.
 import { uid } from './format.ts'
 import { modeOf } from './history.ts'
+import { measurementsWithIds } from './reading-ids.ts'
+import { daysFrom, readingRecords } from './weigh-ins.ts'
 import { emptyMeasurement, type MeasurementEntry } from './measurements.ts'
 import type { BodyCompRecord, Entry, Routine, SetRow, State, Weighin, Workout } from './model.ts'
 import { addDays, DAY_MS, daysBetween, eachDay, instantAt, startOfWeek, today, weekdayOf } from './time.ts'
@@ -298,8 +300,8 @@ export function buildDemoState(): DemoState {
     week: { 1: push.id, 3: pull.id, 5: legs.id },
     dayPlan,
     workouts,
-    bodyweight,
-    measurements,
+    bodyweight: daysFrom(readingRecords(bodyweight), 'first'),
+    measurements: [...measurementsWithIds(measurements)],
     exWeights,
     bodyComp,
     targetW: TARGET_W,

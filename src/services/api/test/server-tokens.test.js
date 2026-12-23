@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, queryPath, authSessions, authRows } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, queryPath, authSessions, authRows, rpcPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -195,7 +195,7 @@ test('the revision a write answers never counts a change a device made after it'
     // Close behind the write, and further behind in the later rounds, for a slow machine.
     await new Promise(r => setTimeout(r, i < 20 ? i : (i - 19) * 5));
     const change = { opId: `after-${i}`, kind: 'workout', id: `after-${i}`, baseVersion: 0, at: Date.now(), data: { id: `after-${i}`, d: '2026-11-02', entries: [] } };
-    const pushed = await h.call('POST', '/api/trpc/sync.push', { headers: page('u_t_1'), body: { changes: [change] } });
+    const pushed = await h.call('POST', rpcPath('sync.push'), { headers: page('u_t_1'), body: { changes: [change] } });
     const done = await put;
     if (done.status !== 200) { assert.equal(done.status, 409); continue; } // the device came first
     saved++;

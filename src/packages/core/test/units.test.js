@@ -35,7 +35,7 @@ describe('convertStateUnit', () => {
     const out = convertStateUnit(S, 'lb')
     expect(out.unit).toBe('lb')
     expect(out.targetW).toBe(176.4)                 // body weight keeps its 0.1, see below
-    expect(out.bodyweight[0]).toEqual({ d: '2026-01-01', w: 181.7, t: 1 })
+    expect(out.bodyweight[0]).toMatchObject({ d: '2026-01-01', w: 181.7, t: 1, ins: [{ w: 181.7, t: 1 }] })
     expect(out.exWeights['0025'].w).toBe(176.5)
     expect(out.exWeights.legacy).toBe(220.5)
     expect(out.barWeights['0025']).toBe(33)     // a custom 15 kg bar is the 33 lb bar

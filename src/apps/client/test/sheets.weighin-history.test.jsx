@@ -8,6 +8,7 @@ import { useUI } from '../store/useUI.ts'
 import { bwSheet, weighInsSheet } from '../sheets.tsx'
 import { pickDate } from '../components/DateField.test-util.js'
 import { todayISO } from '@forklift/core/format'
+import { readingsOf } from '@forklift/core/weigh-ins'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []
@@ -148,7 +149,7 @@ describe('log sheet date', () => {
     expect(log.querySelector('input[type="time"]').value).toBe('08:00')
     act(() => { button(log, 'Save').click() })
     const day = useStore.getState().S.bodyweight.find(b => b.d === '2026-09-03')
-    expect(day.ins.map(r => [r.at, r.w])).toEqual([[null, 80], ['08:00', 79]])
+    expect(readingsOf(day).map(r => [r.at, r.w])).toEqual([[null, 80], ['08:00', 79]])
     expect(day.w).toBe(80)
     expect(useStore.getState().S.bodyweight).toHaveLength(5)
     expect(useUI.getState().toastMsg).toBe('Weight saved')

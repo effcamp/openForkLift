@@ -5,6 +5,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { PASSWORD, device, makeOwner, type Device } from '../device.ts'
 import { openApp } from '../open-app.ts'
 import { openMeals } from '../open-meal.ts'
+import { rpcPath } from '../rpc.ts'
 
 interface Entry {
   id: string
@@ -18,7 +19,7 @@ const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-$
 
 /** The entries of today with this name, as the server has them. */
 async function onServer(page: Page, name: string): Promise<Entry[]> {
-  const r = await page.request.get('/api/trpc/food.diary.day', { params: { input: JSON.stringify({ date: today }) } })
+  const r = await page.request.get(rpcPath('food.diary.day'), { params: { input: JSON.stringify({ date: today }) } })
   expect(r.ok()).toBe(true)
   const day = (await r.json()) as { result: { data: { meals: { entries: Entry[] }[] } } }
   return day.result.data.meals.flatMap(m => m.entries).filter(e => e.name === name)
@@ -116,7 +117,7 @@ test('a change that waited does not undo a newer one from another device', async
   // the other device, a moment later
   const id = (await onServer(page, name))[0]?.id
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
-  const other = await page.request.post('/api/trpc/food.diary.update', { headers, data: { id, amount: 3 } })
+  const other = await page.request.post(rpcPath('food.diary.update'), { headers, data: { id, amount: 3 } })
   expect(other.ok()).toBe(true)
   await online()
   await expect(waiting(page)).toHaveCount(0)

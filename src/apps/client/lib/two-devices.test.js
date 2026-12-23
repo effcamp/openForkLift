@@ -3,12 +3,12 @@
 import { describe, expect, it } from 'vitest'
 import { withDayNote, dayNoteOf } from '@forklift/core/day-notes'
 import { withNoDumbbells, ownsNoDumbbells } from '@forklift/core/dumbbells'
-import { ENTRY_MAPS, MAP_KINDS } from '@forklift/db/records'
+import { SYNCED, isMapped } from '@forklift/core/synced'
 import { meet } from '../test/utils/two-devices.js'
 import { cardioGoalsOf, withCardioGoals } from './cardio-goals.ts'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.ts'
 
-describe.each([...ENTRY_MAPS, ...Object.values(MAP_KINDS)])('the map %s', map => {
+describe.each(Object.keys(SYNCED).filter(field => isMapped(SYNCED[field])))('the map %s', map => {
   const base = { unit: 'kg', [map]: { a: { v: 'old' }, b: { v: 'old' } } }
   it('is told key by key: two devices that changed another one each keep both', () => {
     const out = meet(base, [20, S => (S[map].a = { v: 'new' })], [30, S => (S[map].c = { v: 'more' })])

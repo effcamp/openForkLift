@@ -6,6 +6,7 @@ import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { defaultBarWeight, barTypeWeight, type BarState } from './bar.ts'
+import { dailyModeOf, daysFrom, readingRecords } from './weigh-ins.ts'
 import type { Entry, ExCfg, SetRow, State, Workout } from './model.ts'
 
 export const LB_PER_KG = 2.2046226218
@@ -221,20 +222,15 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
     return out
   }
   const out: State = { ...S, unit: to }
-  // A day's readings (weigh-ins.ts) move with it; `w` stays their daily value.
-  if (Array.isArray(S.bodyweight))
-    out.bodyweight = S.bodyweight.map(b => ({
-      ...b,
-      w: bw(b.w),
-      ...(Array.isArray(b?.ins)
-        ? {
-            ins: (b.ins as unknown[]).map(r => {
-              const o = objOf(r)
-              return o?.w != null ? { ...o, w: bw(o.w) } : r
-            })
-          }
-        : {})
-    }))
+  // Each reading of a day (weigh-ins.ts) is converted, and the day's value is worked out from them. What a scale
+  // measured (`seen`, `body`) is in kg always.
+  if (Array.isArray(S.bodyweight)) {
+    const readings = readingRecords(S.bodyweight, dailyModeOf(S)).map(({ id, data }) => {
+      const o = objOf(data)
+      return { id, data: o?.w != null ? { ...o, w: bw(o.w) } : data }
+    })
+    out.bodyweight = daysFrom(readings, dailyModeOf(S)) as State['bodyweight']
+  }
   if (S.targetW != null) out.targetW = bw(S.targetW)
   // A weekly-rate corridor in the profile's unit (#759) moves with it, to the hundredth: 0.25 kg a
   // week is 0.55 lb, and a tenth would make it 0.6. One in percent of body weight holds no weight.

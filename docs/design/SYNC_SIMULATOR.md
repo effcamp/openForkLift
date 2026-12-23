@@ -3,7 +3,7 @@
 A net under the sync ([SYNC.md](SYNC.md), #502). It plays random orders of what people and phones do, and looks at how
 it ends. It says nothing about how the sync works inside, so it stays valid when that is replaced.
 
-Two devices and an assistant add, edit, delete, reorder, weigh in, run a workout and switch the unit, both ways.
+Two devices and an assistant add, edit, delete, reorder, weigh in (also twice a day, and moved to another), run a workout and switch the unit, both ways.
 Meanwhile connections drop, answers come late or never, apps are stopped at any write (on the phone each of a save's
 three steps counts as one: write, `fsync`, rename), storage is full, clocks are
 wrong, devices sign out and in, and the server is put back to an older backup. Then everything gets a connection,
@@ -58,7 +58,7 @@ rules wrong.
 
 - A backup is exported, and imported later: that one, or one of two that are there from the start, in kg and in lb. The answer is "Merge them in" or "Replace anyway", at once or only after other things have happened.
 - Everything is reset. A sign-in ends, somebody signs in again, or as another account in between.
-- In three of ten the phone starts with the save of v0.65.1 or v0.69.0 (`store/old-saves`), in one of the states it was left in. In three of ten one device was used without an account before, in a third of those in lb, and the question at its sign-in gets either answer. In half of them
+- In three of ten the phone starts with the save of v0.65.1, v0.69.0 or v0.71.4 (`store/old-saves`), in one of the states it was left in. In three of ten one device was used without an account before, in a third of those in lb, and the question at its sign-in gets either answer. In half of them
   the app is stopped at one of the next writes: it has to ask again, or to be through with it.
 
 What an import, a reset and that question are supposed to do is written down in one place, at the top of `simulator/backups.js`. It is
@@ -129,4 +129,4 @@ test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that c
   server put back"). A phone keeps it.
 - A browser that loses writes it had confirmed, or clears its storage.
 - What nobody could decide, it accepts either way: an edit the app was stopped in, one made within 10 seconds of
-  another device's, one made while the clock was being changed, and both weigh-ins when two devices log one day.
+  another device's, one made while the clock was being changed.

@@ -208,8 +208,8 @@ describe('what a backup brings', () => {
     const old = { d: day(3), w: 71, t: 5 }
     await inStep({ ...profile(workout('w1')), bodyweight: [mine, old] })
     await merge({ ...profile(workout('w2')), bwDaily: 'last', bodyweight: [two(1, 82), two(2, 82), { ...old, w: 75, t: 50 }] })
-    expect(S().bodyweight.map(x => [x.w, x.ins?.map(r => r.w)])).toEqual([[80, [80, 82]], [70, [70, 82]], [71, undefined]])
-    expect(aside().map(([key]) => key.split('|')[0])).toEqual([`weigh_in:${day(2)}`, `weigh_in:${day(3)}`])
+    expect(S().bodyweight.map(x => [x.w, x.ins?.map(r => r.w)])).toEqual([[80, [80, 82]], [70, [70, 82]], [71, [71]]])
+    expect(aside().map(([key]) => key)).toEqual([`weigh_in:${day(2)}.a`, `weigh_in:${day(3)}.0`])
   })
 
   it('in the other unit: only what rounding makes of it is the same, any other version is set aside', async () => {

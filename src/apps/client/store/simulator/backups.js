@@ -10,8 +10,8 @@
    - What was made elsewhere while the question was open was not named either: it stays. What was edited or deleted elsewhere
      in that time may end either way.
    **Import, "Merge them in"**: "Merging adds what is missing here and leaves everything else as it is."
-   - All that is in the backup is there, and of what both have the version that is here stays. Of a day with a weigh-in on both
-     sides, either may stay, or both.
+   - All that is in the backup is there, and of what both have the version that is here stays. Two weigh-ins of one day are
+     two.
    - What the app could not ask the server for may be there in another version. Either may stand then, and the one of the backup
      has to be set aside where it does not (play.js aside).
    **Either way**
@@ -31,8 +31,7 @@
 
    **The question at a sign-in**: "... were logged on this device while signed out. Add them to your profile, or keep the
    profile exactly as it is on the server."
-   - "Add them": what only this device has is in the profile. What both have stays as it is there. Of a day with a weigh-in on
-     both sides, either may stay, or both.
+   - "Add them": what only this device has is in the profile. What both have stays as it is there.
    - "Keep profile as is": the profile is as it was, and the copy that was here can be found in the settings.
    **A copy kept at a sign-out**: "The changes your server has not seen are kept on this device, and added back when it
    connects as this account again." Nothing to work out: its edits are edits like any other. The same for "Your changes are kept here,
@@ -49,15 +48,13 @@ export function shownIn(S, unit, who) {
   return new Map([...is].map(([key, r]) => [key, r.n === undefined ? r : { ...r, n: converted(r.n, from, unit) }]))
 }
 const same = (a, b) => a?.t === b?.t
-const times = r => r?.t.split('+') ?? []
 const keysOf = (...maps) => new Set(maps.flatMap(m => [...m.keys()]).filter(key => key !== 'unit'))
 const saidOf = r => (r ? `"${r.t}"${r.n === undefined ? '' : ` (${r.n})`}` : 'not there')
 
-/** What is wrong with a screen that shows `is`, where one of `may` has to be. `days`: or readings of several of them. */
-function wrongOn(key, is, may, days) {
+/** What is wrong with a screen that shows `is`, where one of `may` has to be. */
+function wrongOn(key, is, may) {
   const fits = r => same(r, is) && (is?.n === undefined || r.n === undefined || near(r.n, is.n, 0.03))
   if (may.some(fits)) return []
-  if (days && is && times(is).every(t => may.some(r => times(r).includes(t)))) return []
   const kind = may.some(r => same(r, is)) ? 'weight' : !is ? 'gone' : may.every(r => !r) ? 'came back' : 'edit lost'
   return [{ kind, text: `left ${key} ${saidOf(is)} on the screen, and should leave ${may.map(saidOf).join(' or ')}` }]
 }
@@ -91,11 +88,11 @@ function running({ key, k, c, r }, { is }) {
 }
 
 function merged({ key, k, c, r, d, n, elsewhere }, { gone, read }) {
-  // What is here already stays as it is, and is no edit. A day of weigh-ins can get those of the backup.
-  if (c && !key.startsWith('weigh-in')) return { left: wrongOn(key, r, [c]) }
+  // What is here already stays as it is, and is no edit.
+  if (c) return { left: wrongOn(key, r, [c]) }
   const some = [k, c, d, n].filter(Boolean)
   const stays = k || (c && d && !gone(key))
-  const left = wrongOn(key, r, stays ? some : [...some, undefined], key.startsWith('weigh-in'))
+  const left = wrongOn(key, r, stays ? some : [...some, undefined])
   // Only what the backup brought is an edit. That it chose what was here already does not show.
   if (!k || !r || (!same(r, k) && [c, d, n].some(x => same(r, x)))) return { left }
   // Where the server could not be asked, a version that this device had not heard of may stand, whatever it is.
@@ -106,9 +103,7 @@ function replaced({ key, k, c, r, d, n, elsewhere, came }, { read, own }) {
   // Made there meanwhile. What was here as the question came is replaced all the same.
   if (!k && (came || (elsewhere && !d))) return { left: wrongOn(key, r, [c, n, undefined]), edit: c && !r && !came && { is: undefined, firm: false } }
   const left = wrongOn(key, r, elsewhere ? [k, c, n] : [k])
-  // Another reading of a day, that this device did not know of, is not the one that was replaced here.
-  const unseen = key.startsWith('weigh-in') && read !== 'yes' && !same(c, d)
-  if (!same(k, c)) return { left, edit: { is: k, firm: !elsewhere && !unseen } }
+  if (!same(k, c)) return { left, edit: { is: k, firm: !elsewhere } }
   const there = !same(k, d) || !same(k, n)
   if (there && read === 'yes') return { left, edit: { is: k, firm: !elsewhere } } // nothing changes here, and on the server it does
   // `own`: deleted here before, and now once more.
@@ -148,8 +143,6 @@ export function added({ here, server }) {
   for (const key of keysOf(here)) {
     if (key.startsWith(RUNNING) || same(here.get(key), server.get(key))) continue
     if (!server.has(key)) edits.push({ key, was: undefined, is: here.get(key), firm: true })
-    else if (key.startsWith('weigh-in'))
-      edits.push({ key, was: server.get(key), is: here.get(key), firm: false }, { key, was: server.get(key), is: { t: server.get(key).t + '+' + here.get(key).t }, firm: false })
   }
   return edits
 }

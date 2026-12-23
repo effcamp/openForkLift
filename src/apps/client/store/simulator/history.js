@@ -14,8 +14,6 @@ export function createHistory(first) {
   const records = new Map()
   /** How much was looked at, and in how much of it more than one end was right. */
   const judged = { records: 0, open: 0 }
-  /** The readings of a day that had been deleted when the server was put back. */
-  const deletedBefore = new Set()
   for (const [key, was] of first) records.set(key, [{ i: 0, at: -Infinity, by: 'start', ...was, before: null, firm: true, timed: true, unit: 'kg', knows: [] }])
 
   const of = key => {
@@ -58,7 +56,7 @@ export function createHistory(first) {
 
   function add(key, was, is, how) {
     const list = of(key)
-    const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, apart: was?.apart, saw: shownOn(how.by, key, was) }
+    const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, saw: shownOn(how.by, key, was) }
     list.push(e)
     // It shows this one from here on, also where another left the same text.
     if (is && looks.has(how.by)) looks.get(how.by).set(key, e.i)
@@ -134,16 +132,13 @@ export function createHistory(first) {
     /** The server showed `was`, and is put back to an older copy that shows `is`; `devices`: what the signed-in ones
         show, `saved`: of them those that saved it, by name. An edit that nobody has now, or had and changed since, may be gone for good. Not one that nobody had
         before that either: that one was lost already, or is kept somewhere to come back.
-        `at`: when that copy was made: it shows no edit made since, also where it looks like one.
-        `byTime`: among them is one that knows when each reading was deleted. What the older copy brought back is then
-        deleted again, also when an edit since was made on it. */
-    notePutBack(was, is, devices, { at, saved, byTime = false }) {
+        `at`: when that copy was made: it shows no edit made since, also where it looks like one. */
+    notePutBack(was, is, devices, { at, saved }) {
       for (const [key, edits] of records) {
-        if (byTime && key.startsWith('weigh-in')) for (const e of edits) for (const t of times(e.before)) if (!times(e.t).includes(t)) deletedBefore.add(`${key} ${t}`)
         // A reset that is not through takes what the server has. What that has lost, and this device never knew of, it does not.
         for (const e of edits) if (e.unnamed && was.get(key)) e.firm = false
         const may = mayStand(key, edits)
-        if (![was, ...devices].some(shows => may.some(e => stands(key, e, shows.get(key))))) continue
+        if (![was, ...devices].some(shows => may.some(e => e.t === shows.get(key)?.t))) continue
         const before = is.get(key) && key !== 'unit' ? sameText(key, is.get(key)) : shownFrom(key, is.get(key), at)
         const there = [before, ...saved.map(([by, shows]) => shownOn(by, key, shows.get(key)))]
         if (key === 'unit') for (const e of edits) if (e.i > before) e.lost = true
@@ -160,12 +155,10 @@ export function createHistory(first) {
         const may = mayStand(key, edits)
         judged.records++
         if (new Set(may.map(e => e.t)).size > 1) judged.open++
-        const right = may.filter(e => stands(key, e, got))
+        const right = may.filter(e => e.t === got?.t)
         if (right.length) {
           const numbers = right.map(e => numbersOf(e, is.get('unit').t))
-          // Two weigh-ins of one day show no one weight.
-          const two = got?.n === undefined && !right.some(e => e.t === got?.t)
-          if (got && !two && !right.some((e, i) => e.n === undefined || numbers[i].some(n => near(n, got.n, 0.03))))
+          if (got && !right.some((e, i) => e.n === undefined || numbers[i].some(n => near(n, got.n, 0.03))))
             out.push({ kind: 'weight', key, text: `${key} says ${got.n} ${is.get('unit').t}, and should say ${numbers.flat().map(n => Math.round(n * 10) / 10).join(' or ')}` })
           continue
         }
@@ -181,29 +174,6 @@ export function createHistory(first) {
   // The edits of a record that no other is surely later than.
   function mayStand(key, edits) {
     return edits.filter(e => !edits.some(f => f.firm && after(key, f, e)))
-  }
-
-  // Whether what a copy shows is what this edit left. Two devices that each correct one day's weigh-in may leave
-  // both: what the last edit left has to be there, and with it only what that device had not seen. That is also a reading it
-  // knew, where an edit left it that it had not seen: a day that is corrected is another record from then on, which the
-  // deletion of the one before does not reach.
-  function stands(key, e, got) {
-    if (!key.startsWith('weigh-in')) return e.t === got?.t
-    const [there, left, seen] = [times(got?.t), times(e.t), readingsBefore(key, e)]
-    // Of a day with a record for each reading, this edit was of one of them only. Another device may have deleted the other.
-    const alone = t => e.apart && times(e.before).includes(t) && of(key).some(f => f.i > 0 && !times(f.t).includes(t) && !knew(key, e, f))
-    return left.every(t => there.includes(t) || deletedBefore.has(`${key} ${t}`) || alone(t)) && there.every(t => left.includes(t) || !seen.has(t) || of(key).some(f => f.i > 0 && times(f.t).includes(t) && !knew(key, e, f)))
-  }
-  /** Whether `f` is among the edits that `e` was made on. */
-  function knew(key, e, f) {
-    for (let i = e.i; i >= 0; i = of(key)[i].saw ?? -1) if (i === f.i) return true
-    return false
-  }
-  // The readings an edit was made on, those that they had taken the place of, and so on.
-  function readingsBefore(key, e) {
-    const seen = new Set(times(e.before))
-    for (const t of seen) for (const f of of(key)) if (times(f.t).includes(t) && !times(f.before).includes(t)) for (const old of times(f.before)) seen.add(old)
-    return seen
   }
 
   // The weight an edit left, in the unit of the end: the switches it did not know of are carried out on it, in the
@@ -227,7 +197,6 @@ export function createHistory(first) {
     return out.length ? [...out, ...back] : [e.n, converted(e.n, 'kg', 'lb'), converted(e.n, 'lb', 'kg')]
   }
 }
-const times = t => t?.split('+') ?? []
 /** Whether weight `b` is the one it should be, `a`, but for the rounding of unit switches. That grows with the weight: switched
     to lb three times, with only the label back in between, 50 kg is 534.5 lb, and 535.8 without rounding. `part`: how much
     of it that may be, more after many switches (65 lb was 66 after five, by way of 13.5 kg). One switch too many or too

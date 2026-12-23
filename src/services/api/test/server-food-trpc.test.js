@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { appRouter } from '../trpc/router.ts';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, rpcPath, queryPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DAY = '2026-12-14';
@@ -39,9 +39,9 @@ async function startServer(t, env = {}) {
   h.cookie = uid => ({ Cookie: `gymsid=${tokenFor(`${uid}:${Date.now() + 86400000}`)}` });
   h.me = h.cookie('o1');
   h.query = (proc, input, headers = h.me) =>
-    send(`/api/trpc/food.${proc}${input === undefined ? '' : '?input=' + encodeURIComponent(JSON.stringify(input))}`, { headers });
+    send(queryPath('food.' + proc, input), { headers });
   h.mutate = (proc, input, headers = h.me) =>
-    send(`/api/trpc/food.${proc}`, { method: 'POST', headers, body: JSON.stringify(input) });
+    send(rpcPath('food.' + proc), { method: 'POST', headers, body: JSON.stringify(input) });
   h.ready = async () => {
     for (let i = 0; i < 200; i++) {
       const r = await h.query('me.get');
@@ -223,7 +223,7 @@ void test('a write repeated with its key is done once', async t => {
 void test('settings changed in one batch are all kept', async t => {
   const h = await startServer(t);
   await h.ready();
-  const r = await fetch(`${h.api}/api/trpc/food.me.update,food.me.update,food.me.update?batch=1`, {
+  const r = await fetch(`${h.api}${rpcPath('food.me.update,food.me.update,food.me.update')}&batch=1`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', ...h.me },
     body: JSON.stringify({ 0: { settings: { macroPerKg: { protein: 2 } } }, 1: { settings: { checkIn: { paused: true } } }, 2: { energyUnit: 'kj' } })

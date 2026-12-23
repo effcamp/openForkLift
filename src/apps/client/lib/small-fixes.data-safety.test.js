@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from './profile-records.ts'
+import { inFixedIds } from '../store/profile/fixed-ids.ts'
 import { exportBackupZip, readBackupFile } from './backup-media.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'
@@ -47,7 +48,8 @@ describe('a profile from before the new fields', () => {
   it('loads as it was, and gains none of them', () => {
     const old = OLD()
     const loaded = fromServer(structuredClone(old))
-    for (const k of Object.keys(old)) if (k !== '_ts') expect(loaded[k], k).toEqual(old[k])   // the stamp is the copy's, not a record
+    const was = inFixedIds(old)
+    for (const k of Object.keys(old)) if (k !== '_ts') expect(loaded[k], k).toEqual(was[k])   // the stamp is the copy's, not a record
     // the records give every map its place, empty when it has none
     const { dayPhotos, ...rest } = loaded
     expect(dayPhotos ?? {}).toEqual({})

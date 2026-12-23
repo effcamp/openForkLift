@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scopedState, mergeScoped, cleanTokenScopes, grantsNothing, readCategories } from '../tokens.ts';
+import { SYNCED } from '@forklift/core/synced';
 import { scopesFrom, scopeWords, clientHostAllowed, assistantOf, SCOPES } from '../grants.ts';
 
 test('scopes are capped and a token that sees nothing is refused', () => {
@@ -134,4 +135,53 @@ test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => 
   const bw = scopedState(S, { bodyweight: 'view' });
   assert.equal('loadKind' in bw, false);
   assert.equal('barWeights' in bw, false);
+});
+
+test('what each category covers is what it was before it was declared with the field', () => {
+  const by = {
+    workouts: ['workouts', 'exWeights', 'customEx', 'recoverySessions', 'activities'],
+    plans: ['sessionTargets', 'customEx', 'routines', 'week', 'dayPlan', 'queue', 'rotation', 'scheduleMode', 'programmes', 'programme', 'loadKind', 'plateUse', 'liftKind', 'barWeights'],
+    bodyweight: ['bodyweight', 'targetW', 'rateGoal', 'heightCm', 'birthYear', 'sex'],
+    measurements: ['measurements', 'customMeasurements', 'measurementEnabled', 'bodyComp', 'heightCm', 'birthYear', 'sex'],
+    notes: ['dayNotes', 'exNotes', 'gymNotes', 'journalFolders'],
+  };
+  const never = ['dayPhotos', 'exMedia', 'dayForm', 'avatar', 'sounds', 'gymCards', 'lastGymCardId', 'active', 'coach', 'integrations', '_unstamped', '_prior', 'deleted', 'edited', 'undone', 'weighInsGone'];
+  const fields = [...Object.keys(SYNCED), ...never, 'bwDaily', 'constructor'];
+  const all = Object.fromEntries(fields.map(k => [k, 1]));
+  const owned = new Set(Object.values(by).flat());
+  for (const [category, own] of Object.entries(by)) {
+    const got = Object.keys(scopedState(all, { [category]: 'view' }));
+    assert.deepEqual(got.filter(k => owned.has(k)).sort(), [...own].sort(), category);
+    assert.deepEqual(got.filter(k => never.includes(k)), []);
+    // The rest are settings, which any token reads and none writes.
+    assert.deepEqual(got.filter(k => !owned.has(k)).sort(), fields.filter(k => !owned.has(k) && !never.includes(k)).sort());
+    for (const k of got.filter(x => !owned.has(x)))
+      assert.throws(() => mergeScoped(all, { [k]: 2 }, { [category]: 'apply' }), e => e.status === 403, k);
+  }
+});
+
+test('a list that is declared goes to the tokens its line names, and to no other', () => {
+  SYNCED.injuries = { list: true, token: 'workouts' };
+  SYNCED.exMoods = { map: true, token: 'none' };
+  try {
+    const S = { injuries: [{ id: 'knee' }], exMoods: { bench: 'good' } };
+    assert.deepEqual(scopedState(S, { workouts: 'view' }), { injuries: [{ id: 'knee' }] });
+    assert.deepEqual(scopedState(S, { plans: 'view', notes: 'view' }), {});
+    assert.deepEqual(mergeScoped(S, { injuries: [] }, { workouts: 'apply' }).touched, ['workouts']);
+    assert.throws(() => mergeScoped(S, { injuries: [] }, { workouts: 'view' }), e => e.status === 403);
+  } finally {
+    delete SYNCED.injuries;
+    delete SYNCED.exMoods;
+  }
+});
+
+test('what a scale measured besides the weight goes with measurements, and a write that never saw it leaves it', () => {
+  const day = r => ({ d: '2026-12-01', w: 80, ins: [{ id: 'a', d: '2026-12-01', w: 80, ...r }] });
+  const S = { bodyweight: [day({ body: { fat: 21 } })] };
+  assert.deepEqual(scopedState(S, { bodyweight: 'view', measurements: 'view' }), S);
+  const seen = scopedState(S, { bodyweight: 'apply' });
+  assert.deepEqual(seen, { bodyweight: [day({})] });
+  assert.deepEqual(mergeScoped(S, seen, { bodyweight: 'apply' }), { next: S, touched: [] });
+  const next = mergeScoped(S, { bodyweight: [day({ w: 81 })] }, { bodyweight: 'apply' });
+  assert.deepEqual(next, { next: { bodyweight: [day({ w: 81, body: { fat: 21 } })] }, touched: ['bodyweight'] });
 });

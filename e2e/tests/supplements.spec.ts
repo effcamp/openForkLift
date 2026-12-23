@@ -2,6 +2,7 @@
 // shows on the diary with what it adds to the day, or that its label adds nothing (issue #363).
 import { expect, test } from '@playwright/test'
 import { openApp } from '../open-app.ts'
+import { rpcPath } from '../rpc.ts'
 
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true })
 
@@ -22,12 +23,12 @@ test('a changed time sticks, and what was taken shows on the diary', async ({ pa
   }).toPass()
   /** Takes back what was taken on the day, a failed run's too. */
   const clear = async () => {
-    const list = await page.request.get('/api/trpc/food.intakes.list', {
+    const list = await page.request.get(rpcPath('food.intakes.list'), {
       params: { input: JSON.stringify({ from: DAY, to: DAY }) }
     })
     const taken = (await list.json()) as { result: { data: { items: { id: string }[] } } }
     for (const { id } of taken.result.data.items)
-      expect((await page.request.post('/api/trpc/food.intakes.remove', { headers, data: { id } })).ok()).toBe(true)
+      expect((await page.request.post(rpcPath('food.intakes.remove'), { headers, data: { id } })).ok()).toBe(true)
   }
   await clear()
   const create = async (name: string, line: object) => {
@@ -40,11 +41,11 @@ test('a changed time sticks, and what was taken shows on the diary', async ({ pa
       servingWeightG: 8.6,
       ingredients: [line]
     }
-    const r = await page.request.post('/api/trpc/food.supplements.create', { headers, data: product })
+    const r = await page.request.post(rpcPath('food.supplements.create'), { headers, data: product })
     expect(r.ok()).toBe(true)
     const { result } = (await r.json()) as { result: { data: { supplement: { id: string } } } }
     const { id } = result.data.supplement
-    const added = await page.request.post('/api/trpc/food.stack.add', { headers, data: { supplementId: id } })
+    const added = await page.request.post(rpcPath('food.stack.add'), { headers, data: { supplementId: id } })
     expect(added.ok()).toBe(true)
     return id
   }
@@ -127,5 +128,5 @@ test('a changed time sticks, and what was taken shows on the diary', async ({ pa
   // as it was: deleting a product keeps what was taken, so that goes first
   await clear()
   for (const id of ids)
-    expect((await page.request.post('/api/trpc/food.supplements.remove', { headers, data: { id } })).ok()).toBe(true)
+    expect((await page.request.post(rpcPath('food.supplements.remove'), { headers, data: { id } })).ok()).toBe(true)
 })

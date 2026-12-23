@@ -5,6 +5,7 @@
  * import. Hence dynamic imports everywhere below, and one helper that does it in the right
  * order. node:test runs each file in its own process, so one directory per file is enough.
  */
+import { CONTRACT } from '@forklift/contract/breaking';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -66,16 +67,19 @@ export function flat(answer) {
   return { error: e.message, ...(e.data.appCode ? { code: e.data.appCode } : {}), ...e.data.extra };
 }
 
-/* A query's path, for a test that sends its own requests. */
+/* A procedure's path as the app calls it, with the contract it speaks: the sync, and changes to food and health, are
+   refused without (docs/API_CONTRACT.md). For a test that sends its own requests. */
+export const rpcPath = name => `/api/trpc/${name}${name.includes('?') ? '' : `?contract=${CONTRACT}`}`;
+/* The same for a query, with its input. */
 export const queryPath = (name, input) =>
-  `/api/trpc/${name}${input === undefined ? '' : '?input=' + encodeURIComponent(JSON.stringify(input))}`;
+  rpcPath(name) + (input === undefined ? '' : '&input=' + encodeURIComponent(JSON.stringify(input)));
 
 /* Calls a tRPC procedure on a running server, a query or a mutation: `{ status, headers, body }`,
    the body `flat`. `headers` sign the caller in. */
 export const rpcQuery = (base, name, input, headers = {}) =>
   rpc(base + queryPath(name, input), { headers });
 export const rpcMutate = (base, name, input = {}, headers = {}) =>
-  rpc(`${base}/api/trpc/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input) });
+  rpc(base + rpcPath(name), { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input) });
 async function rpc(url, init) {
   const r = await fetch(url, init);
   return { status: r.status, headers: r.headers, body: flat(await r.json().catch(() => null)) };
