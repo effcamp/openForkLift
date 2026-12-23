@@ -48,12 +48,14 @@ export function standing(sync: unknown, S: Doc): Standing {
   return old.success ? ofNotes(old.data, S) : { sync: null, brought: false, undone: false }
 }
 
+const lastChange = (S: Doc) => Number(S._ts) || 1
+
 /** From v0.70 on. Until all was read once, some of its times were only the latest they could be: those say nothing. */
 function ofLists(lists: Recs & { days?: object; before?: unknown }, S: Doc): Standing {
   const { days, before: _, ...r } = lists
   const known = Object.keys(r.confirmed).filter(key => !r.confirmed[key]?.deleted)
   const sure = Object.entries(r.confirmed).filter(([, c]) => !(c as Confirmed & { guess?: true }).guess)
-  const met = known.length > 0 && !sure.length ? { met: true as const } : {}
+  const met = known.length > 0 && !sure.length ? { met: lastChange(S) } : {}
   return {
     sync: listsInFixedIds({ ...r, ...met, confirmed: Object.fromEntries(sure) }, S, known),
     brought: false,
@@ -72,7 +74,7 @@ function ofNotes({ owner = null, server, known, edits, torn }: Notes, S: Doc): S
     unit: edits?.['setting:unit'] ? unitChosen(S, edits['setting:unit'].at) : null,
     confirmed: {},
     pending: {},
-    met: true
+    met: lastChange(S)
   }
   const names = Object.keys(known)
   const deleted = Object.values(edits ?? {}).some(e => !e.h)
@@ -102,7 +104,7 @@ function waitedIn(edits: NonNullable<Notes['edits']>, known: Notes['known'], S: 
     const was = known[key]?.o
     const moved = was != null && ord !== was
     if (ord === null || (!moved && !pending[key])) continue
-    pending[key] = { ...(pending[key] ?? { at: 0 }), ord, movedAt: moved ? Number(S._ts) || 0 : 0 }
+    pending[key] = { ...(pending[key] ?? { at: 0 }), ord, movedAt: moved ? lastChange(S) : 0 }
   }
   return pending
 }

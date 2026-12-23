@@ -243,8 +243,9 @@ export interface Recs extends Marks {
   /** The server was put back: how many records go back there, until all of them have and it is said. `all`: all that it has
       was read since, so that is their number. */
   back?: { n: number; all: boolean }
-  /** From an earlier version: this copy was in step with its server, though of none of it is known as of when (before.ts). */
-  met?: true
+  /** From an earlier version: this copy was in step with its server, though of none of it is known as of when (before.ts).
+      It is when the copy was last changed: until all was read once, an edit is later than that. */
+  met?: number
 }
 
 /** A copy kept aside for an account. */

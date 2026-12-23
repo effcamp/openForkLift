@@ -219,6 +219,7 @@ the old one, forces it to the disk and renames it. In a browser it is the localS
 
 - Up to v0.65.0 the phone had a second copy in a file. When that is later than the other one, or nothing says whose it is, it is kept, and Settings offers to save it as a backup file.
 - None of them knew the server's times, so such a copy says itself that it was in step once (`met`). Taken for one that never synced, it would be added to the account anew.
+  Until all was read once, an edit of it is later than its last change, also by a clock that was put back meanwhile.
 - The old save stays where it is until the new one is saved (`dropOld`).
 - `store/old-saves.test.jsx` opens saves that v0.61.1 to v0.71.4 wrote, with edits waiting and a running workout, and stops the app at every write.
 - Backup files of every version can be opened.

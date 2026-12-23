@@ -270,6 +270,7 @@ function noteRead(r: Recs, { cursor, start, read, more }: Answer, reset?: number
   Object.assign(r, { cursor, start, read })
   if (more) return moved
   if (r.reset === reset) delete r.reset
+  if (cursor) delete r.met
   // What the server has as well waits no longer.
   countBack(r, Object.keys(r.pending).length, true)
   return moved

@@ -89,6 +89,8 @@ export const PUT_RIGHT = {
     {"seed":1040,"other":"phone","page":5,"skew":[-3600000,3600000],"steps":[{"wait":20000,"by":"phone","do":"reset","n":19}],"backups":true,"old":{"release":"v0.69.0","state":"waiting","got":false,"link":"down"}},
   'and so did what a backup replaced':
     {"seed":2174,"other":"browser","page":1000,"skew":[-3600000,3600000],"steps":[{"wait":20000,"by":"phone","do":"import","x":73,"answer":"replace","later":true,"n":7}],"backups":true,"old":{"release":"v0.69.0","state":"waiting","got":false,"link":"down"}},
+  'and an edit lost to what it was made on, where the clock was put back after the update':
+    {"seed":300200,"other":"browser","page":1000,"skew":[0,-3600000],"steps":[{"wait":20000,"by":"phone","do":"import","x":77,"answer":"merge","later":false,"n":4},{"n":17,"wait":20000,"by":"phone","do":"clock","skew":-DAY_MS},{"n":26,"wait":20000,"by":"phone","do":"edit","what":"edit workout","x":96,"y":79,"kg":67.5}],"backups":true,"old":{"release":"v0.69.0","state":"waiting","got":true,"link":"down"}},
   'the note of a day of weigh-ins that v0.71 deleted, and a backup or a reset then took away, was written again at each start':
     {"seed":1843,"other":"browser","page":1000,"skew":[0,0],"steps":[{"wait":60000,"by":"phone","do":"import","x":51,"answer":"replace","later":true,"n":18},{"n":22,"wait":2000,"by":"phone","do":"restart"}],"backups":true,"old":{"release":"v0.71.4-weigh-ins","state":"waiting","got":true,"link":"down"}},
   'and the same after a reset':

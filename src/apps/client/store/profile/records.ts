@@ -32,8 +32,10 @@ export function serverNow(ctx: Pick<Ctx, 'clockSkew'>) {
   return Date.now() + ctx.clockSkew
 }
 
-/** The time of an edit of now. One made after a reset is later than that, also by a clock that was put back since. */
-export const editTime = (ctx: Pick<Ctx, 'clockSkew'>, r: Partial<Recs>) => onTop(serverNow(ctx), r.reset)
+/** The time of an edit of now. One made after a reset, or on a copy from an earlier version, is later than that, also by a
+    clock that was put back since. */
+export const editTime = (ctx: Pick<Ctx, 'clockSkew'>, r: Partial<Recs>) =>
+  onTop(serverNow(ctx), Math.max(r.reset ?? 0, r.met ?? 0))
 
 // One call of the sync (lib/sync-transport.ts), and the server's clock read off its answer.
 export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => Promise<T>): Promise<T> {
