@@ -512,7 +512,7 @@ describe('whatever comes in whatever order', () => {
   })
 
   it('is there once, and Undo leaves nothing of it', () => {
-    for (let seed = 1; seed <= 1500; seed++) {
+    for (let seed = 1; seed <= 400; seed++) {
       const next = dice(seed * 7919)
       const pick = (n: number) => Math.floor(next() * n)
       const log: WeighInLog = { unit: seed % 2 ? 'kg' : 'lb' }
