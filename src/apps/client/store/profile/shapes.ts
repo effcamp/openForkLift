@@ -14,12 +14,14 @@ export const recsShape = z.looseObject({
   pending: times
 })
 
-/** The same as the versions up to v0.69 saved it (old-recs.ts). */
+/** What the versions up to v0.69 knew instead (before.ts), as far as anything still asks: the edits that had no answer yet, each
+    with a hash of what it left, '' for a deletion. `torn`: it is of another moment than the copy. */
 export const oldRecsShape = z.looseObject({
+  owner: z.optional(z.nullable(z.string())),
   server: z.string(),
-  cursor: z.number(),
-  known: z.record(z.string(), z.looseObject({ v: z.number(), h: z.string() })),
-  inflight: z.optional(z.nullable(z.array(z.looseObject({ opId: z.string(), kind: z.string(), id: z.string() }))))
+  known: z.looseObject({}),
+  edits: z.optional(z.record(z.string(), z.looseObject({ at: z.number(), h: z.string() }))),
+  torn: z.optional(z.boolean())
 })
 
 export const stashShape = z.looseObject({ uid: z.string(), state: z.looseObject({}) })

@@ -46,6 +46,8 @@ afterEach(() => {
   setAccessHeaders({}, '')
 })
 
+const ASKED = { unit: 'kg' as const, since: 0, edits: [] }
+
 describe('what a call sends', () => {
   it('batches calls made together into one request', async () => {
     answer = () => reply(200, [ok({ sessions: [] }), ok({ signins: [] })])
@@ -56,17 +58,18 @@ describe('what a call sends', () => {
   })
 
   it('sends an `alone` call by itself, gzipped when asked', async () => {
-    answer = s => (s.url.includes('sync.push') ? reply(200, ok({ results: [] })) : reply(200, [ok({ sessions: [] })]))
+    answer = s =>
+      s.url.includes('sync.exchange') ? reply(200, ok({ records: [] })) : reply(200, [ok({ sessions: [] })])
     await Promise.all([
       trpcClient.account.sessions.query(),
-      trpcClient.sync.push.mutate({ changes: [] }, { context: { alone: true, gzip: true } })
+      trpcClient.sync.exchange.mutate(ASKED, { context: { alone: true, gzip: true } })
     ])
-    const push = sent.find(s => s.url.includes('sync.push'))
+    const sync = sent.find(s => s.url.includes('sync.exchange'))
     expect(sent.length).toBe(2)
-    expect(push?.url).toBe(`/api/trpc/sync.push?contract=${CONTRACT}`)
-    expect(push?.init.headers['Content-Encoding']).toBe('gzip')
+    expect(sync?.url).toBe(`/api/trpc/sync.exchange?contract=${CONTRACT}`)
+    expect(sync?.init.headers['Content-Encoding']).toBe('gzip')
     // tRPC and api.ts both name it; two values in one header are refused.
-    expect(new Headers(push?.init.headers).get('content-type')).toBe('application/json')
+    expect(new Headers(sync?.init.headers).get('content-type')).toBe('application/json')
   })
 
   it('goes to the paired server with its token and the Access headers for that server', async () => {
@@ -81,7 +84,7 @@ describe('what a call sends', () => {
 describe('how a call fails', () => {
   it('has the status, code and retryAfter of a refusal', async () => {
     answer = () => reply(503, [refused(503, 'records not ready', 'records-not-ready', { retryAfter: 2 })])
-    const e = await failed(trpcClient.sync.pull.query({ since: 0 }))
+    const e = await failed(trpcClient.sync.exchange.mutate(ASKED))
     expect(e).toMatchObject({ message: 'records not ready', status: 503, code: 'records-not-ready', retryAfter: 2 })
   })
 
@@ -91,7 +94,7 @@ describe('how a call fails', () => {
       [CONTRACT - 1, 'server-old']
     ] as const) {
       answer = () => reply(503, [refused(503, 'different versions', 'contract', { contract: theirs })])
-      expect(await failed(trpcClient.sync.pull.query({ since: 0 }))).toMatchObject({ status: 503, code })
+      expect(await failed(trpcClient.sync.exchange.mutate(ASKED))).toMatchObject({ status: 503, code })
     }
   })
 

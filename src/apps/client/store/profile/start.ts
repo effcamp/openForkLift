@@ -9,14 +9,13 @@ import { initReminderSync, onAppActive } from '../../lib/mobile.ts'
 import { keptHashes } from '@forklift/core/media-refs'
 import { checkRev, flush, schedulePoll } from './checks.ts'
 import { statusOf } from './connection.ts'
+import { dropOld, isOldFile } from './before.ts'
 import type { Ctx } from './context.ts'
 import { takeStart } from './loading.ts'
-import { letGoOfOld } from './move.ts'
 import { deletedOf } from './records.ts'
-import { save } from './save.ts'
 import { register } from './saving.ts'
 import { serverBase, tellFood } from './session.ts'
-import { tellOldFood, tellSetAside } from './set-aside.ts'
+import { tellOldFood, tellOldFile, tellSetAside, tellUndone } from './set-aside.ts'
 import type { Sync } from './types.ts'
 
 // Whether the app is being looked at, the network, the phone's "back in the app".
@@ -57,7 +56,7 @@ export function listen(ctx: Ctx) {
 
 /** What this device starts with: the copy, whose it is, and the connection as far as the save knows. */
 export function firstCopy(ctx: Ctx) {
-  const { save: saved, aside, moved } = takeStart()
+  const { save: saved, aside, moved, undone } = takeStart()
   const { S, user, sync: recs, lastSynced, skew, taken, lately: _l, v: _, ...device } = saved
   register(S)
   // Which photos and videos are still waiting for the server, known before the first sign-out
@@ -84,9 +83,9 @@ export function firstCopy(ctx: Ctx) {
   queueMicrotask(() => {
     tellOldFood(ctx, guests)
     tellSetAside(ctx, aside)
-    if (moved) save(ctx)
-    // Nobody is signed in, so no sync will say that the old save can go. That this one was read does.
-    else if (!user) void letGoOfOld(ctx)
+    if (undone) tellUndone()
+    if (moved && Object.values(device.stashes).some(isOldFile)) tellOldFile()
+    if (moved) void dropOld(ctx)
   })
   return { S, user, sync: { ...sync, status: statusOf(sync, user) } }
 }

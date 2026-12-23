@@ -27,6 +27,18 @@ export function tellOldFood(ctx: Ctx, n: number) {
   say(() => t('Some food here was never sent. It is kept in Settings, Data & backup.'))
 }
 
+/** What a version of the app from before v1.0 deleted and never sent, this one cannot always tell the server (before.ts). */
+export function tellUndone() {
+  say(() => t('ForkLift was updated from an old version. Something you deleted just before that may be back.'))
+}
+
+/** The old version had a later copy in a file, with nothing to say whose. */
+export function tellOldFile() {
+  say(() =>
+    t('ForkLift was updated from an old version and found two copies. The other one is kept in Settings, Account.')
+  )
+}
+
 /** A copy kept aside, as the app can read it, and what of it could not be read. */
 export function checked<S extends object>(ctx: Ctx, doc: S, from: Source) {
   const read = checkProfile(doc)

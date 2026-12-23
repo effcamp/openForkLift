@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 
-/* The versions up to v0.69 did not note when the server's records were last edited (store/profile/old-recs.ts). Until this
-   one has read everything once, a time it has of one is only the latest it can be: nothing goes out with it, or an edit
-   made elsewhere before that, and sent after it, would be written over. */
+/* The versions up to v0.69 noted when an edit was made that waited, and of all else only a hash (store/profile/before.ts).
+   So an edit goes out with its time, and the rest as edited by nobody, or an edit made elsewhere would be written over. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', async () => {
@@ -101,7 +100,9 @@ describe('after the update', () => {
     await update(had)
     if (!first) store().update(move)
     await sync()
-    for (const S of [store().S, server.doc()]) expect(names(S)).toEqual(['c elsewhere', 'a elsewhere', 'b elsewhere'])
+    // A move had no time of its own then: the server's order stands.
+    const order = first ? ['a', 'b', 'c'] : ['c', 'a', 'b']
+    for (const S of [store().S, server.doc()]) expect(names(S)).toEqual(order.map(id => id + ' elsewhere'))
   })
 
   it('a workout only edited leaves the place it was given elsewhere', async () => {
@@ -123,7 +124,6 @@ describe('after the update', () => {
     await sync()
     expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3'])
     expect(server.recs.has('setting:sessionTargets')).toBe(false)
-    expect(Object.values(savedRecs().confirmed).some(c => c.guess)).toBe(false)
     const { cursor } = savedRecs()
     await reopen()
     useStore.setState({ user: { id: 'u1' }, ready: true })
@@ -132,17 +132,14 @@ describe('after the update', () => {
     expect(savedRecs().cursor).toBe(cursor)
   })
 
-  it('a server put back meanwhile gets all of it again', async () => {
+  it('a server put back meanwhile gets back what it has not', async () => {
     const backup = server.backup()
-    elsewhere(S => { S.workouts[0].note = 'since the backup'; S.workouts.push(workout('w3', '2026-12-03')) }, 60 * SEC)
-    const had = before(S => { S.routines.reverse(); S._ts = now - 40 * SEC })
+    elsewhere(S => { S.workouts.push(workout('w3', '2026-12-03')) }, 60 * SEC)
+    const had = before()
     server.putBack(backup)
     await update(had)
     await sync()
-    for (const S of [store().S, server.doc()]) {
-      expect(notes(S)).toEqual(['since the backup', undefined, undefined])
-      expect(names(S)).toEqual(['c', 'b', 'a'])
-    }
+    for (const S of [store().S, server.doc()]) expect(ids(S)).toEqual(['w1', 'w2', 'w3'])
   })
 })
 

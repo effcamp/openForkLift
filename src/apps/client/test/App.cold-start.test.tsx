@@ -78,7 +78,6 @@ beforeEach(() => {
   server = fakeServer({
     'auth.me': () => ({ user: USER }),
     'system.config': () => ({ signed_in: true }),
-    'sync.pull': () => ({ records: [], cursor: 0, more: false }),
     'food.stack.list': () => ({ items: [] }),
     'food.intakes.list': () => ({ items: [] }),
     'food.foods.recent': () => ({ items: [] })

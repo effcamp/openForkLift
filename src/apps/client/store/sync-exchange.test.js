@@ -31,7 +31,7 @@ function play(seed) {
   const pick = list => list[rnd(list.length)]
   const w = createWorld({ page: pick([1000, 5, 2]) })
   const { server } = w
-  server.writeProfile(PROFILE, w.clock - 3_600_000)
+  server.writeDiff({}, PROFILE, w.clock - 3_600_000)
   const devices = { one: newerDevice(w), other: newerDevice(w) }
   const all = Object.values(devices)
   for (const d of all) d.sync()

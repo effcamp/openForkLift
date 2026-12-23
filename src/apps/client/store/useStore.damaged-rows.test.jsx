@@ -120,16 +120,8 @@ describe('a row that lost its id', () => {
     expect(shown(server.doc())).toEqual(ALL)
   })
 
-  it('an earlier version had it on its way: that is kept aside', async () => {
-    const older = { ...server.inStepBefore('me'), inflight: [{ opId: 'x', kind: 'workout', id: 'w2', baseVersion: 1, at: clock, data: workout('w2', 'on its way', 2) }] }
-    await offline(async () => { await damage(ways['is null'], { older: JSON.stringify(older) }) })
-    await settle()
-    expect(deletions()).toEqual([])
-    expect(shown(server.doc())).toEqual(ALL)
-    expect(await a.on(() => listSetAside('me').pieces.map(p => p.data?.note))).toContain('on its way')
-  })
-
-  it('and what the sync knows is older than the copy: nothing is deleted, the edit goes out', async () => {
+  // An edit whose time was not saved waits as edited by nobody: the server's stands, and it is set aside.
+  it('and what the sync knows is older than the copy: nothing is deleted, and the edit is kept', async () => {
     await offline(async () => {
       const older = await a.on(() => JSON.stringify(server.inStepBefore('me')))
       await edit(a, note('w3', 'mine'))
@@ -137,24 +129,23 @@ describe('a row that lost its id', () => {
     })
     await settle()
     expect(deletions()).toEqual([])
-    expect(shown(server.doc())).toEqual([['w1', 'one'], ['w2', 'two'], ['w3', 'mine']])
+    expect(shown(server.doc())).toEqual(ALL)
+    expect(await a.on(() => listSetAside('me').pieces.map(p => p.data?.note))).toContain('mine')
   })
 
-  // With what the sync knows older than the copy, and from before the edits had times.
-  for (const [when, before] of [['older', x => x], ['untimed', x => JSON.stringify({ ...JSON.parse(x), edits: undefined })]])
-    for (const [how, mut] of [
+  for (const [how, mut] of [
       ['no id', S => { delete S.workouts[1].id }],
       ['no id and no entries', S => { delete S.workouts[1].id; delete S.workouts[1].entries }],
       ['a garbled id and nothing else', S => { S.workouts[1] = { id: 'w2x' } }],
-    ]) it(`has ${String(how)}, what the sync knows is ${String(when)}`, async () => {
+    ]) it(`has ${String(how)}, and what the sync knows is older`, async () => {
       await offline(async () => {
-        const older = before(await a.on(() => JSON.stringify(server.inStepBefore('me'))))
+        const older = await a.on(() => JSON.stringify(server.inStepBefore('me')))
         await edit(a, note('w3', 'mine'))
         await damage(mut, { older })
       })
       await settle()
       expect(deletions()).toEqual([])
-      expect(shown(server.doc())).toEqual(expect.arrayContaining([['w1', 'one'], ['w2', 'two'], ['w3', 'mine']]))
+      expect(shown(server.doc())).toEqual(expect.arrayContaining(ALL))
     })
 
   it('was the first of two of one day: the other does not take its place', async () => {
@@ -169,17 +160,6 @@ describe('a row that lost its id', () => {
     expect(server.sent()).toEqual([])
     expect(server.doc().bodyweight).toEqual(bodyweight)
     expect(a.S.bodyweight).toEqual(bodyweight)
-  })
-
-  it('in a profile from before the edits had times', async () => {
-    await offline(async () => {
-      await edit(a, note('w3', 'mine'))
-      const older = await a.on(() => JSON.stringify({ ...server.inStepBefore('me'), edits: undefined }))
-      await damage(ways['is null'], { older })
-    })
-    await settle()
-    expect(deletions()).toEqual([])
-    expect(shown(server.doc())).toEqual([['w1', 'one'], ['w2', 'two'], ['w3', 'mine']])
   })
 
   it('and there is no room to note it', async () => {
@@ -249,22 +229,6 @@ describe('what is not damage', () => {
     await settle()
     expect(server.doc().bodyweight).toMatchObject([{ d: '2026-12-01', w: 80, t: expect.any(Number), ins: [{ w: 80 }] }])
     expect(server.doc().bodyweight[0].t).not.toBe(7)
-  })
-
-  it('routines in another order keep the time of that, in a profile from before the edits had times', async () => {
-    await edit(b, S => { S.routines = [...S.routines, { id: 'r2', name: 'Pull', ex: [] }] })
-    await b.push()
-    await settle()
-    server.posts.length = 0
-    await offline(async () => {
-      await edit(a, S => { S.routines = [...S.routines].reverse() })
-      const older = await a.on(() => JSON.stringify({ ...server.inStepBefore('me'), edits: undefined }))
-      await damage(ways['is null'], { older })
-    })
-    await settle()
-    expect(server.sent().map(c => c.kind)).toEqual(['routine'])
-    expect(server.sent()[0]).toMatchObject({ at: 0, movedAt: expect.any(Number) }) // only the place was edited
-    expect(server.sent()[0].movedAt).toBeGreaterThan(0)
   })
 
   it('a workout logged with the storage full, and saved once there was room, after a start that had something to mend', async () => {

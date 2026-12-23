@@ -13,8 +13,7 @@
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
-import { hashOf } from '../lib/set-aside.ts'
-import { openPhone, savedIn } from '../test/utils/saved.ts'
+import { openPhone, putSaveIn, savedIn } from '../test/utils/saved.ts'
 import { fakeTrpcFetch, trpcHttpOverRest } from '../test/utils/trpc.ts'
 
 const h = vi.hoisted(() => {
@@ -98,9 +97,19 @@ const SERVER_STATE = { _ts: 1000, _rev: 5, unit: 'kg', restSec: 90, workouts: [w
 // At collection, not in a hook: the cold transform of the store's imports (the 1 MB exercise
 // table among them) takes seconds, and under a parallel run it went past the hook's timeout.
 const { DEF } = await import('./useStore.ts')
-// `synced`: it last agreed with the server (SERVER_STATE's records) and knows what it holds; an
-// older version knew no records, only that it was in step.
-function pairedPhone({ localStorage: withLocal = true, mirror, synced = true } = {}) {
+// `synced`: it last agreed with the server (SERVER_STATE's records) and knows what it holds.
+function pairedPhone({ synced = true } = {}) {
+  h.files.clear()
+  localStorage.clear()
+  const S = { ...serverDoc(SERVER_STATE), _rev: undefined }
+  const sync = synced ? recordServer(vi.fn(), serverDoc(SERVER_STATE)).inStep(USER.id, BASE) : null
+  putSaveIn(h.files, { S, sync, user: USER, owner: USER.id, ownerName: USER.name, pairing: { base: BASE } })
+  // As the plugin of the secure storage keeps it outside a phone.
+  localStorage.setItem('capacitor-storage_forklift.deviceToken', JSON.stringify(JSON.stringify({ token: 'TOKEN-OLD', server: BASE })))
+}
+/** The same as a version up to v0.65 left it (store/profile/before.ts). `mirror`: what the file has, `localStorage`: whether
+    the storage is there still. */
+function oldPhone({ localStorage: withLocal = true, mirror } = {}) {
   h.files.clear()
   localStorage.clear()
   const S = { ...clone(DEF), ...clone(SERVER_STATE) }
@@ -112,7 +121,7 @@ function pairedPhone({ localStorage: withLocal = true, mirror, synced = true } =
     localStorage.setItem('gym_state_v1', JSON.stringify(S))
     localStorage.setItem('gym_user', JSON.stringify(USER))
     localStorage.setItem('gym_owner', USER.id)
-    if (synced) knowsOf(SERVER_STATE)
+    knowsOf(SERVER_STATE)
   }
 }
 /** What an earlier version had saved in the storage of a sync that is in step with `doc`. */
@@ -193,7 +202,7 @@ describe('boot when the server refuses the pairing token', () => {
     expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 1 })
   })
 
-  it('a phone that last synced under an older version knows a change is owed, not how many', async () => {
+  it('a phone that does not know what the server has knows a change is owed, not how many', async () => {
     pairedPhone({ synced: false })
     h.server = refusing
     const useStore = await freshStore()
@@ -409,7 +418,7 @@ describe('a phone an earlier version already unpaired', () => {
   // Stopped in the middle of a sign-out, the phone is still paired, and its next start takes the emptied copy for this
   // account's. The time on it is later than any copy that was only pulled since (#502).
   it('a paired phone does not take back the emptied copy of a sign-out that was cut short', async () => {
-    pairedPhone({ mirror: { ...clone(DEF), _ts: 9000 } })
+    oldPhone({ mirror: { ...clone(DEF), _ts: 9000 } })
     const srv = serverWith(SERVER_STATE)
     const useStore = await freshStore()
     await useStore.getState().boot()
@@ -450,7 +459,7 @@ describe('a phone an earlier version already unpaired', () => {
   })
 
   it('nor the emptied copy on a phone that lost its pairing and who was signed in', async () => {
-    pairedPhone({ mirror: { ...clone(DEF), _ts: 9000 } })
+    oldPhone({ mirror: { ...clone(DEF), _ts: 9000 } })
     h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'unpaired' }))
     localStorage.removeItem('gym_user')
     const srv = serverWith(SERVER_STATE)
@@ -464,21 +473,11 @@ describe('a phone an earlier version already unpaired', () => {
 
   it('takes back the first workout of a new account, still running, when storage was emptied', async () => {
     const active = { id: 'run', d: '2026-09-21', start: 4000, cur: 0, entries: [{ id: 'bench', sets: [{ w: 60, r: 5, done: true }] }] }
-    pairedPhone({ localStorage: false, mirror: { ...clone(DEF), _ts: 9000, active } })
+    oldPhone({ localStorage: false, mirror: { ...clone(DEF), _ts: 9000, active } })
     serverWith({ unit: 'kg' })
     const useStore = await freshStore()
     await useStore.getState().boot()
     expect(useStore.getState().S.active?.entries[0].sets).toHaveLength(1)
-  })
-
-  it('takes the file when that is the later copy of this account', async () => {
-    zombiePhone(week())
-    const later = { ...week(), _ts: 4000, workouts: [...week().workouts, workout('w-late', '2026-09-19')] }
-    h.files.set('DATA/opengym-state.json', JSON.stringify(later))
-    h.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: USER.id, ts: 4000 }))
-    const useStore = await freshStore()
-    await useStore.getState().boot()
-    expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w-week', 'w-late'])
   })
 
   it('Disconnect does not wipe the week the server never saw', async () => {
@@ -795,7 +794,7 @@ describe('remote-mode boot and the durable file mirror', () => {
   it('with localStorage gone, a change only the mirror holds is merged with the server copy and pushed', async () => {
     const mirror = { ...clone(SERVER_STATE), _ts: 5000, workouts: [workout('w1', '2026-09-10'), workout('w2', '2026-09-20')] }
     delete mirror._rev
-    pairedPhone({ localStorage: false, mirror })
+    oldPhone({ localStorage: false, mirror })
     const srv = serverWith(SERVER_STATE)
     srv.write({ ...srv.doc(), workouts: [...SERVER_STATE.workouts, workout('w-web', '2026-09-19')] })
     const useStore = await freshStore()
@@ -836,18 +835,6 @@ describe('remote-mode boot and the durable file mirror', () => {
     await useStore.getState().boot()
     expect(srv.posts).toHaveLength(0)
     expect(useStore.getState().sync).toMatchObject({ status: 'ok', pending: false })
-  })
-
-  it('with storage behind the mirror (a save it refused), the mirror\'s change is merged with the server copy, not pushed over it', async () => {
-    const mirror = { ...clone(SERVER_STATE), _ts: 5000, workouts: [workout('w1', '2026-09-10'), workout('w2', '2026-09-20')] }
-    delete mirror._rev
-    pairedPhone({ mirror })
-    const srv = serverWith(SERVER_STATE)
-    srv.write({ ...srv.doc(), workouts: [...SERVER_STATE.workouts, workout('w-web', '2026-09-19')] })
-    const useStore = await freshStore()
-    await useStore.getState().boot()
-
-    expect(ids(srv.doc().workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
   })
 })
 
@@ -931,10 +918,8 @@ describe('the file mirror never brings back a copy that is not this account\'s l
   // The phone's clock runs ahead: its copy says 3000, while the newer revision the server holds
   // was written by a device whose clock says 2000. The pull adopts that revision as it is.
   const clockAhead = () => {
-    const mine = { ...clone(DEF), ...clone(SERVER_STATE), _ts: 3000 }
-    delete mine._rev
-    pairedPhone({ mirror: mine })
-    localStorage.setItem('gym_state_v1', JSON.stringify(mine))
+    pairedPhone()
+    putSaveIn(h.files, { S: { ...save().S, _ts: 3000 } })
     const srv = serverWith(SERVER_STATE)
     srv.write({ ...srv.doc(), workouts: [...SERVER_STATE.workouts, workout('w-other', '2026-09-19')] }, 2000)
     return srv
@@ -973,25 +958,17 @@ describe('a check-in from before in the phone\'s file', () => {
   const file = { ...clone(DEF), ...SERVER_STATE, _ts: 3000, dayForm: { '2026-09-10': day, '2026-09-11': { energy: 1, stress: 5, _ts: 2 } } }
   const want = { '2026-09-10': now, '2026-09-11': { energy: 1, calm: 1, _ts: 2 } }
 
-  it.each([['with', true], ['without', false]])('is turned round as it is taken, %s what the sync knew beside it: only the unsent day is written there', async (_, beside) => {
-    pairedPhone({ mirror: file, localStorage: beside })
+  it('is turned round as it is taken, and goes over nothing that is there', async () => {
+    oldPhone({ mirror: file, localStorage: false })
     // The server has migrated the first day; the second was never sent.
     const srv = serverWith({ ...SERVER_STATE, dayForm: { '2026-09-10': now } })
-    if (beside) {
-      const records = JSON.parse(localStorage.getItem('gym_records'))
-      const known = records.known
-      known['day_form:2026-09-10'] = { v: 1, h: hashOf(day), o: null }
-      const sync = { ...records, known, edits: { 'day_form:2026-09-11': { at: 2500, h: hashOf(file.dayForm['2026-09-11']) } } }
-      h.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: USER.id, ts: 3000, sync }))
-    }
     const useStore = await freshStore()
     await useStore.getState().boot()
     await useStore.getState().pushState()
     expect(useStore.getState().S.dayForm).toEqual(want)
     expect(srv.doc().dayForm).toEqual(want)
     const sent = srv.sent().filter(c => c.kind === 'day_form')
-    // Without what the sync knew, both go, over nothing that is there.
-    expect(sent.map(c => [c.id, c.data, c.at])).toEqual(beside ? [['2026-09-11', want['2026-09-11'], 2500]] : Object.entries(want).map(([d, day]) => [d, day, 0]))
+    expect(sent.map(c => [c.id, c.data, c.at])).toEqual(Object.entries(want).map(([d, day]) => [d, day, 0]))
   })
 })
 
@@ -1229,7 +1206,7 @@ describe('an edit made before the start has read which server this phone is pair
 
   it('leaves what the sync knows for when a lost pairing is made again', async () => {
     pairedPhone()
-    h.files.delete('DATA/opengym-remote.json')
+    putSaveIn(h.files, { pairing: null })
     const useStore = await freshStore()
     await useStore.getState().boot()
     const known = () => { const { server, cursor, confirmed } = save().sync; return { server, cursor, confirmed } }
@@ -1240,149 +1217,6 @@ describe('an edit made before the start has read which server this phone is pair
     expect(known()).toEqual(before)
     expect(Object.keys(save().sync.pending)).toEqual(['setting:restSec'])
     expect(before.server).toBe(BASE)
-  })
-})
-
-it('a later edit that an earlier version had only in the phone\'s file still counts as made after the one that waits', async () => {
-  const at = Date.now() - 10_000
-  const here = more => ({ ...serverDoc(SERVER_STATE), _rev: undefined, ...more })
-  pairedPhone({ mirror: here({ _ts: at + 2000, restSec: 75 }) })
-  localStorage.setItem('gym_state_v1', JSON.stringify(here({ _ts: at, restSec: 45 })))
-  knowsOf(SERVER_STATE, { edits: { 'setting:restSec': { at, h: hashOf(45) } } })
-  const srv = serverWith(SERVER_STATE)
-  srv.write({ ...srv.doc(), restSec: 60 }, at + 1000)
-  const useStore = await freshStore()
-  await useStore.getState().boot()
-  for (let i = 0; i < 3; i++) await useStore.getState().pullState()
-  expect([useStore.getState().S.restSec, srv.doc().restSec]).toEqual([75, 75])
-})
-
-// #452: what is broken in the file says nothing of the record on the server. A good copy here stands in for it.
-describe('a file newer than storage with a broken record in it', { timeout: 30000 }, () => {
-  const w = (id, d, more = {}) => ({ ...workout(id, d), entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true }] }], ...more })
-  const THREE = { ...SERVER_STATE, compoundRestSec: 200, workouts: [w('w1', '2026-09-10'), w('w2', '2026-09-11'), w('w3', '2026-09-12')], bodyweight: [{ d: '2026-09-10', w: 80 }] }
-  /** The phone in step with THREE but for what `here` changed (`edits`: when), and its file as `change` leaves it, saved
-   later. `elsewhere`: what another device wrote meanwhile. */
-  async function startWith(change, { here = () => {}, edits = () => ({}), elsewhere = () => {}, storage = true } = {}) {
-    const srv = serverWith(THREE)
-    const S = { ...serverDoc(THREE), _ts: 1000 }
-    delete S._rev
-    const file = clone(S)
-    change(file)
-    file._ts = Date.now() - 60_000
-    pairedPhone({ mirror: file, localStorage: storage })
-    if (storage) {
-      here(S)
-      localStorage.setItem('gym_state_v1', JSON.stringify(S))
-      knowsOf(THREE, { edits: edits(S) })
-    }
-    elsewhere(srv)
-    const useStore = await freshStore()
-    await useStore.getState().boot()
-    await useStore.getState().pushState()
-    await useStore.getState().pullState()
-    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: false, count: 0 })
-    expect(useStore.getState().S.workouts).toEqual(srv.doc().workouts)
-    await useStore.getState().saveNow() // nothing of it is written later, into the files of the next one
-    return { srv, S: useStore.getState().S, aside: useStore.getState().setAsideList().pieces.map(p => p.from + ' ' + p.key) }
-  }
-  const deletions = srv => srv.sent().filter(c => c.deleted).map(c => c.kind + ':' + c.id)
-
-  it('is not deleted on the server, and its original is kept', async () => {
-    const { srv, S, aside } = await startWith(f => { f.workouts[1] = { id: 'w2', entries: 'x' }; f.compoundRestSec = {}; f.restSec = 45 })
-    expect(srv.sent().map(c => c.kind + ':' + c.id)).toEqual(['setting:restSec'])
-    expect(S.workouts).toEqual(THREE.workouts)
-    expect([S.restSec, S.compoundRestSec]).toEqual([45, 200])
-    expect(aside).toHaveLength(2)
-    expect(aside).toEqual(expect.arrayContaining(['file setting:compoundRestSec', 'file workout:w2']))
-  })
-
-  it('comes back from the server when storage has no copy of it', async () => {
-    const { srv, S } = await startWith(f => { f.workouts[1] = { id: 'w2' } }, { here: s => { s.workouts.splice(1, 1) } })
-    expect(srv.sent()).toEqual([])
-    expect(S.workouts).toEqual(THREE.workouts)
-  })
-
-  it('comes back from the server when storage was evicted', async () => {
-    const { srv, S } = await startWith(f => { f.workouts[1] = { id: 'w2' } }, { storage: false })
-    expect(deletions(srv)).toEqual([])
-    expect(S.workouts).toEqual(THREE.workouts)
-  })
-
-  it('that lost a set does not write what is left over the good one', async () => {
-    const { srv, S } = await startWith(f => { f.workouts[1].entries[0].sets = [null] })
-    expect(srv.sent()).toEqual([])
-    expect(S.workouts).toEqual(THREE.workouts)
-  })
-
-  it('keeps the edit of it that storage holds unsent, and a workout never sent', async () => {
-    const { srv } = await startWith(
-      f => { f.workouts[1] = { id: 'w2' }; f.workouts.push({ id: 'w4' }) },
-      { here: s => { s.workouts[1].note = 'mine'; s.workouts.push(w('w4', '2026-09-13')) } }
-    )
-    expect(srv.doc().workouts.map(x => [x.id, x.note])).toEqual([['w1', undefined], ['w2', 'mine'], ['w3', undefined], ['w4', undefined]])
-  })
-
-  it('still sends an edit of a record that was only mended, and a deletion made in it', async () => {
-    const { srv } = await startWith(f => { f.workouts[1] = { ...f.workouts[1], name: 'Heavy', bw: '80' }; f.workouts.pop(); f.bodyweight[0].w = '80' })
-    expect(srv.sent().map(c => [c.id, !!c.deleted])).toEqual([['w2', false], ['w3', true]])
-    expect(srv.doc().workouts[1]).toMatchObject({ name: 'Heavy', bw: 80 })
-  })
-
-  it('a row with no name left, or a whole list, deletes nothing either', async () => {
-    for (const change of [f => { f.workouts[1] = null }, f => { f.workouts = 'x' }]) {
-      const { srv, S } = await startWith(change)
-      expect(srv.sent()).toEqual([])
-      expect(S.workouts).toEqual(THREE.workouts)
-    }
-  })
-
-  it('that nothing here knows of yet goes up as what is left of it, but never over the good one', async () => {
-    const w4 = w('w4', '2026-09-13')
-    const change = f => { f.workouts.push({ ...w4, entries: [{ id: 'bench', sets: [null, w4.entries[0].sets[0]] }] }) }
-    expect((await startWith(change)).srv.doc().workouts[3]).toEqual(w4)
-    const whole = { ...w4, entries: [{ id: 'bench', sets: [w4.entries[0].sets[0], w4.entries[0].sets[0]] }] }
-    const { S } = await startWith(change, { elsewhere: srv => srv.write({ ...srv.doc(), workouts: [...THREE.workouts, whole] }, Date.now() - 120_000) })
-    expect(S.workouts[3]).toEqual(whole)
-  })
-
-  it('that was only mended keeps the time of the edit that waits', async () => {
-    const at = Date.now() - 600_000
-    const { S } = await startWith(f => { Object.assign(f.workouts[1], { note: 'mine', bw: '80' }) }, {
-      here: s => { Object.assign(s.workouts[1], { note: 'mine', bw: 80 }) },
-      edits: s => ({ 'workout:w2': { at, h: hashOf(s.workouts[1]) } }),
-      elsewhere: srv => { const doc = srv.doc(); doc.workouts[1].note = 'later'; srv.write(doc, at + 60_000) },
-    })
-    expect(S.workouts[1].note).toBe('later')
-  })
-
-  it('a whole list keeps an order that was not sent yet', async () => {
-    const { S } = await startWith(f => { f.workouts = 'x' }, { here: s => { s.workouts.unshift(s.workouts.pop()) } })
-    expect(ids(S.workouts)).toEqual(['w3', 'w1', 'w2'])
-  })
-
-  it('takes no unsent weigh-in of the same day along', async () => {
-    const day = (...ws) => ws.map(x => ({ d: '2026-09-20', w: x }))
-    const { srv } = await startWith(f => { f.bodyweight = [{ d: '2026-09-20', w: 'x' }, ...day(83)] }, { here: s => { s.bodyweight = day(82, 83) } })
-    expect(srv.doc().bodyweight.map(b => b.ins.map(r => r.w))).toEqual([[82, 83]])
-  })
-
-  it('the unit itself, after a switch only the file has: no number changes its meaning', async () => {
-    const { convertStateUnit } = await import('@forklift/core/units')
-    const { srv } = await startWith(f => { Object.assign(f, convertStateUnit(f, 'lb'), { unitSet: { at: 2000, convert: true }, unit: 'x' }) })
-    expect(srv.doc().unit).toBe('lb')
-    expect(srv.doc().bodyweight[0].w).toBeGreaterThan(170)
-  })
-
-  it('comes in the unit the file was switched to', async () => {
-    const { convertStateUnit } = await import('@forklift/core/units')
-    const { srv, S } = await startWith(f => {
-      Object.assign(f, convertStateUnit(f, 'lb'), { unitSet: { at: 2000, convert: true } })
-      f.workouts[1] = { id: 'w2' }
-    })
-    expect(deletions(srv)).toEqual([])
-    expect(S.unit).toBe('lb')
-    expect(S.workouts[1]).toEqual({ ...S.workouts[0], id: 'w2', d: '2026-09-11' })
   })
 })
 

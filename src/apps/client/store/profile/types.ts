@@ -194,13 +194,11 @@ export interface Device {
   /** A browser's sign-out the server did not answer. The session cookie is HttpOnly, so only that answer takes it out
       of the browser: until then the start asks again, and signs nobody in with it. */
   logoutOwed: boolean
-  /** What an earlier version of the app saved is still there as well (move.ts). */
-  old: boolean
 }
 
 /** All a restart has to know (save.ts). */
 export interface Save extends Device {
-  /** 1: up to v0.69, with what the sync knew in another form (old-recs.ts). */
+  /** 1: up to v0.69, without the two lists (before.ts). */
   v: 2
   S: State
   sync: Recs | null
@@ -245,8 +243,8 @@ export interface Recs extends Marks {
   /** The server was put back: how many records go back there, until all of them have and it is said. `all`: all that it has
       was read since, so that is their number. */
   back?: { n: number; all: boolean }
-  /** What an earlier version of the app knew instead of all this, until everything was read once (old-recs.ts). */
-  before?: unknown
+  /** From before v0.70: this copy was in step with its server, though of none of it is known as of when (before.ts). */
+  met?: true
 }
 
 /** A copy kept aside for an account. */
