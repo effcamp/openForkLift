@@ -241,21 +241,28 @@ class Run {
     this.unit = log.unit === 'lb' ? 'lb' : 'kg'
     this.out.unit = this.unit
     this.mode = dailyModeOf(log)
-    for (const day of log.bodyweight ?? []) {
+    this.lookAtDays()
+    this.lookAtReadings()
+    for (const [key, v] of Object.entries(log.bodyComp ?? {}))
+      if (v && fromHub(key) && isBodyKind(v.k) && isInstant(v.t)) this.hubOf(v.k).add({ t: v.t, key })
+  }
+
+  private lookAtDays(): void {
+    for (const day of this.log.bodyweight ?? []) {
       if (!day) continue
       this.days.set(day.d, day)
       if (day.gone && typeof day.gone === 'object') for (const id of Object.keys(day.gone)) this.gone.add(id)
       for (const g of goneOf(day)) this.removed.add({ ...g, day })
     }
-    for (const r of allReadings(log.bodyweight)) {
+  }
+  private lookAtReadings(): void {
+    for (const r of allReadings(this.log.bodyweight)) {
       const seen = measured(r, this.unit)
       const kept = { d: r.d, id: r.id, at: r.at, kg: seen?.kg ?? 0, rank: rankOf(r.src), t: seen?.t ?? NaN }
       this.ids.set(kept.id, kept)
       if (seen) this.kept.add(kept)
       if (seenOf(r)) this.moments.set(kept.t, kept)
     }
-    for (const [key, v] of Object.entries(log.bodyComp ?? {}))
-      if (v && fromHub(key) && isBodyKind(v.k) && isInstant(v.t)) this.hubOf(v.k).add({ t: v.t, key })
   }
 
   private hubOf(kind: BodyKind): ByTime<{ t: Millis; key: string }> {
