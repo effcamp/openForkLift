@@ -3,6 +3,7 @@
 // (`known`, a hash of each record), with the time of each edit beside it (`edits`), and a batch that had no answer yet
 // (`inflight`). It goes with step 9 of #502, once no phone can still have one.
 import {
+  halvesOf,
   isUnit,
   keyOf,
   onTop,
@@ -42,13 +43,14 @@ export interface OldRecs {
 }
 
 /** What this device last agreed with the server about each record, as far as it was known then. The time of the last edit
-    was not: it counts as edited when this device last had it from the server, until everything has been read once. */
+    was not: it can be no later than when this device last had it from the server, and that is what stands here until
+    everything has been read once, as a guess. */
 export function confirmedThen({ known, heard }: Pick<OldRecs, 'known' | 'heard'>): Record<string, Confirmed> {
   const out: Record<string, Confirmed> = {}
   for (const [key, k] of Object.entries(known)) {
     if (isUnit(key)) continue
     const at = heard?.sent?.[key] ?? heard?.at ?? 0
-    out[key] = { ...timesIn({ at, ord: k.o, movedAt: at }), ...(k.unread ? { unread: true } : {}) }
+    out[key] = { ...timesIn({ at, ord: k.o, movedAt: at }), guess: true, ...(k.unread ? { unread: true } : {}) }
   }
   return out
 }
@@ -72,7 +74,7 @@ export function inTwoLists(
   const gone = new Set([...Object.keys(known), ...Object.keys(edits), ...sent.keys()])
   for (const key of gone) {
     const at = isUnit(key) || local.has(key) ? null : deletedAt(key)
-    if (at !== null) marks.pending[key] = { ...timesIn(marks.confirmed[key]), at, deleted: true }
+    if (at !== null) marks.pending[key] = { ...timesIn(halvesOf(marks, key)), at, deleted: true }
   }
   return {
     owner: old.owner,
@@ -96,7 +98,7 @@ export function inTwoLists(
     if (!edited && !moved) return null
     if (!k && noted === undefined && isDefault(l)) return null
     const time = timeOf(noted, c, h)
-    const was = marks.confirmed[key]
+    const was = halvesOf({ confirmed: marks.confirmed, pending: {} }, key)
     const at = edited ? time : (was?.at ?? 0)
     if (l.ord === null) return { at }
     return { at, ord: l.ord, movedAt: k && !moved ? (was?.movedAt ?? null) : time }

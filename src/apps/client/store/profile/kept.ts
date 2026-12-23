@@ -5,8 +5,10 @@ import {
   keyOf,
   noteEdits,
   recordsIn,
+  sameData,
   takeRecords,
   timesOf,
+  wasEdited,
   type TimedRecord
 } from '../../lib/edit-list.ts'
 import { pendingRefCount } from '../../lib/media-owed.ts'
@@ -16,7 +18,7 @@ import { listSetAside } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, hasData } from './defaults.ts'
 import { mended, standing } from './loading.ts'
-import { carryActive } from './merging.ts'
+import { carryActive, inUnitWith } from './merging.ts'
 import { oldMedia } from './move.ts'
 import { owesOwn } from './owed.ts'
 import { isOwnCopy, loadRecs, recsOf, serverNow } from './records.ts'
@@ -121,7 +123,8 @@ function withKept(ctx: Ctx, copy: Copy, before: Stash | undefined): Copy {
   if (!before) return { state: clone(copy.state), sync: copy.sync }
   const prev = readKept(ctx, before)
   const { state, sync } = joinKept(ctx, copy, prev)
-  state.active = carryActive(copy.state, state) ?? carryActive(prev.state, state)
+  // Two that both stood with the server went over to one unit already, each with its running workout (joinCopies).
+  if (!copy.sync || !prev.sync) state.active = carryActive(copy.state, state) ?? carryActive(prev.state, state)
   return { state, sync }
 }
 
@@ -137,7 +140,7 @@ function joinKept(ctx: Ctx, { state: S, sync }: Copy, prev: Copy): Copy {
   const joined = joinCopies(ctx, { state: prev.state, sync: prev.sync }, { state: S, sync })
   // What one of the two had confirmed, a server put back since may have lost, and neither can tell. It takes what it has
   // for the same edit.
-  allAgain(joined.sync)
+  allAgain(joined.sync, { sure: false })
   return joined
 }
 
@@ -151,27 +154,46 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const [mine, theirs] = [a, b].map(x => inUnitOf(x.state, { unit: unit.unit, unitSet: unit })) as [State, State]
   const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
   allAgain(r) // so that each is weighed by its time
-  const others = recordsOf({ state: theirs, sync: b.sync })
-  const dataOf = (key: string) => others.find(x => keyOf(x.kind, x.id) === key)?.data
+  // A time that is a guess is weighed against nothing but another guess: an edit is later, and whichever of two confirmed
+  // versions the later is, the server will say.
+  for (const key of Object.keys(b.sync.pending))
+    if (isGuess(a.sync, key)) r.pending[key] = { ...r.pending[key], ...UNSURE }
+  const all = recordsOf({ state: theirs, sync: b.sync })
+  const others = all.filter(x => !undecided(a.sync, b.sync, keyOf(x.kind, x.id)))
   const { S, lost } = takeRecords(mine, r, others, a.sync)
-  for (const key of joinWaiting(r, a.sync, b.sync)) lost.push({ key, data: dataOf(key) })
+  const waited = new Set(joinWaiting(r, a.sync, b.sync))
+  const now = recordsIn(S, r)
+  for (const x of all) {
+    const key = keyOf(x.kind, x.id)
+    if (waited.has(key) && !sameData(x.data, now.get(key)?.data)) lost.push({ key, data: x.data })
+  }
   if (lost.length) keepLost(ctx, lost, LATER)
   const state = asState(Object.assign(clone(DEF), S))
   state.active = theirs.active ?? mine.active ?? null
+  state.unitSet = lead.state.unitSet // of the switch it went over by, for the next time it is joined
   state._ts = Math.max(Number(a.state._ts) || 0, Number(b.state._ts) || 0)
   return { state, sync: r }
 }
+
+const UNSURE = { at: 0, movedAt: 0 }
+const isGuess = (r: Recs, key: string) => !r.pending[key] && !!r.confirmed[key]?.guess
+/** No telling which of the two has the later version of it: one of them guesses, and that one has not edited it, or neither
+    has. */
+const undecided = (a: Recs, b: Recs, key: string) =>
+  !b.pending[key] && !!timesOf(a, key) && (a.pending[key] ? isGuess(b, key) : isGuess(a, key) !== isGuess(b, key))
 
 /** What waits once the two are one (`r`): what waited in either and is the later there. Answers what waited in `b` and lost. */
 function joinWaiting(r: Recs, a: Recs, b: Recs): string[] {
   const lost: string[] = []
   const pending = { ...r.pending }
   // What was confirmed waits only where the other copy has it older: a server put back since had lost it.
-  for (const key of Object.keys(pending)) if (!a.pending[key] && !timesOf(b, key)) drop(pending, key)
+  for (const key of Object.keys(pending))
+    if (!a.pending[key] && (!timesOf(b, key) || (!b.pending[key] && (isGuess(a, key) || isGuess(b, key)))))
+      drop(pending, key)
   for (const [key, t] of Object.entries(b.pending)) {
     const now = timesOf(r, key) ?? t
     const was = b.confirmed[key]
-    if (now.at !== t.at && !t.deleted && t.at > (was?.at ?? 0)) lost.push(key)
+    if (now.at !== t.at && !t.deleted && wasEdited(t, was)) lost.push(key)
     if (now.at !== t.at && now.movedAt !== t.movedAt) continue // later in the other
     pending[key] = now
     if (was) r.confirmed[key] = was
@@ -188,7 +210,8 @@ function recordsOf({ state, sync }: Synced): TimedRecord[] {
     const [t, l] = [timesOf(sync, key), here.get(key)]
     if (!t || isUnit(key) || (!l && !t.deleted)) return []
     const [kind, id] = [key.slice(0, key.indexOf(':')) as TimedRecord['kind'], key.slice(key.indexOf(':') + 1)]
-    return [{ kind, id, at: t.at, deleted: !!t.deleted, data: l?.data, ord: t.ord ?? null, movedAt: t.movedAt ?? null }]
+    const at = { at: t.at, ord: t.ord ?? null, movedAt: t.movedAt ?? null }
+    return [{ kind, id, ...at, deleted: !!t.deleted, data: l?.data, guess: isGuess(sync, key) }]
   })
 }
 
@@ -238,7 +261,7 @@ export function withActive(ctx: Ctx): Stashes {
   const prev = all[key]
   const state = prev
     ? clone(prev.state)
-    : asState(Object.assign(clone(DEF), { _ts: 0, unit: ctx.get().S.unit || 'kg' }))
+    : asState(Object.assign(clone(DEF), { _ts: 0, unit: ctx.get().S.unit || 'kg', unitSet: ctx.get().S.unitSet }))
   state.active = clone(carryActive(ctx.get().S, state))
   return {
     ...all,
@@ -285,7 +308,7 @@ async function goOn(ctx: Ctx, tok: Session, key: string, kept: Stash, { state, s
   if (ctx.device.stashes[key] !== kept) return true // added back meanwhile, or thrown away in Settings
   const joined = joinCopies(ctx, { state, sync }, { state: ctx.get().S, sync: loadRecs(ctx) })
   // An older version did not note which start of the server it had heard of, so this one cannot say what it lost since.
-  if (!sync.start) allAgain(joined.sync)
+  if (!sync.start) allAgain(joined.sync, { sure: false })
   excuse(ctx, null)
   persist(ctx, joined.state, false, false)
   ctx.recs = joined.sync
@@ -300,11 +323,14 @@ async function goOn(ctx: Ctx, tok: Session, key: string, kept: Stash, { state, s
 async function mergeWhole(ctx: Ctx, kept: Kept[]) {
   const S = ctx.get().S
   let merged = S
-  for (const k of kept) merged = k.adopt ? mergeStates(merged, k.state, { prefer: 'a' }) : mergeStates(merged, k.state)
+  // Only a workout that was running is in it (withActive): nothing to merge.
+  for (const k of kept.filter(({ state }) => state._ts || hasData(state)))
+    merged = k.adopt ? mergeStates(merged, k.state, { prefer: 'a' }) : mergeStates(merged, k.state)
   merged = asState(Object.assign(clone(DEF), merged))
   // A kept running workout comes back in the unit of the copy it joins: the account may have
-  // switched to lb (converting every weight) since it was kept in kg.
-  merged.active = S.active || kept.map(k => carryActive(k.state, merged)).find(Boolean) || null
+  // switched to lb (converting every weight) since it was kept in kg. By the later switch of the two: a server put back
+  // since does not know of the last one, which may have changed only the label.
+  merged.active = S.active || kept.map(k => inUnitWith(k.state, merged).active).find(Boolean) || null
   persist(ctx, merged, false)
   dropStashes(
     ctx,

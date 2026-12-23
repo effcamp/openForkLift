@@ -273,3 +273,46 @@ it('a record whose keys come back in another order is the same record', () => {
   expect(hashOf(a)).toBe(hashOf({ b: [{ d: 3, c: 2 }], a: 1 }))
   expect(hashOf({ a: 1 })).not.toBe(hashOf({ a: 2 }))
 })
+
+describe('a time that is only the latest it can be', () => {
+  const guessed = (S: object) => {
+    const m = inStep(S)
+    for (const c of Object.values(m.confirmed)) c.guess = true
+    return m
+  }
+  const S = { routines: ['r1', 'r2'].map(id => ({ id })) }
+
+  it('goes out with no edit: the half that was not edited goes as 0', () => {
+    const m = guessed(S)
+    noteEdits(S, { routines: [{ id: 'r2' }, { id: 'r1' }] }, m, 5)
+    expect(Object.values(m.pending)).toMatchObject([{ at: 0, movedAt: 11 }])
+    const n = guessed(S)
+    noteEdits(S, { routines: [{ id: 'r1', name: 'Push' }] }, n, 5)
+    expect(n.pending).toEqual({
+      'routine:r1': { at: 11, ord: 0, movedAt: 0 },
+      'routine:r2': { at: 11, ord: 1, movedAt: 0, deleted: true }
+    })
+  })
+
+  it('and is not later than what the server has: that stands, and nothing was lost', () => {
+    const m = guessed(S)
+    const got = take(S, m, [
+      rec({ kind: 'routine', id: 'r1', at: 3, data: { id: 'r1', name: 'theirs' }, ord: 0, movedAt: 3 })
+    ])
+    expect((got.S as unknown as Doc).routines[0]).toEqual({ id: 'r1', name: 'theirs' })
+    expect(got.lost).toEqual([])
+    expect(m.confirmed['routine:r1']).toEqual({ at: 3, ord: 0, movedAt: 3 })
+  })
+
+  it('stands for a server that lost it, and is 0 where that is not sure', () => {
+    const [m, n] = [guessed(S), guessed(S)]
+    m.pending = { 'routine:r1': { at: 0, ord: 1, movedAt: 20 } }
+    allAgain(m)
+    expect(m.pending).toEqual({
+      'routine:r1': { at: 10, ord: 1, movedAt: 20 },
+      'routine:r2': { at: 10, ord: 1, movedAt: 10 }
+    })
+    allAgain(n, { sure: false })
+    expect(n.pending['routine:r2']).toEqual({ at: 0, ord: 1, movedAt: 0 })
+  })
+})

@@ -261,7 +261,8 @@ describe('what is not damage', () => {
     })
     await settle()
     expect(server.sent().map(c => c.kind)).toEqual(['routine'])
-    expect(server.sent()[0].at).toBeGreaterThan(0)
+    expect(server.sent()[0]).toMatchObject({ at: 0, movedAt: expect.any(Number) }) // only the place was edited
+    expect(server.sent()[0].movedAt).toBeGreaterThan(0)
   })
 
   it('a workout logged with the storage full, and saved once there was room, after a start that had something to mend', async () => {
