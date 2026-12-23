@@ -1,4 +1,4 @@
-import { onTheClock, useCircuit } from '../store/useCircuit.ts'
+import { endAsking, onTheClock, useCircuit } from '../store/useCircuit.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { pickedExerciseConfig } from '@forklift/core/history'
@@ -99,6 +99,7 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
     // A timed callback closes over entry/set indexes. Invalidate it before the selected
     // occurrence can be replaced or a new entry shifts those indexes.
     ui().stopWork()
+    endAsking(index)
     let swapped = null as { inserted?: boolean; index: number } | null
     update(state => {
       swapped = swapActiveExercise(state.active, index, replacement, options)

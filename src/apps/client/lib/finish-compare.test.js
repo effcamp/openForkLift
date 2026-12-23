@@ -46,6 +46,9 @@ describe('last time and next time on the finish summary (#324)', () => {
     expect(next([{ id: 'bench', nth: 1, of: 2 }])).toBe(40)
     expect(next([{ id: 'bench', nth: 0, of: 2 }])).toBe(60)
     expect(next()).toBe(60)
+    // Swapped in or added today: it has no slot, and shows that of the same exercise in the routine.
+    expect(next([{ id: 'row', nth: 0, of: 1 }])).toBe(60)
+    expect(next([null])).toBe(60)
   })
   it('a first time has no last, and a workout out of progression has no next', () => {
     const now = workout('w1', '2026-10-03', [set(60, 5)], { noProg: true })

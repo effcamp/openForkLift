@@ -5,6 +5,7 @@ import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
 import { supersetUnits, unitOf } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
+import { isSameEntry } from '@forklift/core/routines'
 import { markerAfterSkip } from '@forklift/core/supersetFlow'
 import { onTheClock } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
@@ -58,8 +59,7 @@ export function skipExercise(flow: Flow, idx: number) {
 // The exercise may have moved since: then it is looked for, and the marker stays where it is.
 function undoSkip(was: { activeId: Active['id']; idx: number; entry: LiveEntry; cur: number }) {
   const { activeId, idx, cur } = was
-  const isIt = (e: LiveEntry | undefined) =>
-    e?.id === was.entry.id && e.place?.nth === was.entry.place?.nth && isSkipped(e)
+  const isIt = (e: LiveEntry | undefined) => isSameEntry(e, was.entry) && isSkipped(e)
   update((s: Live) => {
     const A = s.active as Active | null
     if (!A || A.id !== activeId) return

@@ -276,6 +276,33 @@ export function replaceSlotExercise(
   return out
 }
 
+/** Which of its exercises a routine's `at`th is, for the session entry that is built from it. */
+export function placeOf(ex: readonly RoutineSlot[], at: number): Exclude<Entry['place'], undefined> {
+  const id = ex[at]?.id
+  if (id === undefined) return null
+  const same = (slot: RoutineSlot) => slot.id === id
+  return { id, nth: ex.slice(0, at).filter(same).length, of: ex.filter(same).length }
+}
+
+/** Whether two entries, of the running session now and as it was, are the same exercise of it. */
+export const isSameEntry = (a: Partial<Entry> | null | undefined, b: Partial<Entry> | null | undefined): boolean =>
+  !!a && !!b && a.id === b.id && a.place?.id === b.place?.id && a.place?.nth === b.place?.nth
+
+/** Puts `slot` at place `at` of the routine while a session runs, whose other exercises keep their place in it. */
+export function replaceInRoutine(
+  routine: Pick<Routine, 'id' | 'ex'>,
+  entries: readonly Entry[] | null | undefined,
+  at: number,
+  slot: RoutineSlot
+): void {
+  const was = (entries ?? []).map((_, i) => routineSlotIndex(routine, entries, i))
+  routine.ex[at] = slot
+  for (const [i, entry] of (entries ?? []).entries()) {
+    const place = was[i] ?? -1
+    if (place >= 0) entry.place = placeOf(routine.ex, place)
+  }
+}
+
 /**
  * Where a running session's exercise sits in the routine it was built from, as an index into
  * `routine.ex`, or -1 when it does not sit anywhere: a freestyle exercise, one added from

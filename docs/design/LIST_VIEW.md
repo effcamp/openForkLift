@@ -66,7 +66,8 @@ clock has run: who is in it is fixed from the start. In a saved workout being ed
   goes by the order. The saved workout doesn't have it.
 - **A superset's clock** knows its exercises by their index. Whatever changes indexes calls `follow` (`store/useCircuit.ts`), as
   a move, an added, removed or swapped-in exercise does, so moving stays possible while it runs. An exercise of
-  the running clock itself can't be skipped, swapped or removed until it has ended.
+  the running clock itself can't be skipped, swapped or removed until it has ended. One that ran out and still asks for its last
+  reps ends without them when an exercise of it goes (`endAsking`).
 - **A timed set** writes by index too, and nothing moves until it is done.
 
 ## The exercise card

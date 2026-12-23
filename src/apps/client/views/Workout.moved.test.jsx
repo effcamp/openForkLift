@@ -10,8 +10,9 @@ import { swapActiveWorkoutToBackup } from '../sheets.tsx'
 import { restoreCircuit, useCircuit } from '../store/useCircuit.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { askMarkAllDone } from './workout/screen/finish.ts'
 import { LadderNext } from './workout/LadderNext.tsx'
-import { removeActiveExercise } from './workout/screen/rows.ts'
+import { deleteActiveSet, removeActiveExercise } from './workout/screen/rows.ts'
 import Workout from './Workout.tsx'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
@@ -110,6 +111,18 @@ it('has the next rung of a ladder swapped in where the exercise came from', () =
   tap(menuOf(1)['Move up'])
   tap(mount(<LadderNext entry={A().entries[0]} idx={0} next={FACES} />).querySelector('button'))
   expect(useStore.getState().S.routines[0].ex.map(e => e.id)).toEqual([ROWS, BENCH, FACES])
+  // The other one is still found, now that the routine has it once.
+  tap(mount(<LadderNext entry={A().entries[1]} idx={1} next={CRUNCH} />).querySelector('button'))
+  expect(useStore.getState().S.routines[0].ex.map(e => e.id)).toEqual([CRUNCH, BENCH, FACES])
+})
+
+it('gets a deleted set back after it moved past another of the same', () => {
+  open([lift(ROWS, { sets: 3 }), lift(ROWS, { reps: 9 })])
+  act(() => { deleteActiveSet(0, 0) })
+  const undo = useUI.getState().toastAction
+  tap(menuOf(0)['Move down'])
+  act(() => undo.run())
+  expect(A().entries.map(e => e.sets.map(s => s.r))).toEqual([[9, 9], [5, 5, 5]])
 })
 
 describe('while a superset’s clock runs', () => {
@@ -183,6 +196,33 @@ describe('while a superset’s clock runs', () => {
     tap(menuOf(1)['Remove exercise'])
     expect(useUI.getState().toastMsg).toBe('End the circuit first, then remove it.')
     expect(order()).toEqual([ROWS, FACES, CRUNCH])
+  })
+
+  it('is not undone by "Tick every set" once an exercise was moved', () => {
+    run([lift(ROWS), clocked(FACES), clocked(CRUNCH)], 1)
+    act(() => askMarkAllDone({ current: { marks: [] } }))
+    tap([...topSheet().querySelectorAll('button')].find(b => b.textContent === 'Tick them all'))
+    const undo = useUI.getState().toastAction
+    act(() => useUI.setState({ sheets: [] }))
+    tap(menuOf(0)['Move down'])
+    act(() => undo.run())
+    expect(order()).toEqual([FACES, CRUNCH, ROWS])
+    expect(useUI.getState().toastMsg).toBe('The workout moved on meanwhile, so it stays as it is.')
+  })
+
+  it('keeps its result when one of its exercises goes while it asks for the last reps', () => {
+    const sgCircuit = { mode: 'amrap', cap: 60 }
+    open([lift(ROWS), lift(FACES, { sg: 'g', sgCircuit }), lift(CRUNCH, { sg: 'g', sgCircuit })])
+    act(() => {
+      useCircuit.getState().openAt(1)
+      useCircuit.getState().start()
+      vi.advanceTimersByTime(80_000)
+    })
+    expect(useCircuit.getState().ask).not.toBeNull()
+    act(() => removeActiveExercise(1))
+    expect(useCircuit.getState().ask).toBeNull()
+    expect(A().circuits).toHaveLength(1)
+    expect(order()).toEqual([ROWS, CRUNCH])
   })
 
   it('asks for the last reps of its own exercise', () => {

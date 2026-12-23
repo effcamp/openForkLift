@@ -434,6 +434,12 @@ export function onTheClock(idx: number): boolean {
   return !!run && !run.ended && run.unit.includes(idx)
 }
 
+/** Before exercise `idx` goes: a clock that ran out and still asks for its last reps ends without them, as at the finish. */
+export function endAsking(idx: number): void {
+  const { run, ask, finish } = useCircuit.getState()
+  if (ask && run?.unit.includes(idx)) finish(0)
+}
+
 // Back after a reload: the run of this workout picks up where the clock is.
 export function restoreCircuit() {
   const run = load()

@@ -39,10 +39,11 @@ import { isDeloadDay, deloadSets } from './deload-cycle.ts'
 import { todayISO } from './format.ts'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.ts'
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.ts'
+import { placeOf } from './routines.ts'
 import { withSessionTarget } from './session-targets.ts'
 import type { Prescription, PrescriptionKind, Why } from './progression.ts'
 import type { ProgrammeSlot } from './programmes.ts'
-import type { Entry, ExCfg, Routine, RoutineSlot, SetRow, State } from './model.ts'
+import type { Entry, ExCfg, Routine, SetRow, State } from './model.ts'
 
 type Maybe<T> = T | null | undefined
 type Step = number | readonly number[]
@@ -567,13 +568,12 @@ export function buildSessionEntries(st: State, r: Maybe<Routine>): (Entry & Plan
   // right weight already on the screen instead of being told about it afterwards.
   const noProg = r?.excludeFromProgression === true
   const entries = (r ? r.ex : []).map((cfg, i, all): Entry & PlannedEntry => {
-    const same = (x: RoutineSlot) => x.id === cfg.id
     const { deload, ...built } = buildPlannedEntry(st, cfg, r, { noProg })
     // A programme's deload week stays out of progression, as a deload routine does.
     return {
       id: cfg.id,
       sg: cfg.sg,
-      place: { id: cfg.id, nth: all.slice(0, i).filter(same).length, of: all.filter(same).length },
+      place: placeOf(all, i),
       ...built,
       ...(noProg || deload ? { noProg: true } : {})
     }

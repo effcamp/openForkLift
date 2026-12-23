@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { t } from '@forklift/core/i18n'
 import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
-import { replaceSlotExercise, routineSlotIndex } from '@forklift/core/routines'
+import { replaceInRoutine, replaceSlotExercise, routineSlotIndex } from '@forklift/core/routines'
 import { useUI } from '../../store/useUI.ts'
 import Icon from '../../components/Icon.tsx'
 import { Button } from '../../components/ui.tsx'
@@ -24,7 +24,8 @@ export function LadderNext({ entry, idx, next }: { entry: LiveEntry; idx: number
       const cur = r?.ex[i]
       if (!r || !cur) return
       // Back to the bottom of the range on the new rung, the rule kept.
-      r.ex[i] = { ...replaceSlotExercise(cur, next, s, r.id), prog: cur.prog || 'ladder' }
+      const slot = { ...replaceSlotExercise(cur, next, s, r.id), prog: cur.prog || 'ladder' }
+      replaceInRoutine(r, s.active?.entries, i, slot)
     })
     setDone(true)
     useUI.getState().toast(t('{0} is in {1} from next time.', exerciseNameText(exOr(next)), routine?.name))

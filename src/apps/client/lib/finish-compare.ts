@@ -154,7 +154,9 @@ export function finishCompare(st: State, w: Workout, places: readonly Entry['pla
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
     const { last, lastHolds } = lastTime(workouts, entry.id, today, holds)
-    const { next, nextHold } = nextTime(st, w, { entry, today, holds }, r => r.ex[routineSlotIndex(r, planned, i)])
+    // One that was swapped in or added has no slot of its own, and shows that of the same exercise in the routine.
+    const slotIn = (r: Routine) => r.ex?.[routineSlotIndex(r, planned, i)] ?? r.ex?.find(c => c?.id === entry.id)
+    const { next, nextHold } = nextTime(st, w, { entry, today, holds }, slotIn)
     const trend = trendFor(isShort(w), { today, last, holds, lastHolds })
     rows.push(
       easyRow(entry, {

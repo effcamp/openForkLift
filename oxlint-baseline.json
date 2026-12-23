@@ -63,8 +63,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react(hooks)": 1,
-   "react(purity)": 1,
-   "typescript(prefer-nullish-coalescing)": 1
+   "react(purity)": 1
   },
   "src/apps/client/components/CustomMedia.tsx": {
    "jsx-a11y(click-events-have-key-events)": 3,

@@ -150,13 +150,13 @@ describe('removing a set, and Undo', () => {
   it('is too late once the exercise is gone, and finds an exercise that moved', () => {
     setActive([entry('1001', [row(80), row(80)]), entry('1002', [row(50), row(50)])])
     deleteActiveSet(1, 0)
-    const token = { activeId: 'swipe-test', idx: 1, entryId: '1002', i: 0, row: row(50, true) }
+    const token = { activeId: 'swipe-test', idx: 1, entry: { id: '1002' }, i: 0, row: row(50, true) }
     removeActiveExercise(0)   // 1002 is now at 0
     expect(undoDeleteSet(token)).toBe(true)
     expect(sets(0)).toEqual([row(50, true), row(50)])
 
     removeActiveExercise(0)
-    expect(undoDeleteSet({ ...token, entryId: '1002' })).toBe(false)
+    expect(undoDeleteSet({ ...token, entry: { id: '1002' } })).toBe(false)
     expect(toast()).toBe('Too late, that one’s gone')
   })
 
