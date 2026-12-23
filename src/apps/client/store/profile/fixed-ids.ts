@@ -105,7 +105,8 @@ const isUntouched = (r: unknown, t: number) => isMap(r) && !r.src && Number(r.t)
 
 /** The lists of the sync by the same ids. `S`: the copy they go with, as it was saved. An edit of a day that waits is one of
     each reading that was touched since the server had the day. The others go with the time they had then: that is nothing
-    to a server that has them, and later than nothing to one that has not. */
+    to a server that has them, and later than nothing to one that has not. The edit may have got there without an answer, and
+    the server has all of the day by its time then: so that is confirmed, for an edit from now on to be later than. */
 export function listsInFixedIds(r: Recs, S: Doc): Recs {
   const [confirmed, pending] = [{ ...r.confirmed }, { ...r.pending }]
   for (const map of [confirmed, pending]) unplaceMeasurements(map)
@@ -121,8 +122,10 @@ export function listsInFixedIds(r: Recs, S: Doc): Recs {
     const [c, p] = [r.confirmed[was], r.pending[was]]
     if (c && !confirmed[key]) confirmed[key] = { ...unplaced(c), ...dead }
     const sent = p && isMap(data) ? sentAs.get(String(data.d)) : undefined
-    if (sent && isUntouched(data, sent.t)) confirmed[key] = pending[key] = { at: sent.at }
-    else if (p) pending[key] = { ...unplaced(p), ...dead }
+    if (p && sent && isUntouched(data, sent.t)) {
+      pending[key] = { at: sent.at }
+      confirmed[key] = { at: Math.max(p.at, sent.at) }
+    } else if (p) pending[key] = { ...unplaced(p), ...dead }
   }
   for (const key of old) {
     const day = goneDay(key, r.confirmed[key], r.pending[key])
