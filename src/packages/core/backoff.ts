@@ -98,14 +98,17 @@ export function applyBackoff(rows: SetRow[], step: number): SetRow[] {
  * like a set short of its reps. Only a session that was built with back-off sets carries the step; every other session
  * asks nothing here. With `cut` sets gone, a row may be any of the ones it could have been, so it is held to the lightest
  * of them. `eased`: sets taken lighter because the first one felt too hard (effort-target.ts) did what they were asked.
+ * `slack`: how much of a step each one may be off, for an entry that may not be in the unit it was done in.
  */
 export function heavyEnough(
   entry: { target?: Entry['target'] } | null | undefined,
   sets: readonly SetRow[],
   eased: boolean,
-  cut: number = 0
+  cut: number = 0,
+  slack: number = 0
 ): (s: SetRow, k: number) => boolean {
   const step = Number(entry?.target?.backoffStep) || 0
   const top = step > 0 && sets[0] && !eased ? Number(sets[0].w) || 0 : 0
-  return (s, k) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k + cut, step) - 0.05
+  return (s, k) =>
+    !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k + cut, step) - k * step * slack - 0.05
 }

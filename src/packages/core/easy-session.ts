@@ -58,19 +58,19 @@ function topSetsOf(entry: Entry): SetRow[] {
 type Weight = SetRow['w']
 type Side = 'L' | 'R'
 
-/** `row` with `change` made to its weight, or to that of each side. A weight that changes is no longer one an RPE target set. */
+/**
+ * `row` with `change` made to its weight, or to that of each side. A weight that changes is no longer one an RPE target
+ * set, nor one typed by hand: only a weight typed after this is your own (bringBack).
+ */
 function withWeight(row: SetRow, change: (w: Weight, side?: Side) => Weight): SetRow {
-  if (isSideSet(row)) {
-    const { L, R } = row.sides
-    return syncSideAggregate({
-      ...row,
-      sides: { L: { ...L, w: change(L.w, 'L') }, R: { ...R, w: change(R.w, 'R') } }
-    })
+  const changed = (r: SetRow, side?: Side): SetRow => {
+    const w = change(r.w, side)
+    if (w === r.w) return r
+    const { rpeFrom: _from, weightOrigin: _origin, ...rest } = r
+    return { ...rest, w }
   }
-  const w = change(row.w)
-  if (w === row.w) return row
-  const { rpeFrom: _from, ...rest } = row
-  return { ...rest, w }
+  if (!isSideSet(row)) return changed(row)
+  return syncSideAggregate({ ...row, sides: { L: changed(row.sides.L, 'L'), R: changed(row.sides.R, 'R') } })
 }
 
 /**

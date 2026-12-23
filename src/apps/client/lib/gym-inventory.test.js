@@ -217,6 +217,10 @@ describe('mid-workout', () => {
     switchGym(S, 'home', 3000)
     reRoundOpenSets(S)
     expect(S.active.entries[1].optional).toEqual({ at: 0, sets: [{ w: 15, r: 5 }], lighter: [{ w: 10, from: 10 }] })
+    // Also when every set is on a weight this gym has.
+    S.active.entries[1].optional = { at: 0, sets: [{ w: 15, r: 5 }], lighter: [{ w: 10, from: 12 }] }
+    reRoundOpenSets(S)
+    expect(S.active.entries[1].optional.lighter).toEqual([{ w: 10, from: 10 }])
   })
 
   it('a finished workout names its gym; a session without gyms does not', () => {

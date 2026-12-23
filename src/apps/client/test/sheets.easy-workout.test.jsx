@@ -215,6 +215,11 @@ describe('the top set', () => {
     expect(useUI.getState().toastMsg).toBe('Top set is back in, the lighter sets as planned')
     undo()
     expect(weights(A().entries[0])).toEqual([80, 80])
+    // Done already, they stay as they were, and nothing says otherwise.
+    update(s => { work(s.active.entries[0]).forEach(x => { x.done = true }) })
+    act(() => doTopSet(0))
+    expect(weights(A().entries[0])).toEqual([105, 80, 80])
+    expect(useUI.getState().toastMsg).toBe('Top set is back in')
   })
 
   it('takes the rest a later set started along', () => {

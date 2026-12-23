@@ -113,7 +113,8 @@ export function doTopSet(idx: number) {
   put(back, e, waiting.length)
   const many = waiting.length > 1
   // The lighter sets go by last time in an easy session, and by the plan again now.
-  const msg = e.optional?.lighter?.length
+  const rest = back.sets.filter(row => !waiting.includes(row))
+  const msg = e.sets.some((row, i) => row.w !== rest[i]?.w)
     ? many
       ? t('Top sets are back in, the lighter sets as planned')
       : t('Top set is back in, the lighter sets as planned')

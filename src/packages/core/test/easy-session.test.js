@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bringBack, easeEntry, easySession, replaceRows, stopsEarly } from '../easy-session.ts'
-import { viewEntry, withExUnit } from '../ex-unit.ts'
+import { exView, viewEntry, withExUnit } from '../ex-unit.ts'
 import { EXDB, isAssisted } from '../exercises.ts'
 import { buildCompletedWorkout } from '../finish-workout.ts'
 import { lastEntryFor, lastWarmupsFor } from '../history.ts'
@@ -284,6 +284,13 @@ describe('last time', () => {
     expect(ws(easeEntry({ ...S, active: { id: 'b', d: '2026-01-15', start: 0, entries: [], backfill: { durationMin: 60 } } }, today(cfg, [60, 60])))).toEqual([55])
   })
 
+  it('gives a weight typed before it was made easy back with the top set', () => {
+    const S = after(topped, [[100, 5], { ...back(77.5), r: 8 }])
+    const e = easeEntry(S, today(topped, [102.5, { ...back(82.5), weightOrigin: 'manual' }, back(80)]))
+    expect(ws(e)).toEqual([77.5, 77.5])
+    expect(ws(bringBack(e))).toEqual([102.5, 82.5, 80])
+  })
+
   it('leaves what is done, and a weight of your own, when the top set comes back', () => {
     const S = after(topped, [[100, 5], { ...back(75), r: 8 }])
     const e = easeEntry(S, today(topped, [102.5, back(82.5), back(80), back(77.5)]))
@@ -443,6 +450,20 @@ describe.each(Object.entries(RULES).filter(([, cfg]) => cfg.backoffSets || cfg.b
     b.easy(hit, bringBack)
     expect(b.next()).toEqual(a.next())
     expect(b.S().workouts.at(-1).entries[0]).not.toHaveProperty('easy')
+  })
+})
+
+describe('a plan that steps down in a unit of its own', () => {
+  it('counts when the top set is back and every set is done, whichever unit it is read in', () => {
+    const lb = kg => kg / 0.45359237
+    const exUnit = withExUnit({}, BENCH, 'kg', 1)
+    for (const [first, counts] of [[60, true], [57.5, false]]) {
+      const sets = [62.5, first, 57.5].map(kg => ({ w: lb(kg), r: 8, done: true }))
+      const entry = { id: BENCH, rid: 'r', sets, target: { sets: 3, reps: 8, weight: lb(62.5), backoff: true, backoffStep: 5 } }
+      const S = state([], { unit: 'lb', exUnit, workouts: [{ id: 'a', d: '2026-02-01', entries: [entry], easy: true }] })
+      expect(!!lastEntryFor(S, BENCH, 'r')).toBe(counts)
+      expect(!!lastEntryFor(exView(S, BENCH), BENCH, 'r')).toBe(counts)
+    }
   })
 })
 

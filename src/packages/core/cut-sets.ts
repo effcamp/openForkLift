@@ -137,11 +137,15 @@ export function saysNothing(w: { short?: unknown; easy?: unknown } | null | unde
   )
 }
 
+// A step is stored as the other unit's usual one (units.ts convertStep), so for an exercise in a unit of its own it is up
+// to a tenth off what the sets are apart: 2.5 kg is 5 lb there, not 5.5. A set that was too light is a whole step off.
+const STEP_SLACK = 0.15
+
 // Whether the sets of a plan that steps down were at the weight of their step, as progression reads them.
 function steppedDown(entry: Entry, rows: Rows): boolean {
   const asked = rows.slice(0, plannedSetCount(entry) ?? rows.length)
   const rpe = rpeOf(asked.find(s => !s.failure && rpeOf(s) != null))
-  return asked.every(heavyEnough(entry, asked, overTarget(rpe, rpeTargetOf(entry.target))))
+  return asked.every(heavyEnough(entry, asked, overTarget(rpe, rpeTargetOf(entry.target)), 0, STEP_SLACK))
 }
 
 /**

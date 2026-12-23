@@ -56,7 +56,7 @@ session and the totals it is a workout like any other. For what comes next, an e
 | Question | Answer | Why |
 |---|---|---|
 | Back-off weight, with no top set done | The planned one, or last time's where that was lighter | An easy day is no day for a step up |
-| The lighter sets once the top set is back, or was done before | As planned, those still open. One done, or given a weight of your own, stays | A plan that steps down counts only with every set at its weight, and one rule for every plan is easier to know. Back-off sets have no say, so there one done lighter doesn't stop the top set from counting |
+| The lighter sets once the top set is back, or was done before | As planned, those still open. One done, or given a weight of your own since, stays | A plan that steps down counts only with every set at its weight, and one rule for every plan is easier to know. Back-off sets have no say, so there one done lighter doesn't stop the top set from counting |
 | Which set of last time | The one in the same place, back-off sets by back-off sets; the last one when there were fewer. With sets already taken off, the heaviest | That is how a session's rows start from last time too. Places no longer match once sets are gone |
 | Last time without back-off sets | The set in the same place | Nothing should be heavier than what was done |
 | Circuits, AMRAPs, EMOMs, intervals, carries, holds, cardio, stretches | As planned | "10% lighter" has no one meaning there, and few of them are what is dreaded |
