@@ -17,6 +17,7 @@ import {
   timeOf,
   DEFAULT_TIME
 } from '@forklift/core/weigh-ins'
+import { moveValues } from '@forklift/core/scale-log'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { WeighInRow } from './WeighInRow.tsx'
 import { weighInsSheet } from './WeighInsSheet.tsx'
@@ -75,8 +76,10 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
     const at = cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
     const commit = () => {
       editGymRecords(s => {
-        if (editing) editWeighIn(s, edit!.d, edit!.id, { d: date, at, w: n })
-        else addWeighIn(s, { d: date, at, w: n })
+        if (editing) {
+          editWeighIn(s, edit!.d, edit!.id, { d: date, at, w: n })
+          if (date !== edit!.d || at !== editing.at) moveValues(s, String(edit!.id), date, at)
+        } else addWeighIn(s, { d: date, at, w: n })
       })
       close()
       if (onDone) onDone(n)

@@ -2,7 +2,8 @@ import { editGymRecords } from '../store/gym-records.ts'
 import { fmtClockTime, fmtDate, fmtNum } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import Icon from '../components/Icon.tsx'
-import { removeWeighIn, restoreWeighIn, type Reading } from '@forklift/core/weigh-ins'
+import type { Reading } from '@forklift/core/weigh-ins'
+import { isOurs, removeWithValues, restoreWithValues } from '@forklift/core/scale-log'
 import { bwSheet } from './BodyWeightSheet.tsx'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { ui } from './shared.ts'
@@ -30,16 +31,16 @@ export function WeighInRow({
 }) {
   const time = fmtClockTime(r.at)
   const delEntry = () => {
-    let undo: ReturnType<typeof removeWeighIn> = null
+    let undo: ReturnType<typeof removeWithValues> = null
     editGymRecords(s => {
-      undo = removeWeighIn(s, d, r.id)
+      undo = removeWithValues(s, d, r.id)
     })
     if (!undo) return
     ui().toast(t('Weigh-in deleted'), {
       action: t('Undo'),
       onAction: () =>
         editGymRecords(s => {
-          restoreWeighIn(s, undo)
+          restoreWithValues(s, undo)
         })
     })
   }
@@ -64,7 +65,7 @@ export function WeighInRow({
         aria-label={t('Edit weigh-in') + ', ' + whenSaid}
       >
         {when}
-        {r.src && r.src !== 'import' && <Icon name="heart" className="bw-src" />}
+        {r.src && r.src !== 'import' && <Icon name={isOurs(r.src) ? 'scale' : 'heart'} className="bw-src" />}
       </button>
       <span className="row" style={{ gap: 12 }}>
         <b>

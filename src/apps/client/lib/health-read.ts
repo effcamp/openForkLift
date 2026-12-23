@@ -10,6 +10,8 @@
 //   - a set that already has a heart rate keeps it (measured live during the set);
 //   - a weigh-in read in joins the day's others with its own time (core/weigh-ins.ts), never
 //     replacing one typed into ForkLift; the daily-value setting picks the day's number;
+//   - one that our own scale or openScale's history gave already is left out, values included
+//     (core/scale-log.ts);
 //   - ForkLift's own records in the hub (what it wrote there itself) are never read back as new;
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
 //     lib/health-connect.ts healthRecords leaves it out).
@@ -17,6 +19,8 @@ import { hrFromSamples, sanitizeHr } from './heart-rate.ts'
 import { stampWorkout } from '@forklift/core/sync-merge'
 import { isoOf } from '@forklift/core/format'
 import { addWeighIn, readingsOf, timeOf, hashId, type WeighInDay, type WeighInState } from '@forklift/core/weigh-ins'
+import { BODY_KINDS as KINDS, bodyValue, isBodyKind } from '@forklift/core/body-values'
+import { isOurs, isOursAlready, KG_MAX, KG_MIN, SAME_MS, type WeighInLog } from '@forklift/core/scale-log'
 import type { BodyCompRecord, State, Workout } from '@forklift/core/model'
 import { DAY_MS } from '@forklift/core/time'
 
@@ -40,9 +44,6 @@ export type BodyStore = Record<string, BodyPoint[]>
 type Profile = Partial<State> & WeighInState
 
 export const LB_PER_KG = 2.2046226218
-// Weigh-ins outside this are a typo or another person's profile in the hub, not a body weight.
-const KG_MIN = 20
-const KG_MAX = 400
 // Packages and bundle ids that are ForkLift: the app and its test build.
 const OWN = /^io\.github\.effcamp\.forklift(\.|$)/
 
@@ -144,7 +145,7 @@ function known(day: WeighInDay, rid: string, at: string | null | undefined): boo
  * `seen` is this phone's memo of what it imported ({ [reading id]: { id, t } }), updated in place,
  * which makes a second read of the same records a no-op. A sample is left out when the day already
  * has it (by the hub's id) or another weigh-in at the same minute (typed in, or read by another
- * phone), when it was removed in ForkLift, or when its whole day was deleted in ForkLift after it
+ * phone), when it came from our own scale already, when it was removed in ForkLift, or when its whole day was deleted in ForkLift after it
  * was taken. Weights go in in the profile's unit. Returns the days changed.
  */
 export function mergeWeighIns(
@@ -167,7 +168,7 @@ export function mergeWeighIns(
       at = timeOf(r.t)
     const day = (S.bodyweight as (WeighInDay | null)[]).find(b => b && b.d === d)
     if (!day && Number(deleted[d]) > r.t) continue // the day was removed in ForkLift after it was taken
-    if (day && known(day, rid, at)) {
+    if ((day && known(day, rid, at)) || isOursAlready(S as WeighInLog, r)) {
       seen[rid] = { id: r.id, t: r.t }
       continue
     }
@@ -187,15 +188,8 @@ export function mergeWeighIns(
 // and never competes with a measurement you typed in. Until 2026-12-14 it was kept in this phone's
 // health file only; now it syncs (S.bodyComp below).
 
-export const BODY_KINDS: string[] = ['fat', 'lean', 'bone', 'water', 'bmr']
-// Plausible bounds per kind: anything outside is another person's profile or a scale's hiccup.
-const BODY_RANGE: Record<string, [number, number]> = {
-  fat: [2, 75],
-  lean: [15, 200],
-  bone: [0.3, 10],
-  water: [10, 120],
-  bmr: [500, 5000]
-}
+/** All of them, the ones only a scale of ours gives too (core/body-values.ts). */
+export const BODY_KINDS: string[] = KINDS
 
 /* Synced since 2026-12-14 (the maintainer: body fat should reach the server too): what is read
    now goes into the profile as `S.bodyComp`, a stamped map (core/sync-merge.ts STAMPED_MAPS, a
@@ -211,7 +205,8 @@ export const bodyCompKey = (r: HubRecord | null | undefined): string =>
 /**
  * Body-composition records from the hub (fat in percent, masses in kg, BMR in kcal a day) added to `S.bodyComp`
  * (mutated), stamped `now`. Skips ForkLift's own, unknown kinds, values out of range, a key already
- * there and a reading of the same kind at the same time (a second scale app copying the first).
+ * there, a reading of the same kind at the same time (a second scale app copying the first), and one our own
+ * scale gave within minutes.
  * Returns the keys added.
  */
 export function addBodyComp(
@@ -224,17 +219,17 @@ export function addBodyComp(
     BodyCompRecord | null | undefined
   >
   const at = new Set(Object.values(map).map(e => e && e.k + '@' + e.t))
+  const ours = Object.values(map).filter((e): e is BodyCompRecord => isOurs(e?.src))
   const added: string[] = []
   for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
-    const range = r?.kind ? BODY_RANGE[r.kind] : undefined
-    if (!r || isOwnRecord(r) || !range) continue
+    if (!r || isOwnRecord(r) || !isBodyKind(r.kind)) continue
     const t = Number(r.t),
-      v = Number(r.v)
-    const [lo, hi] = range
-    if (!(t > 0) || !(v >= lo && v <= hi)) continue
+      v = bodyValue(r.kind, r.v)
+    if (!(t > 0) || v === null) continue
     const key = bodyCompKey(r)
     if (Object.hasOwn(map, key) || at.has(r.kind + '@' + t)) continue
-    map[key] = { k: r.kind as string, t, v: Math.round(v * 100) / 100, ...(src ? { src } : {}), _ts: now }
+    if (ours.some(e => e.k === r.kind && Math.abs(e.t - t) <= SAME_MS)) continue
+    map[key] = { k: r.kind, t, v, ...(src ? { src } : {}), _ts: now }
     at.add(r.kind + '@' + t)
     added.push(key)
   }

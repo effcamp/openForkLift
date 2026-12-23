@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { mergeStates } from '@forklift/core/sync-merge'
+import { takeIn } from '@forklift/core/scale-log'
 import { bwSheet, weighInsSheet } from '../sheets.tsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -61,6 +62,25 @@ describe('deleting a weigh-in can be undone (#756)', () => {
     expect(useUI.getState().toastAction?.label).toBe('Undo')
     act(() => { useUI.getState().runToastAction() })
     expect(days()).toContain('2026-09-03')
+  })
+
+  // What our own scale gave with it is about whoever stood there, so it goes and comes back with it.
+  it('takes the body values of a weigh-in from the scale along', () => {
+    act(() => {
+      useStore.getState().update(s => {
+        takeIn(s, [{ t: Date.parse('2026-09-14T07:00:00Z'), kg: 79.2, src: 'scale', values: { fat: 20, ohm: 500 } }])
+      })
+    })
+    const values = () => Object.values(useStore.getState().S.bodyComp ?? {}).map(v => v.k)
+    expect(values()).toEqual(['fat', 'ohm'])
+    bwSheet()
+    const log = mountTopSheet()
+    act(() => { log.querySelector('button[aria-label^="Delete weigh-in, "]').click() })
+    expect(days()).not.toContain('2026-09-14')
+    expect(values()).toEqual([])
+    act(() => { useUI.getState().runToastAction() })
+    expect(days()).toContain('2026-09-14')
+    expect(values()).toEqual(['fat', 'ohm'])
   })
 
   // The removal is on record (S.deleted) the moment it happens, and a device that synced it must
