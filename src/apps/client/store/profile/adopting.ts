@@ -5,6 +5,7 @@
 import { sanitizeAccent } from '@forklift/core/accent'
 import { inUnitOf } from '@forklift/core/units'
 import { recordsIn } from '../../lib/edit-list.ts'
+import { guestsFood } from '../../lib/food-waiting.ts'
 import { addTo, onlyIn } from './adding.ts'
 import { adoptOwed, releaseAdopt } from './adoption.ts'
 import { confirmed, failed, reached } from './connection.ts'
@@ -33,7 +34,8 @@ export async function runAdopt(
   // to the account was decided then — boot's sign-in sees the owner that sign-in wrote.
   const mark = adoptOwed(ctx)
   const own = mark ? !!mark.rejoined : ctx.rejoined
-  const done = own && !neverSynced(loadRecs(ctx)) ? await rejoin(ctx, tok) : await takeProfile(ctx, { ask, tok, mark, own })
+  const done =
+    own && !neverSynced(loadRecs(ctx)) ? await rejoin(ctx, tok) : await takeProfile(ctx, { ask, tok, mark, own })
   if (!done || !isCurrent(ctx, tok)) return STALE
   await applyStash(ctx)
   return done
@@ -72,7 +74,12 @@ async function takeProfile(ctx: Ctx, { ask, tok, mark, own }: SignIn): Promise<A
   // A profile that has nothing yet takes this device's data without a question, as creating one always did.
   let [asked, add] = [false, own || !doc.state]
   if (!add && typeof ask === 'function') {
-    const more = onlyIn(ctx.get().S, profileOf(doc), { confirmed: doc.at.confirmed, pending: {} }, pre ? k => pre.has(k) : undefined)
+    const more = onlyIn(
+      ctx.get().S,
+      profileOf(doc),
+      { confirmed: doc.at.confirmed, pending: {} },
+      pre ? k => pre.has(k) : undefined
+    )
     if (Object.values(more).some(n => n > 0)) {
       asked = true
       add = !!(await ask(more))
@@ -86,6 +93,7 @@ async function takeProfile(ctx: Ctx, { ask, tok, mark, own }: SignIn): Promise<A
   const { S } = ctx.get()
   releaseAdopt(ctx)
   if (asked && !add) keepDeviceCopy(ctx)
+  if (guestsFood(add || !asked, ctx.device.owner)) ctx.set({ asideRev: ctx.get().asideRev + 1 })
   takeServer(ctx, doc, own)
   if (add) addTo(ctx, S, { own })
   else if (pre) addTo(ctx, S, { only: loggedSince(S, pre) })

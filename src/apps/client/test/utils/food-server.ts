@@ -1,6 +1,7 @@
 // A food server for a test: plain functions answer the app's `food.*` calls over a stubbed fetch, so
 // a test goes through the real client (lib/trpc.ts), batches and errors included.
 import { vi } from 'vitest'
+import { _signFoodIn } from '../../lib/food-waiting.ts'
 import { fakeTrpcFetch } from './trpc.ts'
 
 /** What a procedure refuses with, as nutrition's handlers do. */
@@ -15,6 +16,7 @@ export class Refuse extends Error {
 }
 
 export function fakeServer(procedures: Record<string, (input: never) => unknown>) {
+  _signFoodIn() // what waits is only sent for someone
   const s = {
     online: true,
     /** every call, in order */

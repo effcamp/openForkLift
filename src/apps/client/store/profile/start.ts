@@ -3,6 +3,7 @@ import { initHealthSync } from '../../lib/health-sync.ts'
 import { initHealthUpload } from '../../lib/health-upload.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import { countWaiting } from '../../lib/edit-list.ts'
+import { claimOldFood } from '../../lib/food-waiting.ts'
 import { loadPending } from '../../lib/media-owed.ts'
 import { initReminderSync, onAppActive } from '../../lib/mobile.ts'
 import { keptHashes } from '@forklift/core/media-refs'
@@ -13,7 +14,7 @@ import { takeStart } from './loading.ts'
 import { letGoOfOld } from './move.ts'
 import { save } from './save.ts'
 import { register } from './saving.ts'
-import { serverBase } from './session.ts'
+import { serverBase, tellFood } from './session.ts'
 import { tellSetAside } from './set-aside.ts'
 import type { Sync } from './types.ts'
 
@@ -64,6 +65,8 @@ export function firstCopy(ctx: Ctx) {
   ctx.adoptHold = !!user && device.adopt?.uid === user.id
   const server = serverBase(ctx)
   ctx.syncSession = { uid: user?.id ?? null, server }
+  claimOldFood(server, device.owner)
+  tellFood(ctx, user?.id ?? '')
   const sync: Omit<Sync, 'status'> = {
     offline: false,
     pending: !!user && !!recs && countWaiting(recs) > 0,

@@ -40,6 +40,8 @@ const readingPairing = new Promise<void>(resolve => {
 // answer that it does not know this phone.
 let readToken: (() => Promise<string>) | null = null
 let reading: Promise<void> | null = null
+/** The one the token here was read by; null when it came with a sign-in. */
+let lastRead: (() => Promise<string>) | null = null
 /** Says which server this phone is paired with; without one (`''`), that it has none. Its token, or how to read that
     (lib/remote.ts readToken: '' when there is none, and it rejects when that cannot be told). */
 export function setRemoteAuth(
@@ -49,7 +51,7 @@ export function setRemoteAuth(
   remoteBase = base || ''
   remoteToken = typeof token === 'string' ? token || null : null
   readToken = typeof token === 'function' ? token : null
-  reading = null
+  reading = lastRead = null
   pairingKnown = true
   pairingRead()
 }
@@ -60,11 +62,13 @@ async function readOnce(read: () => Promise<string>): Promise<void> {
   if (read !== readToken) return // signed in, or away, meanwhile
   remoteToken = token || null
   readToken = null
+  lastRead = read
 }
 /** A phone's request that has no token to go with: made once that is read. */
 async function onceRead<R>(request: () => Promise<R>): Promise<R> {
-  if (!readToken) throw notPaired()
-  reading ??= readOnce(readToken)
+  const read = readToken
+  if (!read) throw notPaired()
+  reading ??= readOnce(read)
   const mine = reading
   try {
     await mine
@@ -73,6 +77,8 @@ async function onceRead<R>(request: () => Promise<R>): Promise<R> {
     // No status, as for a server that could not be reached: what is waiting goes on waiting.
     throw failure(t('This phone can’t read its saved sign-in right now.'), 'token-unread')
   }
+  // Signed in as someone else meanwhile: it was not meant for them.
+  if (read !== lastRead) throw failure(t('This phone can’t read its saved sign-in right now.'), 'token-unread')
   return request()
 }
 /** A phone's request with no server to go to: refused, or made once the phone knows its server. */
@@ -182,6 +188,7 @@ function send<R>(
 // the store both mean the server could not be reached, and the device says it is offline instead
 // of waiting forever.
 async function request<R>(url: string, init: Sent, ms: number, read: (r: FetchLike) => Promise<R>): Promise<R> {
+  init.signal?.throwIfAborted()
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   // The caller's own signal still counts beside the time limit's.
   const given = init.signal

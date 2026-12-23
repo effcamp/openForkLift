@@ -19,6 +19,13 @@ export function tellSetAside(ctx: Ctx, n: number) {
   )
 }
 
+/** Food that waited here under an older version of the app, which did not say whose it is. */
+export function tellOldFood(ctx: Ctx, n: number) {
+  if (!n) return
+  ctx.set({ asideRev: ctx.get().asideRev + 1 })
+  say(() => t('Food that was never sent may be another account’s. It is kept in Settings, Data & backup.'))
+}
+
 /** A copy kept aside, as the app can read it, and what of it could not be read. */
 export function checked<S extends object>(ctx: Ctx, doc: S, from: Source) {
   const read = checkProfile(doc)

@@ -47,6 +47,7 @@ export interface Unsynced {
   owed: boolean
   count: number | null
   media?: number
+  food?: number
 }
 
 /** What signing out or disconnecting answers (signOut). */
@@ -54,6 +55,7 @@ export interface LeaveResult {
   owed: boolean
   count?: number | null
   media?: number
+  food?: number
   stashed?: boolean
 }
 
@@ -93,6 +95,8 @@ export interface KeptCopy {
   uid: string
   name: string
   at: number
+  /** How many changes to food wait for that account as well (lib/food-waiting.ts). */
+  food?: number
 }
 
 /** What became of a unit switch (setUnit): 'offline', not asked for, since this device is not in step with the server;

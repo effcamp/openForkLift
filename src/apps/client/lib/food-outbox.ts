@@ -9,6 +9,7 @@
 import * as z from 'zod/mini'
 import { basisOf } from './food-amount.ts'
 import { notServed } from './food-error.ts'
+import { foodOwner, listKey, saveList } from './food-waiting.ts'
 import { setAside, setAsideText } from './set-aside.ts'
 import type {
   DiaryDay,
@@ -288,10 +289,6 @@ export function settle(
   return out
 }
 
-const KEY = 'forklift_food_outbox'
-/** What the server refused, until the person has seen it: the same items under another key. */
-export const REFUSED = 'forklift_food_refused'
-
 // What sending an item and showing it need. Whether the server takes the food is the server's to
 // say (src/services/api/trpc/food/schemas.ts): what it refuses, the person is told by name.
 const item = z.discriminatedUnion('op', [
@@ -316,7 +313,9 @@ function keepAside(keep: (owner: string) => void): void {
   void import('../store/useStore.ts').then(({ useStore }) => keep(useStore.getState().copyOwner())).catch(() => {})
 }
 
-export function loadOutbox(from = KEY): OutboxItem[] {
+/** What waits for `whose`, or with 'refused' what the server refused of theirs: the same items. */
+export function loadOutbox(list: 'outbox' | 'refused' = 'outbox', whose = foodOwner()): OutboxItem[] {
+  const from = listKey(list, whose)
   try {
     const raw = globalThis.localStorage?.getItem(from)
     if (!raw) return []
@@ -345,11 +344,5 @@ export function loadOutbox(from = KEY): OutboxItem[] {
   }
 }
 
-export function saveOutbox(list: OutboxItem[], to = KEY): void {
-  try {
-    if (list.length) globalThis.localStorage?.setItem(to, JSON.stringify(list))
-    else globalThis.localStorage?.removeItem(to)
-  } catch {
-    /* private mode: it waits in memory only */
-  }
-}
+export const saveOutbox = (items: OutboxItem[], list: 'outbox' | 'refused' = 'outbox', whose = foodOwner()): void =>
+  saveList(list, items, whose)

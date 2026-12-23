@@ -13,6 +13,7 @@ import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { dropFile, readFile, writeFile } from './save-file.ts'
 import { clearCfAccess } from './cf-access.ts'
+import { pauseFood } from './food-waiting.ts'
 import { httpsOnlyBuild } from './build-info.ts'
 import { t } from '@forklift/core/i18n'
 
@@ -113,7 +114,9 @@ export async function connect(
     label: deviceLabel()
   })
   await keepToken(token)
-  // Last: until the account is switched over, right after this, requests are still the one's before.
+  // Last: until the account is switched over, right after this, requests are still the one's before. Food that waits may
+  // go again once the store has said whose it is.
+  pauseFood()
   setRemoteAuth(base, token)
   return user
 }

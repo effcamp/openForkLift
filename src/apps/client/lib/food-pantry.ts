@@ -5,6 +5,7 @@
 // store/usePantry.ts.
 import * as z from 'zod/mini'
 import { canonicalBarcode } from './food-barcode.ts'
+import { foodOwner, listKey, saveList } from './food-waiting.ts'
 import { readStored } from './stored.ts'
 import type { Food, PantryItem } from '@forklift/contract/food/types'
 
@@ -126,7 +127,6 @@ export function inPantryLike(rows: readonly (PantryRow & { food: Food })[], q: s
     })
 }
 
-const KEY = 'forklift_food_pantry'
 const shape = z.array(
   z.looseObject({
     id: z.string(),
@@ -139,12 +139,6 @@ const shape = z.array(
     at: z.number()
   })
 )
-export const loadWaiting = (): PantryWrite[] => (readStored(shape, KEY) ?? []) as unknown as PantryWrite[]
-export function saveWaiting(list: PantryWrite[]): void {
-  try {
-    if (list.length) globalThis.localStorage?.setItem(KEY, JSON.stringify(list))
-    else globalThis.localStorage?.removeItem(KEY)
-  } catch {
-    /* private mode: it waits in memory only */
-  }
-}
+export const loadWaiting = (whose = foodOwner()): PantryWrite[] =>
+  (readStored(shape, listKey('pantry', whose)) ?? []) as unknown as PantryWrite[]
+export const saveWaiting = (list: PantryWrite[], whose?: string): void => saveList('pantry', list, whose)

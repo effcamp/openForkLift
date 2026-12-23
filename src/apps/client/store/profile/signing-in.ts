@@ -2,6 +2,7 @@ import type { AskDeviceData } from './types.ts'
 import { connect, normalizeServerUrl } from '../../lib/remote.ts'
 import { trpcClient } from '../../lib/trpc.ts'
 import { recordsIn } from '../../lib/edit-list.ts'
+import { asideOldFood } from '../../lib/food-waiting.ts'
 import { noteAdopt } from './adoption.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
@@ -10,7 +11,8 @@ import { keepForPrevious } from './kept.ts'
 import { isOwnCopy } from './records.ts'
 import { save, saveNow, stopTimer } from './save.ts'
 import { persist } from './saving.ts'
-import { newSession, setPairedBase } from './session.ts'
+import { newSession, setPairedBase, tellFood } from './session.ts'
+import { tellOldFood } from './set-aside.ts'
 import { type Config, type User } from './types.ts'
 
 // Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
@@ -66,6 +68,8 @@ export function setUser(ctx: Ctx, u: User | null, { adopt = false }: { adopt?: b
   save(ctx)
   // Another account, or none: what is in flight was for the previous one (GHSA-656w-p99j-x8hf).
   if ((u?.id ?? null) !== was) newSession(ctx)
+  tellFood(ctx)
+  if (u) tellOldFood(ctx, asideOldFood(u.id))
   setSync(ctx, { held: ctx.adoptHold })
 }
 

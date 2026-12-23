@@ -1,5 +1,6 @@
 import { appBase } from '../../lib/app-base.ts'
 import { MOBILE } from '../../lib/mobile.ts'
+import { setFoodOwner } from '../../lib/food-waiting.ts'
 import { type Ctx } from './context.ts'
 import { save, stopTimer } from './save.ts'
 import { type Session } from './types.ts'
@@ -48,10 +49,18 @@ export function newSession(ctx: Ctx) {
   ctx.lastCheck = 0
 }
 
+/** Says whose the food is that waits here: the account's this copy is of, also once its session has ended. It is sent
+    only while that one is signed in. */
+export function tellFood(ctx: Ctx, uid = ctx.get().user?.id) {
+  const { owner } = ctx.device
+  setFoodOwner(serverBase(ctx), owner, !!uid && uid === owner)
+}
+
 // The address a phone syncs with changed: what was in flight was for the previous server.
 export function setPairedBase(ctx: Ctx, base: string | null) {
   if (base === serverBase(ctx)) return
   ctx.device = { ...ctx.device, pairing: base ? { base } : null }
   save(ctx)
   newSession(ctx)
+  tellFood(ctx)
 }

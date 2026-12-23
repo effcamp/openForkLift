@@ -10,6 +10,7 @@ import {
   wasEdited,
   type TimedRecord
 } from '../../lib/edit-list.ts'
+import { countFood, dropFood, foodOwner, useFoodWaiting, whoseKey } from '../../lib/food-waiting.ts'
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { inNewDays } from '../../lib/new-days.ts'
 import { readSave } from '../../lib/save-file.ts'
@@ -96,8 +97,10 @@ export function keepForPrevious(ctx: Ctx, uid: string, { wasHeld, own }: { wasHe
 // in) its server has the copy, so only what it owes and a running workout are kept.
 function holdsMore(ctx: Ctx, onServer: boolean) {
   const { S } = ctx.get()
-  return !!S.active || pendingRefCount(S) > 0 || owesOwn(ctx) || (!onServer && isWorthKeeping(S))
+  return !!S.active || pendingRefCount(S) > 0 || foodWaits() || owesOwn(ctx) || (!onServer && isWorthKeeping(S))
 }
+
+const foodWaits = () => useFoodWaiting.getState().count > 0
 
 // The name comes from beside the owner when the account is no longer signed in here (its
 // session ended), so the screens say whose changes these are rather than an id.
@@ -144,7 +147,8 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
     const key = keyOf(x.kind, x.id)
     if (waited.has(key) && !sameData(x.data, now.get(key)?.data)) lost.push({ key, data: x.data })
   }
-  if (mine.active && theirs.active && mine.active.id !== theirs.active.id) lost.push({ key: 'active', data: mine.active })
+  if (mine.active && theirs.active && mine.active.id !== theirs.active.id)
+    lost.push({ key: 'active', data: mine.active })
   if (lost.length) keepLost(ctx, lost, LATER)
   const state = asState(Object.assign(clone(DEF), S))
   state.active = theirs.active ?? mine.active ?? null
@@ -208,6 +212,7 @@ export function owedResult(left: Unsynced, extra: Partial<LeaveResult> = {}): Le
     owed: true,
     count: left.count,
     ...(left.media ? { media: left.media } : {}),
+    ...(left.food ? { food: left.food } : {}),
     ...extra
   }
 }
@@ -225,11 +230,11 @@ export function withCopy(ctx: Ctx): Stashes {
 // with nothing owed used to wipe it. It is kept aside the way owed changes are, on its own:
 // the rest of the copy is the server's already, and a shared device keeps no more of the
 // account than it has to. It comes back on the next sign-in here as this account (applyStash), in the unit the
-// profile has by then.
+// profile has by then. Food that waits has its own lists; the entry says for whom, in Settings.
 export function withActive(ctx: Ctx): Stashes {
   const { user, S } = ctx.get()
   const { stashes } = ctx.device
-  if (!user || !S.active) return stashes
+  if (!user || (!S.active && !foodWaits())) return stashes
   const { active, unit = 'kg', unitSet, exUnit } = S
   const state = asState({ ...clone(DEF), unit, unitSet, exUnit, active })
   return withStash(stashes, stashEntry(serverBase(ctx), user.id, user.name || '', { state, sync: null }))
@@ -295,7 +300,10 @@ export function keepDeviceCopy(ctx: Ctx) {
 export function keptChanges(ctx: Ctx): KeptCopy[] {
   return Object.values(ctx.device.stashes)
     .filter(e => e !== undefined)
-    .map(({ server, uid, name, at }) => ({ server: server || null, uid, name, at }))
+    .map(({ server, uid, name, at }) => {
+      const food = countFood(whoseKey(server, uid))
+      return { server: server || null, uid, name, at, ...(food ? { food } : {}) }
+    })
 }
 
 /** One of keptChanges, or without `at` the newest of that account. */
@@ -316,7 +324,11 @@ export async function dropKept(ctx: Ctx, ...which: [server: string | null | unde
   const [key, kept] = findKept(ctx, ...which) ?? []
   if (!key) return false
   dropStashes(ctx, [key])
-  if (await saveNow(ctx)) return true
+  if (await saveNow(ctx)) {
+    const whose = whoseKey(kept?.server, kept?.uid ?? '')
+    if (whose !== foodOwner() && !keptChanges(ctx).some(k => whoseKey(k.server, k.uid) === whose)) dropFood(whose)
+    return true
+  }
   ctx.device = { ...ctx.device, stashes: { [key]: kept, ...ctx.device.stashes } }
   return false
 }

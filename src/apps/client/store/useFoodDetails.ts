@@ -21,10 +21,12 @@ import {
 } from '../lib/food-details.ts'
 import { notServed } from '../lib/food-error.ts'
 import { isRefused } from '../lib/food-outbox.ts'
+import { foodOwner, foodTurn, onFoodOwner, type Turn } from '../lib/food-waiting.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
+import { ALONE } from '../lib/food-queries.ts'
 import type { FoodDetails, FoodPicture, PictureFile } from '@forklift/contract/food/types'
 import { useStore } from './useStore.ts'
 import { useUI } from './useUI.ts'
@@ -67,11 +69,12 @@ class NoRoom extends Error {}
 const NO_ROOM = new Set(['media-quota', 'storage-full'])
 const NEVER = new Set(['media-too-large', 'media-type', 'media-invalid', 'proxy-too-large', 'hash-mismatch'])
 
-async function sendFiles(files: PictureFile[]): Promise<void> {
+async function sendFiles(files: PictureFile[], signal: AbortSignal): Promise<void> {
   const body = JSON.stringify({ hashes: files.map(f => f.hash) })
-  const { missing } = await api<{ missing: string[] }>('/api/media/missing', { method: 'POST', body })
+  const { missing } = await api<{ missing: string[] }>('/api/media/missing', { method: 'POST', body, signal })
   for (const hash of missing) {
     const rec = await mediaStore.get(hash)
+    signal.throwIfAborted()
     if (!rec?.mime) throw new Refused(t('A picture is no longer on this phone and was not saved.'))
     try {
       await apiUpload('/api/media/' + hash, rec.blob, rec.mime)
@@ -86,22 +89,29 @@ async function sendFiles(files: PictureFile[]): Promise<void> {
 }
 
 const drop = (over: (w: DetailWrite) => boolean) => setWaiting(waiting().filter(w => !over(w)))
+/** Off the list of whose it was, also when another signed in meanwhile. */
+const done = (w: DetailWrite, { whose }: Turn) =>
+  whose === foodOwner()
+    ? drop(x => x.id === w.id)
+    : saveDetailWrites(
+        loadDetailWrites(whose).filter(x => x.id !== w.id),
+        whose
+      )
 /** No food's picture any more, unless one that waits is the same photo. */
 async function release(files: PictureFile[]): Promise<void> {
   const needed = new Set(waiting().flatMap(w => (w.op === 'add' ? filesOf(w.picture).map(f => f.hash) : [])))
   for (const f of files) if (!needed.has(f.hash)) await mediaStore.dropFood(f.hash)
 }
 const filesOf = ({ poster, ...main }: FoodPicture): PictureFile[] => (poster ? [main, poster] : [main])
-async function send(w: DetailWrite): Promise<FoodDetails> {
+async function send(w: DetailWrite, signal: AbortSignal): Promise<FoodDetails> {
+  const how = { ...ALONE, signal }
   const { foods } = trpcClient.food
   const { foodId } = w
-  if (w.op === 'note') return foods.note.mutate({ foodId, note: w.note })
-  if (w.op === 'remove') return foods.removePicture.mutate({ foodId, hash: w.hash })
-  await sendFiles(filesOf(w.picture))
-  return foods.addPicture.mutate({
-    foodId,
-    picture: w.picture as Parameters<typeof foods.addPicture.mutate>[0]['picture']
-  })
+  if (w.op === 'note') return foods.note.mutate({ foodId, note: w.note }, how)
+  if (w.op === 'remove') return foods.removePicture.mutate({ foodId, hash: w.hash }, how)
+  await sendFiles(filesOf(w.picture), signal)
+  const picture = w.picture as Parameters<typeof foods.addPicture.mutate>[0]['picture']
+  return foods.addPicture.mutate({ foodId, picture }, how)
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -117,9 +127,9 @@ const nothingArrives = (e: unknown): boolean => {
   return !status || status === 401 || status === 429 || status >= 500
 }
 /** Whether a write is over although it did not arrive: the server will never take it, and that is said. */
-async function refused(w: DetailWrite, e: unknown): Promise<boolean> {
+async function refused(w: DetailWrite, turn: Turn, e: unknown): Promise<boolean> {
   if (!(e instanceof Refused) && !isRefused(e)) return false
-  drop(x => x.id === w.id)
+  done(w, turn)
   if (w.op === 'add') await release(filesOf(w.picture))
   const { code, message } = e as Failure
   useUI.getState().toast(code === 'too_many' ? t('Up to {0} pictures per food.', PICTURES_PER_FOOD) : message)
@@ -131,16 +141,17 @@ let flushing: Promise<void> | null = null
 export function flushDetails(): Promise<void> {
   flushing ??= (async () => {
     const stuck = new Set<string>()
-    for (;;) {
+    const turn = foodTurn()
+    while (turn && !turn.signal.aborted) {
       const w = waiting().find(x => !stuck.has(x.id))
       if (!w) return
       try {
-        const now = await send(w)
-        queryClient.setQueryData(trpc.food.foods.details.queryKey({ id: w.foodId }), now)
-        drop(x => x.id === w.id)
+        const now = await send(w, turn.signal)
+        if (!turn.signal.aborted) queryClient.setQueryData(trpc.food.foods.details.queryKey({ id: w.foodId }), now)
+        done(w, turn)
         if (w.op === 'add') saidFull = false
       } catch (e) {
-        if (await refused(w, e)) continue
+        if (await refused(w, turn, e)) continue
         if (!(e instanceof NoRoom) && nothingArrives(e)) return later()
         stuck.add(w.id)
         if (!(e instanceof NoRoom) || saidFull) continue
@@ -184,10 +195,12 @@ export const foodDetails = {
   note: (foodId: string, note: string) => write(foodId, { op: 'note', note }),
   /** Makes the photo small, keeps that and lets go of the photo. Throws, with a code, when it is none (MediaError). */
   async addPicture(foodId: string, photo: Blob): Promise<void> {
+    const whose = foodOwner()
     const { MediaError, ingestMediaFile } = await import('../lib/media-ingest.ts')
     const limits = { ...limitsFrom(useStore.getState().config), photoQuality: PHOTO_QUALITY }
     const { media, blobs } = await ingestMediaFile(photo, limits)
     if (media.kind !== 'image') throw new MediaError('type')
+    if (whose !== foodOwner()) return
     for (const b of blobs) await mediaStore.put(b.hash, b.blob, { mime: b.mime, pending: true, food: true })
     const file = (f: typeof media | NonNullable<typeof media.poster>): PictureFile => ({
       hash: f.hash,
@@ -220,3 +233,7 @@ async function start(): Promise<void> {
   await flushDetails()
 }
 queueMicrotask(() => void start())
+onFoodOwner(() => {
+  useDetailsWaiting.setState({ waiting: loadDetailWrites() })
+  void Promise.resolve(flushing).then(flushDetails)
+})

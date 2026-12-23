@@ -9,6 +9,7 @@ import { t, tn } from '@forklift/core/i18n'
 import { fmtAgo, changeCount, todayISO } from '@forklift/core/format'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { useAppUpdate } from '../lib/app-update.ts'
+import { useFoodWaiting } from '../lib/food-waiting.ts'
 import { syncMedia } from '../lib/media-sync.ts'
 import { DEMO } from '../lib/demo.ts'
 import { menuSheet, confirmSheet } from '../sheets.tsx'
@@ -226,6 +227,13 @@ function localView(mobile: boolean): ConnectionView {
       }
 }
 
+const foodOwed = (n: number) =>
+  tn(
+    '{0} change to your food has not reached your server yet.',
+    '{0} changes to your food have not reached your server yet.',
+    n
+  )
+
 /* One state of `sync`, in words:
      tone    'ok' | 'wait' | 'off' | 'bad' | 'quiet' — the colour, from fine to deliberate local use
      line    the short status line: Settings, and the toast after "Sync now"
@@ -234,10 +242,15 @@ function localView(mobile: boolean): ConnectionView {
    `mobile` is the build (a phone pairs, a browser signs in); `online` whether the device has a
    network, which decides whether "offline" is the device or the server. Every state that is not
    'ok' says the changes are kept on this device — that is the one thing the person needs to hear
-   first. */
+   first. `food`: how much of it waits on its own lists (lib/food-waiting.ts), so not all is synced. */
 export function connectionView(
   sync: SyncInfo | null | undefined,
-  { mobile = MOBILE, online = isOnline(), updates = useAppUpdate.getState().on } = {}
+  {
+    mobile = MOBILE,
+    online = isOnline(),
+    updates = useAppUpdate.getState().on,
+    food = useFoodWaiting.getState().count
+  } = {}
 ): ConnectionView | null {
   if (!sync) return null
   const err = sync.lastError ?? {}
@@ -247,6 +260,7 @@ export function connectionView(
   const status = !online && (sync.status === 'ok' || sync.status === 'pending') ? 'offline' : sync.status
   switch (status) {
     case 'ok':
+      if (food) return { tone: 'wait', icon: 'reset', line: foodOwed(food), banner: null, action: 'retry' }
       return { tone: 'ok', icon: 'cloud', line: t('All synced'), banner: null, action: null }
     case 'pending': // the sentence already says "tap to retry": no second word for it
       return {
@@ -269,7 +283,7 @@ export function connectionView(
         label: null
       }
     case 'offline':
-      return offlineView(online, err, sync.pending)
+      return offlineView(online, err, sync.pending || food > 0)
     case 'error':
       return errorView(err, mobile, updates)
     case 'auth':
@@ -369,6 +383,7 @@ export async function leaveServer(kind: LeaveKind, { exportBackup, exportBackupZ
           kind={kind}
           count={r.count}
           media={r.media || 0}
+          food={r.food || 0}
           exportBackup={exportBackup}
           exportBackupZip={exportBackupZip}
           done={done}
@@ -389,17 +404,27 @@ export function OwedSheet({
   kind,
   count: count0,
   media: media0 = 0,
+  food: food0 = 0,
   exportBackup,
   exportBackupZip,
   done,
   close
-}: LeaveHandlers & { kind: LeaveKind; count?: number | null; media?: number; close: () => void }) {
+}: LeaveHandlers & {
+  kind: LeaveKind
+  count?: number | null
+  media?: number
+  food?: number
+  close: () => void
+}) {
   const sync = useStore(s => s.sync)
   const [count, setCount] = useState(count0)
   const [media, setMedia] = useState(media0)
+  const [food, setFood] = useState(food0)
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
-  const view = connectionView(sync)
+  const view = connectionView(sync, { food: 0 }) // that is said on its own
+  // A backup file has no food in it, so where only that waits there is none to offer.
+  const onlyFood = food > 0 && count === 0 && !media
   // Refused because it is paired or signed in to a server that no longer takes it: trying
   // again cannot work, and pairing or signing in again brings the changes to the server.
   const refused = sync?.status === 'auth'
@@ -420,6 +445,7 @@ export function OwedSheet({
     if (!r.owed || r.stashed) return finish(r)
     setCount(r.count)
     setMedia(r.media || 0)
+    setFood(r.food || 0)
     setTried(true)
   }
   const anyway = async () => {
@@ -436,7 +462,7 @@ export function OwedSheet({
   return (
     <div style={{ textAlign: 'center', padding: '4px 0' }}>
       <h3 style={{ marginBottom: 8 }}>{t('Not everything is on your server yet')}</h3>
-      {(count !== 0 || !media) && (
+      {(count !== 0 || !(media + food)) && (
         <div style={{ marginBottom: 6, fontWeight: 600 }}>
           {count != null && count > 0
             ? t('Not on your server yet: {0}', changeCount(count))
@@ -452,20 +478,25 @@ export function OwedSheet({
           )}
         </div>
       )}
-      {(tried || refused) && view && (
+      {food > 0 && <div style={{ marginBottom: 6, fontWeight: 600 }}>{foodOwed(food)}</div>}
+      {(tried || refused) && view && view.tone !== 'ok' && (
         <div className="small" style={{ color: 'var(--red)', marginBottom: 6 }}>
           {view.line}
         </div>
       )}
       {/* It names the button below it: Try again, or Sign in where the server refuses. */}
       <div className="muted small" style={{ marginBottom: 18, lineHeight: 1.5 }}>
-        {refused
+        {onlyFood
           ? t(
-              'Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
+              'Going ahead anyway keeps it on this device until it connects to this server as this account again. Then it’s sent.'
             )
-          : t(
-              'Try again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
-            )}
+          : refused
+            ? t(
+                'Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
+              )
+            : t(
+                'Try again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'
+              )}
       </div>
       {refused && (
         <>
@@ -491,7 +522,7 @@ export function OwedSheet({
           <div style={{ height: 8 }} />
         </>
       )}
-      {media > 0 && exportBackupZip ? (
+      {onlyFood ? null : media > 0 && exportBackupZip ? (
         <Button icon="share" disabled={busy} onClick={exportBackupZip}>
           {t('Export with photos & videos (.zip)')}
         </Button>
@@ -538,11 +569,12 @@ export function ServerSyncSection({ children }: { children?: ReactNode }) {
     return () => clearInterval(iv)
   }, [])
   if (!user || !sync) return null
-  const view = connectionView(sync, { online })
+  const food = useFoodWaiting(s => s.count)
+  const view = connectionView(sync, { online, food })
   if (!view) return null
   // While everything is fine, a change still in its short debounce is not news; once anything
   // is wrong, how much is waiting is exactly what the person needs.
-  const owed: { owed: boolean; count?: number | null } =
+  const owed: { owed: boolean; count?: number | null; food?: number } =
     sync.status !== 'ok' && typeof unsynced === 'function' ? unsynced() : { owed: false }
   const sub = [
     sync.lastSynced ? t('Last synced: {0}', fmtAgo(sync.lastSynced)) : t('Not synced with this server yet'),
@@ -551,7 +583,8 @@ export function ServerSyncSection({ children }: { children?: ReactNode }) {
         ? t('Not on your server yet: {0}', changeCount(owed.count))
         : owed.count == null
           ? t('Some changes on this device have not reached your server.')
-          : null)
+          : null),
+    owed.food ? foodOwed(owed.food) : null
   ]
     .filter(Boolean)
     .join(' · ')
@@ -674,7 +707,8 @@ export function KeptChangesRows() {
         k.uid.startsWith('device-')
           ? t('Not in your profile. Save it as a backup file to import it.')
           : (k.server ? hostOf(k.server) + ' · ' : '') +
-            t('Added back when this device connects as that account again.')
+            t('Added back when this device connects as that account again.') +
+            (k.food ? ' ' + tn('With {0} change to food.', 'With {0} changes to food.', k.food) : '')
       }
       accessory="chevron"
       onClick={() =>

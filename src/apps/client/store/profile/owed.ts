@@ -1,3 +1,4 @@
+import { useFoodWaiting } from '../../lib/food-waiting.ts'
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { type Ctx } from './context.ts'
 import { isWorthKeeping } from './adding.ts'
@@ -30,17 +31,19 @@ export function owes(ctx: Ctx) {
 // synced, and then only `owed` is known.
 //
 // `media` counts the custom exercises whose photo or video the server has not confirmed
-// (lib/media-owed.ts); present only when there are any, and they are owed on their own.
+// (lib/media-owed.ts); present only when there are any, and they are owed on their own. `food` the same: what of it
+// waits to be sent (lib/food-waiting.ts).
 export function unsyncedChanges(ctx: Ctx) {
   if (!ctx.get().user) return { owed: false, count: 0 }
   const media = pendingRefCount(ctx.get().S)
-  const withMedia = media ? { media } : {}
+  const food = useFoodWaiting.getState().count
+  const beside = { ...(media ? { media } : {}), ...(food ? { food } : {}) }
   const r = loadRecs(ctx)
   // Never synced as records here: owed or not, but how many is not known.
   if (neverSynced(r)) {
     const owed = owes(ctx)
-    return { owed: owed || media > 0, count: owed ? null : 0, ...withMedia }
+    return { owed: owed || media + food > 0, count: owed ? null : 0, ...beside }
   }
   const count = countWaiting(r)
-  return { owed: count > 0 || media > 0, count, ...withMedia }
+  return { owed: count + media + food > 0, count, ...beside }
 }
