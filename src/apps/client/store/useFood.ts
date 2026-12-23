@@ -38,6 +38,7 @@ import {
   saveOutbox,
   sentAgo,
   settle,
+  waitingDay,
   withPending,
   type OutboxItem
 } from '../lib/food-outbox.ts'
@@ -61,6 +62,11 @@ interface FoodState {
   prefs: FoodPrefs
   /** Diary writes waiting for the server, oldest first (lib/food-outbox.ts). */
   outbox: OutboxItem[]
+  /**
+   * What the waiting foods sent since the app started became, by their key: an Undo or a sheet opened
+   * before that still has the waiting one's id, and a day read before they are off the list has both.
+   */
+  sent: ReadonlyMap<string, string>
   /** What the server refused once it was sent, as it was typed; kept on this device until the person has seen it. */
   refused: OutboxItem[]
   clearRefused: () => void
@@ -93,6 +99,7 @@ setFoodPrefs(startPrefs)
 export const useFood = create<FoodState>(set => ({
   prefs: startPrefs,
   outbox: loadOutbox(),
+  sent: new Map(),
   refused: loadOutbox('refused'),
   clearRefused() {
     saveOutbox([], 'refused')
@@ -170,11 +177,15 @@ export async function saveTargets(from: string, targets: DayTargets, settings?: 
 export function useDiaryDay(date: string): DiaryDay | null {
   const day = useQuery(dayQuery(date)).data ?? null
   const outbox = useFood(s => s.outbox)
-  return useMemo(() => withPending(day, outbox, date), [day, outbox, date])
+  const sent = useFood(s => s.sent)
+  return useMemo(() => withPending(day, outbox, date, sent), [day, outbox, date, sent])
 }
 
 export interface FoodDay {
+  /** null: nothing is known of it, not even something of it that waits here */
   day: DiaryDay | null
+  /** Whether the server's day was ever read: if not, `day` has only what waits on this device. */
+  read: boolean
   targets: DayTargets | null
   /** Whether the targets were read: without them, null only means "not known yet". */
   targetsKnown: boolean
@@ -189,8 +200,14 @@ export interface FoodDay {
 export function useFoodDay(date: string): FoodDay {
   const q = useQuery(dayQuery(date))
   const info = useQuery(targetsQuery(date)).data
+  const read = useDiaryDay(date)
+  const outbox = useFood(s => s.outbox)
+  // the names of the meals, if this device has them: not asked for here
+  const slots = useQuery({ ...userQuery(), enabled: false }).data?.settings.mealSlots
+  const waits = useMemo(() => (read ? null : waitingDay(outbox, date, slots)), [read, outbox, date, slots])
   return {
-    day: useDiaryDay(date),
+    day: read ?? waits,
+    read: !!read,
     targets: info?.current ?? null,
     targetsKnown: info !== undefined,
     training: info?.day ?? null,
@@ -230,11 +247,8 @@ function schedule() {
     void flushOutbox()
   }, 30_000)
 }
-// What the waiting foods sent since the app started became, by their key: an Undo or a sheet opened
-// before that still has the waiting one's id.
-const sentAs = new Map<string, string>()
 const asSent = (e: DiaryEntry): DiaryEntry => {
-  const id = isPending(e.id) ? sentAs.get(e.id.slice(PENDING.length)) : undefined
+  const id = isPending(e.id) ? useFood.getState().sent.get(e.id.slice(PENDING.length)) : undefined
   return id ? { ...e, id } : e
 }
 const changeWaits = (id: string) => useFood.getState().outbox.some(x => x.op === 'update' && x.id === id)
@@ -252,7 +266,11 @@ const send = async (x: OutboxItem, made: Map<string, DiaryEntry>, signal: AbortS
     const { entry } = await diary.add.mutate(addBody(x.body, x.key), how)
     // one that was taken back: the key says which entry the server has for it, or makes it now
     if (x.gone) await diary.remove.mutate({ id: entry.id }, how)
-    else made.set(x.key, entry)
+    else {
+      made.set(x.key, entry)
+      // at once, as a day can be read while the next ones are still being sent
+      useFood.setState(s => ({ sent: new Map([...s.sent, [x.key, entry.id]]) }))
+    }
   }
   // with its age: the server keeps a newer change, made on another device
   else if (x.op === 'update') await diary.update.mutate(patchBody(x.patch, x.id, sentAgo(x)), how)
@@ -285,7 +303,6 @@ export function flushOutbox(): Promise<void> {
     // off the list once the days have them, or the food would be gone from the screen in between
     if (done.length) await diaryChanged(...done.flatMap(datesOf))
     const left = settle(outboxOf(turn.whose), r, made, newKey)
-    for (const [key, e] of made) sentAs.set(key, e.id)
     setOutbox(left, turn.whose)
     schedule()
   })().finally(() => {

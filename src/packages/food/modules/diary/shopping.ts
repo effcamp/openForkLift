@@ -4,7 +4,8 @@ import { diaryEntries, savedMeals, type SavedMealItem } from '@/db/schema'
 import type { User } from '@/server/user'
 import type { ShoppingItem } from '@forklift/contract/food/types'
 import { eachDay, weekdayOf } from '@forklift/core/time'
-import { computeEntry, DRINKS_SLOT } from './service'
+import { DRINKS_SLOT } from '@forklift/core/water'
+import { computeEntry } from './service'
 
 type Line = Omit<ShoppingItem, 'times'>
 

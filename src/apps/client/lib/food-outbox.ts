@@ -1,20 +1,24 @@
 // Food logged without a connection: a diary write that cannot
 // reach the server waits here, on the device, and is sent in order once it can. An entry still
-// waiting shows in its meal as "Waiting to send", without numbers: the server works those out. It keeps
+// waiting shows in its meal as "Waiting to send", without numbers: the server works those out. Only its
+// water counts at once, as a glass is logged to see how far along the day is. It keeps
 // what its food's amounts are measured in, so that amount can be used again before it is sent (a recipe).
 // Each add keeps its Idempotency-Key, so a send that reached the server but lost its answer logs
 // the food once when it is sent again (nutrition's server/idempotency.ts).
 // Only what the server really refuses leaves the list unsent; it is kept apart, as it was typed, until
 // the person has seen it. Any other failure is a passing one, and the item waits for the next try.
 import * as z from 'zod/mini'
-import { basisOf } from './food-amount.ts'
+import { DRINKS_SLOT, volumeMl, waterMl, type WaterEntry } from '@forklift/core/water'
+import { basisOf, nutrientsFor, toBasis } from './food-amount.ts'
 import { notServed } from './food-error.ts'
 import { foodOwner, loadList, saveList } from './food-waiting.ts'
 import type {
   DiaryDay,
   DiaryEntry,
+  DiaryMeal,
   EntryPatch,
   NewEntry,
+  NutrientTotals,
   NutritionBasis,
   QuickEntryBody
 } from '@forklift/contract/food/types'
@@ -142,7 +146,7 @@ export function datesOf(x: OutboxItem): string[] {
 }
 
 /** A waiting add as the diary shows it: its name and amount, no numbers yet. */
-export function pendingEntry(x: Extract<OutboxItem, { op: 'add' }>): DiaryEntry & { pending: true } {
+export function pendingEntry(x: Add): DiaryEntry & { pending: true } {
   const b = x.body
   return {
     id: PENDING + x.key,
@@ -170,55 +174,182 @@ export function pendingEntry(x: Extract<OutboxItem, { op: 'add' }>): DiaryEntry 
   }
 }
 
-/** A quick entry with its new name and numbers, as the server will have it: changing it again starts from these. */
-function quickChanged(e: DiaryEntry, { name, nutrients, weightG }: QuickEntryBody): DiaryEntry {
-  const portion = weightG
+/** The one portion of a quick entry, as the server will have it. */
+const quickPortion = (weightG: QuickEntryBody['weightG']) =>
+  weightG
     ? { id: 'entry', label: 'portion', quantity: weightG, unit: 'g' as const }
     : { id: 'entry', label: 'entry', quantity: 1, unit: 'serving' as const }
+
+/** A quick entry with its new name and numbers, as the server will have it: changing it again starts from these. */
+function quickChanged(e: DiaryEntry, { name, nutrients, weightG }: QuickEntryBody): DiaryEntry {
   return {
     ...e,
     name,
     nutrients,
     equivalentQuantity: weightG ?? null,
     equivalentUnit: weightG ? 'g' : null,
-    snapshot: { ...e.snapshot, nutrients, servings: [portion], defaultServingId: 'entry' }
+    snapshot: { ...e.snapshot, nutrients, servings: [quickPortion(weightG)], defaultServingId: 'entry' }
+  }
+}
+
+// ------------------------------------------------------------- the day with what waits --
+
+type Add = Extract<OutboxItem, { op: 'add' }>
+
+/** What a waiting add's amount is measured in: its food's, else what it is sent with. */
+function basisOfAdd({ basis, body: { snapshot, custom } }: Add): NutritionBasis | null {
+  if (basis) return basis
+  if (snapshot) return basisOf(snapshot)
+  if (!custom) return null
+  const portion = quickPortion(custom.weightG)
+  return {
+    basisUnit: 'serving',
+    nutrients: custom.nutrients,
+    density: null,
+    servings: [portion],
+    defaultServingId: portion.id,
+    packageQuantity: null
+  }
+}
+
+/** An amount in g or ml as the server puts it (equivalentAmount in packages/food/lib/nutrients/calc.ts). */
+function equivalent(b: NutritionBasis, amount: number, unit: string): { quantity: number; unit: 'g' | 'ml' } | null {
+  const q = toBasis(b, amount, unit)
+  if (q == null) return null
+  if (b.basisUnit !== 'serving') return { quantity: q, unit: b.basisUnit }
+  for (const s of b.servings ?? []) if (s.unit !== 'serving') return { quantity: q * s.quantity, unit: s.unit }
+  return null
+}
+
+/** An entry with the numbers the server will work out for it: whether it counts as water depends on them. */
+function workedOut(e: DiaryEntry, b: NutritionBasis | null): WaterEntry {
+  const { name, amount, unit, mealSlot } = e
+  const eq = b && equivalent(b, amount, unit)
+  return {
+    name,
+    amount,
+    unit,
+    mealSlot,
+    nutrients: (b && nutrientsFor(b, amount, unit)) ?? {},
+    equivalentQuantity: eq?.quantity ?? null,
+    equivalentUnit: eq?.unit ?? null,
+    servingLabels: (b?.servings ?? []).map(s => s.label).join(' ')
+  }
+}
+
+/** An entry as it is after a change that waits. */
+function changed(e: DiaryEntry, { custom, ...rest }: EntryPatch): { entry: DiaryEntry; drunk: WaterEntry } {
+  const entry = { ...(custom ? quickChanged(e, custom) : e), ...rest }
+  const same = !custom && entry.amount === e.amount && entry.unit === e.unit
+  return { entry, drunk: same ? entry : workedOut(entry, basisOf(entry.snapshot)) }
+}
+
+/** What waits, by what it does to a day the server sent. */
+function waitingFor(day: DiaryDay, list: OutboxItem[], date: string, sent: ReadonlyMap<string, string>) {
+  const has = new Set([...day.meals.flatMap(m => m.entries), ...day.drinks.entries].map(e => e.id))
+  const gone = new Set<string>()
+  const patched = new Map<string, EntryPatch>()
+  const adds: Add[] = []
+  for (const x of list) {
+    if (x.op === 'delete') gone.add(x.id)
+    else if (x.op === 'update') patched.set(x.id, { ...patched.get(x.id), ...x.patch })
+    else {
+      const id = sent.get(x.key)
+      const { mealSlot, amount, unit } = x.body
+      // the day has it already, so it is not shown a second time, only as it is here by now
+      if (id && has.has(id)) {
+        if (x.gone) gone.add(id)
+        else patched.set(id, { date: x.body.date, mealSlot, amount, unit })
+      } else if (!x.gone && x.body.date === date) adds.push(x)
+    }
+  }
+  return { gone, patched, adds }
+}
+
+/**
+ * The day as the server sent it, with what waits on this device: adds in their meal or with the
+ * drinks, deletes gone, changes of amount, unit or meal shown, and the water with all of that. The
+ * totals stay the server's. `sent` has the ids of the adds that were just sent (store/useFood.ts):
+ * they stay on the list until the days are read again.
+ */
+export function withPending(
+  day: DiaryDay | null,
+  list: OutboxItem[],
+  date: string,
+  sent: ReadonlyMap<string, string> = new Map()
+): DiaryDay | null {
+  if (!day || !list.length) return day
+  const { gone, patched, adds } = waitingFor(day, list, date, sent)
+  let { ml, mealMl } = day.drinks
+  const pour = (slot: string, n: number) => {
+    ml += n
+    if (slot !== DRINKS_SLOT) mealMl += n
+  }
+  const volume = new Map<string, number>()
+  const joining: { entry: DiaryEntry; drunk: WaterEntry }[] = []
+  const left = <E extends DiaryEntry>(slot: string, entries: E[]): (E | DiaryEntry)[] =>
+    entries.flatMap((e): (E | DiaryEntry)[] => {
+      const p = patched.get(e.id)
+      if (!p && !gone.has(e.id)) return [e]
+      pour(slot, -waterMl(e))
+      if (!p || gone.has(e.id)) return []
+      const next = changed(e, p)
+      if (next.entry.date !== date) return []
+      if (next.entry.mealSlot !== slot) {
+        joining.push(next)
+        return []
+      }
+      pour(slot, waterMl(next.drunk))
+      volume.set(e.id, volumeMl(next.drunk))
+      return [next.entry]
+    })
+  const meals: DiaryMeal[] = day.meals.map(m => ({ ...m, entries: left(m.id, m.entries) }))
+  const drinks = left(DRINKS_SLOT, day.drinks.entries)
+  for (const x of adds) {
+    const entry = pendingEntry(x)
+    joining.push({ entry, drunk: workedOut(entry, basisOfAdd(x)) })
+  }
+  for (const { entry, drunk } of joining) {
+    pour(entry.mealSlot, waterMl(drunk))
+    volume.set(entry.id, volumeMl(drunk))
+    ;(entry.mealSlot === DRINKS_SLOT ? drinks : meals.find(m => m.id === entry.mealSlot)?.entries)?.push(entry)
+  }
+  const whole = (n: number) => Math.max(0, Math.round(n))
+  return {
+    ...day,
+    meals,
+    drinks: {
+      ...day.drinks,
+      entries: drinks.map(e => ({ ...e, ml: Math.round(volume.get(e.id) ?? volumeMl(e)) })),
+      ml: whole(ml),
+      mealMl: whole(mealMl)
+    }
   }
 }
 
 /**
- * The day as the server sent it, with what waits on this device: adds in their meal, deletes gone,
- * changes of amount, unit or meal shown. The totals stay the server's.
+ * A day this device never read, as far as it knows it: what waits here to be added to it, in the
+ * meals of the settings (`slots`). Null when nothing does.
  */
-export function withPending(day: DiaryDay | null, list: OutboxItem[], date: string): DiaryDay | null {
-  if (!day || !list.length) return day
-  const gone = new Set<string>()
-  const patched = new Map<string, EntryPatch>()
-  for (const x of list) {
-    if (x.op === 'delete') gone.add(x.id)
-    else if (x.op === 'update') patched.set(x.id, { ...patched.get(x.id), ...x.patch })
+export function waitingDay(
+  list: OutboxItem[],
+  date: string,
+  slots: readonly { id: string; name: string }[] = []
+): DiaryDay | null {
+  const used = new Set(list.flatMap(x => (x.op === 'add' && !x.gone && x.body.date === date ? [x.body.mealSlot] : [])))
+  if (!used.size) return null
+  const none: NutrientTotals = { totals: {}, flags: {}, missing: {}, count: 0 }
+  const known = slots.filter(s => used.has(s.id))
+  const other = [...used].filter(id => id !== DRINKS_SLOT && !known.some(s => s.id === id))
+  const meals = [...known, ...other.map(id => ({ id, name: id }))]
+  const day: DiaryDay = {
+    date,
+    meals: meals.map(({ id, name }) => ({ id, name, entries: [], subtotal: none })),
+    drinks: { entries: [], ml: 0, mealMl: 0, subtotal: none },
+    totals: { food: none, supplements: none, combined: none },
+    note: null
   }
-  const adds = list
-    .filter((x): x is Extract<OutboxItem, { op: 'add' }> => x.op === 'add' && !x.gone && x.body.date === date)
-    .map(pendingEntry)
-  const moved: DiaryEntry[] = []
-  const meals = day.meals.map(m => ({
-    ...m,
-    entries: m.entries.flatMap(e => {
-      if (gone.has(e.id)) return []
-      const p = patched.get(e.id)
-      if (!p) return [e]
-      const { custom, ...rest } = p
-      const next = { ...(custom ? quickChanged(e, custom) : e), ...rest }
-      if (next.date !== date) return []
-      if (next.mealSlot !== m.id) {
-        moved.push(next)
-        return []
-      }
-      return [next]
-    })
-  }))
-  for (const e of [...moved, ...adds]) meals.find(m => m.id === e.mealSlot)?.entries.push(e)
-  return { ...day, meals }
+  return withPending(day, list, date)
 }
 
 /** Signed out, or stopped by Cloudflare Access: about this device, not the food, which can go once it is let in. */

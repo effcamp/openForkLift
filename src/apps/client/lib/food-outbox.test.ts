@@ -9,9 +9,13 @@ import {
   isRefused,
   sentAgo,
   settle,
+  waitingDay,
   withPending,
   type OutboxItem
 } from './food-outbox.ts'
+import { aDay, aFood, anEntry, id } from '../test/utils/food-fixtures.ts'
+import { basisOf } from './food-amount.ts'
+import { drinkById, drinkEntry, type DrinkId } from './drinks.ts'
 import type { DiaryDay, DiaryEntry, NewEntry } from '@forklift/contract/food/types'
 
 const D = '2026-12-14'
@@ -24,14 +28,15 @@ const egg: NewEntry = {
   sourceKind: 'search'
 }
 const entry = (id: string, mealSlot = 'breakfast'): DiaryEntry =>
-  ({ id, date: D, mealSlot, name: id, amount: 100, unit: 'g' }) as DiaryEntry
+  ({ id, date: D, mealSlot, name: id, amount: 100, unit: 'g', nutrients: {}, snapshot: {} }) as DiaryEntry
 const day = (): DiaryDay =>
   ({
     date: D,
     meals: [
       { id: 'breakfast', name: 'Breakfast', entries: [entry('a')] },
       { id: 'lunch', name: 'Lunch', entries: [entry('b', 'lunch')] }
-    ]
+    ],
+    drinks: { entries: [], ml: 0, mealMl: 0 }
   }) as unknown as DiaryDay
 /** A refusal of ForkLift's own server, as lib/trpc.ts hands it on. */
 const said = (status: number, code?: string) =>
@@ -214,5 +219,95 @@ describe('the food outbox', () => {
       { op: 'update', id: 'e-k1', patch: { amount: 2 } },
       { op: 'delete', id: 'e-k2' }
     ])
+  })
+})
+
+describe('the water of a day with what waits', () => {
+  const MILK = aFood(1, 'Milk', { basisUnit: 'ml', nutrients: { energy: 64 } })
+  const OIL = aFood(2, 'Olive oil', { basisUnit: 'ml', nutrients: { energy: 820 } })
+  const drink = (kind: DrinkId, ml: number) => {
+    const d = drinkById(kind)
+    if (!d) throw new Error(`no drink ${kind}`)
+    return drinkEntry(d, ml, D, kind, 'x')
+  }
+  /** One the server has: 500 ml of water. */
+  const glass = (n = 9) =>
+    anEntry(n, aFood(3, 'Water', { basisUnit: 'ml', nutrients: { energy: 0, alcohol: 0 } }), 500, {
+      date: D,
+      mealSlot: 'drinks',
+      unit: 'ml',
+      equivalentUnit: 'ml'
+    })
+  const water = (d: DiaryDay | null) => d && [d.drinks.ml, d.drinks.mealMl]
+  const add = (list: OutboxItem[], body: NewEntry, key: string) => enqueueAdd(list, body, 'Drink', key)
+
+  it('has the drinks that wait, all but the alcoholic ones', () => {
+    let list = add([], drink('water', 250), 'k1')
+    list = add(list, drink('coffee', 150), 'k2')
+    list = add(list, { ...drink('beer', 50), unit: 'cl' }, 'k3')
+    const shown = withPending(aDay(D, [glass()]), list, D)
+    expect(water(shown)).toEqual([900, 0])
+    expect(shown?.drinks.entries.map(e => [e.id, e.ml])).toEqual([
+      [id(9), 500],
+      ['pending:k1', 250],
+      ['pending:k2', 150],
+      ['pending:k3', 500]
+    ])
+    expect(shown?.meals.flatMap(m => m.entries)).toEqual([])
+    expect(water(withPending(aDay('2026-12-15', []), list, '2026-12-15'))).toEqual([0, 0])
+  })
+
+  it('has what was drunk with a meal, but no oil', () => {
+    const meal = { date: D, mealSlot: 'lunch', unit: 'ml', sourceKind: 'search' } as const
+    let list = enqueueAdd([], { ...meal, foodId: MILK.id, amount: 200 }, 'Milk', 'k1', basisOf(MILK))
+    list = enqueueAdd(list, { ...meal, foodId: OIL.id, amount: 15 }, 'Olive oil', 'k2', basisOf(OIL))
+    expect(water(withPending(aDay(D, [glass()]), list, D))).toEqual([700, 200])
+  })
+
+  it('counts a quick entry that is a drink by its weight', () => {
+    const custom = { name: 'Ice tea', nutrients: { energy: 60 }, weightG: 330 }
+    const body: NewEntry = { date: D, mealSlot: 'lunch', amount: 1, unit: 'serving', sourceKind: 'custom', custom }
+    expect(water(withPending(aDay(D, []), enqueueAdd([], body, 'Ice tea', 'k1'), D))).toEqual([330, 330])
+  })
+
+  it('goes down again with a drink deleted or taken back, and follows a change', () => {
+    const list = add([], drink('water', 250), 'k1')
+    const on = (l: OutboxItem[]) => water(withPending(aDay(D, [glass(), glass(8)]), l, D))
+    expect(on(list)).toEqual([1250, 0])
+    expect(on(enqueueDelete(list, { id: 'pending:k1', date: D }, 'k2'))).toEqual([1000, 0])
+    expect(on(enqueueDelete(list, glass(), 'k2'))).toEqual([750, 0])
+    expect(on(enqueueUpdate(list, glass(), { amount: 330, unit: 'ml' }, 'k2'))).toEqual([1080, 0])
+    expect(on(enqueueUpdate(list, glass(), { mealSlot: 'lunch' }, 'k2'))).toEqual([1250, 500])
+    expect(on(enqueueUpdate(list, glass(), { date: '2026-12-15' }, 'k2'))).toEqual([750, 0])
+  })
+
+  it('has a drink once that was just sent, as it is here by now', () => {
+    const list = add([], drink('water', 500), 'k1')
+    const sent = new Map([['k1', id(9)]])
+    const on = (l: OutboxItem[], entries: DiaryEntry[]) => {
+      const d = withPending(aDay(D, entries), l, D, sent)
+      return [d?.drinks.ml, d?.drinks.entries.length]
+    }
+    expect(on(list, [])).toEqual([500, 1]) // the day was read before
+    expect(on(list, [glass()])).toEqual([500, 1])
+    expect(on(enqueueDelete(list, { id: 'pending:k1', date: D }, 'k2'), [glass()])).toEqual([0, 0])
+    expect(on(enqueueUpdate(list, { id: 'pending:k1', date: D }, { amount: 250 }, 'k2'), [glass()])).toEqual([250, 1])
+  })
+
+  it('of a day never read is what waits for it', () => {
+    let list = add([], drink('water', 250), 'k1')
+    list = enqueueAdd(list, { ...egg, mealSlot: 'snack' }, 'Egg', 'k2')
+    list = enqueueAdd(list, { ...egg, mealSlot: 'own' }, 'Egg', 'k3')
+    const shown = waitingDay(list, D, [
+      { id: 'lunch', name: 'Lunch' },
+      { id: 'snack', name: 'Snacks' }
+    ])
+    expect(water(shown)).toEqual([250, 0])
+    expect(shown?.meals.map(m => [m.name, m.entries.length])).toEqual([
+      ['Snacks', 1],
+      ['own', 1]
+    ])
+    expect(waitingDay(list, '2026-12-15')).toBeNull()
+    expect(waitingDay(enqueueDelete(list.slice(0, 1), { id: 'pending:k1', date: D }, 'k4'), D)).toBeNull()
   })
 })

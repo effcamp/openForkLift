@@ -2,10 +2,12 @@
 // units); everything else is a conversion onto those. g <-> ml is only possible with a
 // known density, and the engine refuses rather than guessing 1 g/ml.
 
+import { VOLUME_UNITS } from '@forklift/core/water'
+
 export type BasisUnit = 'g' | 'ml' | 'serving'
 
 export const MASS_UNITS = { g: 1, kg: 1000, mg: 0.001, oz: 28.349523125, lb: 453.59237 } as const
-export const VOLUME_UNITS = { ml: 1, l: 1000, cl: 10, dl: 100, fl_oz: 29.5735295625, cup: 236.5882365, tbsp: 14.78676478125, tsp: 4.92892159375 } as const
+export { VOLUME_UNITS }
 
 export type MassUnit = keyof typeof MASS_UNITS
 export type VolumeUnit = keyof typeof VOLUME_UNITS

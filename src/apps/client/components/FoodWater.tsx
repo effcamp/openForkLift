@@ -142,8 +142,15 @@ export function drinkSheet(date: string): void {
   useUI.getState().openSheet((close: () => void) => <DrinkSheet date={date} close={close} />)
 }
 
+interface WaterCardProps {
+  day: DiaryDay
+  date: string
+  goal: number | null | undefined
+  /** False on a day the server never answered for: this is only what waits here, so nothing is "to go". */
+  read?: boolean
+}
 /** Water today: progress toward the goal, a glass or a bottle in one tap, any other drink in the sheet. */
-export function WaterCard({ day, date, goal }: { day: DiaryDay; date: string; goal: number | null | undefined }) {
+export function WaterCard({ day, date, goal, read = true }: WaterCardProps) {
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const system = useFoodPrefs().unitSystem
@@ -184,7 +191,13 @@ export function WaterCard({ day, date, goal }: { day: DiaryDay; date: string; go
         </span>
       )}
       <div className="muted small food-note">
-        {p.goal == null ? t('No water goal yet.') : p.done ? t('Goal reached') : t('{0} to go', volumeText(p.left!))}
+        {!read
+          ? t('Only what waits here to be sent. The rest shows once the server answers.')
+          : p.goal == null
+            ? t('No water goal yet.')
+            : p.done
+              ? t('Goal reached')
+              : t('{0} to go', volumeText(p.left!))}
         {day.drinks.mealMl > 0 && <> {t('{0} of it with meals.', volumeText(day.drinks.mealMl))}</>}
       </div>
       <div className="food-actions">
@@ -197,7 +210,7 @@ export function WaterCard({ day, date, goal }: { day: DiaryDay; date: string; go
           {t('Other drink')}
         </Button>
       </div>
-      {p.goal == null && (
+      {read && p.goal == null && (
         <Button size="sm" variant="ghost" icon="target" onClick={() => nav('/food/targets')}>
           {t('Set a water goal')}
         </Button>
