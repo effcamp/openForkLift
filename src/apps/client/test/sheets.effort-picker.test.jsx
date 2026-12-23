@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The effort picker's "Exact" field used to write through on every change, and onPick concludes
 // the set (issue #64): it ticks the set, beeps and starts the rest. So typing the `1` of `10`,
-// or one tap of `+` (stepEffort returns the band minimum from null), logged a rating under the
+// or one tap of `+` (which gives an unrated set a value at once), logged a rating under the
 // sheet you were still typing into — and on the last set of the last exercise, stacked the
 // workout-complete dialog on top of it. Every earlier test mocked the sheet away and called
 // onPick directly, so nothing rendered the real component. This does.
@@ -35,7 +35,7 @@ const openPicker = (kind, value, onPick) => {
 const presetRows = host => [...host.querySelectorAll('.menu-item')].filter(r => !r.classList.contains('effpick-free'))
 const buttonSaying = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 const field = host => host.querySelector('input')
-const tap = el => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const tap = el => { void act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true }))) }
 // React tracks the input's value through the prototype setter, so a bare el.value never reaches
 // onChange. Same helper the weight-input and custom-target sheet tests use.
 const type = (host, value) => act(() => {
@@ -153,6 +153,50 @@ describe('the effort picker exact field', () => {
   })
 })
 
+// 8.5 is one tap, and what is easier than the list goes through the exact field (#567).
+describe('the effort list for a lift', () => {
+  const rows = p => presetRows(p.host).map(r => r.querySelector('.effpick-n').textContent)
+  const ticked = p => presetRows(p.host).filter(r => r.classList.contains('on')).map(r => r.querySelector('.effpick-n').textContent)
+  const plus = p => { tap(p.host.querySelector('[aria-label$="Increase"]')) }
+
+  it('has six rows, 8.5 among them, on either scale', () => {
+    expect(rows(openPicker('rpe', null, vi.fn()))).toEqual(['10', '9.5', '9', '8.5', '8', '7'])
+    expect(rows(openPicker('rir', null, vi.fn()))).toEqual(['0', '0.5', '1', '1.5', '2', '3'])
+  })
+
+  it.each([['rpe', 8.5], ['rir', 1.5]])('logs it with one tap (%s)', (kind, value) => {
+    const onPick = vi.fn()
+    const p = openPicker(kind, null, onPick)
+    tap(presetRows(p.host).find(r => r.textContent.includes('One more rep, maybe two')))
+    expect(onPick.mock.calls).toEqual([[value]])
+    expect(p.closed()).toBe(true)
+  })
+
+  it.each([['rpe', 6], ['rir', 4]])('+ and Done log an easy set (%s)', (kind, value) => {
+    const onPick = vi.fn()
+    const p = openPicker(kind, null, onPick)
+    plus(p)
+    tap(buttonSaying(p.host, 'Done'))
+    expect(onPick.mock.calls).toEqual([[value]])
+  })
+
+  it('+ on a rated set is still half a step', () => {
+    const p = openPicker('rir', 0, vi.fn())
+    plus(p)
+    expect(field(p.host).value).toBe('0.5')
+  })
+
+  it.each([['rpe', 6], ['rpe', 7.5], ['rir', 4], ['rir', 2.5]])('a rating without a row ticks none and shows in the field (%s %s)', (kind, value) => {
+    const p = openPicker(kind, value, vi.fn())
+    expect(ticked(p)).toEqual([])
+    expect(field(p.host).value).toBe(String(value))
+  })
+
+  it('ticks only 8.5 for 8.5', () => {
+    expect(ticked(openPicker('rpe', 8.5, vi.fn()))).toEqual(['8.5'])
+  })
+})
+
 // Cardio (Discord thehypetrainhobo): the same bands in RPE, worded for a run, not for reps left.
 describe('the effort picker for cardio', () => {
   it('talks about how it felt and logs RPE', () => {
@@ -169,7 +213,7 @@ describe('the effort picker for cardio', () => {
     expect(host.textContent).toContain('Easy, you could chat the whole way')
     expect(host.textContent).not.toContain('reps')
     const rows = presetRows(host)
-    expect(rows[0].textContent).toContain('10')
+    expect(rows.map(r => r.querySelector('.effpick-n').textContent)).toEqual(['10', '9.5', '9', '8', '7', '6+'])
     tap(rows.at(-1))
     expect(onPick).toHaveBeenCalledWith(6)
   })
