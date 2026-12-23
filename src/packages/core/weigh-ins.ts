@@ -175,8 +175,7 @@ const readingOrNot = (r: Reading | null): r is Reading => r !== null
 /** The readings of one day, sorted by time, whichever version of the app wrote it. */
 export function readingsOf(e: unknown): Reading[] {
   if (!isMap(e)) return []
-  const ins = Array.isArray(e.ins) ? (e.ins as unknown[]) : null
-  const kept = ins && !isMap(e.gone) ? ins : fixedIds([e]).map(x => x.data)
+  const kept = isFixed(e) ? (e.ins as unknown[]) : fixedIds([e]).map(x => x.data)
   return kept.map(cleanReading).filter(readingOrNot).sort(byTime)
 }
 
@@ -202,7 +201,8 @@ export function dayFrom(d: ISODate, readings: readonly unknown[], mode: string):
   // One that can't be read has no time either; it is set aside where the profile is read.
   const none: Reading = { id: '', w: 0 }
   const ins = [...readings].sort((a, b) => byTime(clean.get(a) ?? none, clean.get(b) ?? none)) as StoredReading[]
-  const day: WeighInDay = { d, w: dailyValue(ins, mode), t: Math.max(0, ...ins.map(r => num(r?.t))), ins }
+  const t = Math.max(0, ...ins.map(r => num(r?.t)))
+  const day: WeighInDay = { d, w: dailyValue(ins, mode), ...(t ? { t } : {}), ins }
   const src = ins[0]?.src
   if (src && ins.every(r => r?.src)) day.src = src
   return day
@@ -217,7 +217,7 @@ export function daysFrom(
   const by = new Map<string, unknown[]>()
   for (const { data } of records) {
     // What is no reading is no part of a day; it is set aside where the profile is read.
-    if (!isMap(data) || typeof data.d !== 'string') continue
+    if (!isMap(data) || typeof data.d !== 'string' || !data.id) continue
     const { d } = data
     const has = by.get(d)
     if (has) has.push(data)

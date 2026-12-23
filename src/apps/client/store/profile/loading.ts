@@ -8,6 +8,7 @@ import { checkProfile, type Broken } from '../../lib/saved-data.ts'
 import { SAVE_KEY, readSaveFile } from '../../lib/save-file.ts'
 import { setAside, setAsideText } from '../../lib/set-aside.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
+import { hadInFixedIds, inFixedIds, listsInFixedIds, oldRows } from './fixed-ids.ts'
 import { oldFromPhone, oldFromStorage, type Raw } from './move.ts'
 import { inTwoLists, type OldRecs } from './old-recs.ts'
 import { NO_DEVICE } from './save.ts'
@@ -15,6 +16,7 @@ import { adoptShape, latelyShape, oldRecsShape, recsShape, stashShape, takenShap
 import { type AdoptMark, type Recs, type Save, type Stashes } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
+import { declaredNow } from '@forklift/core/synced'
 import * as z from 'zod/mini'
 
 export interface Start {
@@ -82,16 +84,18 @@ export function opened(raw: Raw): Start {
   const owner = (typeof raw.owner === 'string' && raw.owner) || user?.id || ''
   const kept = wholeStashes(raw.stashes ?? {}, owner)
   const { S, sync, aside } = openedCopy(raw, owner)
+  const adopt = fits(adoptShape, raw.adopt) as AdoptMark | null
   const save: Save = {
     ...NO_DEVICE,
     v: 2,
+    knows: declaredNow(),
     S,
     sync,
     user,
     owner,
     ownerName: raw.ownerName || '',
     guest: !!raw.guest,
-    adopt: fits(adoptShape, raw.adopt) as AdoptMark | null,
+    adopt: adopt && { ...adopt, had: hadInFixedIds(adopt.had, (raw.S ?? {}) as Record<string, unknown>) },
     stashes: kept.stashes,
     pairing: raw.pairing?.base ? { base: raw.pairing.base } : null,
     logoutOwed: !!raw.logoutOwed,
@@ -112,10 +116,11 @@ function openedCopy(raw: Raw, owner: string): { S: State; sync: Recs | null; asi
   const broken = [...found, ...(raw.left ?? [])]
   const { sync: read, unsent } = standing(raw.sync, doc, broken, raw)
   const sync = read?.owner === owner ? read : null
+  if (sync && raw.knows !== declaredNow()) sync.cursor = 0
   // With no copy to go by, what the server was known to hold says nothing about this one.
   if (!had) return { S: freshState(), sync: null, aside: sync ? keepUnsent(unsent, owner) : 0 }
   const aside = (found.length ? setAside(found, 'device', owner) : 0) + (sync ? keepUnsent(unsent, owner) : 0)
-  const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))))
   return { S: inNewDays(S), sync: sync && mended(S, sync, broken), aside }
 }
 
@@ -129,28 +134,32 @@ export function standing(
   { untimed, skew }: Pick<Raw, 'untimed' | 'skew'> = {}
 ): { sync: Recs | null; unsent: Broke[] } {
   const now = fits(recsShape, sync) as Recs | null
-  if (now) return { sync: { ...now }, unsent: [] }
+  if (now) return { sync: listsInFixedIds(now, S), unsent: [] }
   const old = fits(oldRecsShape, sync) as OldRecs | null
   if (!old || (!old.cursor && !Object.keys(old.known).length && !old.inflight)) return { sync: null, unsent: [] }
-  const inDoubt = [...broken.flatMap(b => whole(b) ?? []), ...strays(S, old, broken)]
-  const damaged = (key: string) => broken.some(b => b.key === key) || inDoubt.some(of => key.startsWith(of))
+  // Those lists go by the names of then.
+  const { rows, keyBefore } = oldRows(S)
+  const was = broken.map(b => ({ ...b, key: keyBefore(b.key) }))
+  const inDoubt = [...was.flatMap(b => whole(b) ?? []), ...strays(S, old, was)]
+  const damaged = (key: string) => was.some(b => b.key === key) || inDoubt.some(of => key.startsWith(of))
   const changed = Math.min(Number(S._ts) || Infinity, Date.now()) + (Number(skew) || 0)
   const batch = old.inflight?.filter(c => !c.deleted).map(c => ({ key: keyOf(c.kind, c.id), data: c.data })) ?? []
   return {
-    sync: inTwoLists(S, old, { changed, untimed: !!untimed || !old.edits, damaged }),
+    sync: listsInFixedIds(inTwoLists(S, rows, old, { changed, untimed: !!untimed || !old.edits, damaged }), S),
     unsent: Object.keys(S).length ? batch.filter(c => damaged(c.key)) : batch
   }
 }
 // What of a copy a broken piece leaves in doubt as a whole: the list or map it was, or the list a row is of that lost its
 // name and goes by its place ('#3'), since which record that was cannot be told.
-const whole = (b: Broken) => (b.whole ? b.key : /^\w+:#\d+$/.exec(b.key) ? b.key.replace(/#\d+$/, '') : null)
+const whole = (b: Broken) => (b.whole ? b.key : LOST.test(b.key) ? b.key.replace(LOST, '$1') : null)
+const LOST = /^(\w+:(?:\w+:)?)#.+$/
 
 /** The lists with a row that may have lost its name though it still goes by one: the sync knew nothing of it, and it is
     broken, or a workout that goes by its day, as only the oldest do. */
 function strays(S: Record<string, unknown>, { known, edits, inflight }: OldRecs, broken: Broken[]): string[] {
   const heard = new Set([...Object.keys({ ...known, ...edits }), ...(inflight ?? []).map(c => keyOf(c.kind, c.id))])
   const rows = Array.isArray(S.workouts) ? (S.workouts as ({ id?: unknown } | null)[]) : []
-  const byDay = listIds(rows).flatMap((id, i) => (rows[i]?.id ? [] : keyOf('workout', id)))
+  const byDay = listIds('workouts', rows).flatMap((id, i) => (rows[i]?.id ? [] : keyOf('workout', id)))
   const lost = broken.filter(b => b.lost && !b.whole).map(b => b.key)
   return [...byDay, ...lost].filter(key => !heard.has(key)).map(key => key.slice(0, key.indexOf(':') + 1))
 }

@@ -275,7 +275,7 @@ export const PROFILE = {
   // lib/structuralBalance.ts's overrideKey(). An override (`{ id, _ts }`, `id: null` once
   // cleared) replaces that role's curated exercise-id whitelist with a single user-chosen
   // exercise id; `_ts` says when it was chosen.
-  balanceTemplate: { setting: 'poliquin' },
+  balanceTemplate: { setting: 'poliquin' as const },
   balanceOverrides: { map: true, token: 'any', kept: 'setup' },
   // Per exercise: the one it was merged into, whether it is hidden, the gym it is for, its picture.
   exMerged: { map: true, token: 'any', kept: 'setup' },
@@ -344,6 +344,8 @@ export const declaredNow = (): string =>
     .sort()
     .join(' ')
 
-type Defaults = { [K in keyof typeof PROFILE]: (typeof PROFILE)[K] extends { setting: infer V } ? V : never }
+type Values = { [K in keyof typeof PROFILE]: (typeof PROFILE)[K] extends { setting: infer V } ? V : undefined }
+/** The defaults, by field. */
+export type Defaults = { [K in keyof Values as Values[K] extends undefined ? never : K]: Values[K] }
 // A default has to be something its type in model.ts can hold, or this does not compile.
-export const _fits: Partial<State> = {} as { [K in keyof Defaults as Defaults[K] extends never ? never : K]: Defaults[K] }
+export const _fits: Partial<State> = {} as Defaults

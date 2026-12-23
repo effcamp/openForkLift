@@ -32,6 +32,7 @@ import { AHEAD, askForUnit, exchange, type Answer, type Unit, type UnitSwitch } 
 import { confirmed, failed, isNetworkError, reached, setSync } from './connection.ts'
 import { MOST, type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
+import { deletedWithDay } from './fixed-ids.ts'
 import { inPlaceOf } from './in-unit.ts'
 import { editTime, loadRecs, neverSynced, serverNow, timed } from './records.ts'
 import { persist } from './saving.ts'
@@ -203,7 +204,7 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   const switched = S !== was
   // 5.
   const records = readableRecords(ctx, a.records)
-  S = wipeOlder(S, r, records)
+  S = goWithDays(wipeOlder(S, r, records), r, records)
   const taken = takeRecords(S, r, records, then)
   S = withSwitch(taken.S, records)
   if (taken.lost.length) keepLost(ctx, taken.lost, LATER)
@@ -244,6 +245,19 @@ function wipeOlder(S: State, r: Recs, records: TimedRecord[]): State {
   return patches.length ? asState(patchProfile(S, patches)) : S
 }
 
+/** What was in a day of weigh-ins that was deleted here while a day was one record: it goes now that the server says which
+    readings those were (fixed-ids.ts). */
+function goWithDays(S: State, r: Recs, records: TimedRecord[]): State {
+  if (!r.days) return S
+  const here = recordsIn(S, r)
+  const gone = records.flatMap(rec => {
+    const t = rec.deleted || here.has(keyIn(rec)) || r.pending[keyIn(rec)] ? null : deletedWithDay(r.days, rec)
+    return t ? [[keyIn(rec), { ...t, at: onTop(t.at, rec.at) }] as const] : []
+  })
+  if (gone.length) r.pending = { ...r.pending, ...Object.fromEntries(gone) }
+  return S
+}
+
 /** Whether something waits that is worth another call at once: what was not in this one, or, `anew`, anything. */
 function waitsStill(ctx: Ctx, r: Recs, sent: Edit[], anew: boolean): boolean {
   const asked = new Set(sent.map(keyIn))
@@ -270,6 +284,7 @@ function noteRead(r: Recs, S: State, { cursor, start, read, more }: Answer, rese
   Object.assign(r, { cursor, start, read })
   if (more) return moved
   delete r.before
+  delete r.days
   if (r.reset === reset) delete r.reset
   dropGuesses(r, S)
   // What the server has as well waits no longer.

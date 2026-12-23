@@ -9,10 +9,11 @@
  *                                    or a ScopeError naming the first key it may not write
  *
  * Scopes go by category (@forklift/contract/tokens), each `off`, `view` or `apply`
- * (no `suggest`: a program has nobody to ask). What a category covers in the document is
- * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
+ * (no `suggest`: a program has nobody to ask). What a category covers in the document is declared
+ * in core's synced.ts (`token`); a key no category names is a setting, readable by any token that reads
  * anything and writable by none, and the keys in NEVER are not handed to any token at all. */
 
+import { declared, tokenParts } from '@forklift/core/synced'
 import { TOKEN_CATEGORIES, TOKEN_LEVELS, type TokenCategory, type TokenLevel } from '@forklift/contract/tokens'
 
 export type Scopes = Record<TokenCategory, TokenLevel>
@@ -22,66 +23,10 @@ export const TOKENS_MAX = 10
 export const DEFAULT_DAYS = 90
 const rank = (lv: unknown) => Math.max(0, isLevel(lv) ? TOKEN_LEVELS.indexOf(lv) : -1)
 
-// The document's keys by category. customEx (the profile's own exercises) belongs to both
-// workouts and plans: a logged workout or a routine may need a new one.
-export const KEY_CATEGORY: Record<string, TokenCategory[]> = {
-  workouts: ['workouts'],
-  exWeights: ['workouts'],
-  sessionTargets: ['plans'],
-  customEx: ['workouts', 'plans'],
-  routines: ['plans'],
-  week: ['plans'],
-  dayPlan: ['plans'],
-  queue: ['plans'],
-  rotation: ['plans'],
-  scheduleMode: ['plans'],
-  programmes: ['plans'],
-  programme: ['plans'],
-  loadKind: ['plans'],
-  plateUse: ['plans'],
-  liftKind: ['plans'],
-  barWeights: ['plans'],
-  bodyweight: ['bodyweight'],
-  targetW: ['bodyweight'],
-  rateGoal: ['bodyweight'],
-  measurements: ['measurements'],
-  customMeasurements: ['measurements'],
-  measurementEnabled: ['measurements'],
-  bodyComp: ['measurements'],
-  dayNotes: ['notes'],
-  exNotes: ['notes'],
-  gymNotes: ['notes'],
-  journalFolders: ['notes'],
-  recoverySessions: ['workouts'],
-  activities: ['workouts'],
-  // Body facts the Tools page and the strength levels read (v1.4.5): personal, so not a setting
-  // that rides along with a plans-only token.
-  heightCm: ['bodyweight', 'measurements'],
-  birthYear: ['bodyweight', 'measurements'],
-  sex: ['bodyweight', 'measurements']
-}
-// Never in a token's read, whatever it holds: pictures and videos (their own category, not
-// offered), the Coach's conversation, the live workout, linked services, and the server's notes.
-// Your own sounds (`sounds`, v1.4.5) are recordings of yours like the photos. A gym check-in
-// card (`gymCards`, and `lastGymCardId` naming the one last shown) holds the code that opens the
-// turnstile: no category, and no setting either.
-const NEVER = new Set([
-  'dayPhotos',
-  'exMedia',
-  'dayForm',
-  'avatar',
-  'sounds',
-  'gymCards',
-  'lastGymCardId',
-  'active',
-  'coach',
-  'integrations',
-  '_unstamped',
-  '_prior',
-  'deleted',
-  'edited',
-  'undone'
-])
+// What the server keeps in a document, and what is linked to it, is handed to no token, whatever it holds. What of the
+// profile no token gets is declared with it (core/synced.ts, `token: 'none'`): pictures and videos, recordings, the gym
+// check-in cards with the code that opens the turnstile, the live workout.
+const NEVER = new Set(['coach', 'integrations', '_unstamped', '_prior', 'deleted', 'edited', 'undone'])
 const NEVER_RE = /photo|avatar|video|secret|token|password|integration/i
 // What the server keeps itself and the token reads along with the document, never writes.
 const BOOK = new Set(['_rev', '_wid', '_wids', '_ts'])
@@ -117,10 +62,10 @@ export const allows = (scopes: ScopesIn, category: string, level: TokenLevel): b
 
 // The categories a key belongs to; null for a setting, false for a key no token gets.
 function keyClass(k: string): TokenCategory[] | 'book' | false | null {
-  if (NEVER.has(k) || NEVER_RE.test(k)) return false
+  const parts = tokenParts(declared(k))
+  if (NEVER.has(k) || NEVER_RE.test(k) || parts.includes('none')) return false
   if (BOOK.has(k)) return 'book'
-  // Own keys only: `constructor` or `__proto__` sent in a document names no category.
-  return Object.hasOwn(KEY_CATEGORY, k) ? (KEY_CATEGORY[k] ?? null) : null
+  return parts.includes('any') ? null : (parts as TokenCategory[])
 }
 const readable = (k: string, scopes: ScopesIn) => {
   const c = keyClass(k)
@@ -133,11 +78,33 @@ const writable = (k: string, scopes: ScopesIn) => {
   return Array.isArray(c) && c.some(id => allows(scopes, id, 'apply'))
 }
 
+/* What a scale measured besides the weight is kept on its weigh-in, and is a measurement of the body all the same: a token
+   for body weight alone gets the weigh-in without it, and a write of such a token leaves it as it was. */
+type Day = { ins?: unknown } | null
+type Read = { id?: unknown; body?: unknown } | null
+const eachReading = (days: unknown, fn: (r: NonNullable<Read>) => Read): unknown =>
+  !Array.isArray(days)
+    ? days
+    : (days as Day[]).map(day =>
+        day && Array.isArray(day.ins) ? { ...day, ins: (day.ins as Read[]).map(r => (r ? fn(r) : r)) } : day
+      )
+const shownTo = (k: string, v: unknown, scopes: ScopesIn): unknown =>
+  k !== 'bodyweight' || allows(scopes, 'measurements', 'view') ? v : eachReading(v, ({ body: _, ...r }) => r)
+function withBodies(k: string, sent: unknown, was: unknown, scopes: ScopesIn): unknown {
+  if (k !== 'bodyweight' || allows(scopes, 'measurements', 'apply')) return sent
+  const bodies = new Map<unknown, unknown>()
+  eachReading(was, r => {
+    bodies.set(r.id, r.body)
+    return r
+  })
+  return eachReading(sent, ({ body: _, ...r }) => (bodies.get(r.id) ? { ...r, body: bodies.get(r.id) } : r))
+}
+
 /** The part of document `S` a token with `scopes` may read. A read-only setting rides along. */
 export function scopedState(S: unknown, scopes: ScopesIn): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   if (!S || typeof S !== 'object' || Array.isArray(S)) return out
-  for (const [k, v] of Object.entries(S)) if (readable(k, scopes)) out[k] = v
+  for (const [k, v] of Object.entries(S)) if (readable(k, scopes)) out[k] = shownTo(k, v, scopes)
   return out
 }
 
@@ -167,15 +134,16 @@ export function mergeScoped(
   for (const [k, v] of Object.entries(sent)) {
     if (BOOK.has(k)) continue
     if (writable(k, scopes)) {
-      if (!same(base[k], v)) {
+      if (!same(shownTo(k, base[k], scopes), v)) {
         // oxlint-disable-next-line typescript/no-dynamic-delete -- the document's keys are data
         if (v === undefined) delete next[k]
-        else next[k] = JSON.parse(JSON.stringify(v)) as unknown
-        for (const c of KEY_CATEGORY[k] ?? []) if (allows(scopes, c, 'apply')) touched.add(c)
+        else next[k] = JSON.parse(JSON.stringify(withBodies(k, v, base[k], scopes))) as unknown
+        const parts = keyClass(k)
+        for (const c of Array.isArray(parts) ? parts : []) if (allows(scopes, c, 'apply')) touched.add(c)
       }
       continue
     }
-    if (readable(k, scopes) && same(base[k], v)) continue
+    if (readable(k, scopes) && same(shownTo(k, base[k], scopes), v)) continue
     throw new ScopeError(403, 'scope', `this token may not change ${JSON.stringify(k).slice(0, 60)}`)
   }
   return { next, touched: [...touched] }

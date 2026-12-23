@@ -3,7 +3,7 @@
    the one call, `exchange`. It is all that a device has to do, without storage or screens. */
 import { convertStateUnit } from '@forklift/core/units'
 import { sameData } from '../../lib/edit-list.ts'
-import { LIST_KINDS, joinProfile, listIds, placeList, splitProfile } from '../../lib/profile-records.ts'
+import { hasPlace, joinProfile, placeList, splitProfile } from '../../lib/profile-records.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const keyOf = r => r.kind + ':' + r.id
@@ -22,11 +22,14 @@ export function newerDevice(world) {
   const live = () => [...recs.values()].filter(r => !r.deleted)
   const doc = () => ({ ...joinProfile(clone(live())), unit })
 
-  /** The records of a document, each list item with its place. */
+  /** The records of a document, each item of a list that has an order with its place. A weigh-in or a measurement has none:
+      those go by their day. */
   function recordsOf(S) {
-    const places = Object.fromEntries(Object.entries(LIST_KINDS).map(([kind, field]) =>
-      [kind, placeList(listIds(S[field] ?? []), id => { const r = recs.get(kind + ':' + id); return r?.deleted ? undefined : r?.ord })]))
-    return splitProfile(S).filter(r => !isUnit(r)).map(r => ({ ...r, ord: r.kind in LIST_KINDS ? places[r.kind].get(r.id) ?? recs.get(keyOf(r)).ord : null }))
+    const all = splitProfile(S).filter(r => !isUnit(r))
+    const placed = Map.groupBy(all.filter(hasPlace), r => r.kind)
+    const places = new Map([...placed].flatMap(([kind, list]) =>
+      [...placeList(list.map(r => r.id), id => { const r = recs.get(kind + ':' + id); return r?.deleted ? undefined : r?.ord })].map(([id, ord]) => [kind + ':' + id, ord])))
+    return all.map(r => ({ ...r, ord: hasPlace(r) ? places.get(keyOf(r)) ?? recs.get(keyOf(r)).ord : null }))
   }
 
   /** What arrived there is confirmed, unless it was edited again since. */

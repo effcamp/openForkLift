@@ -85,6 +85,9 @@ const ZERO = '0'
 /** What of a day is worked out from its readings, or was. */
 const OF_THE_DAY = new Set(['d', 'w', 't', 'src', 'ins', 'gone'])
 
+/** One that says which day it is. */
+const isDayOf = (v: unknown): v is Obj & { d: ISODate } => isMap(v) && typeof v.d === 'string' && !!v.d
+
 interface Read {
   /** The id within the day; null where it has its fixed one. */
   rid: string | null
@@ -94,8 +97,8 @@ interface Read {
 }
 /** The readings of a day as they were in it. */
 function readIn({ name, day }: OldDay, mode: string): Read[] {
-  if (!isMap(day)) return []
-  const d = text(day.d)
+  if (!isDayOf(day)) return []
+  const { d } = day
   if (!Array.isArray(day.ins)) {
     // A reading by itself, or a day from before there were several. One without a weight had all of them deleted.
     if (typeof day.id === 'string' && day.id) return [{ rid: null, data: day, from: name, d }]
@@ -130,7 +133,8 @@ export function fixReadings(days: readonly OldDay[], mode: string = 'first'): Fi
   const says = (r: Read) => `${num(r.data.t)} ${Number(r.data.w)}`
   for (const r of all) if (r.rid === ZERO) zeros.set(r.d, (zeros.get(r.d) ?? new Set()).add(says(r)))
   const nameOf = (r: Read): string => {
-    if (r.rid === null) return text(r.data.id) || r.d + '.' + ZERO
+    // One that lost its id is not to be told from another any more: it goes by its place (saved-data.ts sets it aside).
+    if (r.rid === null) return text(r.data.id) || '#' + r.from
     const apart = r.rid === ZERO && (zeros.get(r.d)?.size ?? 0) > 1
     return `${r.d}.${r.rid}${apart ? '-' + num(r.data.t).toString(36) : ''}`
   }
@@ -146,13 +150,14 @@ export function fixReadings(days: readonly OldDay[], mode: string = 'first'): Fi
   for (const r of all) put(nameOf(r), r)
   const readings = [...out].map(([id, { data, d, from }]) => ({
     id,
-    data: data.id === id && data.d === d ? data : { ...data, id, d },
+    data: id.startsWith('#') || (data.id === id && data.d === d) ? data : { ...data, id, d },
     from
   }))
-  const broken = days.flatMap(({ name, day }) => {
-    const junk = !isMap(day) ? [day] : Array.isArray(day.ins) ? (day.ins as unknown[]).filter(r => !isMap(r)) : []
-    return junk.filter(r => r != null).map((data, i) => ({ id: `#${name}.${i}`, data, from: name }))
-  })
+  // One that is no day, or has something in it that is no reading: all there is of it is handed on, to be set aside.
+  const isBroken = (day: unknown) => !isDayOf(day) || (Array.isArray(day.ins) && !(day.ins as unknown[]).every(isMap))
+  const broken = days
+    .filter(({ day }) => day != null && isBroken(day))
+    .map(({ name, day }) => ({ id: name.startsWith('#') ? name : '#' + name, data: day, from: name }))
   const gone = days.flatMap(({ name, day }) =>
     !isMap(day) || !isMap(day.gone)
       ? []

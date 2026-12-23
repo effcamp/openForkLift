@@ -19,6 +19,7 @@ import { listSetAside } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { addTo, isWorthKeeping, oneRunning } from './adding.ts'
 import { DEF, asState, clone } from './defaults.ts'
+import { inFixedIds } from './fixed-ids.ts'
 import { mended, standing } from './loading.ts'
 import { oldMedia } from './move.ts'
 import { owesOwn } from './owed.ts'
@@ -121,7 +122,7 @@ interface Copy {
 /** A kept copy as this version of the app can read it, its check-ins in today's form. */
 function readKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
-  const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))))
   const { sync } = standing(e.sync, e.state, broken, { skew: ctx.clockSkew })
   return { state: inNewDays(S), sync: sync && mended(S, sync, broken) }
 }
@@ -137,6 +138,7 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0 }
   const reset = Math.max(a.sync.reset ?? 0, b.sync.reset ?? 0)
   if (reset) r.reset = reset
+  if (a.sync.days || b.sync.days) r.days = { ...a.sync.days, ...b.sync.days }
   allAgain(r) // so that each is weighed by its time
   // A time that is a guess is weighed against nothing but another guess: an edit is later, and whichever of two confirmed
   // versions the later is, the server will say.

@@ -3,6 +3,7 @@ import type { BodyCompRecord, Millis } from '@forklift/core/model'
 import { bodyCompLists } from './health-read.ts'
 import { measurementSeries, type MeasurementEntry } from '@forklift/core/measurements'
 import { dayOf, isInstant } from '@forklift/core/time'
+import type { StoredReading } from '@forklift/core/weigh-ins'
 
 /** A point on the chart: its moment, its day and the value. */
 interface DayPoint {
@@ -27,8 +28,10 @@ function dayFinder(weighIns: readonly WeighedDay[]): (t: Millis) => string {
   const steps: { t: Millis; d: string }[] = []
   // only what came from the scale: a typed one's `t` is when it was typed
   for (const b of weighIns)
-    for (const r of (Array.isArray(b.ins) ? b.ins : []) as ({ t?: unknown; src?: unknown } | null)[])
-      if (r?.src && isInstant(r.t)) steps.push({ t: r.t, d: b.d })
+    for (const r of (Array.isArray(b.ins) ? b.ins : []) as (StoredReading | null)[]) {
+      const t = r?.seen?.t ?? (r?.src ? r.t : undefined)
+      if (isInstant(t)) steps.push({ t, d: b.d })
+    }
   return t => steps.find(s => Math.abs(s.t - t) <= SAME_STEP)?.d ?? dayOf(t)
 }
 
@@ -65,7 +68,7 @@ export function bodyFatBeside(
   const weighed = new Map(weighIns.map(p => [p.d, p.t]))
   const dayAt = dayFinder(weighIns)
   const byDay = new Map<string, { t: Millis; y: number }>()
-  for (const r of bodyCompLists(bodyComp).fat ?? []) {
+  for (const r of bodyCompLists(bodyComp, weighIns).fat ?? []) {
     if (!isInstant(r.t)) continue
     const d = r.d ?? dayAt(r.t)
     if (d < from || d > to) continue

@@ -17,7 +17,8 @@
    against 7. They describe calls, not the profile, whose records the server stores as they come.
    The types at the end tie these schemas to types/model.ts instead. */
 import * as z from 'zod/mini'
-import { ENTRY_MAPS, LIST_KINDS, MAP_KINDS, listIds } from './profile-records.ts'
+import { itemsOf, listFields, listOf, namesIn, placeOf } from './profile-records.ts'
+import { declared, isList, isMany, isMapped } from '@forklift/core/synced'
 import type { TimedRecord } from './edit-list.ts'
 import type {
   CustomMeasurement,
@@ -29,9 +30,9 @@ import type {
   Rotation,
   Routine,
   SetRow,
-  Weighin,
   Workout
 } from '@forklift/core/model'
+import type { StoredReading } from '@forklift/core/weigh-ins'
 
 // Zod compiles its checks with `new Function` where it can; the web app's Content-Security-Policy
 // forbids that, and only trying it is reported in the console.
@@ -157,15 +158,20 @@ const routine = z.looseObject({
   ex: z.array(z.looseObject({ ...cfgFields, id }))
 })
 const exercise = z.looseObject({ id, n: text, sm: texts, st: texts, kit: texts, desc: text })
+// One reading; the days they make are worked out (core/weigh-ins.ts).
 const weighIn = z.looseObject({
+  id,
   d: z.string(),
-  // Null once every reading of the day was removed (core/weigh-ins.ts).
-  w: z.nullable(z.number()),
+  w: z.number(),
+  at: text,
   t: num,
-  ins: z.optional(z.nullable(z.array(z.looseObject({ id, w: z.number(), at: text, t: num })))),
-  gone: map
+  src: text,
+  sid: text,
+  seen: z.optional(z.nullable(z.looseObject({ t: num, kg: num }))),
+  body: z.optional(z.nullable(z.record(z.string(), num)))
 })
 const measurement = z.looseObject({
+  id: z.optional(id),
   d: z.string(),
   t: num,
   note: text,
@@ -183,7 +189,9 @@ const LISTS: Record<string, Schema> = {
   measurements: measurement,
   gymCards: gymCard,
   equipProfiles: equipProfile
-} satisfies Record<(typeof LIST_KINDS)[keyof typeof LIST_KINDS], Schema>
+}
+// Of a list that says no more, each item has an id.
+const listed = z.looseObject({ id })
 
 // One value of a map. Most are objects that say when they were written.
 const stamped = z.nullable(z.looseObject({ _ts: num }))
@@ -341,15 +349,25 @@ export interface Broken {
   gone: boolean
 }
 
-const listKind = new Map<string, string>(Object.entries(LIST_KINDS).map(([kind, field]) => [field, kind]))
-const mapKeys = new Map<string, string>([
-  ...Object.entries(MAP_KINDS).map(([kind, field]): [string, string] => [field, kind + ':']),
-  ...ENTRY_MAPS.map((field): [string, string] => [field, 'map_entry:' + field + ':'])
-])
+/** What the sync's keys of a list's or a map's records start with; null for a setting. */
+function keysOf(field: string): string | null {
+  const d = declared(field)
+  if (!isMany(d)) return null
+  const { kind, prefix } = namesIn(field, d)
+  return kind + ':' + prefix
+}
+
+/** What a setting has to be that says nothing here: its default tells a number from a text. */
+function settingSchema(field: string): Schema | undefined {
+  if (Object.hasOwn(SETTINGS, field)) return SETTINGS[field]
+  const d = declared(field)
+  const type = d && 'setting' in d ? typeof d.setting : ''
+  return type === 'number' ? num : type === 'string' ? text : undefined
+}
 
 // A top-level setting, mended or taken out.
 function checkSetting(field: string, value: unknown, out: Obj, broken: Broken[]): void {
-  const schema = Object.hasOwn(SETTINGS, field) ? SETTINGS[field] : undefined
+  const schema = settingSchema(field)
   const m = schema && mend(schema, value)
   if (!m?.changed) return
   if (m.gone) Reflect.deleteProperty(out, field)
@@ -358,24 +376,26 @@ function checkSetting(field: string, value: unknown, out: Obj, broken: Broken[])
 }
 
 // A list of records, each row mended or taken out.
-function checkList(field: string, value: unknown[], prefix: string, out: Obj, broken: Broken[]): void {
-  const schema = LISTS[field] ?? obj
-  const all = value.map(x => mend(schema, x))
-  if (!all.some(m => m.changed)) return
-  const ids = listIds(value)
-  all.forEach((m, i) => {
-    if (m.changed) broken.push({ key: prefix + (ids[i] ?? ''), data: value[i], why: m.why, lost: m.lost, gone: m.gone })
-  })
-  const left = all.flatMap((m, i) => (m.gone ? [] : [{ value: m.value, id: ids[i] ?? '' }]))
-  const list = left.map(x => x.value)
+function checkList(field: string, value: unknown[], out: Obj, broken: Broken[]): void {
+  const d = declared(field)
+  const schema = LISTS[field] ?? listed
+  const kind = namesIn(field, isList(d) ? d : undefined).kind + ':'
+  const items = itemsOf(field, value, out)
+  const all = items.map(({ id: name, data }) => ({ id: name, data, m: mend(schema, data) }))
+  if (!all.some(x => x.m.changed)) return
+  for (const { id: name, data, m } of all)
+    if (m.changed) broken.push({ key: kind + name, data, why: m.why, lost: m.lost, gone: m.gone })
+  const left = all.flatMap(x => (x.m.gone ? [] : [{ id: x.id, data: x.m.value }]))
+  const list = listOf(field, left, out)
   out[field] = list
-  // Some rows are named by their place, or by how many came before of the same day (listIds). One
+  if (isList(d) && d.days) return // each says its own name
+  // Some rows are named by their place, or by how many came before of the same name (itemsOf). One
   // left out gives those after it another name: as far as the sync goes, both names are mended.
-  listIds(list).forEach((now, i) => {
+  itemsOf(field, list).forEach((now, i) => {
     const was = left[i]
-    if (!was || was.id === now) return
-    for (const name of [was.id, now])
-      broken.push({ key: prefix + name, data: was.value, why: 'renamed', lost: false, gone: true })
+    if (!was || was.id === now.id) return
+    for (const name of [was.id, now.id])
+      broken.push({ key: kind + name, data: was.data, why: 'renamed', lost: false, gone: true })
   })
 }
 
@@ -400,35 +420,39 @@ export function checkProfile<S extends object>(doc: S): { state: S; broken: Brok
   const broken: Broken[] = []
   const out: Obj = { ...(doc as Obj) }
   for (const [field, value] of Object.entries(doc)) {
-    const kind = listKind.get(field)
-    const prefix = kind === undefined ? mapKeys.get(field) : kind + ':'
-    if (prefix === undefined) checkSetting(field, value, out, broken)
+    const d = declared(field)
+    const [prefix, inList] = [keysOf(field), isList(d)]
+    if (prefix === null) checkSetting(field, value, out, broken)
     else if (value === undefined) continue
-    else if (kind !== undefined ? !Array.isArray(value) : !isObj(value)) {
-      out[field] = kind !== undefined ? [] : {}
-      const why = kind !== undefined ? 'value: array' : 'value: object'
+    // A version from before this list was declared took its records for entries of a map (packages/db/records.ts).
+    else if (isList(d) && d.list === true && isObj(value)) {
+      out[field] = Object.values(value)
+      checkList(field, out[field] as unknown[], out, broken)
+    }
+    else if (inList ? !Array.isArray(value) : !isObj(value)) {
+      out[field] = inList ? [] : {}
+      const why = inList ? 'value: array' : 'value: object'
       broken.push({ key: prefix, whole: true, data: value, why, lost: value !== null, gone: true })
-    } else if (Array.isArray(value)) checkList(field, value, prefix, out, broken)
+    } else if (Array.isArray(value)) checkList(field, value, out, broken)
     else checkMap(field, value as Obj, prefix, out, broken)
   }
-  return broken.length ? { state: out as S, broken } : { state: doc, broken }
+  const isSame = Object.keys(doc).every(field => out[field] === (doc as Obj)[field])
+  return broken.length || !isSame ? { state: out as S, broken } : { state: doc, broken }
 }
 
-const schemaOf = (kind: string, id: string): Schema | undefined => {
-  if (kind === 'setting') return Object.hasOwn(SETTINGS, id) ? SETTINGS[id] : undefined
-  if (kind === 'map_entry') {
-    const field = id.slice(0, Math.max(0, id.indexOf(':')))
-    return mapKeys.has(field) ? (MAP_VALUES[field] ?? stamped) : undefined
-  }
-  if (kind in LIST_KINDS) return LISTS[LIST_KINDS[kind as keyof typeof LIST_KINDS]]
-  return kind in MAP_KINDS ? stamped : undefined
+function schemaOf(r: Pick<TimedRecord, 'kind' | 'id'>): Schema | undefined {
+  const { field, key } = placeOf(r)
+  const d = declared(field)
+  if (key === null) return settingSchema(field)
+  if (isList(d)) return LISTS[field] ?? listed
+  return isMapped(d) ? (MAP_VALUES[field] ?? stamped) : undefined
 }
 
 /** Records the server sent, each mended, or marked `unread` when there is no reading it. */
 export function checkRecords(records: TimedRecord[]): { records: TimedRecord[]; broken: Broken[] } {
   const broken: Broken[] = []
   const out = records.map(r => {
-    const schema = r.deleted ? undefined : schemaOf(r.kind, r.id)
+    const schema = r.deleted ? undefined : schemaOf(r)
     const m = schema && mend(schema, r.data)
     if (!m?.changed) return r
     broken.push({ key: r.kind + ':' + r.id, data: r.data, why: m.why, lost: m.lost, gone: m.gone })
@@ -449,7 +473,7 @@ export const _fits: [
   Takes<typeof workout, Workout>,
   Takes<typeof routine, Routine>,
   Takes<typeof exercise, Exercise>,
-  Takes<typeof weighIn, Weighin>,
+  Takes<typeof weighIn, StoredReading & { d: string }>,
   Takes<typeof measurement, MeasurementEntry>,
   Takes<typeof equipProfile, EquipProfile>,
   Takes<typeof queue, Queue>,

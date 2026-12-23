@@ -31,8 +31,10 @@ import {
   MEASUREMENT_NOTE_MAX,
   type CustomMeasurement,
   type MeasurementEntry,
+  onePerDay,
   type MeasurementField
 } from '@forklift/core/measurements'
+import { newReadingId } from '@forklift/core/weigh-ins'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
@@ -54,6 +56,11 @@ const update = (fn: (s: State) => void) =>
     fn(s)
     normalizeMeasurementsState(s)
   })
+/** The measurements, one entry for each day. */
+function useDays(): MeasurementEntry[] {
+  const all = useMeasurements()
+  return useMemo(() => onePerDay(all), [all])
+}
 const toast = (message: string) => useUI.getState().toast(message)
 
 // The label after a number: empty for a unitless field (#718).
@@ -138,6 +145,7 @@ function entryFrom(
     ? normalizeMeasurementEntry(source, S.customMeasurements)
     : emptyMeasurement(date, S.customMeasurements)
   base.d = date
+  base.id ??= newReadingId()
   const lengths = lengthUnitOf(S)
   for (const field of fields) {
     const shown = measurementUnit(lengths, field)
@@ -158,7 +166,7 @@ function entryFrom(
 
 function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; close: () => void }) {
   const S = useStore(s => s.S)
-  const measurements = useMeasurements()
+  const measurements = useDays()
   const source = sourceDate ? measurements.find(e => e.d === sourceDate) : null
   const fields = formFields(S, source)
   // today until a day is picked, the new one when the sheet is still open after midnight
@@ -317,7 +325,7 @@ const groups = [...new Set(MEASUREMENT_FIELDS.map(f => f.group))]
 
 function ManageMeasurements({ close }: { close: () => void }) {
   const S = useStore(s => s.S)
-  const measurements = useMeasurements()
+  const measurements = useDays()
   const [name, setName] = useState('')
   // A new field's unit: what was picked here, else the lengths' own (#932: it used to start at
   // the weight unit's and forget a pick on every reopen, which read as the unit not sticking).
@@ -605,7 +613,7 @@ const removeEntry = (entry: MeasurementEntry) =>
 
 export default function Measurements() {
   const S = useStore(s => s.S)
-  const measurements = useMeasurements()
+  const measurements = useDays()
   const [range, setRange] = useState(90)
   const available = useMemo(() => chartFields(S), [S])
   const fallback = available.find(f => f.key === 'waist')?.key || available[0]?.key || null
@@ -655,7 +663,7 @@ export default function Measurements() {
         <MeasureChart c={c} field={field} />
       </div>
 
-      <HealthBodyCard unit={S.unit} bodyComp={S.bodyComp as Record<string, BodyCompRecord> | undefined} />
+      <HealthBodyCard unit={S.unit} bodyComp={S.bodyComp as Record<string, BodyCompRecord> | undefined} bodyweight={S.bodyweight} />
 
       {/* Check-in reminders (components/CheckinReminder.tsx): how often, bundled into one notification. */}
       {S.checkinShortcut !== false && (

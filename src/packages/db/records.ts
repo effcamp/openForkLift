@@ -133,6 +133,12 @@ function listFrom(field: string, items: (Item & { ord?: number | null })[], S: D
   return sorted.map(x => x.data)
 }
 
+/** Items as the list they are, in this order; the days of weigh-ins go by day. */
+export const listOf = (field: string, items: Item[], S: Doc = {}): unknown[] => {
+  const d = declared(field)
+  return isList(d) && d.days === 'readings' ? listFrom(field, items, S, null) : items.map(x => x.data)
+}
+
 /** The document as records. The running workout and the bookkeeping are left out (isRecordField).
     `alsoMaps`: fields kept as map entries besides the declared ones, for a map a newer version added. */
 export function splitProfile(S: Doc, alsoMaps?: ReadonlySet<string>): ProfileRecord[] {

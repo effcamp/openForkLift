@@ -16,9 +16,20 @@
 import { hrFromSamples, sanitizeHr } from './heart-rate.ts'
 import { deletedIn, type Deleted } from './health-connect.ts'
 import { isoOf } from '@forklift/core/format'
-import { addWeighIn, readingsOf, timeOf, hashId, type WeighInDay, type WeighInState } from '@forklift/core/weigh-ins'
+import {
+  addWeighIn,
+  allReadings,
+  readingsOf,
+  timeOf,
+  hashId,
+  wasRemoved,
+  type StoredReading,
+  type WeighInDay,
+  type WeighInState
+} from '@forklift/core/weigh-ins'
+import { BODY_KINDS as KINDS, bodyValue, isBodyKind } from '@forklift/core/body-values'
 import type { BodyCompRecord, State, Workout } from '@forklift/core/model'
-import { DAY_MS } from '@forklift/core/time'
+import { DAY_MS, addDays } from '@forklift/core/time'
 
 /** A record read from the health hub, before it is checked (HealthRead.java). */
 export interface HubRecord {
@@ -129,11 +140,9 @@ function weighInsOf(records: unknown): { t: number; kg: number; id: string | nul
   return fresh
 }
 
-// A reading the day already has (by its id or its time), or one removed from it in ForkLift.
-function known(day: WeighInDay, rid: string, at: string | null | undefined): boolean {
-  const removed = Number((day.gone as Record<string, unknown> | undefined)?.[rid]) > 0
-  return removed || readingsOf(day).some(x => x.id === rid || (x.at && x.at === at))
-}
+/** What the log would call a sample: by the day it is on, where this phone is or was. Two phones that read it a few zones apart
+    may have it on the day before or after. */
+const hubIds = (d: string, rid: string): string[] => [d, addDays(d, -1), addDays(d, 1)].map(day => `${day}.${rid}`)
 
 /**
  * Weigh-ins from the hub (`records`: [{ t, kg, id, origin, clientId }]) put into the log `S`
@@ -142,8 +151,8 @@ function known(day: WeighInDay, rid: string, at: string | null | undefined): boo
  * `seen` is this phone's memo of what it imported ({ [reading id]: { id, t } }), updated in place,
  * which makes a second read of the same records a no-op. A sample is left out when the day already
  * has it (by the hub's id) or another weigh-in at the same minute (typed in, or read by another
- * phone), when it was removed in ForkLift, or when its whole day was deleted in ForkLift after it
- * was taken (`deleted`). Weights go in in the profile's unit. Returns the days changed.
+ * phone), or when it was removed in ForkLift (`deleted`), it or another app's copy of the same weigh-in. Weights go in in
+ * the profile's unit. Returns the days changed.
  */
 export function mergeWeighIns(
   S: Profile,
@@ -162,21 +171,22 @@ export function mergeWeighIns(
   const fresh = weighInsOf(records)
   if (!fresh.length) return []
   fresh.sort((a, b) => a.t - b.t)
-  if (!Array.isArray(S.bodyweight)) S.bodyweight = []
+  const here = new Set(allReadings(S.bodyweight as WeighInDay[]).map(r => r.id))
   const days = new Set<string>()
   for (const r of fresh) {
     const rid = hubReadingId(r)
     if (seen[rid]) continue
     const d = isoOf(new Date(r.t)),
       at = timeOf(r.t)
-    const day = (S.bodyweight as (WeighInDay | null)[]).find(b => b && b.d === d)
+    const day = (S.bodyweight as (WeighInDay | null)[] | undefined)?.find(b => b?.d === d)
     if (!day && (deleted.bodyweight[d] ?? 0) > r.t) continue // the day was removed in ForkLift after it was taken
-    if (day && known(day, rid, at)) {
+    const isKnown = hubIds(d, rid).some(id => here.has(id) || (deleted.weighIns[id] ?? 0) > 0)
+    if (isKnown || readingsOf(day).some(x => x.at && x.at === at) || wasRemoved(S, r)) {
       seen[rid] = { id: r.id, t: r.t }
       continue
     }
     const w = Math.round((unit === 'lb' ? r.kg * LB_PER_KG : r.kg) * 10) / 10
-    addWeighIn(S, { d, at, w, t: r.t, id: rid, src, sid: r.id })
+    addWeighIn(S, { d, at, w, t: r.t, id: `${d}.${rid}`, src, sid: r.id })
     seen[rid] = { id: r.id, t: r.t }
     days.add(d)
   }
@@ -191,15 +201,8 @@ export function mergeWeighIns(
 // and never competes with a measurement you typed in. Until 2026-12-14 it was kept in this phone's
 // health file only; now it syncs (S.bodyComp below).
 
-export const BODY_KINDS: string[] = ['fat', 'lean', 'bone', 'water', 'bmr']
-// Plausible bounds per kind: anything outside is another person's profile or a scale's hiccup.
-const BODY_RANGE: Record<string, [number, number]> = {
-  fat: [2, 75],
-  lean: [15, 200],
-  bone: [0.3, 10],
-  water: [10, 120],
-  bmr: [500, 5000]
-}
+/** All of them, the ones only a scale of ours gives too (core/body-values.ts). */
+export const BODY_KINDS: string[] = KINDS
 
 /* Synced since 2026-12-14 (the maintainer: body fat should reach the server too): what is read
    now goes into the profile as `S.bodyComp`, a map (a
@@ -230,15 +233,13 @@ export function addBodyComp(
   const at = new Set(Object.values(map).map(e => e && e.k + '@' + e.t))
   const added: string[] = []
   for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
-    const range = r?.kind ? BODY_RANGE[r.kind] : undefined
-    if (!r || isOwnRecord(r) || !range) continue
+    if (!r || isOwnRecord(r) || !isBodyKind(r.kind)) continue
     const t = Number(r.t),
-      v = Number(r.v)
-    const [lo, hi] = range
-    if (!(t > 0) || !(v >= lo && v <= hi)) continue
+      v = bodyValue(r.kind, r.v)
+    if (!(t > 0) || v === null) continue
     const key = bodyCompKey(r)
     if (Object.hasOwn(map, key) || at.has(r.kind + '@' + t)) continue
-    map[key] = { k: r.kind as string, t, v: Math.round(v * 100) / 100, ...(src ? { src } : {}), _ts: now }
+    map[key] = { k: r.kind, t, v, ...(src ? { src } : {}), _ts: now }
     at.add(r.kind + '@' + t)
     added.push(key)
   }
@@ -246,8 +247,12 @@ export function addBodyComp(
   return added
 }
 
-/** S.bodyComp as bodyCompSummary takes it: { fat: [{ t, v }], ... }, oldest first per kind. */
-export function bodyCompLists(map: unknown): Record<string, { t: number; v: number; d?: string }[]> {
+/** S.bodyComp as bodyCompSummary takes it: { fat: [{ t, v }], ... }, oldest first per kind. With what the weigh-ins of these
+    days have (`body`), which a scale measured in one step with the weight. */
+export function bodyCompLists(
+  map: unknown,
+  days?: readonly { d: string; ins?: unknown }[] | null
+): Record<string, { t: number; v: number; d?: string }[]> {
   const out: Record<string, { t: number; v: number; d?: string }[]> = {}
   for (const k of BODY_KINDS) out[k] = []
   for (const e of Object.values(
@@ -257,6 +262,12 @@ export function bodyCompLists(map: unknown): Record<string, { t: number; v: numb
     if (e && into && Number(e.t) > 0 && Number.isFinite(Number(e.v)))
       into.push({ t: Number(e.t), v: Number(e.v), ...(e.d ? { d: e.d } : {}) })
   }
+  for (const { d, ins } of days ?? [])
+    for (const r of (Array.isArray(ins) ? ins : []) as (StoredReading | null)[]) {
+      const t = Number(r?.seen?.t ?? r?.t)
+      if (r?.body && t > 0)
+        for (const [k, v] of Object.entries(r.body)) if (Number.isFinite(v)) out[k]?.push({ t, v: Number(v), d })
+    }
   for (const k of BODY_KINDS) out[k]?.sort((a, b) => a.t - b.t)
   return out
 }

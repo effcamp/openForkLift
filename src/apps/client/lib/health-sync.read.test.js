@@ -189,7 +189,7 @@ describe('weigh-ins', () => {
     h.weights = [rec(2, 80.4)]
     await hs.enableRead('weight', getState, { apply })
     expect(applied).toBe(1)
-    expect(S.bodyweight[0].ins.map(r => [r.id, r.w, r.src || null])).toEqual([['0', 82, null], [S.bodyweight[0].ins[1].id, 80.4, 'hc']])
+    expect(S.bodyweight[0].ins.map(r => [r.id, r.w, r.src || null])).toEqual([['2026-10-15.0', 82, null], [S.bodyweight[0].ins[1].id, 80.4, 'hc']])
   })
 })
 

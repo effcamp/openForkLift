@@ -24,7 +24,7 @@ const PROFILE = {
   bodyweight: [{ d: '2026-09-01', w: 80, t: 10 }, { d: '2026-09-02', w: 81, t: 11 }],
 }
 const deleted = () => deletedIn(useStore.getState().S, told.get?.())
-const names = () => { const d = deleted(); return [...Object.keys(d.workouts), ...Object.keys(d.bodyweight)] }
+const names = () => { const d = deleted(); return [...Object.keys(d.workouts), ...Object.keys(d.weighIns), ...Object.keys(d.bodyweight)] }
 
 beforeEach(async () => { localStorage.clear(); api.mockReset(); await reopen() })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
@@ -39,9 +39,9 @@ it('of an account: what was deleted here, on another device and by a reset, also
   expect(names()).toEqual(['w1'])
   srv.write({ ...srv.doc(), workouts: srv.doc().workouts, bodyweight: PROFILE.bodyweight.slice(1) }, Date.now())
   await useStore.getState().pushState()
-  expect(names()).toEqual(['w1', '2026-09-01'])
+  expect(names()).toEqual(['w1', '2026-09-01.0'])
   useStore.getState().resetEverything()
-  expect(names().sort()).toEqual(['2026-09-01', '2026-09-02', 'w1', 'w2'])
+  expect(names().sort()).toEqual(['2026-09-01.0', '2026-09-02.0', 'w1', 'w2'])
 })
 
 it('of a guest, who has no lists: what was deleted', async () => {

@@ -5,19 +5,24 @@
 import { bodyCompSummary, bodyCompLists, LB_PER_KG } from '../lib/health-read.ts'
 import { fmtDate, fmtNum, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
-import type { BodyCompRecord, WeightUnit } from '@forklift/core/model'
+import type { BodyCompRecord, Weighin, WeightUnit } from '@forklift/core/model'
 
 const LABEL: Record<string, string> = {
   fat: 'Body fat',
   lean: 'Lean mass',
   bone: 'Bone mass',
   water: 'Body water',
-  bmr: 'Basal metabolic rate'
+  bmr: 'Basal metabolic rate',
+  muscle: 'Muscle',
+  visceral: 'Visceral fat',
+  ohm: 'Resistance'
 }
 
 /** One row's number and unit in the profile's weight unit: { v, unit }. */
 export function bodyCompValue(kind: string, v: number, unit: WeightUnit | undefined): { v: number; unit: string } {
-  if (kind === 'fat') return { v: Math.round(v * 10) / 10, unit: '%' }
+  if (kind === 'fat' || kind === 'muscle') return { v: Math.round(v * 10) / 10, unit: '%' }
+  if (kind === 'visceral') return { v: Math.round(v * 10) / 10, unit: '' }
+  if (kind === 'ohm') return { v: Math.round(v), unit: 'Ω' }
   if (kind === 'bmr') return { v: Math.round(v), unit: 'kcal' }
   const lb = unit === 'lb'
   return { v: Math.round((lb ? v * LB_PER_KG : v) * 10) / 10, unit: lb ? 'lb' : 'kg' }
@@ -32,12 +37,15 @@ interface BodyCompRow {
 
 export default function HealthBodyCard({
   unit,
-  bodyComp
+  bodyComp,
+  bodyweight
 }: {
   unit: WeightUnit | undefined
   bodyComp: Record<string, BodyCompRecord> | null | undefined
+  /** The days of weigh-ins, for what a scale measured with one. */
+  bodyweight?: Weighin[] | undefined
 }) {
-  const rows: BodyCompRow[] = bodyCompSummary(bodyCompLists(bodyComp))
+  const rows: BodyCompRow[] = bodyCompSummary(bodyCompLists(bodyComp, bodyweight))
   if (!rows.length) return null
   const ios = Object.values(bodyComp ?? {}).some(e => e?.src === 'ah')
   return (
@@ -55,7 +63,10 @@ export default function HealthBodyCard({
               </b>
               <span className="hc-body-s">
                 {ch
-                  ? t('{0} in a month', ((r.change ?? 0) > 0 ? '+' : '−') + fmtNum(ch.v) + ' ' + ch.unit)
+                  ? t(
+                      '{0} in a month',
+                      ((r.change ?? 0) > 0 ? '+' : '−') + [fmtNum(ch.v), ch.unit].filter(Boolean).join(' ')
+                    )
                   : fmtDate(isoOf(new Date(r.t)), true)}
               </span>
             </div>

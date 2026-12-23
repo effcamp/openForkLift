@@ -96,3 +96,15 @@ export const useMeasurements = () => useList('measurements')
 export function editGymRecords(edit: (S: State) => void): void {
   useStore.getState().update(edit)
 }
+
+/** The same, and whether it is saved: false when there was no room for it, or when the edit could not be made (it threw), which
+    then changed nothing. Without room it is only in memory, and is tried again with the next change; every screen says so as
+    well (SyncBanner.tsx). For a screen that has to tell. */
+export async function saveGymRecords(edit: (S: State) => void): Promise<boolean> {
+  try {
+    editGymRecords(edit)
+  } catch {
+    return false
+  }
+  return useStore.getState().saveNow()
+}

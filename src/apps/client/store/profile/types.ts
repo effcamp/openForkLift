@@ -205,6 +205,9 @@ export interface Save extends Device {
   S: State
   sync: Recs | null
   user: User | null
+  /** All that the version of the app that wrote it knew to be synced (core/synced.ts declaredNow). After an update that knows
+      more, everything is read once: the one before may have passed over it, or taken it for something else. */
+  knows?: string
   /** When this device and the server last held the same copy. */
   lastSynced: number
   /** The server's clock minus this device's. */

@@ -9,6 +9,7 @@ import { type Ctx } from './context.ts'
 import { checkSave } from './save-check.ts'
 import { type Device, type Save, type Timer } from './types.ts'
 import { type State } from '@forklift/core/model'
+import { declaredNow } from '@forklift/core/synced'
 
 export const NO_DEVICE: Device = {
   owner: '',
@@ -38,7 +39,7 @@ function whatIsHere(ctx: Ctx): Save {
   const { clockSkew: skew, taken, recs, device } = ctx
   ctx.lately = ctx.lately.filter(x => Math.abs(Date.now() - x.at) < ON_DISK_MS)
   const lately = ctx.lately.length ? { lately: ctx.lately } : {}
-  return { v: 2, S: live(ctx), sync: recs, user, ...device, lastSynced: sync.lastSynced, skew, taken, ...lately }
+  return { v: 2, knows: declaredNow(), S: live(ctx), sync: recs, user, ...device, lastSynced: sync.lastSynced, skew, taken, ...lately }
 }
 
 function textOf({ S, ...rest }: Save): string {

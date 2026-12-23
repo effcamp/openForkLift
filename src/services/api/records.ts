@@ -10,6 +10,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { emptyProfile } from '@forklift/core/synced'
 import * as mod from '@forklift/db'
 import type { Db, ProfileRecord } from '@forklift/db'
 import type { Profile } from './profile.ts'
@@ -127,6 +128,9 @@ export const onProfile = (fn: (c: Cached) => void): void => {
   listeners.push(fn)
 }
 
+/** A setting at its default was never sent: what it is then is declared (core/synced.ts). */
+const withDefaults = (S: Profile): Profile => ({ ...emptyProfile(), ...S })
+
 async function readWhole({ db, mod }: Records): Promise<Cached> {
   // The cursor first: a write landing in between is read again next time. Settled, so that it does not
   // name one still on its way, which would be missing from this read and from the next (#426).
@@ -134,7 +138,7 @@ async function readWhole({ db, mod }: Records): Promise<Cached> {
   const recs = await mod.loadRecords(db)
   places = new Map(recs.map((r: ProfileRecord) => [r.kind + '\u0000' + r.id, r.ord]))
   fullAt = Date.now()
-  return { S: mod.joinProfile(recs), cursor }
+  return { S: withDefaults(mod.joinProfile(recs)), cursor }
 }
 async function readSince({ db, mod }: Records, from: Cached): Promise<Cached> {
   let { S, cursor } = from
@@ -150,7 +154,7 @@ async function readSince({ db, mod }: Records, from: Cached): Promise<Cached> {
       }
     }
     cursor = page.cursor
-    if (!page.more) return S === from.S ? from : { S, cursor }
+    if (!page.more) return S === from.S ? from : { S: withDefaults(S), cursor }
   }
 }
 

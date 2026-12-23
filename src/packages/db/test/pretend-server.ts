@@ -17,6 +17,7 @@ import type {
   TimedRecord,
   UnitSwitch
 } from '../sync.ts'
+import { fixedMeasurements, fixedWeighIns } from '../weigh-in-ids.ts'
 import { asUnit, dataIn, profileIn } from '../units.ts'
 import type { Unit } from '../units.ts'
 
@@ -315,6 +316,38 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     starts.push({ id: String(++started).padStart(6, '0'), cursor: lastSeq() })
   }
 
+  /** weigh-in-ids.ts, on what a version up to v0.71 left. */
+  function fixWeighInIds(): void {
+    const rowsOf = (kind: Kind) =>
+      [...recs.values()]
+        .filter(r => r.kind === kind)
+        .sort((x, y) => x.seq - y.seq)
+        .map(r => ({
+          id: r.id,
+          data: r.data,
+          unit: r.unit ?? null,
+          edited_at: r.at,
+          deleted_at: r.deleted ? new Date(0) : null
+        }))
+    const named = (r: { id: string; data: unknown; deleted_at: Date | null }) =>
+      !!r.deleted_at || (r.data as { id?: unknown } | null)?.id === r.id
+    const [weighIns, measurements] = [rowsOf('weigh_in'), rowsOf('measurement')]
+    if ([...weighIns, ...measurements].every(named)) return
+    noteStart()
+    const live = measurements.filter(r => !r.deleted_at)
+    const mode = recs.get('setting:bwDaily')
+    const next = [
+      ...fixedWeighIns(weighIns, String(mode?.data ?? 'first')).map(r => ({ ...r, kind: 'weigh_in' as const })),
+      ...fixedMeasurements(live).map(r => ({ ...r, kind: 'measurement' as const }))
+    ]
+    for (const r of weighIns) recs.delete(keyOf('weigh_in', r.id))
+    for (const r of live) recs.delete(keyOf('measurement', r.id))
+    for (const { kind, id, data, unit, editedAt: at, deletedAt } of next)
+      recs.set(keyOf(kind, id), {
+        kind, id, data, unit, at, version: 1, seq: ++seq, ord: null, movedAt: null, deleted: deletedAt !== null
+      })
+  }
+
   function restore(b: Backup): void {
     const from = clone(b)
     recs.clear()
@@ -432,6 +465,13 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     /** The database put back from a backup, and the server started on it. */
     putBack(b: Backup): void {
       restore(b)
+      fixWeighInIds()
+      noteStart()
+    },
+    /** All it holds from a version before weigh-ins had an id of their own, and this version started on it. */
+    update(b: Backup): void {
+      restore(b)
+      fixWeighInIds()
       noteStart()
     }
   }

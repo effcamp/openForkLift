@@ -55,7 +55,7 @@ function phone(release, state, { got = true, evicted = false } = {}) {
   const { clock, storage, files, secrets } = phones[state]
   const w = createWorld()
   w.clock = clock + 60_000
-  w.server.restore(got ? server : before)
+  w.server.update(got ? server : before)
   const d = w.device('phone', { phone: true })
   for (const [name, all] of Object.entries({ storage: evicted ? {} : storage, files, secrets })) for (const [k, v] of Object.entries(all)) d[name].set(k, v)
   d.session = state !== 'signedOut'

@@ -18,14 +18,15 @@ import { lockProfile, noteStartIn } from './sync.ts'
 
 const DONE = 'weigh-in-ids'
 
-interface Row {
+/** A record as it was. */
+export interface Row {
   id: string
   data: unknown
   unit: string | null
-  edited_at: string | null
+  edited_at: string | number | null
   deleted_at: Date | string | null
 }
-interface NewRow {
+export interface NewRow {
   id: string
   data: unknown
   unit: string | null
@@ -47,8 +48,8 @@ export async function fixWeighInIds(db: Db): Promise<boolean> {
     const [mode] = await sql<{ mode: string | null }[]>`
       select data #>> '{}' as mode from gym.settings where id = 'bwDaily' and deleted_at is null`
     await sql`delete from gym.weigh_ins`
-    await put(sql, 'gym.weigh_ins', 'weigh_in', readingsOf(weighIns, mode?.mode ?? 'first'))
-    const named = withIds(measurements.filter(r => !r.deleted_at))
+    await put(sql, 'gym.weigh_ins', 'weigh_in', fixedWeighIns(weighIns, mode?.mode ?? 'first'))
+    const named = fixedMeasurements(measurements.filter(r => !r.deleted_at))
     await sql`delete from gym.measurements where id = any(${named.map(r => r.id)})`
     await put(sql, 'gym.measurements', 'measurement', named)
     return true
@@ -58,7 +59,7 @@ export async function fixWeighInIds(db: Db): Promise<boolean> {
 const at = (r: Pick<Row, 'edited_at'>) => (r.edited_at === null ? null : Number(r.edited_at))
 
 /** The days as readings, and what is left of the deleted ones. */
-function readingsOf(rows: readonly Row[], mode: string): NewRow[] {
+export function fixedWeighIns(rows: readonly Row[], mode: string): NewRow[] {
   const by = new Map(rows.map(r => [r.id, r]))
   const live = rows.filter(r => !r.deleted_at)
   const fixed = fixReadings(
@@ -66,7 +67,7 @@ function readingsOf(rows: readonly Row[], mode: string): NewRow[] {
     mode
   )
   const out = new Map<string, NewRow>()
-  for (const { id, data, from } of fixed.readings) {
+  for (const { id, data, from } of fixed.readings.filter(isNamed)) {
     const { unit = null, edited_at = null } = by.get(from) ?? {}
     out.set(id, { id, data, unit, editedAt: at({ edited_at }), deletedAt: null })
   }
@@ -91,7 +92,7 @@ function readingsOf(rows: readonly Row[], mode: string): NewRow[] {
 const isNamed = (r: FixedReading) => !r.id.startsWith('#')
 
 /** The measurements with their name in them, those that say the same of one day once: the one that was edited last. */
-function withIds(rows: readonly Row[]): NewRow[] {
+export function fixedMeasurements(rows: readonly Row[]): NewRow[] {
   const said = new Map<string, NewRow>()
   const out: NewRow[] = []
   for (const r of rows.toSorted((a, b) => (at(b) ?? 0) - (at(a) ?? 0) || (a.id < b.id ? -1 : 1))) {

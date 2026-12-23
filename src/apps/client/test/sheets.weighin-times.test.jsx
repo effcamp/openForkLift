@@ -30,7 +30,7 @@ const setValue = (input, value) => {
 const D = '2026-09-09'
 const LOG = [
   { d: '2026-09-07', w: 80.5, t: 3 },
-  { d: D, w: 79.5, t: 30, ins: [{ id: 'am', at: '07:10', w: 79.5, t: 10 }, { id: 'pm', at: '21:30', w: 80.6, t: 30 }] },
+  { d: D, w: 79.5, t: 30, ins: [{ id: 'am', d: D, at: '07:10', w: 79.5, t: 10 }, { id: 'pm', d: D, at: '21:30', w: 80.6, t: 30 }] },
 ]
 const S = () => useStore.getState().S
 const dayOf = d => S().bodyweight.find(b => b.d === d)
