@@ -12,7 +12,7 @@ import {
 } from '../history.ts'
 import { isAssisted, isLoadedEq } from '../exercises.ts'
 import { isWarmupRow, isSideSet, isRestPauseSet } from '../workout-model.ts'
-import { backoffAt } from '../backoff.ts'
+import { heavyEnough } from '../backoff.ts'
 import { isShort, judgedRows, leavesNoTrace, saysNothing } from '../cut-sets.ts'
 import { overTarget, rpeOf, rpeTargetOf } from '../effort-target.ts'
 import type { Entry, ExCfg, SetRow, Workout } from '../model.ts'
@@ -213,22 +213,6 @@ const rowGoalsOf = (entry: Maybe<Logged>, target: Cfg): number[] | null =>
     ? target.rowReps.map(r => Math.max(0, r || 0))
     : null
 
-// Back-off sets (backoff.ts): each planned set after the first is held to its own weight,
-// stepped down from the top set as logged. Taking a back-off set lighter to get its reps is
-// not the sequence done, so it reads like a set short of its reps. Only a session that was
-// built with back-off sets carries the step; every other session asks nothing here.
-// With sets cut, a row may be any of the ones it could have been, so it is held to the lightest of them.
-function heavyEnough(
-  entry: Maybe<Logged>,
-  sets: readonly SetRow[],
-  eased: boolean,
-  cut: number
-): (s: SetRow, k: number) => boolean {
-  const step = entry?.target ? Number(entry.target.backoffStep) || 0 : 0
-  const top = step > 0 && sets[0] && !eased ? Number(sets[0].w) || 0 : 0
-  return (s, k) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k + cut, step) - 0.05
-}
-
 function readReps(entry: Maybe<Logged>, target: Cfg, logged: SetRow[], byReps: boolean): Read {
   const rowGoals = byReps ? rowGoalsOf(entry, target) : null
   const planned = rowGoals ? rowGoals.length : target.sets || logged.length
@@ -237,7 +221,6 @@ function readReps(entry: Maybe<Logged>, target: Cfg, logged: SetRow[], byReps: b
   // The first rated set says how hard the weight was: it is the fresh one. A set meant to go to
   // failure says nothing about that.
   const rpe = rpeOf(sets.find(s => s.done && !s.failure && rpeOf(s) != null))
-  // Sets taken lighter because the first one felt too hard (effort-target.ts) did what they were asked.
   const heavy = heavyEnough(entry, sets, overTarget(rpe, rpeTargetOf(entry?.target)), cut)
   const reps = sets.map((s, k) => (s.done && heavy(s, k) ? s.r || 0 : 0))
   // Which set was cut is not kept, so a row answers for the lowest aim it could have had.

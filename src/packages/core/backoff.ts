@@ -11,7 +11,7 @@
 // Imports nothing from history.ts or progression.ts — both import this module.
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.ts'
-import type { SetRow } from './model.ts'
+import type { Entry, SetRow } from './model.ts'
 
 /** The plan fields back-off sets read. */
 export interface BackoffCfg {
@@ -90,4 +90,25 @@ export function applyBackoff(rows: SetRow[], step: number): SetRow[] {
     }
     return row.done ? row : { ...row, w }
   })
+}
+
+/**
+ * Whether set `k` of a session was done at the weight its plan stepped down to. Each planned set after the first is held to
+ * its own weight below the top set as logged: taking one lighter to get its reps is not the sequence done, so it reads
+ * like a set short of its reps. Only a session that was built with back-off sets carries the step; every other session
+ * asks nothing here. With `cut` sets gone, a row may be any of the ones it could have been, so it is held to the lightest
+ * of them. `eased`: sets taken lighter because the first one felt too hard (effort-target.ts) did what they were asked.
+ * `slack`: how much of a step each one may be off, for an entry that may not be in the unit it was done in.
+ */
+export function heavyEnough(
+  entry: { target?: Entry['target'] } | null | undefined,
+  sets: readonly SetRow[],
+  eased: boolean,
+  cut: number = 0,
+  slack: number = 0
+): (s: SetRow, k: number) => boolean {
+  const step = Number(entry?.target?.backoffStep) || 0
+  const top = step > 0 && sets[0] && !eased ? Number(sets[0].w) || 0 : 0
+  return (s, k) =>
+    !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k + cut, step) - k * step * slack - 0.05
 }

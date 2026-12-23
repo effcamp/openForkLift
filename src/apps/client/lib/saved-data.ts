@@ -134,7 +134,15 @@ const entry = z.looseObject({
   cut: num,
   target: z.optional(z.nullable(cfg)),
   planned: z.optional(z.nullable(cfg)),
-  optional: z.optional(z.nullable(z.looseObject({ at: num, sets: z.array(row) })))
+  optional: z.optional(
+    z.nullable(
+      z.looseObject({
+        at: num,
+        sets: z.array(row),
+        lighter: z.optional(z.nullable(z.array(z.looseObject({ w: num, from: num }))))
+      })
+    )
+  )
 })
 const workout = z.looseObject({
   // The oldest imports have no id; they are told apart by day and start (packages/db/records.ts).
