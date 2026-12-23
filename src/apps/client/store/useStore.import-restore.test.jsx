@@ -86,8 +86,8 @@ describe('a restored backup brings back what it holds, and it stays', () => {
     // a change B makes after the replace, and a workout it logs then, still win
     const later = clone(other)
     later.workouts.find(x => x.id === 'w3').note = 'B after'
-    later.workouts.push(workout('w7', Date.now() + 60000))
-    srv.sendFrom(seenByB, later, Date.now() + 60000)
+    later.workouts.push(workout('w7', Date.now() + 5000))
+    srv.sendFrom(seenByB, later, Date.now() + 5000)
     expect(doc().workouts.find(w => w.id === 'w3').note).toBe('B after')
     expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3', 'w7'])
   })

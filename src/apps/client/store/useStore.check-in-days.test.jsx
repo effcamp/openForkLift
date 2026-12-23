@@ -13,10 +13,9 @@ vi.mock('../lib/api.ts', async () => {
 })
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
-import { newDayForm, splitProfile } from '../lib/profile-records.ts'
-import { hashOf } from '../lib/set-aside.ts'
+import { newDayForm } from '../lib/profile-records.ts'
 import { twoDevices } from './two-devices.test-helper.js'
-import { SAVE, putOldSave, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
+import { SAVE, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const OLD = {
@@ -69,9 +68,7 @@ async function makeOld(d, days = OLD) {
   if (!server.recs.has('day_form:' + DAY)) serverRows(days)
   await d.on(async () => {
     const S = { ...savedCopy(), dayForm: clone(days) }
-    const sync = server.inStepBefore('me')
-    for (const x of splitProfile({ dayForm: days })) sync.known['day_form:' + x.id].h = hashOf(x.data)
-    putSave({ S, sync })
+    putSave({ S, sync: server.inStep('me') })
   })
 }
 /** An answer given on a device before it was updated, and not sent. */
@@ -80,15 +77,12 @@ const answeredBefore = (d, id, data, at) => d.on(async () => {
   const r = savedRecs()
   S.dayForm[id] = data
   S._ts = at
-  r.edits = { ...r.edits, ['day_form:' + id]: { at, h: hashOf(data) } }
+  r.pending = { ...r.pending, ['day_form:' + id]: { at } }
   putSave({ S })
   putSave({ sync: r })
 })
 /** The app updated: started on what the version before saved. */
-const update = async d => {
-  await d.on(() => { putOldSave(saved(), { together: true }) })
-  await d.restart()
-}
+const update = d => d.restart()
 /** The server's own migration (src/packages/db/migrations/0009). */
 const updateServer = () => {
   const rows = [...server.recs.values()].filter(r => r.kind === 'day_form')
@@ -103,7 +97,7 @@ describe('the copy on the device', () => {
   it('is turned round once and saved, with nothing to send for it', async () => {
     await update(a)
     expect(a.S.dayForm).toEqual(NEW)
-    await a.on(async s => { expect(savedDays()).toEqual(NEW); expect(s.unsyncedChanges().count).toBe(0) })
+    await a.on(async s => { await s.saveNow(); expect(savedDays()).toEqual(NEW); expect(s.unsyncedChanges().count).toBe(0) })
     await a.restart()
     expect(a.S.dayForm).toEqual(NEW)
     updateServer()
@@ -187,10 +181,7 @@ describe('a day that was not sent yet', () => {
     const clock0 = clock
     await answeredBefore(a, DAY, mine, clock)
     await a.on(async () => {
-      const r = savedRecs()
-      const c = { opId: 'lost', kind: 'day_form', id: DAY, baseVersion: r.known['day_form:' + DAY].v, at: clock, data: mine }
       server.sendFrom(server.seen(), { ...server.doc(), dayForm: { ...server.doc().dayForm, [DAY]: mine } }, clock)
-      putSave({ sync: { ...r, inflight: [c] } })
     })
     updateServer()
     later()
@@ -207,13 +198,13 @@ describe('in a copy with a damaged row', () => {
   const WORKOUTS = [1, 2].map(n => ({ id: 'w' + n, d: '2026-11-0' + n, start: n, end: n + 1, entries: [], note: 'n' + n }))
   const mine = { sleep: 1, energy: 1, sore: 5, stress: 5, _ts: 50 }
   const mineNow = { sleep: 1, energy: 1, fresh: 1, calm: 1, _ts: 50 }
-  /** The copy as the version before left it, then damaged. `edits` false: from before edits had their times. */
-  const damage = async (mut, { edits = true } = {}) => {
+  /** The copy as the version before left it, then damaged. */
+  const damage = async mut => {
     server.write({ ...server.doc(), workouts: WORKOUTS }, 5)
     await a.on(async () => {
       const S = savedCopy()
       S.workouts = clone(WORKOUTS)
-      const sync = { ...server.inStepBefore('me'), edits: edits ? savedRecs().edits : undefined }
+      const sync = { ...server.inStep('me'), pending: savedRecs().pending }
       mut(S)
       putSave({ S, sync })
     })
@@ -229,7 +220,7 @@ describe('in a copy with a damaged row', () => {
       await damage(mut)
       if (first) updateServer()
       await update(a)
-      await a.on(async () => { for (const d of Object.values(savedDays())) expect(newDayForm(d)).toBe(d) })
+      await a.on(async s => { await s.saveNow(); for (const d of Object.values(savedDays())) expect(newDayForm(d)).toBe(d) })
       await settle(a)
       if (!first) updateServer()
       await settle(a)
@@ -242,10 +233,10 @@ describe('in a copy with a damaged row', () => {
       expect(server.sent()).toEqual([])
     })
 
-  it.each([['', {}], [', from before edits had times', { edits: false }]])('a day not sent yet goes out once, turned%s', async (_, opts) => {
+  it('a day not sent yet goes out once, turned', async () => {
     const at = clock
     await answeredBefore(a, '2026-11-09', mine, at)
-    await damage(lost, opts)
+    await damage(lost)
     later()
     updateServer()
     await update(a)
@@ -288,9 +279,7 @@ it('a copy kept at a sign-out before the update comes back turned round, its uns
   await a.on(async () => {
     const all = saved().stashes
     const [kept] = Object.values(all)
-    const { known, ...sync } = server.inStepBefore('me')
-    for (const [d, data] of Object.entries(OLD)) known['day_form:' + d].h = hashOf(data)
-    kept.sync = { ...sync, known, edits: { 'day_form:2026-11-11': { at, h: hashOf(was['2026-11-11']) } } }
+    kept.sync = { ...server.inStep('me'), pending: { 'day_form:2026-11-11': { at } } }
     kept.state.dayForm = clone(was)
     putSave({ stashes: all })
   })

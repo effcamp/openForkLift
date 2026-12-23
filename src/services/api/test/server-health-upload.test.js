@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CONTRACT } from '@forklift/contract/breaking';
-import { boundPort, flat, tokenFor, withSessions, recordsReady, rpcQuery, rpcMutate } from './helpers.mjs';
+import { exchange, seedProfile, boundPort, flat, tokenFor, withSessions, recordsReady, rpcQuery, rpcMutate } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ANA = 'u_ana', BEA = 'u_bea';
@@ -29,7 +29,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: ANA, name: 'Ana', created: now, admin: true, owner: true }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [],
   })));
-  fs.writeFileSync(path.join(dataDir, `state-${ANA}.json`), JSON.stringify({ unit: 'kg', workouts: [], routines: [] }));
+  await seedProfile(dataDir, { unit: 'kg', workouts: [], routines: [] });
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' },
@@ -60,7 +60,7 @@ test('the owner’s phone sends records and hears where it got to; a repeat chan
   assert.deepEqual(flat(await r.json()), { applied: true, cursor: 'c2' });
 
   // Nothing of it in what the devices sync or a backup is made from.
-  const pull = await rpcQuery(base, 'sync.pull', { since: 0, limit: 5000 }, as(ANA));
+  const pull = await exchange(base, as(ANA), { limit: 5000 });
   assert.doesNotMatch(JSON.stringify(pull.body), /com\.example\.watch|HeartRate/);
 });
 

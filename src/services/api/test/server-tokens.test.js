@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, queryPath, authSessions, authRows, rpcPath } from './helpers.mjs';
+import { seedProfile, exchange, readRecords, boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, authSessions, authRows } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -36,9 +36,8 @@ async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-tokens-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: USERS, creds: [], subs: [] })));
-  // u_t_1 owns the server: its document from before records is imported on start.
-  // u_t_2 is not the owner and has no profile.
-  for (const u of USERS) fs.writeFileSync(path.join(dataDir, `state-${u.id}.json`), JSON.stringify(STATE(u.id)));
+  // u_t_1 owns the server. u_t_2 is not the owner and has no profile.
+  await seedProfile(dataDir, STATE('u_t_1'));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ...env }
@@ -148,7 +147,7 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.ok(S.dayPhotos['a'.repeat(64)]);
   assert.equal(S.bodyweight.length, 1);
   // Only what the token changed was written: the new routine and the plan's day.
-  const { body: changed } = await h.call('GET', queryPath('sync.pull', { since: rev0 }), { headers: page('u_t_1') });
+  const changed = await readRecords(h.api, page('u_t_1'), rev0);
   assert.deepEqual(changed.records.map(x => `${x.kind}:${x.id}`).sort(), ['routine:r2', 'setting:week']);
   // A token on another profile writes nothing: there is none.
   assert.equal((await h.call('POST', '/api/trpc/tokenData.put', { headers: bearer(other), body: { state: { workouts: [] }, baseRev: 0 } })).body.code, 'not-synced');
@@ -194,12 +193,12 @@ test('the revision a write answers never counts a change a device made after it'
     const put = h.call('POST', '/api/trpc/tokenData.put', { headers: bearer(token), body: { state: { ...state, routines }, baseRev: rev } });
     // Close behind the write, and further behind in the later rounds, for a slow machine.
     await new Promise(r => setTimeout(r, i < 20 ? i : (i - 19) * 5));
-    const change = { opId: `after-${i}`, kind: 'workout', id: `after-${i}`, baseVersion: 0, at: Date.now(), data: { id: `after-${i}`, d: '2026-11-02', entries: [] } };
-    const pushed = await h.call('POST', rpcPath('sync.push'), { headers: page('u_t_1'), body: { changes: [change] } });
+    const edit = { kind: 'workout', id: `after-${i}`, at: Date.now(), data: { id: `after-${i}`, d: '2026-11-02', entries: [] } };
+    const pushed = await exchange(h.api, page('u_t_1'), { edits: [edit] });
     const done = await put;
     if (done.status !== 200) { assert.equal(done.status, 409); continue; } // the device came first
     saved++;
-    assert.ok(done.body.rev < pushed.body.results[0].seq, `round ${i}: ${done.body.rev} counts ${pushed.body.results[0].seq}`);
+    assert.ok(done.body.rev < pushed.body.read, `round ${i}: ${done.body.rev} counts ${pushed.body.read}`);
   }
   assert.ok(saved > 0);
 });

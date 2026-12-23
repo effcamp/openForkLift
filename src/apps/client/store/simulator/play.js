@@ -10,6 +10,7 @@ import { createHistory, near } from './history.js'
 import { newerDevice } from './newer.js'
 import { OTHER, START, createWorld, fill, randomFrom, used } from './world.js'
 import { localTZ } from '@forklift/core/format'
+import { readingsOf } from '@forklift/core/weigh-ins'
 
 const HOUR = 3_600_000
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -140,7 +141,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
   if (save) {
     w.clock = save.phones[run.old.state].clock + 60_000
     w.server.update(save.before)
-  } else w.server.writeProfile(PROFILE, w.clock - HOUR)
+  } else w.server.writeDiff({}, PROFILE, w.clock - HOUR)
   const devices = [w.device('phone', { phone: true, skew: run.skew[0] }), w.device('other', { phone: run.other === 'phone', skew: run.skew[1] })]
   const game = { w, devices, log: [], problems: [], switches: 0, switchedTo: { kg: 0, lb: 0 }, history: createHistory(shown(w.server.profile())), order: { ids: routineOrder(w.server.profile()), sure: true, past: new Set() }, files: [...FILES] }
   w.switchUnit = (d, to, convert, at) => switched(game, d, to, convert, at)
@@ -166,7 +167,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
 async function begin(game, run, save) {
   const { w, devices } = game
   if (run.backups) {
-    w.other.writeProfile(OTHERS, w.clock - HOUR)
+    w.other.writeDiff({}, OTHERS, w.clock - HOUR)
     for (const d of devices) Object.assign(d, { backups: true, answer: 'add' })
   }
   if (save) leftBy(game, devices[0], save, run)
@@ -196,11 +197,26 @@ function leftBy(game, d, { server, phones }, { old, skew }) {
   // What the server had got of it was an edit of its own: one it is put back to, once nobody has the later ones any more.
   const got = w.server.profile()
   noteEdit(game, d.name, [was, got], { at: w.clock - 100_000, timed: true })
-  noteEdit(game, d.name, [got, is], { at: w.clock - 90_000, timed: true })
+  const how = { at: w.clock - 90_000, timed: true }
+  noteEdit(game, d.name, [got, withBack(got, is)], how)
+  noteEdit(game, d.name, [withBack(got, is), is], { ...how, firm: false })
   d.session = old.state !== 'signedOut'
   d.link = old.state === 'signedOut' ? 'up' : old.link
   d.clockKnown = !skew[0]
   game.log.push(`     phone: has the save of ${old.release} (${old.state}), with edits that ${old.got ? 'some of the server has' : 'the server has not'}${d.link === 'down' ? ', and no connection' : ''}`)
+}
+
+// Up to v0.71 a day of weigh-ins was one record, and the app no longer asks the server which readings a deleted one had
+// (store/profile/before.ts). So one that went with its day may be back, unless the day itself noted it as deleted.
+function withBack(got, is) {
+  const days = new Map((is.bodyweight ?? []).map(b => [b.d, { ...b, ins: readingsOf(b) }]))
+  for (const { d, ins } of got.bodyweight) {
+    const here = days.get(d) ?? { d, ins: [] }
+    const back = ins.filter(r => !here.gone?.[r.id.slice(d.length + 1)] && !here.ins.some(one => one.id === r.id))
+    const all = [...here.ins, ...back].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''))
+    days.set(d, { ...here, w: all[0].w, ins: all })
+  }
+  return { ...is, bodyweight: [...days.values()] }
 }
 
 // Before anybody signs in here. What of it counts, the question at the sign-in decides.

@@ -9,7 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { tokenFor, withSessions, recordsReady, readProfile, putProfile, rpcMutate, rpcQuery } from '../../api/test/helpers.mjs'
+import { seedProfile, tokenFor, withSessions, recordsReady, readProfile, putProfile, rpcMutate, readRecords } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -45,8 +45,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-e2e-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
-    // The owner's document from before records: the server imports it on start.
-    fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
+    await seedProfile(dataDir, DOC)
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' },
@@ -93,7 +92,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     expect(after.bodyweight).toEqual(before.S.bodyweight)
     expect(after.bodyweight).toMatchObject(DOC.bodyweight)
     // Only the workout (and the confirmed weight it moved) was written.
-    const { body: changed } = await rpcQuery(base, 'sync.pull', { since: before.cursor }, owner())
+    const changed = await readRecords(base, owner(), before.cursor)
     expect(changed.records.map(x => x.kind + ':' + x.id).sort()).toEqual([`map_entry:exWeights:0294`, `workout:${r.workout_id}`].sort())
     const w = after.workouts[1]
     expect(w.entries[0]).toMatchObject({ id: '0294', sets: [{ w: 12, r: 12, done: true }, { w: 12, r: 12, done: true }, { w: 12, r: 10, done: true }] })

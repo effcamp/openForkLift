@@ -8,18 +8,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { migrate as runMigrations } from 'drizzle-orm/postgres-js/migrator'
 import { startPostgres } from '@forklift/test-postgres'
-import {
-  applyChanges,
-  changesSince,
-  currentCursor,
-  importProfile,
-  loadProfile,
-  migrate,
-  newDayForm,
-  openDb,
-  writeDiff
-} from '../index.ts'
-import type { Change, Db } from '../index.ts'
+import { changesSince, currentCursor, exchange, loadProfile, migrate, newDayForm, openDb, writeDiff } from '../index.ts'
+import type { Db } from '../index.ts'
+import { fill } from './fill.ts'
 
 const MIGRATIONS = fileURLToPath(new URL('../migrations', import.meta.url))
 let pg: Awaited<ReturnType<typeof startPostgres>>
@@ -54,14 +45,16 @@ const ROWS: Record<string, unknown> = {
   '2026-12-14': {}
 }
 const rows = async () =>
-  (await db.$client`select id, version, seq, edited_at, unit, deleted_at, data from gym.day_forms order by id`).map(
-    r => ({
-      ...r,
-      seq: Number(r.seq),
-      edited: r.edited_at === null ? null : Number(r.edited_at)
-    })
-  ) as unknown as { id: string; version: number; seq: number; edited: number | null; unit: string; data: unknown }[]
-const change = (c: Partial<Change>): Change => ({ opId: 'x', kind: 'day_form', id: '', baseVersion: 0, at: 0, ...c })
+  (await db.$client`select id, seq, edited_at, unit, deleted_at, data from gym.day_forms order by id`).map(r => ({
+    ...r,
+    seq: Number(r.seq),
+    edited: r.edited_at === null ? null : Number(r.edited_at)
+  })) as unknown as { id: string; seq: number; edited: number | null; unit: string; data: unknown }[]
+/** A day as a device sends it, and what it hears of it. */
+const send = async (id: string, at: number, data: unknown) => {
+  const { written, records } = await exchange(db, { unit: 'kg', since: 0, edits: [{ kind: 'day_form', id, at, data }] })
+  return { written, is: records.find(r => r.id === id)?.data }
+}
 
 test('old days are turned round once, in a way that every device pulls them', async () => {
   await cp(MIGRATIONS, dir, { recursive: true })
@@ -75,11 +68,11 @@ test('old days are turned round once, in a way that every device pulls them', as
   })
   let edited = 1000
   for (const [id, data] of Object.entries(ROWS))
-    await db.$client`insert into gym.day_forms (id, date, version, edited_at, unit, data)
-      values (${id}, ${id}, 5, ${edited++}, 'kg', ${JSON.stringify(data)})`
-  await db.$client`insert into gym.day_forms (id, version, deleted_at, data) values ('2026-12-15', 2, now(), '{"sore":5}')`
-  await db.$client`insert into gym.day_forms (id, version) values ('2026-12-16', 1)`
-  await db.$client`insert into gym.workouts (id, version, data) values ('w1', 1, '{"id":"w1","sore":3}')`
+    await db.$client`insert into gym.day_forms (id, date, edited_at, unit, data)
+      values (${id}, ${id}, ${edited++}, 'kg', ${JSON.stringify(data)})`
+  await db.$client`insert into gym.day_forms (id, deleted_at, data) values ('2026-12-15', now(), '{"sore":5}')`
+  await db.$client`insert into gym.day_forms (id) values ('2026-12-16')`
+  await db.$client`insert into gym.workouts (id, data) values ('w1', '{"id":"w1","sore":3}')`
 
   const was = await rows()
   const cursor = await currentCursor(db)
@@ -93,57 +86,55 @@ test('old days are turned round once, in a way that every device pulls them', as
     now.map(r => r.data),
     was.map(r => newDayForm(r.data))
   )
-  // Written (a new version, a new place), but not edited: only the ones that had something to turn round.
+  // Written (a new place in the sequence), but not edited: only the ones that had something to turn round.
   const turned = ['01', '02', '06', '07', '08', '09', '15'].map(d => '2026-12-' + d)
   assert.deepEqual(
-    now.filter((r, i) => r.version !== was[i]?.version).map(r => r.id),
+    now.filter((r, i) => r.seq !== was[i]?.seq).map(r => r.id),
     turned
   )
   for (const [i, r] of now.entries()) {
-    const { version = 0, edited, unit } = was[i] ?? {}
-    assert.deepEqual([r.version, r.edited, r.unit], [version + (turned.includes(r.id) ? 1 : 0), edited, unit])
+    const { edited, unit } = was[i] ?? {}
+    assert.deepEqual([r.edited, r.unit], [edited, unit])
   }
   const pulled = await changesSince(db, cursor)
   assert.deepEqual(pulled.records.map(r => r.id).sort(), turned)
-  const [w] = await db.$client`select version, data from gym.workouts`
-  assert.deepEqual([w?.version, w?.data], [1, { id: 'w1', sore: 3 }])
+  const [w] = await db.$client`select data from gym.workouts`
+  assert.deepEqual(w?.data, { id: 'w1', sore: 3 })
 
-  // Every start runs the migrations; and the same statements once more find nothing to turn.
+  // Every start runs the migrations; and the same statements once more find nothing to turn (0013 dropped a column
+  // they count in).
   await migrate(db)
+  await db.$client`alter table gym.day_forms add column version integer`
   for (const part of (await readFile(join(MIGRATIONS, '0009_check-in-answers.sql'), 'utf8')).split(
     '--> statement-breakpoint'
   ))
     await db.$client.unsafe(part)
+  await db.$client`alter table gym.day_forms drop column version`
   assert.deepEqual(await rows(), now)
 })
 
 test('a device with an edit from before the migration: the later edit wins, in the new form', async () => {
-  const send = (id: string, at: number, data: unknown) =>
-    applyChanges(db, [change({ opId: id + at, id, baseVersion: 5, at, data })])
-  // Made after the day's last edit, on the version from before: taken, though the row was migrated since.
-  const [won] = await send('2026-12-01', 5000, { sleep: 1, sore: 5, stress: 2, _ts: 11 })
-  assert.equal(won?.status, 'ok')
+  // Made after the day's last edit: taken, though the row was migrated since.
+  const won = await send('2026-12-01', 5000, { sleep: 1, sore: 5, stress: 2, _ts: 11 })
+  assert.equal(won.written, 1)
   // Made before it: the migrated row stays, and is what the device hears.
-  const [lost] = await send('2026-12-02', 10, { sleep: 1, sore: 5, _ts: 12 })
-  assert.equal(lost?.status, 'kept')
-  assert.deepEqual(lost?.status === 'kept' && lost.record.data, { sleep: 5, fresh: 4, _ts: 2 })
+  const lost = await send('2026-12-02', 10, { sleep: 1, sore: 5, _ts: 12 })
+  assert.equal(lost.written, 0)
+  assert.deepEqual(lost.is, { sleep: 5, fresh: 4, _ts: 2 })
   const { dayForm } = (await loadProfile(db)) as { dayForm: Record<string, unknown> }
   assert.deepEqual(dayForm['2026-12-01'], { sleep: 1, fresh: 1, calm: 4, _ts: 11 })
   assert.deepEqual(dayForm['2026-12-02'], { sleep: 5, fresh: 4, _ts: 2 })
 })
 
-test('an app that has not updated yet: what it sends is stored in the new form, once, also when it is sent twice', async () => {
+test('a device that has a day in the old form still: what it sends is stored in the new form, once, also when it is sent twice', async () => {
   const old = { sleep: 4, energy: 2, sore: 5, stress: 3, _ts: 20 }
-  const sent = change({ opId: 'old-app', id: '2026-12-20', at: 6000, data: old, unit: 'kg' })
-  const [first] = await applyChanges(db, [sent])
-  const [again] = await applyChanges(db, [sent])
-  assert.equal(first?.status, 'ok')
-  assert.deepEqual(again, first)
+  assert.equal((await send('2026-12-20', 6000, old)).written, 1)
+  assert.equal((await send('2026-12-20', 6000, old)).written, 0)
   const want = { sleep: 4, energy: 2, fresh: 1, calm: 3, _ts: 20 }
   const stored = () => rows().then(all => all.find(r => r.id === '2026-12-20')?.data)
   assert.deepEqual(await stored(), want)
   // An updated phone sends the day back as it has it: not turned again.
-  await applyChanges(db, [change({ opId: 'new-app', id: '2026-12-20', baseVersion: 1, at: 7000, data: want })])
+  await send('2026-12-20', 7000, want)
   assert.deepEqual(await stored(), want)
 })
 
@@ -157,6 +148,6 @@ test('a whole profile in the old form: written once, and no change the next time
   assert.deepEqual(dayForm['2026-12-21'], { fresh: 4, _ts: 1 })
 
   await db.$client`truncate gym.day_forms`
-  assert.equal(await importProfile(db, { dayForm: { '2026-12-01': { sore: 2, stress: 2, _ts: 1 } } }), true)
+  await fill(db, { dayForm: { '2026-12-01': { sore: 2, stress: 2, _ts: 1 } } })
   assert.deepEqual((await loadProfile(db)).dayForm, { '2026-12-01': { fresh: 4, calm: 4, _ts: 1 } })
 })

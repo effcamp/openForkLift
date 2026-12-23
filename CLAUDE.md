@@ -38,9 +38,12 @@ number.
   push (Biome format check, Oxlint with type-aware rules, `tsc` 7 in every package); `pnpm format` fixes the
   formatting. New lint problems fail; ones the code already had sit in `oxlint-baseline.json`, which
   only shrinks: after fixing some, run `pnpm lint --prune` and commit it.
-- **App tests in the inner loop**: from `src/apps/client`, run `pnpm test:changed` (or
-  `pnpm test:related <files>`, `pnpm test:watch`) instead of the full suite; run `pnpm test`
-  once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
+- **Tests: yours here, all of them in CI.** Run only the tests around your change: from `src/apps/client`
+  `pnpm test:changed` or `pnpm test:related <files>`, elsewhere the test files that cover it. Don't run a full
+  suite on the dev machine, not even once before you push: several agents share it, and CI runs everything on every
+  PR in about 4 minutes. If a change pulls in most of the suite, run the files that matter and leave the rest to CI.
+  Two things stay here, since CI can't do them: `pnpm sim:sync` after a change to the sync, and the
+  emulator for what only a phone shows. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
 - **API contract** ([docs/API_CONTRACT.md](docs/API_CONTRACT.md)): after changing a procedure, its answer
   or the stored profile's types, run `pnpm contract` and commit what it writes. Prefer an additive change:
@@ -64,8 +67,8 @@ number.
   Commits (the squash-merged PR title is the commit that counts; the required check `PR title` refuses any
   other), small commits. Database changes are Drizzle
   migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. The
-  full checks run on every PR (`.github/workflows/pr.yml`) and again in the Release workflow; still run
-  what your change touches before you push, and merge only once `checks passed` is green.
+  full checks run on every PR (`.github/workflows/pr.yml`) and again in the Release workflow; run
+  `pnpm check` and the tests around your change before you push, and merge only once `checks passed` is green.
   Don't rewrite or force-push `main`.
 - **Merging.** Agents squash-merge their own PRs, features included, once the change is checked and
   `checks passed` is green, without asking first, even while merging releases. Leave one open only when

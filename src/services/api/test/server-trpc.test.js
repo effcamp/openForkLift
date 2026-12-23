@@ -96,33 +96,34 @@ void test('a signed-out call is a 401 with its message, and nothing about the se
   assert.equal(data(await h.query('system.config')).signed_in, false);
 });
 
-void test('sync: pull and push a record comes back as it was sent, the owner only', async t => {
+/** A sync call of a device, and one edit in it. */
+const asked = (...edits) => ({ unit: 'kg', since: 0, edits });
+const push = { kind: 'routine', id: 'r1', at: 1000, data: { id: 'r1', name: 'Push', ex: [] } };
+
+void test('sync: a record comes back as it was sent, the owner only', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');
-  const pull0 = data(await h.query('sync.pull', { since: 0 }, me));
-  const pushed = await h.mutate('sync.push', {
-    changes: [{ opId: 'op-trpc-1', kind: 'workout', id: 'w1', baseVersion: 0, at: Date.now(), data: { id: 'w1', d: '2026-12-01', name: 'Legs', entries: [] } }]
-  }, me);
-  assert.equal(pushed.status, 200, JSON.stringify(pushed.body));
-  assert.equal(data(pushed).results[0].status, 'ok');
-  const pulled = data(await h.query('sync.pull', { since: pull0.cursor }, me));
-  assert.deepEqual(pulled.records.map(r => [r.kind, r.id, r.data.name]), [['workout', 'w1', 'Legs']]);
+  const sent = await h.mutate('sync.exchange', asked({ kind: 'workout', id: 'w1', at: Date.now(), data: { id: 'w1', d: '2026-12-01', name: 'Legs', entries: [] } }), me);
+  assert.equal(sent.status, 200, JSON.stringify(sent.body));
+  assert.equal(data(sent).written, 1);
+  const read = data(await h.mutate('sync.exchange', asked(), me));
+  assert.deepEqual(read.records.filter(r => r.kind === 'workout').map(r => [r.id, r.data.name]), [['w1', 'Legs']]);
 
   // The operation's own refusal.
-  const other = await h.query('sync.pull', { since: 0 }, page('u_r_2'));
+  const other = await h.mutate('sync.exchange', asked(), page('u_r_2'));
   assert.equal(other.status, 403);
   assert.equal(other.body.error.message, 'only the owner has records');
   // The schema's refusal names the field.
-  const bad = await h.query('sync.pull', { since: -1 }, me);
+  const bad = await h.mutate('sync.exchange', { ...asked(), since: -1 }, me);
   assert.equal(bad.status, 400);
   assert.equal(bad.body.error.message, 'invalid input');
   assert.deepEqual(bad.body.error.data.issues.map(i => i.path), [['since']]);
-  const many = await h.mutate('sync.push', { changes: Array.from({ length: 501 }, () => ({})) }, me);
+  const many = await h.mutate('sync.exchange', asked(...Array.from({ length: 501 }, () => ({}))), me);
   assert.equal(many.status, 400);
 
-  // The owner's push may come gzipped.
-  const body = zlib.gzipSync(JSON.stringify({ changes: [] }));
-  const gz = await fetch(`${h.api}${rpcPath('sync.push')}`, { method: 'POST', headers: { ...me, 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body });
+  // The owner's may come gzipped.
+  const body = zlib.gzipSync(JSON.stringify(asked()));
+  const gz = await fetch(`${h.api}${rpcPath('sync.exchange')}`, { method: 'POST', headers: { ...me, 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body });
   assert.equal(gz.status, 200);
 });
 
@@ -157,9 +158,7 @@ void test('tokens: made with a session, refused with their codes, and read with 
   assert.equal(asSession.headers.get('www-authenticate'), 'Bearer error="invalid_token"');
 
   // A write over a stale revision is a 409, with the current state in `extra`.
-  await h.mutate('sync.push', {
-    changes: [{ opId: 'op-trpc-2', kind: 'routine', id: 'r1', baseVersion: 0, at: Date.now(), data: { id: 'r1', name: 'Push', ex: [] } }]
-  }, me);
+  await h.mutate('sync.exchange', asked(push), me);
   const read = data(await h.query('tokenData.get', undefined, bearer(made.token)));
   const stale = await h.mutate('tokenData.put', { state: { routines: [] }, baseRev: read.rev + 1000 }, bearer(made.token));
   assert.equal(stale.status, 409);
@@ -221,8 +220,8 @@ void test('a streamed batch is answered whole, so a logout still clears the cook
 
 void test('a body the API refuses is a tRPC error with its status', async t => {
   const h = await startServer(t);
-  const r = await fetch(`${h.api}${rpcPath('sync.push')}`, {
-    method: 'POST', headers: { ...page('u_r_1'), 'Content-Type': 'application/json' }, body: JSON.stringify({ changes: [], pad: 'x'.repeat(6 * 1024 * 1024) })
+  const r = await fetch(`${h.api}${rpcPath('sync.exchange')}`, {
+    method: 'POST', headers: { ...page('u_r_1'), 'Content-Type': 'application/json' }, body: JSON.stringify({ ...asked(), pad: 'x'.repeat(6 * 1024 * 1024) })
   });
   assert.equal(r.status, 413);
   const body = await r.json();
@@ -230,23 +229,18 @@ void test('a body the API refuses is a tRPC error with its status', async t => {
   assert.equal(body.error.data.code, 'PAYLOAD_TOO_LARGE');
 });
 
-void test('sync.push: one malformed change is marked invalid, the others still land', async t => {
+void test('sync.exchange: one malformed edit is refused by itself, the others still land', async t => {
   const h = await startServer(t);
-  const r = await h.mutate('sync.push', {
-    changes: [
-      { opId: 'op-bad', kind: 'workout', id: 'w9', baseVersion: -1, at: Date.now() },
-      { opId: 'op-good', kind: 'workout', id: 'w8', baseVersion: 0, at: Date.now(), data: { id: 'w8', d: '2026-12-02', entries: [] } }
-    ]
-  }, page('u_r_1'));
+  const r = await h.mutate('sync.exchange', asked({ kind: 'workout', id: 'w9', at: -1 }, { ...push, id: 'r8', data: { ...push.data, id: 'r8' } }), page('u_r_1'));
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(data(r).results.map(x => x.status), ['invalid', 'ok']);
+  assert.deepEqual([data(r).written, data(r).refused.map(x => x.id)], [1, ['w9']]);
 });
 
 void test('a scoped token writes over tRPC whatever origin headers come with it', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');
   const made = data(await h.mutate('tokens.create', { scopes: { plans: 'apply' } }, me));
-  await h.mutate('sync.push', { changes: [{ opId: 'op-r', kind: 'routine', id: 'r1', baseVersion: 0, at: Date.now(), data: { id: 'r1', name: 'Push', ex: [] } }] }, me);
+  await h.mutate('sync.exchange', asked(push), me);
   const read = data(await h.query('tokenData.get', undefined, bearer(made.token)));
   const w = await h.mutate('tokenData.put', { state: { routines: [] }, baseRev: read.rev }, { ...bearer(made.token), Origin: 'https://elsewhere.example.com' });
   assert.equal(w.status, 200, JSON.stringify(w.body));
@@ -263,16 +257,16 @@ void test('a scoped token writes over tRPC whatever origin headers come with it'
   assert.equal((await h.query('auth.me', undefined, me)).status, 200, 'still signed in');
 });
 
-void test('a gzipped push without the owner\'s session is a 401 or a 403, not a body error', async t => {
+void test('a gzipped sync without the owner\'s session is a 401 or a 403, not a body error', async t => {
   const h = await startServer(t);
-  const body = zlib.gzipSync(JSON.stringify({ changes: [] }));
-  const push = headers => fetch(`${h.api}${rpcPath('sync.push')}`, {
+  const body = zlib.gzipSync(JSON.stringify(asked()));
+  const send = headers => fetch(`${h.api}${rpcPath('sync.exchange')}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Sec-Fetch-Site': 'same-origin', ...headers }, body
   });
-  const out = await push({});
+  const out = await send({});
   assert.equal(out.status, 401);
   assert.equal((await out.json()).error.message, 'not signed in');
-  assert.equal((await push(page('u_r_2'))).status, 403);
+  assert.equal((await send(page('u_r_2'))).status, 403);
 });
 
 void test('revoking a token with an empty id is refused, and revokes nothing', async t => {
@@ -351,16 +345,13 @@ void test('an app of another contract does not sync or change food, and everythi
   const me = page('u_r_1');
   const other = CONTRACT + 1;
   for (const r of [
-    await h.query(`sync.pull?contract=${other}`, undefined, me),
-    await h.mutate(`sync.push?contract=${other}`, { changes: [] }, me),
+    await h.mutate(`sync.exchange?contract=${other}`, asked(), me),
     await h.mutate(`food.diary.remove?contract=${other}`, { id: crypto.randomUUID() }, me)
   ]) {
     assert.equal(r.status, 503, 'what every app takes as "later"');
     assert.equal(r.body.error.data.appCode, 'contract');
     assert.deepEqual(r.body.error.data.extra, { contract: CONTRACT });
   }
-  const input = encodeURIComponent(JSON.stringify({ since: 0 }));
-  assert.equal((await h.query(`sync.pull?contract=${CONTRACT}&input=${input}`, undefined, me)).status, 200);
-  if (CONTRACT === 0) assert.equal((await h.query('sync.pull', { since: 0 }, me)).status, 200, 'an app from before this says nothing');
+  assert.equal((await h.mutate(`sync.exchange?contract=${CONTRACT}`, asked(), me)).status, 200);
   for (const p of ['system.config', 'auth.me', 'account.sessions']) assert.equal((await h.query(`${p}?contract=${other}`, undefined, me)).status, 200, p);
 });

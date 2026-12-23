@@ -23,8 +23,8 @@ const PROFILE = () => ({
 const ME = 'user-1'
 
 let api, server, useStore
-/** The server in step with `synced` (`edited`: the records changed here since, `inflight`: what v0.69 had on its way), this device's storage holding `saved`, and the app started on it. */
-async function start(saved, { synced = null, known = synced, edited = [], inflight = null, owner = ME, before } = {}) {
+/** The server in step with `synced` (`edited`: the records changed here since), this device's storage holding `saved`, and the app started on it. */
+async function start(saved, { synced = null, known = synced, edited = [], owner = ME, before } = {}) {
   vi.resetModules()
   api = (await import('../lib/api.ts')).api
   const { recordServer } = await import('./record-server.test-helper.js')
@@ -38,7 +38,7 @@ async function start(saved, { synced = null, known = synced, edited = [], inflig
       server.markInStep(ME)
       const { confirmed, ...sync } = savedRecs()
       const pending = Object.fromEntries(edited.map(key => [key, { ...confirmed[key], at: Date.now() }]))
-      putSave({ sync: inflight ? { ...server.inStepBefore(ME), inflight } : { ...sync, confirmed, pending } })
+      putSave({ sync: { ...sync, confirmed, pending } })
     }
     before?.()
     if (known !== synced) server.write({ ...clone(DEF), ...synced })
@@ -99,23 +99,6 @@ describe('a saved copy with broken pieces', () => {
 })
 
 describe('a broken piece and the sync around it', () => {
-  it('a batch that was on its way with the record does not end in its deletion', async () => {
-    const { DEF } = await import('./useStore.ts')
-    const p = PROFILE()
-    const inflight = [
-      { opId: 'a', kind: 'workout', id: 'w2', baseVersion: 1, at: Date.now(), ord: 1, data: { ...p.workouts[1], name: 'Edited' } },
-      { opId: 'b', kind: 'workout', id: 'w4', baseVersion: 0, at: Date.now(), ord: 3, data: workout('w4', '2026-12-04') },
-    ]
-    await start({ ...clone(DEF), ...p, workouts: [p.workouts[0], { id: 'w2' }, p.workouts[2], { id: 'w4' }] }, { synced: p, inflight })
-    await useStore.getState().pushState()
-    await useStore.getState().pullState()
-    expect(server.sent().filter(c => c.deleted)).toEqual([])
-    expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3'])
-    expect(useStore.getState().S.workouts).toEqual(p.workouts)
-    // What was in it is kept aside.
-    expect(aside().pieces.filter(x => x.why === 'not sent').map(x => [x.key, x.data.name ?? x.data.d])).toEqual([['workout:w2', 'Edited'], ['workout:w4', '2026-12-04']])
-  })
-
   it('a row left out does not cost the next one of the same day its record', async () => {
     const { DEF } = await import('./useStore.ts')
     const bodyweight = [{ d: '2026-12-01', w: 80 }, { d: '2026-12-01', w: 81 }]

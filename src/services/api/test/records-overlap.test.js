@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startPostgres } from '@forklift/test-postgres';
-import { applyChanges, openDb } from '@forklift/db';
+import { exchange, openDb } from '@forklift/db';
 import { cachedProfile, openDatabase, refreshProfile, startRecords, stopRecords } from '../records.ts';
 
 let pg, gate;
@@ -19,7 +19,7 @@ async function until(done, what) {
   throw new Error('never: ' + what);
 }
 
-test('a whole read during a push still finds that push in the next one', async () => {
+test('a whole read while a device writes still finds that write in the next one', async () => {
   const { db } = await openDatabase({ url: pg.url, max: 5 });
   gate = openDb(pg.url, { max: 1 });
   await gate.$client.unsafe(`
@@ -27,12 +27,12 @@ test('a whole read during a push still finds that push in the next one', async (
     begin perform pg_advisory_xact_lock_shared(424242); return null; end $$;
     create trigger test_gate after insert on gym.workouts for each row execute function gym.test_gate()`);
   await gate.$client`select pg_advisory_lock(424242)`;
-  const pushing = applyChanges(db, [{ opId: 'o1', kind: 'workout', id: 'w1', baseVersion: 0, at: 1000, data: { id: 'w1', d: '2026-12-10', entries: [] } }]);
-  await until(async () => (await locksWaited()) === 1, 'the push is held before its commit');
+  const pushing = exchange(db, { unit: 'kg', since: 0, edits: [{ kind: 'workout', id: 'w1', at: 1000, data: { id: 'w1', d: '2026-12-10', entries: [] } }] });
+  await until(async () => (await locksWaited()) === 1, 'the write is held before its commit');
   const reading = startRecords({ file: null });
   await until(async () => cachedProfile() ?? (await locksWaited()) > 1, 'the read ends or waits');
   await gate.$client`select pg_advisory_unlock(424242)`;
   await Promise.all([pushing, reading]);
-  await refreshProfile(); // as the push does before it is answered
+  await refreshProfile(); // as the sync does before it is answered
   assert.deepEqual(cachedProfile()?.S.workouts?.map(w => w.id), ['w1']);
 });

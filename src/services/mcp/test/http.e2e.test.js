@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { tokenFor, withSessions, recordsReady, readProfile, putProfile, rpcMutate } from '../../api/test/helpers.mjs'
+import { seedProfile, tokenFor, withSessions, recordsReady, readProfile, putProfile, rpcMutate } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -59,8 +59,8 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-http-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString(), ...(id === A ? { admin: true, owner: true } : {}) })), creds: [], subs: [], invites: [] })))
-    // A owns the server: its document from before records is imported on start. B has no profile.
-    fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify(DOC('Ana')))
+    // A owns the server. B has no profile.
+    await seedProfile(dataDir, DOC('Ana'))
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MCP: 'on' },

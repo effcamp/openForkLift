@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { freshDb, run, setOld, signUp } from '../helpers'
+import { freshDb, run, setOld, signUp, weighed } from '../helpers'
 import { useTrainingSource } from '@/modules/training/source'
-import { bodyWeights } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { checkIns } from '@/db/schema'
 
@@ -32,8 +31,8 @@ describe('weekly check-in', () => {
     // 6 weeks: 2000 kcal a day, weight down 0.1 kg a day => burn ~2770 kcal
     for (let n = 42; n >= 1; n--) {
       if (n % 5 !== 0) await run(alice, 'diary.add', { date: day(n), mealSlot: 'lunch', custom: { name: 'Food', nutrients: { energy: 2000, protein: 170 } }, amount: 1, unit: 'serving', sourceKind: 'custom' })
-      if (n % 2 === 0) await h.db.insert(bodyWeights).values({ userId: alice.id, date: day(n), weightKg: 90 - (42 - n) * 0.1 })
     }
+    weighed(day(42), 42, (n) => (n % 2 === 0 ? 90 - n * 0.1 : null))
     const r = await run(alice, 'checkIn.get', { date: TODAY })
     expect(r.json.ready).toBe(true)
     expect(r.json.due).toBe(true)

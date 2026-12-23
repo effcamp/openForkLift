@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs'
 import { eq, sql } from 'drizzle-orm'
 import type { ZodType } from 'zod'
 import type { FoodOp } from '@forklift/contract/food/ops'
+import { addDays } from '@forklift/core/time'
 import { logMealInput } from '@forklift/contract/food/schemas'
 import { createDb, getDb, useDb, type Db } from '@/db'
 import { users, type UserSettings } from '@/db/schema'
 import { exportFile, type ExportAsked } from '@/export'
 import { DEFAULT_SETTINGS } from '@/modules/account/service'
 import { refusal, runOp } from '@/ops'
+import { body, useBodySource } from '@/modules/body/source'
 import type { User } from '@/server/user'
 
 /** Run one migration file again, as an upgrade would: for tests of migrations that repair existing rows. */
@@ -27,6 +29,12 @@ export async function freshDb(): Promise<{ db: Db; close: () => Promise<void> }>
       await h.close()
     },
   }
+}
+
+/** The scale, as the gym's records give it: `kg` for a day of the range, or null. */
+export const weighed = (from: string, days: number, kg: (n: number) => number | null) => {
+  const all = Array.from({ length: days }, (_, n) => ({ date: addDays(from, n), weightKg: kg(n) })).filter((d): d is { date: string; weightKg: number } => d.weightKg != null)
+  useBodySource({ ...body(), weights: (_db, _user, a, b) => Promise.resolve(all.filter((d) => d.date >= a && d.date <= b)) })
 }
 
 export interface Person {

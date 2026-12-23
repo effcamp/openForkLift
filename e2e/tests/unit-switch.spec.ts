@@ -2,9 +2,8 @@
 // meanwhile ends in the new unit too, converted once, and an edit made on either is kept, the last one winning (#442).
 // Runs against the whole dev stack. The profile is in kilograms again at the end.
 import { expect, test, type Page } from '@playwright/test'
-import { device, makeOwner, put, workoutIn, workoutsOnServer, type Device } from '../device.ts'
+import { device, exchange, makeOwner, put, workoutIn, workoutsOnServer, type Device } from '../device.ts'
 import { openApp } from '../open-app.ts'
-import { rpcPath } from '../rpc.ts'
 
 const NOON = Date.UTC(2026, 5, 10, 12)
 
@@ -62,11 +61,7 @@ const copyOf = (page: Page) =>
 const unitOf = async (page: Page) => (await copyOf(page)).unit ?? 'kg'
 
 /** The unit the server has; it holds none for a profile that never chose one. */
-async function unitThere(page: Page) {
-  const r = await page.request.get(rpcPath('sync.pull'), { params: { input: JSON.stringify({ since: 0 }) } })
-  const { result } = (await r.json()) as { result: { data: { records: { id: string; data: unknown }[] } } }
-  return result.data.records.find(x => x.id === 'unit')?.data ?? 'kg'
-}
+const unitThere = async (page: Page) => (await exchange(page)).find(x => x.id === 'unit')?.data ?? 'kg'
 
 /** The weight and the reps of this workout's set: in this device's copy, and on the server. */
 async function here(page: Page, name: string) {

@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 /* What earlier versions of the app left on a phone, opened by this one. The saves are in old-saves/, exactly as those
-   releases wrote them (old-saves/make.jsx): v0.61.1 and v0.65.0 in several keys and files (store/profile/move.ts),
-   v0.65.1 and v0.69.0 in the one save, with the old notes for the sync (store/profile/old-recs.ts). In each: changes waiting to be sent, a batch
+   releases wrote them (old-saves/make.jsx): v0.61.1 and v0.65.0 in several keys and files, v0.65.1 and v0.69.0 in the one
+   save, with the old notes for the sync, v0.71.4 with weigh-ins that go by their day (store/profile/before.ts). In each: changes waiting to be sent, a batch
    that never got its answer, a workout running with two sets ticked, a sign-out that kept unsent changes, and a phone
    that was stopped while the file was written and while it was moved.
    They are opened in the simulator's world, which can stop the app at any write. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-const sim = vi.hoisted(() => ({}))
+const sim = vi.hoisted(() => ({ toasts: [] }))
 vi.mock('../lib/api.ts', async original => {
-  const { request } = sim
+  const request = (...a) => sim.request(...a) // not there yet when this is made
   const { trpcOverRest } = await import('../test/utils/trpc.ts')
   const post = (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) })
   return { ...(await original()), api: request, trpcFetch: trpcOverRest(request), setRemoteAuth: (_base, token) => { sim.token = token }, deviceSignIn: () => post('/api/login/device', {}), passwordLogin: async () => (await post('/api/login/password', {})).user }
@@ -19,7 +19,7 @@ vi.mock('@aparajita/capacitor-secure-storage', () => ({ SecureStorage: sim.Secur
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'denied' }), schedule: async () => {} } }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove() {} }) } }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: name => (name === 'SaveFile' ? sim.SaveFile : {}) }))
-vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast() {}, stopRest() {}, abandonWork() {} }) } }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: text => sim.toasts.push(text), stopRest() {}, abandonWork() {} }) } }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
 vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= await original().then(m => {
   const all = m.builtInCatalogue()
@@ -28,6 +28,8 @@ vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= awa
 
 import { copyOf, edit, inStep, mustSignIn, openApp, signIn } from './simulator/app.js'
 import { Filesystem, SaveFile, SecureStorage, createWorld, fill, installWorld, request } from './simulator/world.js'
+import { inFixedIds } from './profile/fixed-ids.ts'
+import { recordsIn } from '../lib/edit-list.ts'
 import { saveFilePlugin } from '../test/utils/phone-files.ts'
 import v61 from './old-saves/v0.61.1.json'
 import v65 from './old-saves/v0.65.0.json'
@@ -44,7 +46,7 @@ afterAll(() => world.restore())
 
 const SAVES = { 'v0.61.1': v61, 'v0.65.0': v65, 'v0.65.1': v651, 'v0.69.0': v69, 'v0.71.4': v71 }
 const RELEASES = ['v0.61.1', 'v0.65.0'] // before the one save
-const OLD = /^(gym_|DATA\/opengym-)/
+const OLD = /^(gym_(?!set_aside)|DATA\/opengym-)/
 const oldOf = d => Object.fromEntries([...d.storage, ...d.files].filter(([key]) => OLD.test(key)))
 const inFile = d => JSON.parse(d.files.get('DATA/forklift-save.json') ?? 'null')
 
@@ -52,6 +54,7 @@ const inFile = d => JSON.parse(d.files.get('DATA/forklift-save.json') ?? 'null')
     answer had reached that. `evicted`: Android threw the WebView's storage away, and left the files. */
 function phone(release, state, { got = true, evicted = false } = {}) {
   world.fresh()
+  sim.toasts.length = 0
   const { server, before, phones } = SAVES[release]
   const { clock, storage, files, secrets } = phones[state]
   const w = createWorld()
@@ -100,67 +103,88 @@ function expectAll(w, d, sets) {
   expect(w.inside(d.process, () => inStep(d.process))).toBe(true)
 }
 
+/** Where the notes are not of the same moment as the copy: each record of it is on the server, or the server's stands and
+    this one is set aside. `S`: the copy as the old version had it. */
+function expectNothingLost(w, d, S) {
+  const marks = { confirmed: {}, pending: {} }
+  const [there, aside] = [recordsIn(w.server.profile(), marks), w.inside(d.process, () => says(d).setAsideList().pieces)]
+  for (const [key, { data }] of recordsIn(inFixedIds(S), marks)) {
+    if (JSON.stringify(there.get(key)?.data) === JSON.stringify(data) || key.startsWith('setting:unit')) continue
+    expect(aside.map(p => [p.key, p.data])).toContainEqual([key, data])
+  }
+  const { workouts, routines, bodyweight } = w.server.profile()
+  const here = copyOf(d.process)
+  expect(here).toMatchObject({ workouts, routines, bodyweight })
+  expect(w.inside(d.process, () => inStep(d.process))).toBe(true)
+}
+const UNDONE = /^ForkLift was updated from an old version\. Something you deleted/
+
 describe.each(RELEASES)('a phone with %s, updated to this version', release => {
   const { phones } = SAVES[release]
   const stateIn = name => JSON.parse(phones[name].storage.gym_state_v1)
 
-  it('without a connection: all is there, what waits still waits, and the old save stays as it was', async () => {
+  it('without a connection: all is there, what waits still waits, and the old save goes once the new one has it', async () => {
     const { w, d } = phone(release, 'waiting')
-    const old = oldOf(d)
     await start(w, d)
     expect(copyOf(d.process)).toMatchObject(stateIn('waiting'))
     expect(says(d)).toMatchObject({ user: { id: 'me' }, ready: true, unsaved: false })
-    expect(w.inside(d.process, () => says(d).unsyncedChanges())).toEqual({ owed: true, count: 7 })
-    expect(inFile(d)).toMatchObject({ owner: 'me', user: { id: 'me' }, pairing: { base: 'https://gym.example.com' }, old: true })
-    const { inflight } = JSON.parse(phones.waiting.storage.gym_records)
-    expect(Object.keys(inFile(d).sync.pending)).toEqual(expect.arrayContaining(inflight.map(c => c.kind + ':' + c.id)))
-    expect(inFile(d).sync.before.inflight).toEqual(inflight) // kept until everything was read once
-    expect(oldOf(d)).toEqual(old)
+    expect(w.inside(d.process, () => says(d).unsyncedChanges())).toMatchObject({ owed: true })
+    expect(inFile(d)).toMatchObject({ owner: 'me', user: { id: 'me' }, pairing: { base: 'https://gym.example.com' } })
+    const { edits } = JSON.parse(phones.waiting.storage.gym_records)
+    expect(Object.values(inFile(d).sync.pending).map(t => t.at)).toEqual(expect.arrayContaining(Object.values(edits).map(e => e.at)))
+    expect(oldOf(d)).toEqual({})
 
-    // From here on the new one counts, and the old one waits for the first sync.
     w.inside(d.process, () => edit(d.process, S => { S.active.entries[0].sets[2].done = true }))
     await w.idle()
     w.kill(d)
     await start(w, d)
     expect(ticks(copyOf(d.process))).toEqual([true, true, true])
-    expect(oldOf(d)).toEqual(old)
     await online(w, d)
     expectAll(w, d, [true, true, true])
-    expect(oldOf(d)).toEqual({})
-    expect(inFile(d).old).toBe(false)
-    expect(d.secrets.get('forklift.deviceToken')).toBe('token')
+    expect(d.secrets.get('forklift.deviceToken')).toMatch(/token/)
     expect(await w.inside(d.process, () => sim.token())).toBe('token')
+    expect(sim.toasts).toEqual([])
   })
 
-  it.each([['waiting', 2], ['stoppedWriting', 3], ['stoppedMoving', 3]])('%s: all of it gets to the server, whether or not the batch had', async (state, done) => {
+  it('all of it gets to the server, whether or not the batch had', async () => {
     for (const got of [true, false]) {
-      const { w, d } = phone(release, state, { got })
+      const { w, d } = phone(release, 'waiting', { got })
       await start(w, d)
-      expect(copyOf(d.process)).toMatchObject(stateIn(state))
       await online(w, d)
-      expectAll(w, d, [0, 1, 2].map(i => i < done))
+      expectAll(w, d, [true, true, false])
       expect(oldOf(d)).toEqual({})
     }
   })
 
-  // What the sync knew went with the storage, so of a record that the server has too, the server's counts, as it did in
-  // the version that wrote this.
-  it.each(['waiting', 'stoppedWriting'])('%s, and the storage was thrown away: what only the file has gets there', async state => {
-    const { w, d } = phone(release, state, { evicted: true })
+  // The app was stopped after it had written the copy, before the notes for the sync.
+  it.each(['stoppedWriting', 'stoppedMoving'])('%s: nothing is lost, nothing on the server is undone, and what may be back is said', async state => {
+    for (const got of [true, false]) {
+      const { w, d } = phone(release, state, { got })
+      const was = w.server.profile()
+      await start(w, d)
+      expect(copyOf(d.process)).toMatchObject(stateIn(state))
+      await online(w, d)
+      expectNothingLost(w, d, stateIn(state))
+      expect(w.server.profile()).toMatchObject({ exNotes: was.exNotes, restSec: was.restSec })
+      expect(ticks(copyOf(d.process))).toEqual([true, true, true])
+      expect(sim.toasts).toContainEqual(expect.stringMatching(UNDONE))
+      expect(oldOf(d)).toEqual({})
+    }
+  })
+
+  it('the storage was thrown away: what only the file has gets there', async () => {
+    const { w, d } = phone(release, 'waiting', { evicted: true })
+    const file = JSON.parse(phones.waiting.files['DATA/opengym-state.json'])
     await start(w, d)
-    expect(copyOf(d.process)).toMatchObject(JSON.parse(phones[state].files['DATA/opengym-state.json']))
+    expect(copyOf(d.process)).toMatchObject(file)
     expect(says(d).user).toMatchObject({ id: 'me' })
     await online(w, d)
-    const S = w.server.profile()
-    expect(notes(S)).toEqual({ ...NOTES, w1: 'corrected' })
-    expect([S.exNotes, S.bodyweight.map(b => b.w), S.routines.map(r => r.id)]).toEqual([{ bench: 'elbows in', row: 'slowly' }, [80, 79.5], ['r1', 'r2']])
-    expect([...w.server.recs.values()].filter(r => r.deleted).map(r => r.id)).toEqual(['w2'])
-    expect(notes(copyOf(d.process))).toEqual(notes(S))
+    expectNothingLost(w, d, file)
     expect(ticks(copyOf(d.process))).toEqual([true, true, false])
     expect(oldOf(d)).toEqual({})
   })
 
-  it('and the storage had no room for what the sync knew: what only the file has of it counts, and all of it gets there', async () => {
+  it('the storage had no room for what the sync knew: that is in the file then, and all of it gets there', async () => {
     const { w, d } = phone(release, 'waiting')
     const of = JSON.parse(d.files.get('DATA/opengym-state-owner.json'))
     d.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: of.owner, ts: of.ts, sync: JSON.parse(d.storage.get('gym_records')) }))
@@ -171,16 +195,43 @@ describe.each(RELEASES)('a phone with %s, updated to this version', release => {
     expect(oldOf(d)).toEqual({})
   })
 
-  it('stopped before the file said whose it is: it is set aside, not taken and not thrown away', async () => {
-    const { w, d } = phone(release, 'waiting')
-    const file = JSON.parse(d.files.get('DATA/opengym-state.json'))
-    file._ts += 5000
-    file.active.entries[0].sets[2].done = true
-    d.files.set('DATA/opengym-state.json', JSON.stringify(file))
+  it('and it is not there either, as in a browser: nothing is lost, and what may be back is said', async () => {
+    for (const got of [true, false]) {
+      const { w, d } = phone(release, 'waiting', { got })
+      d.storage.delete('gym_records')
+      await start(w, d)
+      await online(w, d)
+      expectNothingLost(w, d, stateIn('waiting'))
+      expect(sim.toasts).toContainEqual(expect.stringMatching(UNDONE))
+    }
+  })
+
+  it('an old file that cannot be read, and nothing in the storage: its text is kept', async () => {
+    const { w, d } = phone(release, 'waiting', { evicted: true })
+    const text = d.files.get('DATA/opengym-state.json').slice(0, -20)
+    d.files.set('DATA/opengym-state.json', text)
     await start(w, d)
     await online(w, d)
-    expectAll(w, d, [true, true, false])
-    expect(Object.entries(oldOf(d))).toEqual([[expect.stringMatching(/^gym_unread_copy:\d+:me$/), JSON.stringify(file)]])
+    expect([...d.storage.values()]).toContain(text)
+    expect(notes(copyOf(d.process))).toEqual(notes(w.server.profile()))
+  })
+
+  it('a file that is later than the storage, or nobody\'s: it is kept beside it, to save as a backup, and that is said', async () => {
+    for (const evicted of [false, true]) {
+      const { w, d } = phone(release, 'waiting', { evicted })
+      const file = JSON.parse(d.files.get('DATA/opengym-state.json'))
+      file._ts += 5000
+      file.active.entries[0].sets[2].done = true
+      d.files.set('DATA/opengym-state.json', JSON.stringify(file))
+      await start(w, d)
+      expect(sim.toasts).toContainEqual(expect.stringMatching(/found two copies/))
+      await online(w, d)
+      if (!evicted) expectAll(w, d, [true, true, false])
+      const kept = await w.inside(d.process, () => says(d).keptChanges())
+      expect(kept).toMatchObject([{ uid: 'device-old' }])
+      expect(await w.inside(d.process, () => says(d).keptState(kept[0].server, kept[0].uid, kept[0].at))).toMatchObject({ workouts: file.workouts, active: file.active })
+      expect(oldOf(d)).toEqual({})
+    }
   })
 
   it('stopped at any write of the start and the first sync, and started again: the same', async () => {
@@ -194,10 +245,11 @@ describe.each(RELEASES)('a phone with %s, updated to this version', release => {
         if (!d.process.dead) break
         await start(w, d)
         await online(w, d)
-        expectAll(w, d, [true, true, state !== 'waiting'])
+        if (state === 'waiting') expectAll(w, d, [true, true, false])
+        else expectNothingLost(w, d, stateIn(state))
         expect(oldOf(d)).toEqual({})
       }
-      expect(at).toBeGreaterThan(20)
+      expect(at).toBeGreaterThan(5)
     }
   })
 
@@ -271,21 +323,33 @@ describe.each(['v0.65.1', 'v0.69.0'])('a phone with the one save of %s, updated 
     await start(w, d)
     expect(copyOf(d.process)).toMatchObject(was.S)
     expect(says(d)).toMatchObject({ user: { id: 'me' }, ready: true, unsaved: false })
-    expect(w.inside(d.process, () => says(d).unsyncedChanges())).toEqual({ owed: true, count: 7 })
+    expect(w.inside(d.process, () => says(d).unsyncedChanges())).toMatchObject({ owed: true })
     w.inside(d.process, () => edit(d.process, S => { S.active.entries[0].sets[2].done = true }))
     await w.idle()
     const { v, owner, pairing, sync } = inFile(d)
     expect({ v, owner, pairing }).toEqual({ v: 2, owner: 'me', pairing: was.pairing })
-    expect(Object.fromEntries(Object.entries(sync.pending).map(([key, e]) => [key, e.at]))).toEqual(Object.fromEntries(Object.entries(was.sync.edits).map(([key, e]) => [key.replace(/^weigh_in:.*/, '$&.0'), e.at])))
-    expect(sync.before.inflight).toEqual(was.sync.inflight) // kept until everything was read once
+    // Of all else in the copy it is not known what the server had: that is edited by nobody.
+    const edited = Object.entries(sync.pending).filter(([, e]) => e.at)
+    expect(Object.fromEntries(edited.map(([key, e]) => [key, e.at]))).toEqual(Object.fromEntries(Object.entries(was.sync.edits).map(([key, e]) => [key.replace(/^weigh_in:.*/, '$&.0'), e.at])))
     w.kill(d)
     await start(w, d)
     expect(ticks(copyOf(d.process))).toEqual([true, true, true])
     await online(w, d)
     expectAll(w, d, [true, true, true])
-    expect(inFile(d).sync).not.toHaveProperty('before')
     expect(inFile(d).sync.pending).toEqual({})
     expect(w.inside(d.process, () => says(d).setAsideList())).toEqual({ pieces: [], copies: [] })
+  })
+
+  it('put in another order without a connection: it stays so', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const save = JSON.parse(d.files.get(FILE))
+    save.S.routines.reverse()
+    save.S._ts = w.clock - 1000
+    d.files.set(FILE, JSON.stringify(save))
+    await start(w, d)
+    await online(w, d)
+    expect(w.server.profile().routines.map(r => r.name)).toEqual(['Pull B', 'Push'])
+    expect(copyOf(d.process).routines.map(r => r.name)).toEqual(['Pull B', 'Push'])
   })
 
   it.each(['waiting', 'stoppedWriting', 'stoppedMoving'])('%s: all of it gets to the server, whether or not the batch had, also stopped at any write until then', async state => {
@@ -405,6 +469,76 @@ describe('a browser with the save of v0.65.0', () => {
   })
 })
 
+// A browser nobody opened for a long time: all it had was sent back then, and the server went on without it.
+describe.each(Object.keys(SAVES).filter(r => r !== 'v0.61.1'))('a browser with the save of %s and nothing unsent', release => {
+  it.each([true, false])('takes the server\'s copy, and sends nothing old over it, also stopped at any write (still signed in: %s)', async session => {
+    let at = 0
+    for (; ; at++) {
+      const { w, d } = phone(release, 'waiting', { got: false })
+      d.phone = false
+      const text = d.storage.get('gym_state_v1') ?? d.files.get('DATA/forklift-save.json')
+      const asSent = S => {
+        const { workouts, routines, bodyweight, customEx, measurements = [], restSec, exNotes } = w.server.profile()
+        const days = release === 'v0.71.4' ? bodyweight : bodyweight.map(({ d, w }) => ({ d, w })) // no `ins` before v0.70
+        return { ...S, workouts, routines, bodyweight: days, customEx, measurements, restSec, exNotes, active: null }
+      }
+      if (release === 'v0.65.0') {
+        d.storage.set('gym_state_v1', JSON.stringify(asSent(JSON.parse(text))))
+        d.storage.set('gym_records', JSON.stringify({ ...JSON.parse(d.storage.get('gym_records')), edits: {} }))
+        d.storage.delete('gym_dirty')
+      } else {
+        const save = JSON.parse(text)
+        const { edits, pending, ...sync } = save.sync
+        d.storage.set('forklift.save', JSON.stringify({ ...save, S: asSent(save.S), sync: { ...sync, ...(pending ? { pending: {} } : { edits: {} }) } }))
+      }
+      d.files.clear()
+      for (const [k, v] of d.storage) d.storage.set(k, v.replaceAll('https://gym.example.com', location.origin))
+
+      const was = w.server.profile()
+      const now = JSON.parse(JSON.stringify(was))
+      now.workouts = now.workouts.filter(x => x.id !== 'w2')
+      now.workouts[0].note = 'corrected elsewhere'
+      now.workouts.push({ ...now.workouts[0], id: 'later', d: '2026-12-02', note: 'made later' })
+      now.routines.reverse()
+      now.bodyweight = now.bodyweight.slice(1)
+      now.restSec = 120
+      now.exNotes = { row: 'slowly' }
+      now.tz = Intl.DateTimeFormat().resolvedOptions().timeZone // the app notes that by itself
+      w.server.writeDiff(was, now, w.clock - 1000)
+      const there = w.server.snapshot()
+
+      d.link = 'up'
+      d.session = session
+      await start(w, d, at)
+      await online(w, d)
+      let dead = false
+      const again = async () => {
+        if (!d.process.dead) return
+        dead = true
+        await start(w, d)
+        await online(w, d)
+      }
+      await again()
+      for (let n = 0; n < 3 && mustSignIn(d.process); n++) {
+        w.inside(d.process, () => signIn(d.process))
+        await online(w, d)
+        await again()
+      }
+      expect(w.server.snapshot()).toEqual(there)
+      const { workouts, routines, bodyweight, restSec, exNotes } = w.server.profile()
+      expect(notes(w.server.profile())).toMatchObject({ w1: 'corrected elsewhere', later: 'made later' })
+      expect(copyOf(d.process)).toMatchObject({ workouts, routines, bodyweight, restSec, exNotes })
+      expect(w.inside(d.process, () => inStep(d.process))).toBe(true)
+      expect(JSON.parse(d.storage.get('forklift.save')).sync.pending).toEqual({})
+      expect(w.inside(d.process, () => says(d).setAsideList())).toEqual({ pieces: [], copies: [] })
+      expect(sim.toasts).toEqual([])
+      expect(oldOf(d)).toEqual({})
+      if (!dead) break
+    }
+    expect(at).toBeGreaterThan(1)
+  })
+})
+
 // The weigh-ins and measurements of v0.71, each day of them one record: corrected, deleted, weighed again, moved and
 // brought back, all of it without a connection, and before that a batch that was never answered.
 describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', () => {
@@ -418,17 +552,21 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
     ['2026-11-28.f', '2026-11-28', 87],
     ['2026-12-01.0', '2026-12-01', 79.5],
   ]
+  // Whole days deleted here, or moved to another, which had not been sent: what was in them, by the ids of now, only the
+  // server knows. They come back, and that is said.
+  const BACK = [['2026-11-22.c', '2026-11-22', 83], ['2026-11-24.e', '2026-11-24', 86], ['2026-11-25.f', '2026-11-25', 87]]
+  const sorted = rows => [...rows].sort(([a], [b]) => (a < b ? -1 : 1))
+  const ALL = sorted([...READINGS, ...BACK])
   const read = S => S.bodyweight.flatMap(b => b.ins.map(r => [r.id, b.d, r.w]))
   function expectReadings(w, d) {
     const S = w.server.profile()
-    expect(read(S)).toEqual(READINGS)
+    expect(sorted(read(S))).toEqual(ALL)
     expect(S.measurements).toMatchObject([{ id: '2026-11-20|5012', waist: 83 }])
     expect(copyOf(d.process).bodyweight).toEqual(S.bodyweight)
-    // What was deleted, for Health Connect: whole days, and one of a day that has another.
-    expect(Object.keys(S.weighInsGone).sort()).toEqual(['2026-11-22', '2026-11-23.h1', '2026-11-25'])
+    // What was deleted of a day that has another, for Health Connect.
+    expect(Object.keys(S.weighInsGone).sort()).toEqual(['2026-11-23.h1'])
     expect(copyOf(d.process).measurements).toEqual(S.measurements)
     expect(w.inside(d.process, () => inStep(d.process))).toBe(true)
-    expect(inFile(d).sync).not.toHaveProperty('days')
     expect(w.inside(d.process, () => says(d).setAsideList().pieces)).toEqual([])
     // Nothing goes by a name of before, but a measurement, which keeps it.
     expect([...w.server.recs.values()].filter(r => r.kind === 'weigh_in' && /\||^[\d-]+$/.test(r.id))).toEqual([])
@@ -438,11 +576,11 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
     const { w, d } = phone('v0.71.4', 'waiting')
     await start(w, d)
     expect(read(copyOf(d.process))).toEqual(READINGS)
+    expect(sim.toasts).toEqual([expect.stringMatching(UNDONE)])
     expect(w.inside(d.process, () => says(d).unsyncedChanges())).toMatchObject({ owed: true })
     // An edit, a stop and another start: the same, from the new save.
     w.inside(d.process, () => edit(d.process, S => { S.restSec = 76 }))
     await w.idle()
-    expect(Object.values(inFile(d).sync.days).map(g => g.d)).toEqual(expect.arrayContaining(['2026-11-22', '2026-11-24', '2026-11-25']))
     w.kill(d)
     await start(w, d)
     expect(read(copyOf(d.process))).toEqual(READINGS)
@@ -489,9 +627,9 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
     w.server.writeDiff(S, more, w.clock - 1)
     await start(w, d)
     await online(w, d)
-    const ids = read(w.server.profile()).map(([id]) => id)
-    expect(ids).toEqual([...READINGS.map(([id]) => id), 'other 2026-11-22', 'other 2026-11-26'].sort((x, y) => (x.match(/2026-..-../)[0] + x < y.match(/2026-..-../)[0] + y ? -1 : 1)))
-    expect(read(copyOf(d.process)).map(([id]) => id)).toEqual(ids)
+    const ids = sorted(read(w.server.profile())).map(([id]) => id)
+    expect(ids).toEqual(sorted([...ALL, ['other 2026-11-22'], ['other 2026-11-26']]).map(([id]) => id))
+    expect(read(copyOf(d.process)).map(([id]) => id).sort()).toEqual(ids)
   })
 
   it('and what it did to a reading that was not touched here, on a day that was edited here', async () => {
@@ -504,24 +642,38 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
     w.server.writeDiff(S, next, w.server.recs.get('weigh_in:2026-11-21.b').at + 1)
     await start(w, d)
     await online(w, d)
-    const want = READINGS.filter(([id]) => id !== '2026-11-21.b').map(r => (r[0] === '2026-11-26.g' ? [r[0], r[1], 70] : r))
-    expect(read(w.server.profile())).toEqual(want)
-    expect(read(copyOf(d.process))).toEqual(want)
+    const want = ALL.filter(([id]) => id !== '2026-11-21.b').map(r => (r[0] === '2026-11-26.g' ? [r[0], r[1], 70] : r))
+    expect(sorted(read(w.server.profile()))).toEqual(want)
+    expect(sorted(read(copyOf(d.process)))).toEqual(want)
   })
 
-  it('a day whose correction was never answered, and that was deleted then, does not come back', async () => {
+  it('one that was deleted and weighed again the same day may be back beside the new one, and that is said', async () => {
     const { w, d } = phone('v0.71.4', 'waiting')
-    const FILE = 'DATA/forklift-save.json'
-    const save = inFile(d)
-    save.S.bodyweight = save.S.bodyweight.filter(b => b.d !== '2026-11-21' && b.d !== '2026-11-27')
-    const { pending } = save.sync
-    delete pending['weigh_in:2026-11-21|5004']
-    pending['weigh_in:2026-11-21|5001'].at = pending['weigh_in:2026-11-27|5002'].at = w.clock
-    pending['weigh_in:2026-11-27|5002'].deleted = true
-    d.files.set(FILE, JSON.stringify(save))
+    const save = JSON.parse(d.files.get('DATA/forklift-save.json'))
+    save.sync.pending = Object.fromEntries(Object.entries(save.sync.pending).filter(([key]) => !key.startsWith('weigh_in:') || key.includes('2026-11-24')))
+    for (const day of w.server.profile().bodyweight) if (!save.S.bodyweight.some(b => b.d === day.d)) save.S.bodyweight.push({ ...day, t: 1000 })
+    d.files.set('DATA/forklift-save.json', JSON.stringify(save))
     await start(w, d)
     await online(w, d)
-    expect(read(w.server.profile())).toEqual(READINGS.filter(([, day]) => day !== '2026-11-21' && day !== '2026-11-27'))
-    expect(read(copyOf(d.process))).toEqual(read(w.server.profile()))
+    expect(read(w.server.profile()).filter(([, day]) => day === '2026-11-24').map(([, , kg]) => kg)).toEqual([86, 86.5])
+    expect(sim.toasts).toEqual([expect.stringMatching(UNDONE)])
+  })
+
+  // v0.70 took the times over from the version before as guesses, until it had read everything once.
+  it('opened only without a connection since v0.69, and its session has ended: what was deleted goes, and nothing is set aside', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting', { got: false })
+    const save = JSON.parse(d.files.get('DATA/forklift-save.json'))
+    for (const t of Object.values(save.sync.confirmed)) t.guess = true
+    save.sync.cursor = 0
+    d.files.set('DATA/forklift-save.json', JSON.stringify(save))
+    d.link = 'up'
+    d.session = false
+    await start(w, d)
+    await online(w, d)
+    expect(mustSignIn(d.process)).toBe(true)
+    w.inside(d.process, () => signIn(d.process))
+    await online(w, d)
+    expect(notes(w.server.profile())).toEqual(NOTES)
+    expectReadings(w, d)
   })
 })

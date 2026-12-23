@@ -45,7 +45,7 @@ let more = null
 async function play(stopAt = null) {
   world.fresh()
   const w = createWorld()
-  w.server.writeProfile(PROFILE, w.clock - HOUR)
+  w.server.writeDiff({}, PROFILE, w.clock - HOUR)
   const d = w.device('phone', { phone: true })
   const p = w.boot(d)
   const inside = run => w.inside(p, run)

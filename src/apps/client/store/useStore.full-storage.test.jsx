@@ -185,13 +185,12 @@ describe('an edit the time of which was not saved', () => {
     await settle()
     expect(shown(server.doc())).toEqual([['w1', 'later'], ['w2', 'after']])
   })
-  it('nor by one made before the next restart, and is sent all the same', async () => {
+  it('nor over what the server has: that stands, and it is kept', async () => {
     await edit(a, note('w2', 'after'))
     await a.restart()
     a.link = 'up'
     await settle()
-    expect(shown(server.doc())).toEqual([['w1', 'mine'], ['w2', 'after']])
-    const at = id => server.sent().find(c => c.id === id).at
-    expect(at('w2') - at('w1')).toBe(60_000)
+    expect(shown(server.doc())).toEqual([['w1', 'first'], ['w2', 'after']])
+    expect(await a.on(s => s.setAsideList().pieces.map(p => [p.key, p.data.note]))).toEqual([['workout:w1', 'mine']])
   })
 })

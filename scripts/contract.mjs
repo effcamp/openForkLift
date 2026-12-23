@@ -23,6 +23,14 @@ const BREAKING = 'src/packages/contract/breaking.ts'
 // What only the MCP server and people's own scripts call, with a scoped token. The MCP server is updated
 // together with the API, so a change here is no reason for the app to stop syncing.
 const NOT_THE_APP = /^token[A-Z]/
+// Calls that were taken away and that no app with the server's contract number ever made: only older ones, which the
+// server turned away already. Taking them away breaks nobody, so it is no reason for a new number. Proof, before one goes
+// in here: `git grep` for it in the app of every release since the last line of breaking.ts. One can go out of the
+// list once a release is without the call.
+const NOBODY_CALLS = [
+  'sync.pull', // v0.71.4 and before; from v1.0.0 on the app has only sync.exchange (#502)
+  'sync.push'
+]
 
 /** One order on every machine. */
 const byText = (a, b) => (String(a) < String(b) ? -1 : 1)
@@ -194,7 +202,12 @@ async function main() {
 
   const tag = args.since ?? lastRelease()
   const oldText = tag && fileAt(tag, SNAPSHOT)
-  const changes = oldText ? breakingChanges(JSON.parse(oldText), current) : []
+  const old = oldText && JSON.parse(oldText)
+  if (old)
+    old.procedures = Object.fromEntries(
+      Object.entries(old.procedures).filter(([name]) => current.procedures[name] || !NOBODY_CALLS.includes(name))
+    )
+  const changes = old ? breakingChanges(old, current) : []
   const noted = notes(readFileSync(join(repoRoot, BREAKING), 'utf8'))
   const before = oldText ? notes(fileAt(tag, BREAKING) ?? '').length : 0
   const todo = changes.length > 0 && noted.length <= before

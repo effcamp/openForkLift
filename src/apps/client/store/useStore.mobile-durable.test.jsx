@@ -121,13 +121,15 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     expect(useStore.getState().S.active.id).toBe('run')
   })
 
-  it('a workout broken in the old file stays as storage has it, and the rest comes from the file', async () => {
+  it('an old file that is later than the storage, with a workout broken in it: the storage\'s copy goes on, and the file is kept whole beside it', async () => {
     const S = await localPhone()
-    h.files.set('DATA/opengym-state.json', JSON.stringify({ ...S, _ts: 6000, restSec: 75, workouts: [workout('w1'), { id: 'w2' }, workout('w3')] }))
+    const file = { ...S, _ts: 6000, restSec: 75, workouts: [workout('w1'), { id: 'w2' }, workout('w3')] }
+    h.files.set('DATA/opengym-state.json', JSON.stringify(file))
     const useStore = await freshStore()
     await useStore.getState().boot()
-    expect(useStore.getState().S.workouts).toEqual([workout('w1'), workout('w2'), workout('w3')])
-    expect(useStore.getState().S.restSec).toBe(75)
+    expect(useStore.getState().S.workouts).toEqual([workout('w1'), workout('w2')])
+    const [kept] = await useStore.getState().keptChanges()
+    expect(await useStore.getState().keptState(kept.server, kept.uid, kept.at)).toMatchObject({ restSec: 75, workouts: file.workouts })
   })
 
   it('saveNow answers once the copy is in the file', async () => {

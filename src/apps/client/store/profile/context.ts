@@ -72,8 +72,6 @@ export interface Ctx {
   saveAgain: boolean
   /** A sign-out under way: what it leaves here. Until it is through, every save is that (leaving.ts). */
   leaving: Save | null
-  /** The save of an earlier version is being removed (move.ts). */
-  dropping: boolean
   /** The tour's practice workout (components/Tour.jsx): while it runs the store shows a copy with a sample
    *  session in it, and nothing of that copy is saved or sent. `real` is the copy it stands in for, untouched, and
    *  comes back as it was. Syncing waits meanwhile (a pull landing in the copy would be lost with it). */
@@ -118,7 +116,6 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   saving: null,
   saveAgain: false,
   leaving: null,
-  dropping: false,
   sandbox: null,
   recs: null,
   clockSkew: 0,

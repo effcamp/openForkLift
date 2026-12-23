@@ -1,7 +1,7 @@
 /* The API as tRPC procedures, served at /api/trpc: what the app and the MCP server call. Each one
    calls an operation of server.ts's `ops`.
 
-   Queries are GET (/api/trpc/sync.pull?input=...), mutations POST with a JSON body, and both take
+   Queries are GET (/api/trpc/health.cursors?input=...), mutations POST with a JSON body, and both take
    batches (/api/trpc/auth.me,system.config?batch=1). Login, sign-up, the password change, OAuth,
    photo and video uploads and the food export are REST routes: they set cookies, or take or give
    bytes. So are the health check (the container's) and the nudge check (Android's background job).
@@ -28,8 +28,6 @@ import {
   revokeTokensInput,
   switchUnitInput,
   syncExchangeInput,
-  syncPullInput,
-  syncPushInput,
   tokenWriteInput,
   usageInput
 } from './schemas.ts'
@@ -120,8 +118,7 @@ export const appRouter = router({
   // What a scoped token reads of the food diary: the MCP server's food tools.
   tokenFood: tokenFoodRouter,
 
-  // Per-record sync (docs/design/SYNC.md), the owner's only. `exchange` is the whole of it; `pull` and `push` are for
-  // the apps from before it.
+  // Per-record sync (docs/design/SYNC.md), the owner's only.
   sync: router({
     exchange: sessionProcedure
       .meta({
@@ -130,18 +127,10 @@ export const appRouter = router({
       })
       .input(syncExchangeInput)
       .mutation(({ ctx, input }) => ctx.ops.syncExchange(ctx.user, input)),
-    pull: sessionProcedure
-      .meta({ description: 'Every record written after the cursor, oldest first, a page at a time.' })
-      .input(syncPullInput)
-      .query(({ ctx, input }) => ctx.ops.syncPull(ctx.user, input)),
-    push: sessionProcedure
-      .meta({ description: 'Writes the device’s changes, each over the version it last saw.' })
-      .input(syncPushInput)
-      .mutation(({ ctx, input }) => ctx.ops.syncPush(ctx.user, input)),
     switchUnit: sessionProcedure
       .meta({
         description:
-          'Puts the whole profile in kg or lb, all of it or nothing. The converted records come with the next pull.'
+          'Puts the whole profile in kg or lb, all of it or nothing. The converted records come with the next exchange.'
       })
       .input(switchUnitInput)
       .mutation(({ ctx, input }) => ctx.ops.switchUnit(ctx.user, input))

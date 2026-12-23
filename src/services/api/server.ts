@@ -916,7 +916,7 @@ function json(res: Res, code: number, obj: unknown, extraHeaders?: Record<string
 // status, message and code and does not log it: several routes are reachable without a session,
 // and a stack trace per malformed body would let anyone fill the container log with noise that
 // looks like a crash. Anything else that escapes a handler is still a real 500 and still logged.
-// `gzip`: the route takes a body sent with Content-Encoding: gzip (the sync push,
+// `gzip`: the route takes a body sent with Content-Encoding: gzip (a phone's sync,
 // #1489). The wire cap above still holds, and so does the same cap on what the body unzips to:
 // a few KB that would grow past MAX_BODY stop unzipping right there (maxOutputLength) and are a
 // 413 like any other big body, so a gzip bomb costs the server 5 MiB at most. Only a route that
@@ -2327,7 +2327,7 @@ const ops = {
   },
   /** The Set-Cookie values that end the browser's session cookie. */
   clearCookie,
-  /** Whether the API can take the session of the owner's gzipped sync push. */
+  /** Whether the API can take the session of the owner's gzipped sync. */
   gzipFor: (s: Session | null) => !!s && isOwner(s.user),
 
   /** Nutrition's operations (nutrition.ts), for the owner; throws the 403 otherwise. */
@@ -2715,43 +2715,11 @@ const ops = {
     return { date, done, nudge, rev: (user.id === ownerId() && cachedProfile()?.cursor) || 0 }
   },
 
-  // Per-record sync (docs/design/SYNC.md): the owner's records in Postgres, one at a time. `since` is
-  // the cursor a device last got; the answer is every record written after it, oldest first, in
-  // pages (`more`). A device writes with changes, each made on the version it last saw; a change
-  // that lost to a later edit comes back `kept`, with the record as the server has it.
-  // Both say which start of the server this is (`start`), and when the database was put back to an earlier
-  // backup since what the device heard, up to where it is still as the device knew it (`putBackTo`).
-  async syncPull(user: User, input: { since: number; limit: number } & Partial<Heard>) {
-    const r = syncGate(user)
-    const { since, limit } = input
-    if (!Number.isSafeInteger(since) || since < 0)
-      throw new HttpError(400, 'since must be a whole number', { code: 'since-invalid' })
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000)
-      throw new HttpError(400, 'limit must be 1 to 5000', { code: 'limit-invalid' })
-    // `now`: the server's clock, which each device corrects its own by (lib/sync-transport.ts
-    // clockOffset), so a phone whose clock is off does not decide a conflict (#92).
-    const page = await r.mod.changesSince(r.db, since, limit)
-    return { ...page, ...(await r.mod.serverStart(r.db, heardIn(input))), now: Date.now() }
-  },
-  async syncPush(user: User, input: { changes: unknown } & Partial<Heard>) {
-    const r = syncGate(user)
-    const { changes } = input
-    if (!Array.isArray(changes) || changes.length > 500)
-      throw new HttpError(400, 'changes must be a list of at most 500', { code: 'changes-invalid' })
-    // Put back: nothing is written yet. The versions these were made on are those of what is gone, and could be
-    // taken for later ones. The device reads everything first, and sends them again.
-    const heard = heardIn(input)
-    const was = await r.mod.serverStart(r.db, heard)
-    const taken = was.putBackTo !== null ? [] : (changes as Parameters<typeof r.mod.applyChanges>[1])
-    // Each change is checked on its own there (src/packages/db sync.ts invalidChange).
-    const results = await r.mod.applyChanges(r.db, taken)
-    // The server's own readers (reminders, the nudge check) see the change before the device
-    // hears it landed.
-    if (results.some(x => x.status === 'ok')) await refreshProfile()
-    const { start } = await r.mod.serverStart(r.db)
-    return { results, cursor: await r.mod.currentCursor(r.db), start, putBackTo: was.putBackTo, now: Date.now() }
-  },
-  // Both in one call, by the time of each edit and without versions (src/packages/db sync.ts exchange).
+  // Per-record sync (docs/design/SYNC.md): the owner's records in Postgres. A device sends the records it edited, each with
+  // the time of that, and gets every one written after its cursor (`since`), oldest first, in pages (`more`).
+  // The answer says which start of the server this is (`start`), and when the database was put back to an earlier
+  // backup since what the device heard, up to where it is still as the device knew it (`putBackTo`). `now`: the server's
+  // clock, which each device corrects its own by (lib/sync-transport.ts clockOffset, #92).
   async syncExchange(user: User, input: Omit<Exchange, 'heard' | 'edits'> & { edits: unknown[] } & Partial<Heard>) {
     const r = syncGate(user)
     const { unit, since, limit } = input
@@ -2761,8 +2729,8 @@ const ops = {
     if (done.written) await refreshProfile()
     return { ...done, now: Date.now() }
   },
-  // kg or lb for the whole profile, converted here in one go. What changed comes with the device's next pull. A server
-  // that was put back changes nothing, as with a push: the device reads it first, and asks again.
+  // kg or lb for the whole profile, converted here in one go. What changed comes with the device's next sync. A server
+  // that was put back changes nothing: the device reads it first, and asks again.
   async switchUnit(user: User, input: { unit: 'kg' | 'lb'; convert: boolean; at?: number } & Partial<Heard>) {
     const r = syncGate(user)
     const { start, putBackTo } = await r.mod.serverStart(r.db, heardIn(input))
@@ -3006,7 +2974,7 @@ async function trpcRoute(req: Req, res: Res): Promise<void> {
     try {
       const s = sessionOf(req)
       const gzip = ops.gzipFor(s)
-      // A gzipped body is only for the owner's push: anyone else hears why here, instead of
+      // A gzipped body is only for the owner's sync: anyone else hears why here, instead of
       // "invalid json" about bytes that were never unpacked.
       if (!gzip && /gzip/i.test(req.headers['content-encoding'] ?? ''))
         throw s ? new HttpError(403, 'only the owner has records') : new HttpError(401, 'not signed in')
@@ -3061,7 +3029,7 @@ function answerPreflight(req: Req, res: Res, origin: string | undefined): void {
     // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.ts),
     // for an Access application that passes OPTIONS through to the origin.
     // X-ForkLift-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
-    // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
+    // Content-Encoding: a paired phone's gzipped sync (readBody, #1489).
     'Access-Control-Allow-Headers':
       'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-ForkLift-Account, Content-Encoding',
     'Access-Control-Max-Age': '86400',
@@ -3217,9 +3185,8 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
     })()
   })
 }
-// The owner's document from before records goes in once and is kept aside (records.ts).
 const ownerAtStart = ownerId()
-const recordsStarted = startRecords({ file: ownerAtStart ? stateFile(ownerAtStart) : null })
+void startRecords({ file: ownerAtStart ? stateFile(ownerAtStart) : null })
 // Nutrition's tables and handlers, on the same database. In the background: the gym's routes do not
 // wait for them, and theirs answer 503 until they are ready.
 void (async () => {
@@ -3240,21 +3207,6 @@ void (async () => {
             r.mod.gymTraining(r.db, from, to, opts)
         }
       })
-      // What nutrition kept of its own weigh-ins, measurements and day notes moves into the records
-      // once (src/packages/db body.ts).
-      await recordsStarted // the owner's document goes in first: the import needs an empty profile
-      try {
-        const folded = await r.mod.foldNutritionBody(r.db)
-        if (folded) {
-          console.log(`gym-api: moved ${folded} of nutrition's weigh-ins, measurements and day notes into the records`)
-          await refreshProfile()
-        }
-      } catch (e) {
-        console.error(
-          "gym-api: nutrition's body data did not move into the records (next start tries again):",
-          errMessage(e)
-        )
-      }
       return
     } catch (e) {
       console.error('gym-api: the nutrition API did not start, trying again in 10 s:', errMessage(e))

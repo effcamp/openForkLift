@@ -1,9 +1,7 @@
-// Where nutrition reads body data from. On its own, its own tables; served by the one API
-// (docs/design/SYNC.md), the gym's records, which the host plugs in with useBodySource: the
-// weigh-ins and the day note are the gym's, one of each, and nutrition only reads them.
-import { and, asc, eq, gte, lte } from 'drizzle-orm'
+// Where nutrition reads body data from: the gym's records, which the API plugs in with useBodySource
+// (services/api/nutrition.ts). The weigh-ins and the day note are the gym's, and nutrition only reads
+// them. Without them (a job, a test) there are none.
 import type { Db } from '@/db'
-import { bodyWeights, dayNotes } from '@/db/schema'
 
 export interface BodySource {
   /** The weight of each day in the range (both ends included), in kg, oldest first. */
@@ -24,24 +22,13 @@ export interface BodyProfile {
   goalKg: number | null
 }
 
-const own: BodySource = {
-  weights: (db, userId, from, to) =>
-    db
-      .select({ date: bodyWeights.date, weightKg: bodyWeights.weightKg })
-      .from(bodyWeights)
-      .where(and(eq(bodyWeights.userId, userId), gte(bodyWeights.date, from), lte(bodyWeights.date, to)))
-      .orderBy(asc(bodyWeights.date)),
-  note: async (db, userId, date) => {
-    const [n] = await db.select({ text: dayNotes.text }).from(dayNotes).where(and(eq(dayNotes.userId, userId), eq(dayNotes.date, date)))
-    return n?.text ?? null
-  },
-}
+const none: BodySource = { weights: () => Promise.resolve([]), note: () => Promise.resolve(null) }
 
-let current: BodySource = own
+let current: BodySource = none
 
 export const body = (): BodySource => current
 
-/** The one API's gym records; null goes back to nutrition's own tables. */
+/** The gym's records, from the API; null for none. */
 export function useBodySource(source: BodySource | null) {
-  current = source ?? own
+  current = source ?? none
 }
