@@ -154,14 +154,14 @@ it('the unit switched elsewhere meanwhile: the edit is converted', async () => {
   expect([doc.unit, weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['lb', LB(105), LB(60)])
 })
 
-it('only its label switched elsewhere meanwhile: every number stays, in the running workout too', async () => {
+it('only its label switched elsewhere meanwhile: every number of the account stays, and what was logged signed out is converted', async () => {
   a.link = 'down'
   await a.update(S => { find(S, 'w1').entries[0].sets[0].w = 105 })
   await signOut()
   await a.update(S => { S.active = workout('run', 40) })
   await b.setUnit('lb', { convert: false })
   await signIn()
-  expect(a.S.active.entries[0].sets[0].w).toBe(40)
+  expect(a.S.active.entries[0].sets[0].w).toBe(LB(40))
   const doc = await settled()
   expect([doc.unit, weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['lb', 105, 60])
 })

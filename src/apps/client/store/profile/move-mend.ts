@@ -4,7 +4,7 @@ import { patchProfile, type Kind } from '../../lib/profile-records.ts'
 import { keyOf, recordsIn, sameData, type Local, type Marks } from '../../lib/edit-list.ts'
 import { checkProfile, type Broken } from '../../lib/saved-data.ts'
 import { DEF, asState, clone } from './defaults.ts'
-import { inUnitWith } from './merging.ts'
+import { inUnitWith } from './in-unit.ts'
 import { confirmedThen, type OldRecs } from './old-recs.ts'
 import { type State } from '@forklift/core/model'
 

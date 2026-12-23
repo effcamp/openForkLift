@@ -14,6 +14,7 @@ import { keepDay } from '../lib/food-days.ts'
 import { basisOf } from '../lib/food-amount.ts'
 import { againOf, frozenOf, sameNumbers } from '../lib/food-copy.ts'
 import {
+  ALONE,
   setTargets,
   dayQuery,
   daysChanged,
@@ -34,13 +35,13 @@ import {
   loadOutbox,
   PENDING,
   pendingEntry,
-  REFUSED,
   saveOutbox,
   sentAgo,
   settle,
   withPending,
   type OutboxItem
 } from '../lib/food-outbox.ts'
+import { foodOwner, foodTurn, onFoodOwner } from '../lib/food-waiting.ts'
 import type {
   DayTargets,
   DiaryDay,
@@ -92,9 +93,9 @@ setFoodPrefs(startPrefs)
 export const useFood = create<FoodState>(set => ({
   prefs: startPrefs,
   outbox: loadOutbox(),
-  refused: loadOutbox(REFUSED),
+  refused: loadOutbox('refused'),
   clearRefused() {
-    saveOutbox([], REFUSED)
+    saveOutbox([], 'refused')
     set({ refused: [] })
   }
 }))
@@ -208,12 +209,14 @@ export function useFoodDay(date: string): FoodDay {
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 const nameOf = (e: NewEntry) => e.custom?.name ?? e.snapshot?.name ?? t('Food')
 
-const setOutbox = (outbox: OutboxItem[]) => {
-  saveOutbox(outbox)
-  useFood.setState({ outbox })
+// `whose`: a write belongs to who was signed in as it was made. The answer to one may come after another signed in.
+const outboxOf = (whose: string) => (whose === foodOwner() ? useFood.getState().outbox : loadOutbox('outbox', whose))
+const setOutbox = (outbox: OutboxItem[], whose: string) => {
+  saveOutbox(outbox, 'outbox', whose)
+  if (whose === foodOwner()) useFood.setState({ outbox })
 }
-const wait = (fn: (list: OutboxItem[]) => OutboxItem[]) => {
-  setOutbox(fn(useFood.getState().outbox))
+const wait = (whose: string, fn: (list: OutboxItem[]) => OutboxItem[]) => {
+  setOutbox(fn(outboxOf(whose)), whose)
   schedule()
 }
 
@@ -242,44 +245,48 @@ type Update = AppRouterInputs['food']['diary']['update']
 const patchBody = (p: EntryPatch, id: string, agoMs?: number) =>
   ({ ...p, id, ...(agoMs === undefined ? {} : { agoMs }) }) as Update
 const addBody = (e: NewEntry, key: string) => ({ ...e, key }) as AppRouterInputs['food']['diary']['add']
-const send = async (x: OutboxItem, made: Map<string, DiaryEntry>) => {
+const send = async (x: OutboxItem, made: Map<string, DiaryEntry>, signal: AbortSignal) => {
   const { diary } = trpcClient.food
+  const how = { ...ALONE, signal } // on its own: a batch goes on for as long as one call in it does
   if (x.op === 'add') {
-    const { entry } = await diary.add.mutate(addBody(x.body, x.key))
+    const { entry } = await diary.add.mutate(addBody(x.body, x.key), how)
     // one that was taken back: the key says which entry the server has for it, or makes it now
-    if (x.gone) await diary.remove.mutate({ id: entry.id })
+    if (x.gone) await diary.remove.mutate({ id: entry.id }, how)
     else made.set(x.key, entry)
   }
   // with its age: the server keeps a newer change, made on another device
-  else if (x.op === 'update') await diary.update.mutate(patchBody(x.patch, x.id, sentAgo(x)))
-  else await diary.remove.mutate({ id: x.id })
+  else if (x.op === 'update') await diary.update.mutate(patchBody(x.patch, x.id, sentAgo(x)), how)
+  else await diary.remove.mutate({ id: x.id }, how)
 }
 
 /** Keeps what the server refused, unless it was deleted or changed again here meanwhile. */
-function keepRefused(items: OutboxItem[]) {
-  const wanted = new Set(useFood.getState().outbox.flatMap(x => (x.op === 'add' && x.gone ? [] : [x.key])))
+function keepRefused(items: OutboxItem[], whose: string) {
+  const wanted = new Set(outboxOf(whose).flatMap(x => (x.op === 'add' && x.gone ? [] : [x.key])))
   const fresh = items.filter(x => wanted.has(x.key))
   if (!fresh.length) return
   const keys = new Set(fresh.map(x => x.key))
-  const refused = [...useFood.getState().refused.filter(x => !keys.has(x.key)), ...fresh]
-  saveOutbox(refused, REFUSED)
-  useFood.setState({ refused })
+  const here = whose === foodOwner()
+  const before = here ? useFood.getState().refused : loadOutbox('refused', whose)
+  const refused = [...before.filter(x => !keys.has(x.key)), ...fresh]
+  saveOutbox(refused, 'refused', whose)
+  if (here) useFood.setState({ refused })
 }
 
 /** Sends what waits, if the server answers. */
 export function flushOutbox(): Promise<void> {
   flushing ??= (async () => {
     const list = useFood.getState().outbox
-    if (!list.length) return
+    const turn = foodTurn()
+    if (!turn || !list.length) return
     const made = new Map<string, DiaryEntry>()
-    const r = await flush(list, x => send(x, made))
+    const r = await flush(list, x => send(x, made, turn.signal))
     const done = [...r.sent, ...r.refused]
-    keepRefused(r.refused)
+    keepRefused(r.refused, turn.whose)
     // off the list once the days have them, or the food would be gone from the screen in between
     if (done.length) await diaryChanged(...done.flatMap(datesOf))
-    const left = settle(useFood.getState().outbox, r, made, newKey)
+    const left = settle(outboxOf(turn.whose), r, made, newKey)
     for (const [key, e] of made) sentAs.set(key, e.id)
-    setOutbox(left)
+    setOutbox(left, turn.whose)
     schedule()
   })().finally(() => {
     flushing = null
@@ -293,18 +300,23 @@ if (typeof window !== 'undefined') {
   })
 }
 queueMicrotask(() => void flushOutbox())
+onFoodOwner(() => {
+  useFood.setState({ outbox: loadOutbox(), refused: loadOutbox('refused') })
+  void Promise.resolve(flushing).then(flushOutbox)
+})
 
 // --------------------------------------------------------------------- writing --
 
 /** Logs one food; without a connection it waits in the outbox and a waiting entry comes back. */
-async function log(e: NewEntry, name?: string, basis?: NutritionBasis): Promise<DiaryEntry> {
+async function log(e: NewEntry, name?: string, basis?: NutritionBasis, whose = foodOwner()): Promise<DiaryEntry> {
   const key = newKey()
   try {
+    if (whose !== foodOwner()) throw new Error('another account') // waits for its own
     return (await trpcClient.food.diary.add.mutate(addBody(e, key))).entry
   } catch (err) {
     if (!isOffline(err)) throw err
-    const list = enqueueAdd(useFood.getState().outbox, e, name ?? nameOf(e), key, basis)
-    wait(() => list)
+    const list = enqueueAdd(outboxOf(whose), e, name ?? nameOf(e), key, basis)
+    wait(whose, () => list)
     return pendingEntry(list[list.length - 1] as Extract<OutboxItem, { op: 'add' }>)
   }
 }
@@ -338,9 +350,10 @@ export const diary = {
   /** Several foods, one after the other (describe your meal), then the days are read once. */
   async addMany(list: NewEntry[], foods?: { name: string; basis: NutritionBasis }[]): Promise<void> {
     const logged: string[] = []
+    const whose = foodOwner()
     try {
       for (const [i, e] of list.entries())
-        if (!isPending((await log(e, foods?.[i]?.name, foods?.[i]?.basis)).id)) logged.push(e.date)
+        if (!isPending((await log(e, foods?.[i]?.name, foods?.[i]?.basis, whose)).id)) logged.push(e.date)
     } finally {
       if (logged.length) await diaryChanged(...logged)
     }
@@ -348,7 +361,8 @@ export const diary = {
   async update(shown: DiaryEntry, patch: EntryPatch): Promise<void> {
     const e = asSent(shown)
     const at = Date.now()
-    const later = () => wait(list => enqueueUpdate(list, e, patch, newKey(), at))
+    const whose = foodOwner()
+    const later = () => wait(whose, list => enqueueUpdate(list, e, patch, newKey(), at))
     if (isPending(e.id)) return later()
     // sent past one that waits, this one would make that one too old for the server: they go together
     if (changeWaits(e.id)) {
@@ -377,7 +391,8 @@ export const diary = {
   },
   async remove(shown: DiaryEntry): Promise<void> {
     const e = asSent(shown)
-    const later = () => wait(list => enqueueDelete(list, e, newKey()))
+    const whose = foodOwner()
+    const later = () => wait(whose, list => enqueueDelete(list, e, newKey()))
     if (isPending(e.id)) return later()
     try {
       await trpcClient.food.diary.remove.mutate({ id: e.id })
@@ -397,10 +412,11 @@ export const diary = {
   },
   /** Logs a deleted entry again, as it was. */
   async restore(e: DiaryEntry): Promise<DiaryEntry> {
+    const whose = foodOwner()
     const entry = await diary.add(againOf(e), e.name, basisOf(e.snapshot))
     if (!e.recipeId || isPending(entry.id)) return entry
     const same = (await madeAgain(e, entry)) ?? entry
-    if (sameNumbers(same, e)) return same
+    if (sameNumbers(same, e) || whose !== foodOwner()) return same
     // the recipe or a food in it was changed or deleted since: this portion keeps what it was logged with
     await diary.remove(entry)
     return diary.add(frozenOf(e), e.name, basisOf(e.snapshot))

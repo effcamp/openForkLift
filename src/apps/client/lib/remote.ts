@@ -13,6 +13,7 @@ import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { dropFile, readFile, writeFile } from './save-file.ts'
 import { clearCfAccess } from './cf-access.ts'
+import { pauseFood } from './food-waiting.ts'
 import { httpsOnlyBuild } from './build-info.ts'
 import { t } from '@forklift/core/i18n'
 
@@ -53,19 +54,26 @@ export async function keepToken(token: string): Promise<void> {
   else await writeFile(TOKEN_FILE, JSON.stringify({ token })).catch(() => {}) // no room: signed in until the app closes
 }
 
-// A read that fails once is tried again after a moment. If it still fails there is no token: the server then
-// refuses this phone and the app says so, with the pairing and everything owed kept, so signing in again
-// picks up from there.
+/** The token, '' when this phone has none. A read that fails is tried once more after a moment. Rejects when that fails too:
+    a secure store that is slow or locked does not say that there is none, so the caller asks again (lib/api.ts). */
 export async function readToken(): Promise<string> {
+  let failed: unknown = null
   for (let i = 0; i < 2; i++) {
     try {
       const token = await secureRead(TOKEN_KEY)
       if (token) return token
+      failed = null
       break
-    } catch {
+    } catch (e) {
+      failed = e
       if (i === 0) await new Promise(r => setTimeout(r, READ_RETRY_MS))
     }
   }
+  const token = await tokenFile()
+  if (!token && failed) throw failed as Error
+  return token
+}
+async function tokenFile(): Promise<string> {
   try {
     const { token } = JSON.parse((await readFile(TOKEN_FILE)) ?? '{}') as { token?: unknown }
     return typeof token === 'string' ? token : ''
@@ -105,7 +113,10 @@ export async function connect(
     name: String(name || '').trim(),
     label: deviceLabel()
   })
-  setRemoteAuth(base, token)
   await keepToken(token)
+  // Last: until the account is switched over, right after this, requests are still the one's before. Food that waits may
+  // go again once the store has said whose it is.
+  pauseFood()
+  setRemoteAuth(base, token)
   return user
 }

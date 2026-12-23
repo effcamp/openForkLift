@@ -10,7 +10,7 @@
 // Android runs the check in the window asked for unless the phone is in deep sleep.
 import { MOBILE } from './mobile.ts'
 import { clockOf, dayOf } from '@forklift/core/time'
-import { remoteAuth } from './api.ts'
+import { remoteAuth, tokenUnread } from './api.ts'
 
 // The id ranges syncReminder schedules (lib/mobile.ts): workout-day reminders, then nudges.
 export const REMINDER_IDS: readonly [number, number] = [1000, 1999]
@@ -86,6 +86,7 @@ export async function armNudgeCheck(
   const r = S?.reminder
   const auth = remoteAuth()
   const entries = r?.on && r.nudge && auth ? nudgeCheckPlan(notifications, now) : []
+  if (!auth && tokenUnread()) return false // what the native side has stays right
   try {
     if (!entries.length || !auth) {
       await p.NudgeCheck.disarm()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from '../sync-merge.ts'
+import { highestStamp, stampChange, keepReset, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from '../sync-merge.ts'
 import { convertBodyWeight, convertStateUnit, convertWeight } from '../units.ts'
 import { retimeWorkout } from '../workout-date.ts'
 import { inventoryFor, loadKindFor, withLoadKind, withPlatePairs, withStandardPlates } from '../plates.ts'
@@ -234,14 +234,6 @@ describe('mergeStates', () => {
 describe('sign-in adoption helpers', () => {
   const server = { _ts: 100, unit: 'lb', restSec: 60, workouts: [{ id: 'w1', d: '2026-09-01' }], bodyweight: [{ d: '2026-09-01', w: 80, t: 1 }], routines: [{ id: 'r1', name: 'A' }], week: { 1: ['r1'] } }
   const local = { _ts: 900, unit: 'kg', restSec: 90, workouts: [{ id: 'w9', d: '2026-09-11' }], bodyweight: [{ d: '2026-09-11', w: 81, t: 2 }, { d: '2026-09-01', w: 79, t: 9 }], routines: [{ id: 'rg', name: 'Guest' }], customEx: [{ id: 'c1', name: 'x' }], week: { 2: ['rg'] } }
-  it('localExtras counts what the device has that the server does not', () => {
-    // the new day, and 09-01: the device's weigh-in of a day the server has too, entered later
-    // and different (79 kg is 174.2 lb, not the server's 80 lb)
-    // and the routine and plan day the device made (a guest who only built a plan is asked too)
-    expect(localExtras(local, server)).toEqual({ workouts: 1, bodyweight: 2, customEx: 1, routines: 1, setup: 1 })
-    expect(localExtras(server, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
-    expect(localExtras(null, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
-  })
   it('mergeStates with prefer keeps the preferred side\'s settings and plan although the other is newer', () => {
     const m = mergeStates(server, local, { prefer: 'a' })
     expect(m.unit).toBe('lb'); expect(m.restSec).toBe(60); expect(m.week).toEqual({ 1: ['r1'] })
@@ -651,22 +643,6 @@ describe('a reset names what it wiped', () => {
     const out = mergeResetIds({ workouts: many }, null).workouts
     expect(out).toHaveLength(RESET_ID_MAX)
     expect(out.at(-1)).toBe('w' + (RESET_ID_MAX + 4))
-  })
-})
-
-// QA, v1.3.9: a weigh-in logged on the phone on a day the profile already had one was dropped on
-// pairing without the question being asked.
-describe('localExtras and the weigh-ins of a day both copies have', () => {
-  const server = { unit: 'kg', workouts: [], bodyweight: [{ d: '2026-09-27', w: 80, t: 100 }] }
-  it('counts a same-day weigh-in that differs and was entered later', () => {
-    expect(localExtras({ unit: 'kg', bodyweight: [{ d: '2026-09-27', w: 81.5, t: 200 }] }, server).bodyweight).toBe(1)
-  })
-  it('not the same reading, nor one the server\'s later entry replaced', () => {
-    expect(localExtras({ unit: 'kg', bodyweight: [{ d: '2026-09-27', w: 80, t: 200 }] }, server).bodyweight).toBe(0)
-    expect(localExtras({ unit: 'kg', bodyweight: [{ d: '2026-09-27', w: 82, t: 50 }] }, server).bodyweight).toBe(0)
-  })
-  it('compares in the server\'s unit', () => {
-    expect(localExtras({ unit: 'lb', bodyweight: [{ d: '2026-09-27', w: convertBodyWeight(80, 'kg', 'lb'), t: 200 }] }, server).bodyweight).toBe(0)
   })
 })
 

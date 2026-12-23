@@ -139,7 +139,8 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
 
     answer.resolve(false)   // Keep profile as is
     await pairing
-    expect(srv.posts).toHaveLength(0)
+    // but for the rest time that was set after the sign-in: that is an edit of the account's
+    expect(srv.sent().map(e => [e.kind + ':' + e.id, e.data])).toEqual([['setting:restSec', 75]])
     expect(ids(srv.doc().workouts)).toHaveLength(12)
     expect(ids(useStore.getState().S.workouts)).toEqual(ids(TWELVE))
     expect(savedIn(h.files).adopt).toBeNull()
@@ -206,7 +207,7 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     answer.resolve(false)
     while (savedIn(h.files).adopt) await sleep(5)
     await sleep(20)
-    expect(srv.posts).toHaveLength(0)
+    expect(srv.sent().map(e => e.kind + ':' + e.id)).toEqual(['setting:restSec']) // set after the sign-in
     expect(ids(srv.doc().workouts)).toHaveLength(12)
     expect(ids(useStore.getState().S.workouts)).toEqual(ids(TWELVE))
   })

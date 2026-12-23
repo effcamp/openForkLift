@@ -58,7 +58,7 @@ describe('the device token lives in secure storage', () => {
     readFails = 1
     expect(await R.readToken()).toBe('fls_new')
     readFails = 2
-    expect(await R.readToken()).toBe('')
+    await expect(R.readToken()).rejects.toThrow('keystore busy') // which is not "there is none"
   }, 10000)
 
   it('disconnecting removes the token, wherever it is', async () => {

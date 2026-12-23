@@ -467,7 +467,7 @@ describe('signing in again to the account this copy belongs to', () => {
     const ask = vi.fn(async () => false)
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(ask)
-    expect(ask).toHaveBeenCalledWith({ workouts: 1, bodyweight: 0, customEx: 0 })
+    expect(ask).toHaveBeenCalledWith({ workouts: 1, bodyweight: 0, customEx: 0, routines: 0, setup: 0 })
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w-phone'])
   })
 })

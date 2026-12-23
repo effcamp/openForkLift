@@ -480,8 +480,7 @@
    "typescript(no-non-null-assertion)": 15
   },
   "src/apps/client/lib/food-outbox.ts": {
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unsafe-assignment)": 1
+   "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/lib/food-plan.test.ts": {
    "typescript(no-non-null-assertion)": 3
@@ -1204,13 +1203,7 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/store/profile/adopting.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "src/apps/client/store/profile/adoption.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(no-unnecessary-type-conversion)": 1
   },
   "src/apps/client/store/profile/backups.ts": {
    "promise(always-return)": 1,
@@ -1224,10 +1217,7 @@
    "typescript(prefer-nullish-coalescing)": 6
   },
   "src/apps/client/store/profile/kept.ts": {
-   "typescript(prefer-nullish-coalescing)": 3
-  },
-  "src/apps/client/store/profile/merging.ts": {
-   "unicorn(no-useless-fallback-in-spread)": 1
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/store/profile/start.ts": {
    "typescript(no-misused-promises)": 2
@@ -2006,7 +1996,7 @@
    "typescript(no-unnecessary-type-conversion)": 3,
    "typescript(no-unsafe-assignment)": 1,
    "typescript(prefer-nullish-coalescing)": 12,
-   "typescript(prefer-optional-chain)": 10,
+   "typescript(prefer-optional-chain)": 5,
    "typescript(restrict-template-expressions)": 1,
    "unicorn(no-useless-fallback-in-spread)": 2
   },
