@@ -3,6 +3,8 @@
    a button another way in changes it in this file. */
 import { vi } from 'vitest'
 import { sameWorkout } from '@forklift/core/workout-date'
+import { takeIn } from '@forklift/core/scale-log'
+import { instantAt } from '@forklift/core/time'
 import { addWeighIn, editWeighIn, readingsOf, removeWeighIn } from '@forklift/core/weigh-ins'
 import { isRecordField } from '../../lib/profile-records.ts'
 import { BASE, OTHER, USER, thisApp } from './world.js'
@@ -194,6 +196,11 @@ export const EDITS = {
     const to = { d: y % 5 ? d : '2026-12-0' + (1 + (y % 4)), at: timeOf(n), w: bodyWeight(S, kg) }
     if (read.length && y % 3) editWeighIn(S, d, at(read, y).id, to, now)
     else addWeighIn(S, { ...to, id: 'm' + n, t: now })
+  },
+  // From the scale: it has its moment and its values on it, and one that is there within minutes of it gets those.
+  'step on the scale'(S, { n, kg, x }) {
+    const t = instantAt('2026-12-0' + (1 + (x % 4)), timeOf(n))
+    takeIn(S, [{ t, kg, src: 'scale', values: { fat: 20, ohm: 400 + n } }], { again: true })
   },
   'delete weigh-in'(S, { x, y, now }) {
     const day = at(S.bodyweight, x)

@@ -46,6 +46,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ReportPlugin.class);
         registerPlugin(SaveFilePlugin.class);
         registerPlugin(ScalePlugin.class);
+        registerPlugin(OpenScalePlugin.class);
         ReportPlugin.restored = savedInstanceState != null;
         // Text size "Like the phone": the system font scale goes to the page, not to the WebView's zoom.
         registerPlugin(TextScalePlugin.class);

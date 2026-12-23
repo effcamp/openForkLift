@@ -18,7 +18,7 @@ Each category is **Off**, **See** or **Change directly**:
 |---|---|---|
 | Workouts | the workout history, confirmed weights, your own exercises | Change directly |
 | Plans & routines | routines, the weekly plan, the floating week (`queue`), rotations, programmes, date targets, your own exercises, how each exercise is loaded (per side or a single stack, the bar or machine weight) | Change directly |
-| Body weight | weigh-ins, goal weight, weekly rate | Change directly |
+| Body weight | weigh-ins, goal weight, weekly rate. What a scale measured with a weigh-in (body fat, water, muscle) comes with it only when Body measurements is allowed as well | Change directly |
 | Body measurements | check-ins and your own fields | Change directly |
 | Notes | day notes, standing exercise notes | See |
 | Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (the diary only) |

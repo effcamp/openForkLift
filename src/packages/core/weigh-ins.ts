@@ -246,7 +246,7 @@ export function settleAll<S extends WeighInState | null | undefined>(S: S, mode:
 /* ---- changing them ---- */
 
 /** Writes the readings of these days (S mutated); a day left without any goes. */
-function putDays(S: WeighInState, days: Map<ISODate, readonly StoredReading[]>, mode: string): void {
+export function putDays(S: WeighInState, days: Map<ISODate, readonly StoredReading[]>, mode: string): void {
   const rest = list(S.bodyweight).filter(b => b && !days.has(b.d)) as WeighInDay[]
   const made = [...days].filter(([, ins]) => ins.length).map(([d, ins]) => dayFrom(d, ins, mode))
   S.bodyweight = [...rest, ...made].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
@@ -261,10 +261,24 @@ function isBack(S: WeighInState, id: string): void {
   S.weighInsGone = Object.fromEntries(Object.entries(S.weighInsGone).filter(([k]) => k !== id))
 }
 
+/** The one of a day that `r` is a correction of: by its id, or for a typed one a typed one of that minute, or what a scale gave
+    of the same weigh-in. Of that the typed weight counts, and what the scale said stays on it. */
+function sameOf(had: readonly StoredReading[], r: Reading, unit: unknown): StoredReading | undefined {
+  const isTyped = (x: StoredReading): boolean => !x.src && !!r.at && clockIn(x) === r.at
+  const same = had.find(x => String(x.id) === r.id || (!r.src && isTyped(x)))
+  const own = r.src ? null : measured(r, unit)
+  if (same || !own) return same
+  return had.find(x => {
+    const was = x.src ? cleanReading(x) : null
+    const seen = was && measured(was, unit)
+    return !!seen && sameWeighIn(seen, own)
+  })
+}
+
 /**
  * Adds a reading to S.bodyweight (mutated): on day `d` at time `at` ('HH:MM'). A reading at the
  * same time on that day is corrected instead (a second save of the same weigh-in), unless one of
- * them was read in from elsewhere. `t` is when it was entered; the rest as in the
+ * them was read in from elsewhere. One typed is also a correction of the same weigh-in from a scale (sameWeighIn). `t` is when it was entered; the rest as in the
  * header. Returns the reading, or null when the weight is no weight.
  */
 export function addWeighIn(
@@ -287,7 +301,7 @@ export function addWeighIn(
     ...(body ? { body } : {})
   }
   const had = storedOn(S, d)
-  const same = had.find(x => String(x.id) === r.id || (!src && !x.src && tm && clockIn(x) === tm))
+  const same = sameOf(had, r, S.unit)
   const next = same ? { ...same, ...r, id: String(same.id) } : r
   if (same && !src) {
     delete next.src
