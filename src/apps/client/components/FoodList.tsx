@@ -428,12 +428,14 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
     trpc.food.foods.external.mutationOptions({
       trpc: ALONE,
       onError: (e, { provider }) => {
-        // the provider is busy or down (a 429 or 5xx passed on by the server): say who, not "something"
+        // too many searches (429), or the provider is down (a 5xx passed on by the server): say which, and who
         const st = (e as { status?: number }).status
         toast(
-          st === 429 || (st && st >= 500)
-            ? t('{0} did not answer. Try again in a minute.', PROVIDER[provider].name)
-            : e.message
+          st === 429
+            ? t('Too many online searches in the last minute. Try again in a minute.')
+            : st && st >= 500
+              ? t('{0} did not answer. Try again in a minute.', PROVIDER[provider].name)
+              : e.message
         )
       }
     })

@@ -69,7 +69,8 @@ export interface Food {
 /** GET /barcode/:code: the catalogue (or a provider, which stores it there) knew the code, or not. */
 export type BarcodeLookup =
   | { status: 'found'; origin: 'local' | 'provider'; provider: string | null; food: Food }
-  | { status: 'not_found'; barcode: string; providerErrors: string[] }
+  /** `providerErrors`: nobody could be asked, so it may exist. `busy`: because of too many lookups in the last minute. */
+  | { status: 'not_found'; barcode: string; providerErrors: string[]; busy?: true }
   | { status: 'invalid' }
 
 /** A catalogue group and how many foods are in it (GET /foods/categories). */

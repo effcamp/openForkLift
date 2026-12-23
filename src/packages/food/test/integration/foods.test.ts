@@ -195,6 +195,15 @@ describe('barcode lookup', () => {
     expect(b.json.status).toBe('found')
   })
 
+  it('says that it is too busy to ask, and does not take that for a miss', async () => {
+    vi.stubGlobal('fetch', vi.fn<() => Promise<Response>>(async () => new Response('', { status: 429 })))
+    const busy = await run(alice, 'foods.barcode', { code: '2001234510226' })
+    expect(busy.json).toMatchObject({ status: 'not_found', busy: true, providerErrors: [expect.any(String)] })
+    const ok = vi.fn<() => Promise<Response>>(async () => new Response(JSON.stringify({ status: 1, product: { code: '2001234510226', product_name: 'Later', nutriments: { 'energy-kcal_100g': 100 } } })))
+    vi.stubGlobal('fetch', ok)
+    expect(await run(alice, 'foods.barcode', { code: '2001234510226' })).toMatchObject({ json: { status: 'found' } })
+  })
+
   it('reports timeouts', async () => {
     vi.stubGlobal('fetch', vi.fn((_u: string, init: RequestInit) => new Promise((_, rej) => init.signal!.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))))
     process.env.OFF_TIMEOUT_MS = '600'

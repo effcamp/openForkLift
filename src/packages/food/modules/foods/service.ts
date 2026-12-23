@@ -367,7 +367,7 @@ function providerHttpError(e: unknown): HttpError {
 
 export type BarcodeResult =
   | { status: 'found'; origin: 'local' | 'provider'; provider?: string; food: Food }
-  | { status: 'not_found'; barcode: string; providerErrors: string[] }
+  | { status: 'not_found'; barcode: string; providerErrors: string[]; busy?: true }
   | { status: 'invalid' }
 
 const negativeCache = new Map<string, number>()
@@ -414,6 +414,7 @@ export async function lookupBarcode(db: Db, userId: string, raw: string, format?
   if (pending) return pending
   const p = (async (): Promise<BarcodeResult> => {
     const errors: string[] = []
+    let busy = false
     for (const provider of barcodeProviders()) {
       if (!provider.lookupBarcode) continue
       try {
@@ -425,12 +426,13 @@ export async function lookupBarcode(db: Db, userId: string, raw: string, format?
         const stored = await localBarcode(db, userId, keys)
         if (stored) return { status: 'found', origin: 'provider', provider: provider.name, food: stored }
       } catch (e) {
+        if (e instanceof ProviderError && e.kind === 'rate_limited') busy = true
         errors.push(e instanceof ProviderError ? `${e.provider}: ${e.message}` : String((e as Error).message))
       }
     }
     // only cache a clean miss; a provider error should be retried
     if (errors.length === 0) negativeCache.set(n.canonical, Date.now() + NEGATIVE_TTL)
-    return { status: 'not_found', barcode: n.canonical, providerErrors: errors }
+    return { status: 'not_found', barcode: n.canonical, providerErrors: errors, ...(busy ? { busy } : {}) }
   })()
   inflight.set(n.canonical, p)
   try {

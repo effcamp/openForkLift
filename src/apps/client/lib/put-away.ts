@@ -43,7 +43,9 @@ export function putAwaySession(say: (c: ScanCard) => void, close: () => void) {
       s.was = before ?? (pantryRead() ? 'new' : 'unsent')
       s.card = {
         title: s.card.title,
-        text: t('No connection. It is kept, and looked up later.'),
+        text: r.busy
+          ? t('Too many lookups in the last minute. It is kept, and looked up soon.')
+          : t('No connection. It is kept, and looked up later.'),
         buttons: [UNDO()]
       }
       return

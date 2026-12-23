@@ -1,7 +1,8 @@
 // Open Food Facts: packaged foods, brands, barcodes, label nutrients.
 // Data: ODbL 1.0 (attribution + share-alike for the database). Images: CC BY-SA 3.0.
 // API etiquette (https://openfoodfacts.github.io/openfoodfacts-server/api/): send a descriptive
-// User-Agent, at most 100 product reads/min and 10 searches/min. ProviderThrottle enforces that.
+// User-Agent, at most 15 product reads and 10 searches a minute from one IP address, which is this
+// server's for everyone on it. ProviderThrottle enforces that. Read there on 2026-12-23.
 
 import { allBarcodeKeys, normalizeBarcode } from '@forklift/contract/food/barcode'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
@@ -291,7 +292,7 @@ export function hasUsableLabel(f: NormalizedFood): boolean {
   return f.barcode !== null && n.energy !== undefined && n.protein !== undefined && n.fat !== undefined && n.carbohydrate !== undefined && !f.qualityFlags.includes('implausible')
 }
 
-const readThrottle = new ProviderThrottle('Open Food Facts', 100, 60_000)
+const readThrottle = new ProviderThrottle('Open Food Facts', 15, 60_000)
 const searchThrottle = new ProviderThrottle('Open Food Facts', 10, 60_000)
 
 export function offAdapter(): FoodSourceAdapter {
@@ -302,7 +303,7 @@ export function offAdapter(): FoodSourceAdapter {
     name: 'Open Food Facts',
     license: LICENSES.off,
     async lookupBarcode(gtin, signal) {
-      readThrottle.take()
+      await readThrottle.take()
       const url = `${c.OFF_BASE_URL}/api/v2/product/${encodeURIComponent(gtin)}.json?fields=${OFF_FIELDS}`
       const r = await fetchJson('Open Food Facts', url, { headers, signal, timeoutMs: c.OFF_TIMEOUT_MS })
       const data = r.data as any
@@ -310,7 +311,7 @@ export function offAdapter(): FoodSourceAdapter {
       return normalizeOffProduct({ ...data.product, code: data.product.code ?? data.code ?? gtin })
     },
     async search(query, opts = {}) {
-      searchThrottle.take()
+      await searchThrottle.take()
       const u = new URL(`${c.OFF_BASE_URL}/cgi/search.pl`)
       u.searchParams.set('search_terms', query)
       u.searchParams.set('search_simple', '1')

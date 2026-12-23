@@ -21,18 +21,31 @@ export async function fetchJson(provider: string, url: string, init: RequestInit
   }
 }
 
-/** A client-side token bucket so we stay inside a provider's published request limits. */
+/** The longest a request waits for its turn. The phone gives a lookup 20 seconds, the provider's own answer included. */
+const LONGEST_WAIT_MS = 6_000
+/** Requests don't take equally long to arrive, so the provider can see two closer together than they were sent. */
+const MARGIN_MS = 1_000
+
+/**
+ * Keeps this server inside a provider's published limit: `max` requests in any `windowMs`. One too many waits
+ * for its turn when that is seconds away, and is refused as `rate_limited` when it is not.
+ */
 export class ProviderThrottle {
-  private stamps: number[] = []
+  /** when each request went, or will go, in order */
+  private turns: number[] = []
   constructor(
     private provider: string,
     private max: number,
     private windowMs: number,
   ) {}
-  take() {
+  async take(): Promise<void> {
     const now = Date.now()
-    this.stamps = this.stamps.filter((t) => now - t < this.windowMs)
-    if (this.stamps.length >= this.max) throw new ProviderError(this.provider, 'rate_limited', `${this.provider} request budget used up, try again in a minute`)
-    this.stamps.push(now)
+    const window = this.windowMs + MARGIN_MS
+    this.turns = this.turns.filter((t) => now - t < window)
+    const before = this.turns.at(-this.max)
+    const turn = before === undefined ? now : before + window
+    if (turn - now > LONGEST_WAIT_MS) throw new ProviderError(this.provider, 'rate_limited', `Too many requests to ${this.provider} in the last minute, try again in a minute`)
+    this.turns.push(turn)
+    if (turn > now) await new Promise((r) => setTimeout(r, turn - now))
   }
 }

@@ -67,6 +67,15 @@ describe('the pantry', () => {
     expect(after.food?.last).toMatchObject({ amount: 60, unit: 'g' })
   })
 
+  it('does not keep a barcode as unknown that could not be looked up yet: the phone sends it again', async () => {
+    const none = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn<() => Promise<Response>>(async () => new Response('', { status: 429 })))
+    const r = await run(alice, 'pantry.put', { barcode: LATER })
+    expect(r).toMatchObject({ status: 429, json: { error: { code: 'provider_rate_limited' } } })
+    expect(await names()).not.toContain(LATER)
+    vi.stubGlobal('fetch', none)
+  })
+
   it('keeps a barcode nobody knows, once, and gives it the food added for it later', async () => {
     expect((await put({ barcode: UNKNOWN }))).toEqual({ was: 'new', barcode: UNKNOWN, food: null })
     expect((await put({ barcode: UNKNOWN })).was).toBe('home')
