@@ -237,7 +237,7 @@ function Look({
         >
           {line(fresh, t('New'), span(would.added))}
           {line(would.completed, t('Here already, get more values'))}
-          {line(would.known, t('Here already'), t('For instance from Health Connect. They do not come twice.'))}
+          {line(would.known, t('Here already'), t('They do not come twice.'))}
           {line(would.removed, t('Deleted in ForkLift'), t('They stay deleted.'))}
           {line(from.without + would.refused, t('Without a usable weight'), t('Left out.'))}
         </Section>

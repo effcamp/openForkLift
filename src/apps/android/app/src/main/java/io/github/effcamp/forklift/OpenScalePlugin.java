@@ -80,7 +80,7 @@ public class OpenScalePlugin extends Plugin {
     /** { user } : everything openScale has of this user (OpenScaleRead.result). */
     @PluginMethod
     public void history(PluginCall call) {
-        Long user = call.getLong("user");
+        Integer user = call.getInt("user"); // getLong knows no small number
         if (user == null) {
             call.reject("no user");
             return;

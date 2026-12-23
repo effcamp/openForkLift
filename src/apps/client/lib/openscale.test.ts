@@ -17,7 +17,7 @@ const KEPT = [
   'comment'
 ]
 const names: OpenScaleHistory['names'] = { 'builtin.bmi': { name: 'bmi', derived: true } }
-for (const name of KEPT) names['builtin.' + name] = { name, derived: false }
+for (const name of KEPT) names['builtin.' + name] = { name: name.toUpperCase(), derived: false }
 const of = (...weighIns: OpenScaleHistory['weighIns']): OpenScaleHistory => ({ weighIns, names })
 
 describe('from openScale', () => {
@@ -76,7 +76,7 @@ describe('from openScale', () => {
       [T, 79, {}],
       [T + 1, 80, {}]
     ])
-    expect(got).toMatchObject({ without: 2, left: ['comment', 'waist'] })
+    expect(got).toMatchObject({ without: 2, left: ['Comment', 'Waist'] })
   })
 
   it('is not there in a browser', async () => {
