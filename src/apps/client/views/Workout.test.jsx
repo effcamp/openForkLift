@@ -1830,12 +1830,6 @@ describe('workout list view', () => {
 // The card slid in during a swipe is the card that lands (renderPreview). Rendered without the
 // progression line, it grew by that line the moment it snapped into place.
 
-// The same for a superset: its card slid in without the header's Unpair button, and the header's
-// words moved over as the card landed and the button appeared.
-
-// And for a lone exercise with Settings' "Make superset" buttons on: it slid in without them, and
-// they appeared, pushing the card down, as it landed.
-
 // Issue #275: the card says what the routine planned, in every view, and when the rows opened
 // somewhere else — progression moved them, or they carry last session's reps.
 describe('the plan line', () => {
@@ -2247,7 +2241,7 @@ describe('workout controls: the more menu and the set menu', () => {
     await act(async () => { container.querySelector('button[aria-label^="More"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(mocks.menuSheet).toHaveBeenCalledOnce()
     expect(menuItemsOf(lastMenu()).map(it => it.label)).toEqual(expect.arrayContaining([
-      'Add note', 'How to do it', 'Add warm-up set', 'Make superset with next', 'Swap exercise', 'Move up', 'Move down', 'Remove exercise',
+      'Add note', 'How to do it', 'Add warm-up set', 'Superset with…', 'Swap exercise', 'Move up', 'Move down', 'Remove exercise',
     ]))
     expect(item('Move up').disabled).toBe(true)
     expect(item('Move down').disabled).toBe(false)
@@ -2546,10 +2540,10 @@ describe('workout controls: the more menu and the set menu', () => {
 
   it('brings the legacy button rows back per switch', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, {
-      wc: { setShortcuts: true, pairButtons: true, exerciseButtons: true },
+      wc: { setShortcuts: true, exerciseButtons: true },
     })
     const labels = [...container.querySelectorAll('button')].map(b => b.textContent.trim())
-    expect(labels).toEqual(expect.arrayContaining(['+ Drop', 'Add warm-up set', 'Remove set', 'Make superset with next', 'Move up', 'Swap exercise', 'Remove exercise']))
+    expect(labels).toEqual(expect.arrayContaining(['+ Drop', 'Add warm-up set', 'Remove set', 'Move up', 'Swap exercise', 'Remove exercise']))
   })
 
   it('drops the +/- buttons when steppers are off and keeps the number field', async () => {
@@ -2735,11 +2729,6 @@ describe('set-row column header', () => {
       'Set 1: Drop 1: Reps: Decrease, Barbell Bench Press', 'Set 1: Drop 1: Reps, Barbell Bench Press', 'Set 1: Drop 1: Reps: Increase, Barbell Bench Press', 'Set 1: Drop 1: Remove, Barbell Bench Press',
     ]))
     expect(subs.filter(n => /Press: (In|De)crease$/.test(n))).toEqual([])
-  })
-  it('names each superset’s Unpair in the list view', async () => {
-    await mount([exercise('0025', [false], { sg: 'a' }), exercise('0027', [false], { sg: 'a' }), exercise('0031', [false], { sg: 'b' }), exercise('0032', [false], { sg: 'b' })], 0, { active: { workoutView: 'list' } })
-    const unpair = [...container.querySelectorAll('.ss-hd button')].map(b => [b.getAttribute('aria-label'), b.textContent.trim()])
-    expect(unpair).toEqual([['Superset 1 / 2: Unpair', 'Unpair'], ['Superset 2 / 2: Unpair', 'Unpair']])
   })
   // The L/R rows carry a badge in front of the weight cell that a straight row does not have, so
   // the shared header needs to know it is sitting over per-side rows to offset its columns (QA C5).
@@ -3090,15 +3079,15 @@ describe('the workout screen chrome (v1.3.11)', () => {
 
   // v1.4.4 ("the ⋯ menu has a lot lot lot"): the five reached for at the gym on show, the rest in
   // one More fold, grouped, and Remove on its own at the end.
-  it('groups the exercise menu: six on show, the rest under More, and Remove on its own', async () => {
+  it('groups the exercise menu: seven on show, the rest under More, and Remove on its own', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])])
     await openMore()
     const groupsOf = sections => sections.map(g => g.more ? ['More', groupsOf(g.more)] : [g.title, g.items.filter(Boolean).map(it => it.label)])
     expect(groupsOf(lastMenu().sections)).toEqual([
-      [undefined, ['Add note', 'Skip', 'Swap exercise', 'Add warm-up set', 'Rest timer', 'History']],
+      [undefined, ['Add note', 'Skip', 'Swap exercise', 'Superset with…', 'Add warm-up set', 'Rest timer', 'History']],
       ['More', [
         ['Exercise', ['Exercise settings', 'Plate loading', 'How to do it']],
-        ['Order and supersets', ['Make superset with next', 'Move up', 'Move down']],
+        ['Order', ['Move up', 'Move down']],
         ['This session', ['Don’t count for progression']],
       ]],
       [undefined, ['Remove exercise']],

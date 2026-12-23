@@ -8,14 +8,12 @@ import { exerciseNameClass, exerciseNameFor, t, tn } from '@forklift/core/i18n'
 import { supersetMeta } from '@forklift/core/superset-meta'
 import CircuitCard from '../../../components/CircuitCard.tsx'
 import Icon from '../../../components/Icon.tsx'
-import { Button } from '../../../components/ui.tsx'
 import { nameIn } from '../../../lib/a11y-name.ts'
 import { fmtRest } from '../../../lib/duration.ts'
 import type { useListReorder } from '../../../lib/use-list-reorder.ts'
 import { ExerciseBlock } from '../ExerciseBlock.tsx'
 import type { LiveEntry } from '../types.ts'
 import { blockProps } from './block-props.ts'
-import { pairAt, unpairAt } from './entry-edits.ts'
 import type { Flow } from './flow.ts'
 import { focusUnit } from './moves.ts'
 import { allDone, doneSets, type Session } from './session.ts'
@@ -156,21 +154,11 @@ function SupersetUnit({ w, flow, list, working, at }: UnitProps) {
   const u = units[at]!
   return (
     <div className="ss-card">
-      <div className="ss-hd" style={{ justifyContent: 'space-between' }}>
+      <div className="ss-hd">
         <span className="row" style={{ gap: 5 }}>
           <Icon name="link" />
           {supersetTitle(A.entries, u)}
         </span>
-        <Button
-          size="xs"
-          variant="ghost"
-          icon="link"
-          title={t('Unpair')}
-          aria-label={nameIn(labelOf(w, at), t('Unpair'))}
-          onClick={() => unpairAt(u[0]!)}
-        >
-          {t('Unpair')}
-        </Button>
       </div>
       {u.map((idx: number, k: number) => {
         const entry = A.entries[idx]!
@@ -194,16 +182,8 @@ function SupersetUnit({ w, flow, list, working, at }: UnitProps) {
 }
 
 function SingleUnit({ w, flow, working, at }: UnitProps) {
-  const { A, units } = w
-  const idx = units[at]![0]!
-  return (
-    <ExerciseBlock
-      listed={units.length > 1}
-      onPairPrev={idx > 0 ? () => pairAt(idx - 1, idx) : null}
-      onPairNext={idx < A.entries.length - 1 ? () => pairAt(idx, idx + 1) : null}
-      {...blockProps(w, flow, idx, working)}
-    />
-  )
+  const { units } = w
+  return <ExerciseBlock listed={units.length > 1} {...blockProps(w, flow, units[at]![0]!, working)} />
 }
 
 export function UnitCard(p: UnitProps) {

@@ -1351,9 +1351,6 @@ function AdvancedPage({ p }: { p: PageCtx }) {
             onChange={v => setWc('muscleMap', v)}
           />
         </Row>
-        <Row icon="link" iconTint="var(--blue)" title={t('Superset buttons in the exercise header')}>
-          <Switch checked={wc.pairButtons} onChange={v => setWc('pairButtons', v)} />
-        </Row>
         <Row icon="swap" iconTint="var(--teal)" title={t('Move, swap and remove buttons below the exercise')}>
           <Switch checked={wc.exerciseButtons} onChange={v => setWc('exerciseButtons', v)} />
         </Row>

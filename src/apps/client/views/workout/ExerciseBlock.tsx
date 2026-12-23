@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import Media from '../../components/Media.tsx'
 import { blockOf } from './block.ts'
-import { ExerciseTags, ExerciseTitle, NotCounted, PairButtons } from './ExerciseHead.tsx'
+import { ExerciseTags, ExerciseTitle, NotCounted } from './ExerciseHead.tsx'
 import { ExerciseNotes } from './ExerciseNotes.tsx'
 import { guidanceOf, ProgressionLines } from './ProgressionLines.tsx'
 import { pastOf } from './past.ts'
@@ -31,7 +31,6 @@ export function ExerciseBlock(props: BlockProps) {
       <Media ex={b.ex} key={b.entry.id} compact={props.compact} mini />
       <ExerciseTitle b={b} facts={{ lastDay: past.last?.d, rule: guidance?.policyLabel }} />
       <NotCounted b={b} />
-      <PairButtons b={b} />
       <ExerciseTags b={b} best={past.best} />
       <ExerciseNotes b={b} />
       <ReferenceLine b={b} past={past} />

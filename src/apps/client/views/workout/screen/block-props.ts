@@ -14,6 +14,7 @@ import { confirmRemoveExercise } from './remove-exercise.tsx'
 import { copyActiveSet, deleteActiveSet } from './rows.ts'
 import type { Session } from './session.ts'
 import { canSkip, skipExercise } from './skip-exercise.ts'
+import { supersetItems } from './supersets.ts'
 import { tickByHand } from './tick.ts'
 
 export const blockProps = (w: Session, flow: Flow, idx: number, busy: boolean): BlockProps => ({
@@ -40,6 +41,7 @@ export const blockProps = (w: Session, flow: Flow, idx: number, busy: boolean): 
   onSkip: canSkip(w.A, idx) ? () => skipExercise(flow, idx) : null,
   onSwap: () => swapActiveWorkoutExercise(idx),
   onSwapBackup: (id: string) => swapActiveWorkoutToBackup(idx, id),
+  supersetItems: () => supersetItems(flow, idx),
   onMoveUp: () => moveUnitAt(flow, idx, -1, true),
   onMoveDown: () => moveUnitAt(flow, idx, 1, true),
   canMoveUp: canMoveActiveWorkoutEntry(w.A, idx, -1),

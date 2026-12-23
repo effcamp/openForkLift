@@ -174,7 +174,9 @@ function useVisibleExercise(id: string | undefined, cur: number, dom: Dom) {
 // to do, so if it now sits under the header or low on the screen with little more than its title
 // showing, it glides up under the header. Where it is already in reach the page stays put. Run
 // after a closing sheet has put the page back (the effort picker ticks the set as it closes).
-function useRevealNext(cur: number, flow: Flow, dom: Dom) {
+function useRevealNext({ cur, unitKeys, units }: Session, flow: Flow, dom: Dom) {
+  // The unit too: an exercise that leaves for a superset may hand the marker's index to the next one.
+  const unitKey = unitKeys[units.findIndex(u => u.includes(cur))]
   useEffect(() => {
     if (!flow.current.reveal) return
     flow.current.reveal = false
@@ -192,7 +194,7 @@ function useRevealNext(cur: number, flow: Flow, dom: Dom) {
       if (!screen || (top >= under && top <= screen * 0.55)) return
       scrollToUnit(dom, el, true)
     })
-  }, [cur])
+  }, [cur, unitKey])
 }
 
 export function useListScroll(session: Session, flow: Flow): ListScroll {
@@ -219,6 +221,6 @@ export function useListScroll(session: Session, flow: Flow): ListScroll {
     const frame = showUnit('.wl-unit.cur')
     return () => cancelFrame(frame)
   }, [])
-  useRevealNext(cur, flow, dom)
+  useRevealNext(session, flow, dom)
   return { ...dom, visible, setVisible, showUnit, bindEx: refs.bindEx, bindSet: refs.bindSet }
 }

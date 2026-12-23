@@ -1,6 +1,7 @@
 // The open workout as its screen reads it, and what it hands each exercise's block.
 import { useStore, type StoreState } from '../../store/useStore.ts'
 import type { StoreApi, UseBoundStore } from 'zustand'
+import type { MenuItem } from '../../sheets/MenuSheet.tsx'
 import type { GuidedPlan } from '../../lib/progression-copy.ts'
 import type { EffortKind } from '@forklift/core/history'
 import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
@@ -57,8 +58,8 @@ export interface BlockProps {
   onRemoveSetAt?: (i: number) => void
   onCopySetAt?: (i: number) => void
   onStartTimed: (i: number, onFocusProgress?: FocusProgress) => void
-  onPairPrev?: (() => void) | null
-  onPairNext?: (() => void) | null
+  /** The menu's lines about supersets, for the workout as it stands when the menu opens (screen/supersets.ts). */
+  supersetItems: () => MenuItem[]
   onSetRowRef?: (i: number, el: HTMLElement | null) => void
   onProgressionSettings: (() => void) | null
   onRest: (() => void) | null

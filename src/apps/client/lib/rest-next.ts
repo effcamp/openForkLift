@@ -12,6 +12,21 @@ import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 const notDone = (s: SetRow | null | undefined): boolean =>
   !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
 
+type FirstOpen = (idx: number) => { idx: number; i: number } | null
+
+// Within a superset, after a set of `at`. The marker is on who comes next, also for an exercise that joined during its
+// rest and goes last; without it, round and round.
+function nextInUnit(unit: number[], at: number, cur: number, firstOpen: FirstOpen): ReturnType<FirstOpen> {
+  const marked = cur !== at && unit.includes(cur) ? firstOpen(cur) : null
+  if (marked) return marked
+  const k = unit.indexOf(at)
+  for (let j = 1; j <= unit.length; j++) {
+    const hit = firstOpen(unit[(k + j) % unit.length] ?? at)
+    if (hit) return hit
+  }
+  return null
+}
+
 /**
  * The set that comes after a rest started by entry `forIdx`: in a superset the next exercise of
  * the group that still has a set to do (round and round), else the same exercise, else the next
@@ -23,7 +38,7 @@ export function nextSetAfter(
 ): { idx: number; i: number } | null {
   const entries = active?.entries || []
   if (!entries.length) return null
-  const firstOpen = (idx: number): { idx: number; i: number } | null => {
+  const firstOpen: FirstOpen = idx => {
     const i = (entries[idx]?.sets || []).findIndex((s, k) => notDone(s) && !isOff(entries[idx], k))
     return i >= 0 ? { idx, i } : null
   }
@@ -32,16 +47,8 @@ export function nextSetAfter(
       ? forIdx
       : active?.cur || 0
   const unit = supersetUnits(entries).find(u => u.includes(at)) || [at]
-  if (unit.length > 1) {
-    const k = unit.indexOf(at)
-    for (let j = 1; j <= unit.length; j++) {
-      const hit = firstOpen(unit[(k + j) % unit.length] ?? at)
-      if (hit) return hit
-    }
-  } else {
-    const hit = firstOpen(at)
-    if (hit) return hit
-  }
+  const near = unit.length > 1 ? nextInUnit(unit, at, active?.cur ?? at, firstOpen) : firstOpen(at)
+  if (near) return near
   for (let j = 1; j < entries.length; j++) {
     const hit = firstOpen((at + j) % entries.length)
     if (hit) return hit
