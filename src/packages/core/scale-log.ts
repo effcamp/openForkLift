@@ -99,10 +99,10 @@ const wins = (src: ScaleSource, over: unknown): boolean =>
 export interface Taken {
   /** The unit of the readings in it. */
   unit: WeightUnit
-  /** Each reading that was changed, as it was before; null for a new one. */
-  readings: { id: string; before: StoredReading | null }[]
-  /** The hub's copies of values that are on a weigh-in now. */
-  copies: { key: string; was: BodyCompRecord }[]
+  /** Each reading that was changed, as it was before, null for a new one, and as it was left. */
+  readings: { id: string; before: StoredReading | null; after: StoredReading }[]
+  /** The hub's copies of values that are on a weigh-in now, with the id of that. */
+  copies: { key: string; was: BodyCompRecord; id: string }[]
 }
 export interface TakenIn extends Taken {
   /** New weigh-ins. */
@@ -196,9 +196,9 @@ interface Kept extends Seen {
   exact: boolean
 }
 const idOf = (src: ScaleSource, t: Millis): string => (src === 'scale' ? 's' : 'o') + t.toString(36)
-/** Whether a weigh-in of our scale was deleted in the log since. */
-export const isDeleted = (log: WeighInLog, t: Millis): boolean =>
-  Object.hasOwn(log.weighInsGone ?? {}, idOf('scale', t))
+/** Whether a weigh-in of our scale was deleted in the log since, also under the id of the one it was put on. */
+export const isDeleted = (log: WeighInLog, w: Seen): boolean =>
+  Object.hasOwn(log.weighInsGone ?? {}, idOf('scale', w.t)) || wasRemoved(log, w)
 
 /** One run of takeIn: the log being changed, and where everything in it is. */
 class Run {
@@ -309,17 +309,17 @@ class Run {
     near: Millis
   ): void {
     this.readings.set(r)
-    this.out.readings.push({ id: r.id, before })
+    this.out.readings.push({ id: r.id, before, after: r })
     const { seen } = r
     if (seen) this.keep({ ...seen, id: r.id, exact: true })
     this.isBack(r.id, w)
-    for (const k of Object.keys(w.values) as BodyKind[]) for (const t of new Set([w.t, near])) this.dropCopy(k, t)
+    for (const k of Object.keys(w.values) as BodyKind[]) for (const t of new Set([w.t, near])) this.dropCopy(k, t, r.id)
   }
-  private dropCopy(k: BodyKind, t: Millis): void {
+  private dropCopy(k: BodyKind, t: Millis, id: string): void {
     const c = this.copies.near(t, x => x.k === k && !this.dropped.has(x.key) && Math.abs(x.t - t) <= SAME_MOMENT_MS)
     if (!c) return
     this.dropped.add(c.key)
-    this.out.copies.push({ key: c.key, was: c.was })
+    this.out.copies.push({ key: c.key, was: c.was, id })
   }
   /** Puts all of it into the log. */
   done(): TakenIn {
@@ -349,9 +349,16 @@ export function takeIn(log: WeighInLog, weighIns: readonly ScaleWeighIn[], o: Ta
   return run.done()
 }
 
+/** Whether what a scale said on a reading is still what was written there. */
+const saysAs = (now: StoredReading, was: StoredReading): boolean =>
+  now.seen?.t === was.seen?.t &&
+  now.seen?.kg === was.seen?.kg &&
+  (!now.src || now.src === was.src) &&
+  BODY_KINDS.every(k => now.body?.[k] === was.body?.[k])
+
 /**
- * Takes it back: everything as it was before. What was changed by hand since stays. `goneAt`: what was new counts as
- * deleted then, so that no copy of it comes from the health hub. Without it, it may come again.
+ * Takes it back: everything as it was before. What was changed since, by hand or by the scale, stays. `goneAt`: what was
+ * new counts as deleted then, so that no copy of it comes from the health hub. Without it, it may come again.
  */
 export function undoTaken(log: WeighInLog, taken: Taken, goneAt?: Millis): void {
   const readings = new Readings(log)
@@ -360,23 +367,29 @@ export function undoTaken(log: WeighInLog, taken: Taken, goneAt?: Millis): void 
   const turned = (w: number): number =>
     unit === taken.unit ? w : Math.round((unit === 'lb' ? w * LB_PER_KG : w / LB_PER_KG) * 10) / 10
   const gone: NonNullable<WeighInLog['weighInsGone']> = {}
-  for (const { id, before } of [...taken.readings].reverse()) {
+  const undone = new Set<string>()
+  for (const { id, before, after } of [...taken.readings].reverse()) {
     const now = readings.get(id)
-    if (!now?.d) continue
+    if (!now?.d || !saysAs(now, after)) continue
     if (before && !before.src) {
       // The weight is the typed one, however it was changed since. Only what the scale said goes.
       const { seen: _, body: __, ...typed } = now
       const { seen, body } = before
       readings.set({ ...typed, id, d: now.d, ...(seen ? { seen } : {}), ...(body ? { body } : {}) })
-    } else if (now.src && before) readings.set({ ...before, id, d: before.d ?? now.d, w: turned(before.w) })
-    else if (now.src) {
+      undone.add(id)
+    } else if (now.src && before) {
+      readings.set({ ...before, id, d: before.d ?? now.d, w: turned(before.w) })
+      undone.add(id)
+    } else if (now.src) {
       readings.remove(id)
-      if (goneAt !== undefined) gone[id] = { ...now.seen, _ts: goneAt }
+      if (goneAt === undefined) undone.add(id)
+      else gone[id] = { ...now.seen, _ts: goneAt }
     }
   }
   readings.write()
   if (Object.keys(gone).length) log.weighInsGone = { ...log.weighInsGone, ...gone }
-  const back = taken.copies.filter(c => !log.bodyComp?.[c.key]).map(c => [c.key, c.was] as const)
+  // Those of a weigh-in that stays, or that is deleted now, stay away with it.
+  const back = taken.copies.filter(c => undone.has(c.id) && !log.bodyComp?.[c.key]).map(c => [c.key, c.was] as const)
   if (back.length) log.bodyComp = { ...log.bodyComp, ...Object.fromEntries(back) }
 }
 
@@ -418,7 +431,10 @@ export function weighInsHere(log: WeighInLog): (hub: Seen) => boolean {
 }
 
 /** Tells of a value from the hub whether it belongs to a weigh-in that has one of its own, or that was deleted. */
-export function valuesHere(log: WeighInLog): (kind: BodyKind, t: Millis) => boolean {
+export function valuesHere(
+  log: WeighInLog,
+  deletedAt?: TakeInOpts['deletedAt']
+): (kind: BodyKind, t: Millis) => boolean {
   const all = new ByTime<{ t: Millis; body: BodyValues | null; gone?: true }>()
   for (const r of allReadings(log.bodyweight)) {
     const t = r.seen?.t ?? (r.src ? r.t : undefined)
@@ -428,6 +444,7 @@ export function valuesHere(log: WeighInLog): (kind: BodyKind, t: Millis) => bool
     if (isInstant(g?.t)) all.add({ t: g.t, body: null, gone: true })
   // The nearest weigh-in is the one it was measured with. One that is here counts before one of that moment that was deleted.
   return (kind, t) => {
+    if (Number(deletedAt?.(dayOf(t))) > t) return true
     const at = all.near(t, x => !x.gone) ?? all.near(t, () => true)
     const deleted = all.near(t, x => x.gone === true)
     const own = deleted && at && Math.abs(deleted.t - t) < Math.abs(at.t - t) ? deleted : at

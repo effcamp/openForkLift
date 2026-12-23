@@ -287,9 +287,11 @@ function healthReads(db: Db) {
 
 /** The weight and the body of some days as ForkLift has them, as far as these scopes may see them. */
 async function logged(db: Db, who: HealthReader, from: string, to: string) {
+  const weighIns = allows(who.scopes, 'bodyweight', 'view')
   const [weights, body] = await Promise.all([
-    allows(who.scopes, 'bodyweight', 'view') ? mod.weightsKg(db, from, to) : [],
-    allows(who.scopes, 'measurements', 'view') ? mod.bodyDays(db, from, to, LOGGED_KINDS) : []
+    weighIns ? mod.weightsKg(db, from, to) : [],
+    // What is on a weigh-in is for who may see both (tokens.ts): the weight follows from the lean mass and the fat.
+    allows(who.scopes, 'measurements', 'view') ? mod.bodyDays(db, from, to, LOGGED_KINDS, { weighIns }) : []
   ])
   return loggedReadings(weights, body)
 }

@@ -38,6 +38,22 @@ it('nor beside one that was typed from the display of the scale', () => {
   expect(S).toEqual(was)
 })
 
+// A day that v0.71 deleted whole is noted by its date alone.
+it('stays away with its whole day, also when there is a new weigh-in on it', () => {
+  const day = dayOf(T)
+  const S: Partial<State> & { unit: 'kg' } = {
+    unit: 'kg',
+    bodyweight: [],
+    bodyComp: {},
+    weighInsGone: { [day]: { _ts: T + 3_600_000 } }
+  }
+  takeIn(S, [{ t: T + 4_000_000, kg: 81, src: 'scale', values: {} }], { again: true })
+  mergeWeighIns(S, weight(T, 80.1), {})
+  expect(S.bodyweight?.[0]?.ins).toHaveLength(1)
+  expect(addBodyComp(S, fat(T, 19.8))).toEqual([])
+  expect(addBodyComp(S, fat(T + 4_000_000, 19.8))).toHaveLength(1)
+})
+
 it('stays away with its values once ours was taken back or deleted', () => {
   const S = withOurs('scale')
   removeWeighIn(S, dayOf(T), 's' + T.toString(36))

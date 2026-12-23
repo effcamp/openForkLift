@@ -2582,18 +2582,26 @@ const ops = {
       }
       noteTokenRead(t, [HEALTH_TYPES[type]?.cycle ? 'cycle' : 'health'])
     }
+    const lookAtDays = () => {
+      // The daily numbers hold nothing of cycle tracking: any type of `health` stands for them.
+      look('StepsDaily')
+      // And the weight and the body from the log, as far as it may see those.
+      noteTokenRead(
+        t,
+        (['bodyweight', 'measurements'] as const).filter(c => allows(who.scopes, c, 'view'))
+      )
+    }
     return {
       overview() {
         noteTokenRead(t, held)
         return healthData.overview(who)
       },
       days(input: Parameters<HealthData['days']>[1]) {
-        // The daily numbers hold nothing of cycle tracking: any type of `health` stands for them.
-        look('StepsDaily')
+        lookAtDays()
         return healthData.days(who, input)
       },
       day(input: Parameters<HealthData['day']>[1]) {
-        look('StepsDaily')
+        lookAtDays()
         return healthData.day(who, input)
       },
       samples(input: Parameters<HealthData['samples']>[1]) {

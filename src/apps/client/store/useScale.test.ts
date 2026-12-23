@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ScaleEvents, ScaleState } from '../lib/scale.ts'
 import type { WeighInLog } from '@forklift/core/scale-log'
-import { readingsOf, removeWeighIn } from '@forklift/core/weigh-ins'
+import { addWeighIn, readingsOf, removeWeighIn, timeOf } from '@forklift/core/weigh-ins'
 import type * as Store from './useScale.ts'
 
 const m = vi.hoisted(() => ({
@@ -375,6 +375,42 @@ describe('the log', () => {
     expect(last()?.fate).toBe('saved')
     expect(weights()).toEqual([80.4])
     expect(m.log.weighInsGone).toEqual({})
+  })
+
+  it('has one to take back when it is stepped on again after a full phone', async () => {
+    m.broken = 'disk'
+    step(80.4, 500)
+    await flush()
+    expect(last()?.fate).toBe('failed')
+    m.on.gone?.()
+    m.broken = null
+    vi.setSystemTime(NOW + 60_000)
+    step(80.3, 500)
+    expect(last()?.fate).toBe('saved')
+    s.leaveReading()
+    expect(day()).toEqual([])
+    expect(Object.keys(m.log.weighInsGone ?? {})).toHaveLength(1)
+  })
+
+  it('takes the next one after it was deleted in the list, also when it had been typed before', () => {
+    addWeighIn(m.log, { d: '2026-03-02', at: timeOf(NOW), w: 80.4, id: 'typed' })
+    step(80.4, 500)
+    removeWeighIn(m.log, '2026-03-02', 'typed')
+    m.on.gone?.()
+    vi.setSystemTime(NOW + 60_000)
+    step(80.4, 500)
+    expect(last()?.fate).toBe('saved')
+    expect(weights()).toEqual([80.4])
+  })
+
+  it('asks nothing about a bag', () => {
+    const was = structuredClone(m.log)
+    step(12.5, 0)
+    expect(last()).toMatchObject({ fate: 'light', mine: false })
+    s.keepReading()
+    s.leaveReading()
+    expect(last()?.fate).toBe('light')
+    expect(m.log).toEqual(was)
   })
 
   it('takes the next one after an Undo, however alike it is', () => {

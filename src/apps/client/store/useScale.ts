@@ -8,7 +8,7 @@
 // asks whether this phone can do it at all (refresh).
 import { create } from 'zustand'
 import { lastWeighIn, whoseWeight, type ScalePerson } from '@forklift/core/scale'
-import { isDeleted, scaleValues, type Taken } from '@forklift/core/scale-log'
+import { isDeleted, KG_MIN, scaleValues, type Taken } from '@forklift/core/scale-log'
 import { SAME_MS, sameWeighIn } from '@forklift/core/weigh-ins'
 import type { WeightUnit } from '@forklift/core/model'
 import {
@@ -22,8 +22,8 @@ import {
 } from '../lib/scale.ts'
 import { saveWeighIn, theLog, undoWeighIns } from '../lib/scale-saves.ts'
 
-/** What became of a weigh-in. `left`: not saved, because somebody said so. */
-export type Fate = 'asked' | 'saved' | 'left' | 'failed'
+/** What became of a weigh-in. `left`: not saved, because somebody said so. `light`: too light for a person, so nothing is asked. */
+export type Fate = 'asked' | 'saved' | 'left' | 'failed' | 'light'
 /** A finished weigh-in. `mine` false: only the weight is there, the rest is worked out for another body. */
 export interface ShownReading extends ScaleReading {
   mine: boolean
@@ -144,13 +144,14 @@ function heardReading(r: ScaleReading): void {
   const was = get().last
   const at = Date.now()
   // The same weigh-in, with the resistance that came late: nobody stepped on in between, or it is saved
-  // already and somebody stood on it once more. After a "No" the next one asks again.
+  // already (or should be, and there was no room) and somebody stood on it once more. After a "No" the next one asks again.
   const late = was && finished && at - was.at <= SAME_MS && Math.abs(was.kg - r.kg) <= LATE_KG
-  if (was && whole && (late || (was.fate === 'saved' && sameWeighIn({ t: was.at, kg: was.kg }, { t: at, kg: r.kg })))) {
+  const wasIn = was?.fate === 'saved' || was?.fate === 'failed'
+  if (was && whole && (late || (wasIn && sameWeighIn({ t: was.at, kg: was.kg }, { t: at, kg: r.kg })))) {
     // Unless it was deleted from the log since.
-    const isGone = was.fate !== 'left' && isDeleted(theLog(), was.at)
+    const isGone = was.fate !== 'left' && isDeleted(theLog(), { t: was.at, kg: was.kg })
     if (late || !isGone) {
-      const fate = isGone ? 'left' : was.fate === 'saved' || was.fate === 'failed' ? save(r, was.at) : was.fate
+      const fate = isGone ? 'left' : wasIn ? save(r, was.at) : was.fate
       finished = true
       whole = r
       put(shown(r, was.at, fate, was.mine, was.before), !putAway)
@@ -161,6 +162,10 @@ function heardReading(r: ScaleReading): void {
   whole = r
   taken = []
   const { bodyweight, unit } = theLog()
+  if (r.kg < KG_MIN) {
+    put(shown(r, at, 'light', false, null))
+    return
+  }
   const whose = whoseWeight(r.kg, bodyweight, unit)
   const before = lastWeighIn(bodyweight, unit)
   // Something is written, or a question is open: that shows, also when the counting was put away.
@@ -173,13 +178,13 @@ function heardReading(r: ScaleReading): void {
 /** "Yes, it is me", or after all: saves the last weigh-in. */
 export function keepReading(): void {
   const { last } = get()
-  if (!last || !whole || last.fate === 'saved') return
+  if (!last || !whole || last.fate === 'saved' || last.fate === 'light') return
   put(shown(whole, last.at, save(whole, last.at, true), true, last.before), get().card !== null)
 }
 /** "No": nothing is saved. Or Undo: what was saved is taken back. */
 export function leaveReading(): void {
   const { last } = get()
-  if (!last || !whole || last.fate === 'left') return
+  if (!last || !whole || last.fate === 'left' || last.fate === 'light') return
   // As deleted, so that no copy of it comes through the health hub. Of a "No" nothing is noted: it may be anybody's.
   if (taken.length) void undoWeighIns(taken, Date.now())
   taken = []

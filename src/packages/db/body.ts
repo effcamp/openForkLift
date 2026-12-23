@@ -52,12 +52,14 @@ export async function weightsKg(db: Db, from: string, to: string): Promise<{ dat
 
 /** What a scale said of the body besides the weight, for each day from `from` to `to`, oldest first: of each kind
     (core/body-values.ts has their units) the day's first. It is on a weigh-in (`body`), or by itself from the health hub
-    (S.bodyComp), where the phone gave it a day (`d`). None typed in Body measurements. */
+    (S.bodyComp), where the phone gave it a day (`d`). None typed in Body measurements. `weighIns` false: not what is on a
+    weigh-in, for who may not see those. */
 export async function bodyDays(
   db: Db,
   from: string,
   to: string,
-  kinds: readonly BodyKind[]
+  kinds: readonly BodyKind[],
+  { weighIns = true }: { weighIns?: boolean } = {}
 ): Promise<{ date: string; kind: BodyKind; value: number }[]> {
   const rows = await db.$client<{ date: string; kind: BodyKind; value: number }[]>`
     select distinct on (date, kind) date, kind, value from (
@@ -68,7 +70,7 @@ export async function bodyDays(
       select to_char(date, 'YYYY-MM-DD'), b.key, b.value::float, coalesce(data -> 'seen' ->> 't', data ->> 't')::float
         from gym.weigh_ins,
              jsonb_each_text(case jsonb_typeof(data -> 'body') when 'object' then data -> 'body' else '{}' end) b
-       where deleted_at is null and b.key = any(${[...kinds]}) and b.value is not null
+       where ${weighIns} and deleted_at is null and b.key = any(${[...kinds]}) and b.value is not null
     ) readings
      where date between ${from} and ${to}
      order by date, kind, t`

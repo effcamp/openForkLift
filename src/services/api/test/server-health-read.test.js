@@ -146,7 +146,9 @@ test('the weight and what a scale measured are the log’s, as far as the token 
   assert.deepEqual([weight.days[1].weightKg, weight.days[1].bodyFatPercent, weight.days[0].bodyFatPercent], [80.29, 23, undefined]);
 
   const one = (await h.ask('day', { date: '2026-06-04' }, await h.token({ health: 'view', measurements: 'view' }))).body;
-  assert.deepEqual([one.day.weightKg, one.day.leanMassKg, one.sources.leanMassKg], [80.12, 63.7, LOG]);
+  // The weight follows from what is on the weigh-in, so that takes both.
+  assert.deepEqual([one.day.weightKg, one.day.leanMassKg, one.day.bodyFatPercent], [80.12, undefined, 23]);
+  assert.equal((await days({ measurements: 'view' })).days[0].bodyFatPercent, 21, 'of the hub, on no weigh-in');
 });
 
 test('what is there, the days, last night’s heart rate and the records', async t => {

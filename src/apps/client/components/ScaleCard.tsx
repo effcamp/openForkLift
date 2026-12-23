@@ -54,7 +54,8 @@ function said(r: ShownReading, unit: WeightUnit): string {
     asked: t('Is this you?'),
     saved: t('Saved'),
     left: t('Not saved'),
-    failed: t('Could not save it')
+    failed: t('Could not save it'),
+    light: t('Not saved')
   }
   return weight + '. ' + fate[r.fate]
 }

@@ -235,7 +235,7 @@ describe('taking it back', () => {
     const T = at('07:30')
     undoTaken(log, takeIn(log, [scale(T, 81.35, { fat: 20 })]), T + MIN)
     expect(log).toMatchObject({ bodyweight: [], weighInsGone: { ['s' + T.toString(36)]: { t: T, kg: 81.35 } } })
-    expect(isDeleted(log, T)).toBe(true)
+    expect(isDeleted(log, { t: T, kg: 81.35 })).toBe(true)
     expect(takeIn(log, [old(T + 20_000, 81.4)])).toMatchObject({ added: [], removed: 1 })
     expect(valuesHere(log)('fat', T + 20_000)).toBe(true)
     expect(takeIn(log, [scale(T, 81.35)], { again: true }).added).toHaveLength(1)
@@ -249,6 +249,52 @@ describe('taking it back', () => {
     expect(allReadings(log.bodyweight)[0]).toMatchObject({ w: 179.7, seen: { kg: 81.5 }, body: { fat: 20 } })
     undoTaken(log, got)
     expect(readings(log)).toEqual([[DAY, '07:32', 179.2, 'hc']])
+  })
+})
+
+describe('what came after it', () => {
+  const T = at('07:30')
+
+  it('stays when it is taken back: what the scale said since, and a copy that was kept', () => {
+    const log: WeighInLog = {}
+    const got = takeIn(log, [old(T, 81.4, { fat: 21 })])
+    takeIn(log, [scale(T + 60_000, 81.5, { fat: 20 })])
+    undoTaken(log, got)
+    expect(readings(log)).toEqual([[DAY, '07:30', 81.5, 'scale']])
+
+    // The hub's weigh-in, filled by an import and then corrected by hand, keeps its value: not a second time in bodyComp.
+    const other = hub({}, T, 81.4, { fat: 21 })
+    const filled = takeIn(other, [old(T, 81.4, { fat: 21 })])
+    editWeighIn(other, DAY, hubId(T), { w: 80 })
+    undoTaken(other, filled)
+    expect([bodies(other), hubs(other)]).toEqual([[{ fat: 21 }], {}])
+  })
+
+  it('stays away with a weigh-in that was deleted', () => {
+    const log = hub({}, T, 81.4, { fat: 21 })
+    const got = takeIn(log, [scale(T, 81.4, { fat: 20 })])
+    removeWeighIn(log, DAY, hubId(T))
+    expect(isDeleted(log, { t: T, kg: 81.4 })).toBe(true)
+    undoTaken(log, got, T + MIN)
+    expect([log.bodyweight, hubs(log)]).toEqual([[], {}])
+  })
+
+  it.each(['kg', 'lb'] as const)('typing it again corrects it and keeps what the scale said (%s)', unit => {
+    const log: WeighInLog = { unit }
+    takeIn(log, [scale(T, 81.4, { fat: 20 }), scale(at('19:00'), 82)])
+    const lb = unit === 'lb' ? 2.2046226218 : 1
+    addWeighIn(log, { d: DAY, at: '07:31', w: 81.3 * lb })
+    expect(allReadings(log.bodyweight)).toHaveLength(2)
+    expect(allReadings(log.bodyweight)[0]).toMatchObject({
+      at: '07:31',
+      w: Math.round(81.3 * lb * 10) / 10,
+      seen: { t: T, kg: 81.4 },
+      body: { fat: 20 }
+    })
+    expect(allReadings(log.bodyweight)[0]).not.toHaveProperty('src')
+    // Another weight at that time is another one.
+    addWeighIn(log, { d: DAY, at: '07:32', w: 60 * lb })
+    expect(allReadings(log.bodyweight)).toHaveLength(3)
   })
 })
 
@@ -440,6 +486,30 @@ describe('days from before readings', () => {
 describe('whatever comes in whatever order', () => {
   // A small generator with a seed, so that a failure can be looked at.
   const dice = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
+
+  // The scale, openScale's history, its copy in the hub and a weight typed from the display: one weigh-in.
+  it('is one weigh-in in every order', () => {
+    const T = at('07:30')
+    const ways: Record<string, (log: WeighInLog) => void> = {
+      scale: log => void takeIn(log, [scale(T, 80.35, { fat: 20 })]),
+      openscale: log => void takeIn(log, [old(T + 2000, 80.4, { fat: 20.1, muscle: 43 })]),
+      typed: log => void addWeighIn(log, { d: DAY, at: '07:31', w: log.unit === 'lb' ? 177.2 : 80.4 }),
+      hub: log => {
+        if (!weighInsHere(log)({ t: T + 1000, kg: 80.3 })) hub(log, T + 1000, 80.3)
+      }
+    }
+    const orders = (left: string[]): string[][] =>
+      left.length ? left.flatMap(x => orders(left.filter(y => y !== x)).map(o => [x, ...o])) : [[]]
+    for (const unit of ['kg', 'lb'] as const)
+      for (const order of orders(Object.keys(ways))) {
+        const log: WeighInLog = { unit }
+        for (const w of [...order, ...order]) ways[w]?.(log)
+        const all = allReadings(log.bodyweight)
+        expect(all, unit + ' ' + order.join(' ')).toHaveLength(1)
+        expect(all[0]?.w).toBe(unit === 'lb' ? 177.2 : 80.4) // the typed one counts
+        expect(Object.keys(all[0]?.body ?? {}).sort()).toEqual(['fat', 'muscle'])
+      }
+  })
 
   it('is there once, and Undo leaves nothing of it', () => {
     for (let seed = 1; seed <= 1500; seed++) {

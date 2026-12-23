@@ -96,8 +96,14 @@ How the log remembers it. Each weigh-in is a record of its own (docs/design/SYNC
 - a deleted one leaves its moment and weight in `weighInsGone`, so no copy of it comes back from anywhere. A history taken
   back with Undo leaves nothing there and may come again.
 
-Two things it can't tell: a weigh-in **typed** in another time zone has only its minute, so openScale's copy of it is taken
-for another one; and one of the health hub that was corrected by hand before this existed has lost what was measured.
+Typing a weight that the scale already gave corrects it: the typed weight counts, and the scale's values stay on it.
+
+What it can't tell:
+
+- a weigh-in **typed** in another time zone has only its minute, so openScale's copy of it is taken for another one;
+- one of the health hub that was corrected by hand before this existed has lost what was measured;
+- two phones that take in the same weigh-in before they have heard of each other, one from the scale and the other through
+  Health Connect, each keep theirs, and both show two. Delete one. On one phone this can't happen.
 
 ## openScale's history
 
@@ -121,7 +127,9 @@ The screen shows how many are new, from when to when, and how many are here alre
 | `get_bodyweight` | The weigh-ins, without the scale's values |
 | `get_measurements` | The scale's values, a line a day, beside what was measured by hand |
 
-A token for body weight alone gets the weigh-ins without `body`; the values need body measurements as well.
+A token for body weight alone gets the weigh-ins without `body`, and one for body measurements alone nothing that is on a
+weigh-in: the values need both, since the weight follows from them. The one exception is the body fat in % in *food and
+weight*, which goes with body measurements as it always did; the masses there need both.
 
 ## The unit on the scale's own display
 

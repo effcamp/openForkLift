@@ -180,7 +180,7 @@ export function mergeWeighIns(
     const d = isoOf(new Date(r.t)),
       at = timeOf(r.t)
     const day = (S.bodyweight as (WeighInDay | null)[] | undefined)?.find(b => b?.d === d)
-    if (!day && (deleted.bodyweight[d] ?? 0) > r.t) continue // the day was removed in ForkLift after it was taken
+    if ((deleted.bodyweight[d] ?? 0) > r.t) continue // the day was removed in ForkLift after it was taken
     const isKnown = hubIds(d, rid).some(id => here.has(id) || (deleted.weighIns[id] ?? 0) > 0)
     if (isKnown || readingsOf(day).some(x => x.at && x.at === at) || isHere(r) || wasRemoved(S, r)) {
       seen[rid] = { id: r.id, t: r.t }
@@ -220,13 +220,17 @@ export const bodyCompKey = (r: HubRecord | null | undefined): string =>
  * Body-composition records from the hub (fat in percent, masses in kg, BMR in kcal a day) added to `S.bodyComp`
  * (mutated), stamped `now`. Skips ForkLift's own, unknown kinds, values out of range, a key already
  * there, a reading of the same kind at the same time (a second scale app copying the first), and one of a
- * weigh-in that has its own from the scale, or that was deleted.
+ * weigh-in that has its own from the scale, or that was deleted, by itself or with its whole day (`deleted`).
  * Returns the keys added.
  */
 export function addBodyComp(
   S: { bodyComp?: unknown } & Pick<Profile, 'bodyweight' | 'weighInsGone'>,
   records: unknown,
-  { src, now = Date.now() }: { src?: string | null; now?: number } = {}
+  {
+    src,
+    now = Date.now(),
+    deleted = deletedIn(S as Profile)
+  }: { src?: string | null; now?: number; deleted?: Deleted } = {}
 ): string[] {
   const map = (S.bodyComp && typeof S.bodyComp === 'object' && !Array.isArray(S.bodyComp) ? S.bodyComp : {}) as Record<
     string,
@@ -234,7 +238,7 @@ export function addBodyComp(
   >
   const at = new Set(Object.values(map).map(e => e && e.k + '@' + e.t))
   const added: string[] = []
-  const isHere = valuesHere(S as WeighInState)
+  const isHere = valuesHere(S as WeighInState, d => deleted.bodyweight[d])
   for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
     if (!r || isOwnRecord(r) || !isBodyKind(r.kind)) continue
     const t = Number(r.t),

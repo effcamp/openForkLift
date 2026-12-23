@@ -185,7 +185,7 @@ function OpenScale({ close }: { close: () => void }) {
       )}
       {step.is === 'undone' && (
         <>
-          <output>{t('Taken back. Your log is as it was before.')}</output>
+          <output>{t('Taken back. Only what you changed yourself since then stays.')}</output>
           <Button onClick={close}>{t('Close')}</Button>
         </>
       )}

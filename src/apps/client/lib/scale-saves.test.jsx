@@ -88,7 +88,7 @@ describe('a weigh-in from the scale', () => {
     await a.on(async () => {
       const { mergeWeighIns } = await import('./health-read.ts')
       a.useStore.getState().update(S => {
-        mergeWeighIns(S, [{ id: 'h', ms: at + 30_000, kg: 80.3, src: 'com.example' }], {})
+        mergeWeighIns(S, [{ id: 'h', t: at + 30_000, kg: 80.3, src: 'com.example' }], {})
       })
     })
     await settle()
