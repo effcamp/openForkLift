@@ -1,7 +1,7 @@
 // #261: a note on a day you did not train. The helpers, and how two devices merge their notes.
 import { describe, expect, it } from 'vitest'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, canTagDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from '@forklift/core/day-notes'
-import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange } from '@forklift/core/sync-merge'
+import { highestStamp, mergeStates, resetIdsOf, stampChange } from '@forklift/core/sync-merge'
 import { NOTE_MAX } from '@forklift/core/history'
 import { buildReminderNotifications } from './mobile.ts'
 
@@ -109,12 +109,6 @@ describe('day notes across devices', () => {
     expect(reset.resetIds.dayNotes).toEqual(['2026-10-01'])
     const stale = clone(before); stale._ts = 2100
     for (const m of [mergeStates(reset, stale), mergeStates(stale, reset)]) expect(dayNoteOf(m, '2026-10-01')).toBeNull()
-  })
-
-  it('sign-in counts notes the device has that the server does not', () => {
-    const server = base({ dayNotes: withDayNote({}, '2026-10-01', { tag: 'sick' }, 5) })
-    const local = base({ dayNotes: { ...withDayNote({}, '2026-10-01', { tag: 'rest' }, 9), ...withDayNote({}, '2026-10-02', { tag: 'travel' }, 9), '2026-10-03': { _ts: 9 } } })
-    expect(localExtras(local, server).setup).toBe(1)
   })
 })
 

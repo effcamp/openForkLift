@@ -3,6 +3,7 @@
 //
 // The order in which an answer is taken (take) is that of docs/design/SYNC.md, "What the app does", which says what
 // another one would lose. It is done in one go, without an await, and saved once.
+import { sendFood } from '../../lib/food-waiting.ts'
 import { type ApiError } from '../../lib/api.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import {
@@ -414,5 +415,6 @@ export async function syncNow(ctx: Ctx) {
   // One under way may have asked before what this is about.
   while (ctx.syncing) await ctx.syncing
   await ctx.get().pullState()
+  if (!ctx.get().sync.lastError) await sendFood()
   return ctx.get().sync
 }

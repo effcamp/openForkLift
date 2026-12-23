@@ -71,7 +71,7 @@ describe('a kept running workout and a unit switch elsewhere', () => {
     expect(lifts(useStore.getState().S)).toEqual(['lb', 60, 80])
   })
 
-  it('the same in a copy that is kept a second time, joined with the first', async () => {
+  it('the same where the account left a second time before the first kept copy was given back', async () => {
     const server = recordServer(api, { ...clone(DEF), unit: 'kg', workouts: history(80) })
     const [S, sync] = [{ ...server.doc(), active: { ...clone(active), entries: bench(60) }, restSec: 77 }, server.inStep('u1')]
     sync.pending = { 'setting:restSec': { at: Date.now() - 60_000 } }
@@ -84,9 +84,7 @@ describe('a kept running workout and a unit switch elsewhere', () => {
     const answer = api.getMockImplementation()
     api.mockImplementation(async () => { throw new TypeError('no connection') })
     await useStore.getState().signOut({ force: true })
-    const both = await useStore.getState().keptState(location.origin, 'u1')
-    expect(lifts(both)).toEqual(['lb', 60, 80])
-    expect(both.unitSet).toEqual(server.doc().unitSet)
+    expect(await useStore.getState().keptChanges()).toHaveLength(2)
     api.mockImplementation(answer)
     await signInAgain()
     expect(lifts(useStore.getState().S)).toEqual(['lb', 60, 80])

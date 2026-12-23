@@ -128,7 +128,7 @@ describe.each(RELEASES)('a phone with %s, updated to this version', release => {
     expect(oldOf(d)).toEqual({})
     expect(inFile(d).old).toBe(false)
     expect(d.secrets.get('forklift.deviceToken')).toBe('token')
-    expect(sim.token).toBe('token')
+    expect(await w.inside(d.process, () => sim.token())).toBe('token')
   })
 
   it.each([['waiting', 2], ['stoppedWriting', 3], ['stoppedMoving', 3]])('%s: all of it gets to the server, whether or not the batch had', async (state, done) => {

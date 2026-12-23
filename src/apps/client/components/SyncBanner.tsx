@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { DEMO } from '../lib/demo.ts'
 import { updateNow } from '../lib/app-update.ts'
+import { useFoodWaiting } from '../lib/food-waiting.ts'
 import { t } from '@forklift/core/i18n'
 import {
   connectionView,
@@ -54,11 +55,12 @@ function useConnection() {
   const sync = useStore(s => s.sync)
   const guest = useStore(s => s.isGuest())
   const onboarding = useStore(s => s.needsMobileOnboarding)
+  const food = useFoodWaiting(s => s.count)
   const online = useOnline()
   const status = sync?.status
   const waited = usePendingWaited(status)
 
-  const view = connectionView(sync, { online })
+  const view = connectionView(sync, { online, food })
   // Signed out on the web, the sign-in screen is the whole app: it hears only that the server
   // ended the session, and that the changes are still here.
   const show =

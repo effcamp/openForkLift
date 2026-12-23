@@ -9,7 +9,7 @@
 import * as z from 'zod/mini'
 import { basisOf } from './food-amount.ts'
 import { notServed } from './food-error.ts'
-import { setAside, setAsideText } from './set-aside.ts'
+import { foodOwner, loadList, saveList } from './food-waiting.ts'
 import type {
   DiaryDay,
   DiaryEntry,
@@ -288,10 +288,6 @@ export function settle(
   return out
 }
 
-const KEY = 'forklift_food_outbox'
-/** What the server refused, until the person has seen it: the same items under another key. */
-export const REFUSED = 'forklift_food_refused'
-
 // What sending an item and showing it need. Whether the server takes the food is the server's to
 // say (src/services/api/trpc/food/schemas.ts): what it refuses, the person is told by name.
 const item = z.discriminatedUnion('op', [
@@ -311,45 +307,9 @@ const item = z.discriminatedUnion('op', [
   z.looseObject({ op: z.literal('delete'), key: z.string(), id: z.string(), date: z.string() })
 ])
 
-// Whose it is, the profile's store knows, which may not be there yet.
-function keepAside(keep: (owner: string) => void): void {
-  void import('../store/useStore.ts').then(({ useStore }) => keep(useStore.getState().copyOwner())).catch(() => {})
-}
+/** What waits for `whose`, or with 'refused' what the server refused of theirs: the same items. */
+export const loadOutbox = (list: 'outbox' | 'refused' = 'outbox', whose = foodOwner()): OutboxItem[] =>
+  loadList(list, whose, x => z.safeParse(item, x).success)
 
-export function loadOutbox(from = KEY): OutboxItem[] {
-  try {
-    const raw = globalThis.localStorage?.getItem(from)
-    if (!raw) return []
-    let v: unknown
-    try {
-      v = JSON.parse(raw)
-    } catch {
-      keepAside(owner => setAsideText(raw, owner, localStorage.getItem(from) === raw ? from : undefined))
-      return []
-    }
-    if (!Array.isArray(v)) return []
-    // Food typed in and not sent yet is nowhere else: an item that cannot be sent is kept aside.
-    const fits = (x: unknown) => z.safeParse(item, x).success
-    const lost = v.filter(x => !fits(x))
-    if (lost.length)
-      keepAside(owner =>
-        setAside(
-          lost.map((data, i) => ({ key: 'food:' + i, data, why: 'not a food entry', lost: true, gone: true })),
-          'device',
-          owner
-        )
-      )
-    return v.filter(fits) as OutboxItem[]
-  } catch {
-    return []
-  }
-}
-
-export function saveOutbox(list: OutboxItem[], to = KEY): void {
-  try {
-    if (list.length) globalThis.localStorage?.setItem(to, JSON.stringify(list))
-    else globalThis.localStorage?.removeItem(to)
-  } catch {
-    /* private mode: it waits in memory only */
-  }
-}
+export const saveOutbox = (items: OutboxItem[], list: 'outbox' | 'refused' = 'outbox', whose = foodOwner()): void =>
+  saveList(list, items, whose)

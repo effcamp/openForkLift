@@ -115,15 +115,6 @@ export const KNOWN = [
     run: { seed: 0, other: 'phone', page: 1000, skew: [0, 0], backups: true, steps: [{ n: 1, wait: 1000, by: 'phone', do: 'edit', what: 'start workout', x: 0, y: 0, kg: 100 }, { n: 2, wait: 1000, by: 'phone', do: 'export' }, { n: 3, wait: 1000, by: 'phone', do: 'edit', what: 'finish workout', x: 0, y: 0, kg: 100 }, { n: 4, wait: 1000, by: 'phone', do: 'import', x: 2, answer: 'merge' }] },
     quick: [], backups: 3,
   },
-  {
-    cause: '"Keep profile as is" keeps nothing aside when only notes or a plan were made here before',
-    issue: '#502',
-    step: '7a',
-    kinds: ['not kept'],
-    needs: [run => ({ ...run, guest: undefined })],
-    run: { seed: 0, other: 'phone', page: 1000, skew: [0, 0], backups: true, guest: { by: 'phone', answer: 'keep', edits: [{ what: 'write note', x: 1, y: 0, kg: 100 }] }, steps: [] },
-    quick: [], backups: 17,
-  },
 ]
 
 const STOPS = 40
