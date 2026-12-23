@@ -68,6 +68,7 @@ it('counts on a day that was read, until it is taken back', async () => {
   await screen.tap('More for Water')
   await screen.tap('Delete')
   await shows('Water0 / 2,500 ml')
+  expect(screen.has(/^Drinks/)).toBe(false)
   await screen.tap('Undo')
   await shows('Water250 / 2,500 ml')
 })
@@ -99,7 +100,7 @@ it('counts on Home', async () => {
   await shows('Water750 / 2,500 ml')
   await home()
   await shows('Food today')
-  await shows('Water750 / 2,500 ml')
+  expect(screen.page()).toContain('Water750 / 2,500 ml')
 })
 
 it('counts on a day that was never read, on the diary and on Home, and says it is not all', async () => {

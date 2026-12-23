@@ -225,7 +225,11 @@ describe('the food outbox', () => {
 describe('the water of a day with what waits', () => {
   const MILK = aFood(1, 'Milk', { basisUnit: 'ml', nutrients: { energy: 64 } })
   const OIL = aFood(2, 'Olive oil', { basisUnit: 'ml', nutrients: { energy: 820 } })
-  const drink = (kind: DrinkId, ml: number) => drinkEntry(drinkById(kind)!, ml, D, kind, 'x')
+  const drink = (kind: DrinkId, ml: number) => {
+    const d = drinkById(kind)
+    if (!d) throw new Error(`no drink ${kind}`)
+    return drinkEntry(d, ml, D, kind, 'x')
+  }
   /** One the server has: 500 ml of water. */
   const glass = (n = 9) =>
     anEntry(n, aFood(3, 'Water', { basisUnit: 'ml', nutrients: { energy: 0, alcohol: 0 } }), 500, {

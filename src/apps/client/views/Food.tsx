@@ -55,7 +55,6 @@ import type {
   NutrientTotals,
   SavedMeal
 } from '@forklift/contract/food/types'
-import type { State } from '@forklift/core/model'
 import { addDays } from '@forklift/core/time'
 import './food.css'
 
