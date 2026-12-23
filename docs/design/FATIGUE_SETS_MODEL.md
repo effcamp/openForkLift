@@ -104,14 +104,17 @@ Two orthogonal multipliers on top of the phase-1 sets, both causal and bounded:
   fraction of a set; a deload week of half-weight work reads RIR 10 instead of
   8 phantom hard sets (the case session-local intensity could never see).
 - **Acute:chronic gain per session and muscle**: `clamp((acute7+4)/(chronicW+4),
-  0.5, 2)` with a 4-sets/week novice prior (repeated-bout effect as arithmetic:
-  first sessions score amplified, maintained veterans ~1.0 reproduce phase 1).
+  0.5, 2)` with a prior of 4 sets/week (repeated-bout effect as arithmetic: a muscle
+  that is new in the log scores amplified, a maintained one ~1.0 reproduces phase 1).
+  `chronicW` is the weekly average over the weeks the log covers, see
+  [A short log](#a-short-log).
   Maintenance preserves the phase-1 calibration by construction.
 
 **Contract change (deliberate, probe updated):** anchors and gains are
 history-dependent, so deleting a mid-history workout may re-score later sessions
 (removing a PR lowers their anchors). What still holds, and is now probed:
-rest never increases fatigue, out-of-pool imports stay irrelevant, and deleting
+rest never increases fatigue, out-of-pool imports stay irrelevant (unless one makes
+a young log cover more weeks, see below), and deleting
 the *chronologically latest* session never increases anything. A subtle
 correctness point the probe caught twice during development: the info pool must
 span scan + anchor window (120d), otherwise sessions age out of anchors as `now`
@@ -122,6 +125,45 @@ Measured on the same state: gluteal 0.533 fatigued, hamstring/quads/calves
 0.31-0.46 recovering (heavy legs 1.2d ago - pyramid ramp sets now correctly
 discounted), chest 0.156 ready (upper 1.9d ago). Phase 1 read 0.54-0.66/0.251
 on the same day; the direction is the same, the magnitudes now respect quality.
+
+## A short log
+
+`chronicW` used to be the sets of the last 28 days divided by 4, always. Somebody who began to
+log less than four weeks ago has weeks without data, and those counted as weeks without
+training: every session of the first weeks got a gain near 2 and counted double. Weeks before
+the first workout are unknown, not zero, so the sum is now divided by the weeks there is a log
+for (`chronicWeeks`):
+
+`weeks = clamp(ceil((session time - first workout) / 7 days), 1, 4)`
+
+- **Neutral at the start.** The only session of a log, and all of its first week, has a gain
+  of 1. This replaces the "novice" reading, where a first session scored amplified because the
+  lifter was taken to be unadapted. The log can't tell a beginner from somebody who has trained
+  for years and just began to log, and the second is told to rest for days they don't need.
+- **Counted from the first workout of the log, not per muscle.** A muscle that is new in a log
+  that covers the weeks before was really not trained in them, and keeps its higher gain.
+- **Weeks begun, not elapsed.** The sum has the sessions at both ends of the span. With one leg
+  day a week, the second comes just over 7 days after the first: two sessions over 1.0 weeks
+  would read as a deload (gain 0.6), over two begun weeks it is the constant training it is
+  (gain 1). Over plans of one to three days a week the gain of weeks 2 to 4 is then within about
+  0.25 of the one the same plan settles on, where it used to be up to 0.9 too high.
+- **Four weeks of log or more: as before.** A session in the fourth week of the log or later
+  scores exactly what it did. Sessions from the first three weeks keep their own shorter average
+  for the 30 days they are scanned, by then with next to nothing left of them.
+- **What starts the log**: the earliest workout with a stimulus for any muscle, logged here or
+  imported. One without a completed set, or whose exercises load no known muscle, does not;
+  nor does an activity (it has no part in the gain at all).
+- **The whole log is searched, not the 120-day pool.** Otherwise, after a long break, the first
+  workout would leave the pool and the log would seem to begin with the comeback.
+- **Rest still never raises fatigue.** The weeks hang on the session's time, not on `now`: were
+  they counted up to today, the average would fall and the gain rise while resting. Deleting the
+  latest workout leaves the start of the log where it was. An import older than everything logged
+  can now raise the gain of the first three weeks' sessions, because it says that the weeks before
+  them were logged.
+
+Example, 6 hard sets of squats every 3.5 days: right after the second leg day of a new log, the
+quadriceps are ready in 3.5 days (5.5 before). With months of log it stays at 4.4. Once a week, the
+second leg day asks for 3.0 days (4.1 before), the same as after months.
 
 ## Follow-up: estimated effort in the Stats Effort card
 

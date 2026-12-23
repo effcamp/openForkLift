@@ -737,9 +737,6 @@
   "src/apps/client/lib/recovery-view.ts": {
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "src/apps/client/lib/recovery.test.js": {
-   "typescript(prefer-nullish-coalescing)": 1
-  },
   "src/apps/client/lib/recovery.ts": {
    "typescript(no-base-to-string)": 2,
    "typescript(prefer-nullish-coalescing)": 7,
