@@ -418,7 +418,7 @@ export interface State {
   heightCm?: number
   /** The body figure and sex-specific standards ('female' or 'male'). */
   body?: string
-  /** Body-composition readings from the health hub, by key (lib/health-read.ts addBodyComp). */
+  /** Body values, by key: from the health hub (lib/health-read.ts addBodyComp) or a scale (scale-log.ts). */
   bodyComp?: Record<string, BodyCompRecord | undefined>
   theme?: string
   /** The dark theme's background and the accent of both themes, by key (packages/theme lookOf). */
@@ -554,14 +554,14 @@ export interface Exercise {
   [key: string]: unknown
 }
 
-/** One body-composition reading from the phone's health hub (S.bodyComp values). */
+/** One body value: a BodyKind and its number in that kind's unit (body-values.ts; S.bodyComp values). */
 export interface BodyCompRecord {
   k: string
   t: Millis
   v: number
   /** Its day, decided once on the phone that read it (lib/body-fat.ts dateBodyComp). */
   d?: ISODate
-  /** Where it came from: 'hc' Health Connect, 'ah' Apple Health. */
+  /** Where it came from: 'hc' Health Connect, 'ah' Apple Health, 'scale' our own scale, 'openscale' its history. */
   src?: string
   [key: string]: unknown
 }
