@@ -2,7 +2,9 @@ import { inNewForm } from '../../lib/profile-records.ts'
 import { type TimedRecord } from '../../lib/edit-list.ts'
 import { checkProfile, checkRecords } from '../../lib/saved-data.ts'
 import { asideSince, dropSetAside, listSetAside, saveUnsaved, setAside, type Source } from '../../lib/set-aside.ts'
+import { MOBILE } from '../../lib/mobile.ts'
 import { type Ctx } from './context.ts'
+import { ON_DISK_MS } from './save.ts'
 import { say } from './say.ts'
 import { t } from '@forklift/core/i18n'
 
@@ -38,7 +40,10 @@ export function readableRecords(ctx: Ctx, got: TimedRecord[]): TimedRecord[] {
     here, and that is said once. */
 export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: string) {
   const all = lost.map(({ key, data }) => ({ key, data, why, lost: true, gone: true }))
-  if (!setAside(all, 'lost', ctx.get().user?.id || '')) return
+  const [owner, at] = [ctx.get().user?.id || '', Date.now()]
+  if (!setAside(all, 'lost', owner)) return
+  // Killed in the next second, a phone would have the save without it, and the storage as it was before.
+  if (MOBILE) ctx.lately = [...ctx.lately, ...lost.map(x => ({ ...x, why, owner, at }))]
   const kept = saveUnsaved()
   ctx.set({ asideRev: ctx.get().asideRev + 1 })
   say(() => {
@@ -52,9 +57,6 @@ export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: 
   })
 }
 export const LATER = 'a later change elsewhere'
-
-// The WebView writes its storage to disk up to a second or so after it was told.
-const ON_DISK_MS = 60000
 
 /** A tap on the notification or the widget with no place in the copy. True once what is kept of it is on disk for sure:
     until a look a minute later the phone's queue has it too, and a kill in between loses nothing. */

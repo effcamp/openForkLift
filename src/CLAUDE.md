@@ -77,8 +77,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   a device syncs with one call, `sync.exchange`: its edits go in, and what was written since its cursor comes back
   (docs/design/SYNC.md, `store/profile/exchange.ts`). The app's calls are in `lib/sync-transport.ts`, with `sync.switchUnit` for kg
   and lb, which only the server switches. `sync.push` and `sync.pull` stay for older apps until step 9 of #502.
-  An edit waits in `pending` from the moment it is made, and only `update()` puts one there: change the profile through it
-  (screens: `editGymRecords()`), never by setting `S`. A record that is missing is no deletion. In tests every save is checked, and one with a
+  An edit waits in `pending` from the moment it is made, and `update()` puts it there: change the profile through it
+  (screens: `editGymRecords()`), never by setting `S`. Putting a whole copy in place (a backup, a reset, a sign-in) goes through `standOn` in `store/profile/records.ts`. A record that is missing is no deletion. In tests every save is checked, and one with a
   change that is noted nowhere fails (`store/profile/save-check.ts`). A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/records.ts`. The server's readers (reminders, the nudge check, media) read the

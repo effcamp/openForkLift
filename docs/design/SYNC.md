@@ -218,13 +218,15 @@ In `src/apps/client`: `store/profile/exchange.ts` asks and takes the answer, `li
 **Before a call:**
 
 - **Keep for each record** `at`, `movedAt` and `ord`, also of a deleted one, and which records wait (are not confirmed). A copy from before has no
-  times: it gets them by reading everything once (`since: 0`). What was not sent yet keeps the time it has.
+  times: it gets them by reading everything once (`since: 0`). What was not sent yet keeps the time it has. Until then the time it last heard of the
+  server is the latest that an edit of a record can have (`guess`). That is good for being later than it, and for a server put back, but it never goes out
+  with an edit: another device may have edited the record before that, and sent it after. Of an edit of only the place, or only what is in it, the other half goes with 0.
 - **Stamp an edit** with `max(now, at + 1)`, where `now` is on the server's clock and `at` the time the device has for the record. So an edit made on a
   version is always later than that version, also with a slow clock. A deletion is stamped the same way.
 - **Another order changes only `ord` and `movedAt`, never `at`.** Every item whose `ord` changes gets a new `movedAt`, `max(now, movedAt + 1)`, also one that
   only made room for another: with its old time the server keeps the old place.
-- **Send the whole record** with both times, at most 500 in a call, one call at a time. A body over 5 MB is refused (413): send fewer. No
-  answer: send it again, as it is by then.
+- **Send the whole record** with both times, at most 500 in a call, one call at a time. A body over 5 MB is refused (413): send fewer. One
+  that is refused by itself is left out until the next sync, so that it holds up nothing else, and that is said. No answer: send it again, as it is by then.
 
 **With an answer, in this order.** Another order loses data: after a restore the backup's old records would go over the only copy of what was lost, and
 numbers already in the new unit would be converted once more. Save all of it together at the end.
@@ -232,7 +234,8 @@ numbers already in the new unit would be converted once more. Save all of it tog
 1. **Confirm**, only when the answer's `unit` is the one that was sent: what was in the call, was not refused, and was not edited since.
 2. **`putBackTo` is not null**: everything the device has waits again, before any record of the answer is taken. Deletions too, each with the times it
    has, but not `unit` and `unitSet`. The server takes what it lost, and `written` in the next answers says how many those were.
-3. **`unit.at` is earlier than the last switch the device heard of**: that switch was lost with the backup. Take nothing of this answer. Call `switchUnit` with
+3. **`unit.at` is earlier than the last switch the device heard of**: that switch was lost with the backup. Take nothing of this answer, and confirm nothing either
+   (step 1): what was sent goes again after it, and one that lost is known as an edit by then. Call `switchUnit` with
    the `unit`, `convert` and `at` of that switch, with the answer's `start` and `read: 0`, and go on from `since: 0`. When it answers with an earlier `at`,
    remember that one. Also when the profile is in that unit already: another device may still know the switch before it.
 4. **The unit is another than that of the copy**: convert the copy as it is now, by `unit.convert`, every time staying as it was. Not the records of the
@@ -241,13 +244,13 @@ numbers already in the new unit would be converted once more. Save all of it tog
 5. **Take each answered record**, unless what waits here is later: what is in it by `at`, its place by `movedAt`, each by itself. It waits no longer when neither
    was later. What was edited here and lost goes under Settings, Data & backup before it is written over.
 6. **Refused edits.** `AHEAD`: the device's clock was wrong. Give the edit the answer's `now`, or one more than the time the record had before it, whichever is
-   later. Any other refusal would come again: keep the record aside and say so.
+   later. Where that is what was refused, or later still, the server does not have that version (it was put back, and its clock was ahead before): then it is `now`. Any other refusal would come again: keep the record aside and say so.
 7. **Take `cursor`, `start` and `read`**, and save them with the records, never before them.
 8. **Call again** when `more` is true, or something waits that was not in the call or could not be written for the unit.
 
 Two things may look wrong and are not. The running workout and the clocks the merge of two copies uses (`_ts`, `edited`) are no records, and are not sent.
 And when two devices log a workout at once, both get the same place in the list: every device then orders the two by their ids, and nothing is
-sent for it.
+sent for it. The next edit of that list gives them places of their own.
 
 #### What it cannot do
 
@@ -319,8 +322,10 @@ The copy of the profile is one document, and beside it are two lists of times by
 - `pending`: what was edited here and is not confirmed yet.
 
 **An edit is written down when it is made.** `update()` compares the copy from before it with the one after it, only the fields that
-changed, and puts what differs in `pending` with the time (`noteEdits`). Nothing else puts an edit there, so nothing is worked out later, and **a record that is
-missing is never a deletion**: only one that says so is. Up to v0.69.0 the app compared its copy with hashes of what the server had, each time it synced, and
+changed, and puts what differs in `pending` with the time (`noteEdits`). A whole copy that is put in place on purpose (a backup, a reset, the answer to a sign-in's question, a kept
+copy) is compared the same way, then and there (`standOn`). Nothing is worked out later, and **a record that is
+missing is never a deletion**: only one that says so is. What waits without being an edit: all that a server put back may have lost (`allAgain`), and what
+the server never heard of (`noteUnknown`). Up to v0.69.0 the app compared its copy with hashes of what the server had, each time it synced, and
 took what was missing for deleted. A bug, damage or half a save could then delete on the server.
 
 ### One save
@@ -376,11 +381,13 @@ of what went wrong at a stop or a full disk came from two of them that did not m
 - **The first sync of a copy** the server never heard of, as one from before the sign-in: all of it goes with `at: 0`, as edited by nobody. That is written where the
   server has nothing, and loses to whatever it has.
 - **What lost is kept.** An edit made here that a later one from elsewhere replaces, or that the server refuses, goes under Settings, Data & backup
-  before it is written over (`keepLost`), and that is said. It is never sent again.
+  before it is written over (`keepLost`), and that is said. It is never sent again. That list is in the WebView's storage, so on a phone the save has it as well for
+  a minute (`lately`), for a stop before the storage is on disk.
 - **What cannot be read** (#452): a broken record is left out of the copy and its original set aside. That is no edit and no deletion. It comes back from the
   server, which is asked for everything again (`loading.ts`). When an edit of it waited, the edit is with what was set aside.
 - **A backup put in place, or a reset**, is an edit of everything that differs from the server, at that time. For that the server's profile is
-  read first when there is a connection. It also chooses the unit then, whichever switch the backup remembers.
+  read first when there is a connection. What this device sent while the question about it was open is replaced as well, and what came from elsewhere meanwhile is not.
+  A record that this app cannot read is deleted with the rest, unless the backup is merged in. It also chooses the unit then, whichever switch the backup remembers.
 - **A clock that was changed**: each answer says the server's time, and the device keeps how far its own is off (`clockSkew`). A time ahead
   of the server's is refused, and corrected (step 6 above). An edit made between the change and the next answer has a time that is off by as much, and is not
   corrected otherwise: it may lose to one it should have won from, and is kept aside then.

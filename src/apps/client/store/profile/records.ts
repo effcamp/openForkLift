@@ -2,13 +2,14 @@
 // change of the copy.
 import {
   countWaiting,
+  deletion,
+  halvesOf,
   isUnit,
   keyOf,
   noteEdits,
   onTop,
   recordsIn,
   timesIn,
-  timesOf,
   type Confirmed,
   type TimedRecord,
   type Times
@@ -133,10 +134,22 @@ export function noteReplaced(ctx: Ctx, was: Record<string, Times>) {
       next[key] = { ...next[key], at: onTop(Math.max(now, next[key].at), t.at) }
       continue
     }
-    const { deleted: _, ...last } = timesIn(timesOf(r, key) ?? t)
+    const { deleted: _, ...last } = timesIn(halvesOf(r, key) ?? t)
     next[key] = { ...last, at: onTop(now, t.at), ...(here.has(key) ? {} : { deleted: true as const }) }
   }
   r.pending = next
+  save(ctx)
+}
+
+/** After a reset, or a backup in place of everything: what the server has and this app could not read is deleted as well, or
+    it would be back once an update can. */
+export function dropUnread(ctx: Ctx) {
+  const r = loadRecs(ctx)
+  const here = recordsIn(ctx.get().S, r)
+  const unread = Object.keys(r.confirmed).filter(key => r.confirmed[key]?.unread && !r.pending[key] && !here.has(key))
+  if (!unread.length) return
+  const now = serverNow(ctx)
+  r.pending = { ...r.pending, ...Object.fromEntries(unread.map(key => [key, deletion(r, key, now)])) }
   save(ctx)
 }
 

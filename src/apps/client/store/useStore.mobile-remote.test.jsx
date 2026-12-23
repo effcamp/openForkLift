@@ -1199,3 +1199,21 @@ describe('a file newer than storage with a broken record in it', { timeout: 3000
     expect(S.workouts[1]).toEqual({ ...S.workouts[0], id: 'w2', d: '2026-09-11' })
   })
 })
+
+it('stopped right after an edit lost to a later one: what it was is in the file as well, the storage may not be on disk yet', async () => {
+  pairedPhone()
+  const srv = serverWith(SERVER_STATE)
+  let useStore = await freshStore()
+  await useStore.getState().boot()
+  await sleep(100)
+  useStore.getState().update(s => { s.workouts[0].note = 'mine' })
+  const doc = srv.doc()
+  doc.workouts[0].note = 'theirs'
+  srv.write(doc, Date.now() + 5000)
+  await useStore.getState().pushState()
+  await sleep(100)
+  expect(save().S.workouts[0].note).toBe('theirs')
+  localStorage.removeItem('gym_set_aside')
+  useStore = await freshStore()
+  expect(useStore.getState().setAsideList().pieces.map(p => [p.key, p.data.note])).toEqual([['workout:w1', 'mine']])
+})

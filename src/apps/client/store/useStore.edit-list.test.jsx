@@ -9,12 +9,12 @@ vi.mock('../lib/api.ts', async () => {
   const api = vi.fn()
   return { api, trpcFetch: (await import('../test/utils/trpc.ts')).trpcOverRest(api) }
 })
-vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
 import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
-import { reopen, savedRecs, useStore } from '../test/utils/saved.ts'
+import { putSave, reopen, saved, savedRecs, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const workout = (id, d = '2026-12-01', more) => ({ id, d, start: 1, end: 2, entries: [], ...more })
@@ -170,4 +170,161 @@ it('two devices that log at once give their workouts one place: both show the sa
   expect(ids(server.doc())).toEqual(['w1', 'w2', 'a', 'b'])
   await store().pullState()
   expect(server.sent().map(e => e.id)).toEqual(['b'])
+})
+
+const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve() }
+const inThree = async () => { for (let i = 0; i < 3; i++) await store().pushState() }
+/** Another device writes what `change` makes of the server's profile, at `at`. */
+function elsewhere(change, at = Date.now()) {
+  const S = server.doc()
+  change(S)
+  server.write(S, at)
+}
+
+it('an edit that lost is kept also when the server is to switch the unit first', async () => {
+  await start()
+  const backup = server.doc()
+  backup.workouts[0].note = 'from the backup'
+  store().importBackup(backup) // no connection was there to look first: it chooses the unit anew
+  edit('mine')
+  elsewhere(S => { S.workouts[0].note = 'theirs' }, Date.now() + 5000)
+  await inThree()
+  expect(note(store().S)).toBe('theirs')
+  expect(aside().map(p => p.data.note)).toEqual(['mine'])
+  expect(savedRecs().pending).toEqual({})
+})
+
+describe('a server put back, by a clock that runs otherwise than before', () => {
+  it('what it had from the time ahead gets the time it can have, once', async () => {
+    await start()
+    const b = server.backup()
+    elsewhere(S => { S.workouts[0].note = 'when its clock was ahead'; S.workouts.push(workout('w3', '2026-12-03')) }, Date.now() + 86_400_000)
+    await store().pullState()
+    server.putBack(b)
+    const calls = server.calls.length
+    await store().pushState()
+    expect(server.calls.length - calls).toBeLessThan(5)
+    expect(note(server.doc())).toBe('when its clock was ahead')
+    expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3'])
+    expect(savedRecs().pending).toEqual({})
+    expect(store().sync.status).toBe('ok')
+  })
+
+  it('also with both clocks put right since', async () => {
+    await start()
+    const b = server.backup()
+    store().update(S => { S.workouts.push(workout('w3', '2026-12-03')) })
+    await store().pushState()
+    server.putBack(b)
+    const real = Date.now
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => real() - 86_400_000)
+    await store().pushState()
+    clock.mockRestore()
+    expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3'])
+    expect(savedRecs().pending).toEqual({})
+  })
+})
+
+it('a workout that is too large by itself holds up nothing else, and is said', async () => {
+  await start()
+  const answer = api.getMockImplementation()
+  let max = 5000
+  api.mockImplementation(async (p, o) => {
+    if (o.body.length > max) throw Object.assign(new Error('too large'), { status: 413 })
+    return answer(p, o)
+  })
+  edit('x'.repeat(6000))
+  store().update(S => { S.workouts.push(workout('w3', '2026-12-03')) })
+  elsewhere(S => { S.workouts.push(workout('w4', '2026-12-04')) })
+  await store().pushState()
+  expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3', 'w4'])
+  expect(ids(store().S)).toEqual(['w1', 'w2', 'w3', 'w4'])
+  expect(Object.keys(savedRecs().pending)).toEqual(['workout:w1'])
+  expect(store().sync.status).not.toBe('ok')
+  await vi.waitFor(() => expect(said().filter(t => /too large/.test(t))).toHaveLength(1))
+  max = Infinity
+  await store().pushState()
+  expect(note(server.doc())).toHaveLength(6000)
+  expect(store().sync.status).toBe('ok')
+})
+
+it('the tour begins while a sync is in the middle: nothing of its practice is sent', async () => {
+  await start()
+  const answer = api.getMockImplementation()
+  let go
+  api.mockImplementationOnce(async () => {
+    await new Promise(r => { go = r })
+    throw Object.assign(new Error('too large'), { status: 413 })
+  })
+  edit('mine')
+  store().update(S => { S.restSec = 45 })
+  void store().pushState()
+  await flush()
+  api.mockImplementation(answer)
+  store().enterTourSandbox(S => { S.workouts[0].note = 'practice' })
+  go()
+  await flush()
+  expect(server.sent()).toEqual([])
+  store().leaveTourSandbox()
+  await inThree()
+  expect(note(server.doc())).toBe('mine')
+  expect(note(store().S)).toBe('mine')
+  expect(server.doc().restSec).toBe(45)
+})
+
+describe('a replace of everything', () => {
+  it('a reset takes with it what this version could not read', async () => {
+    await start()
+    server.recs.set('workout:bad', { ...clone(server.recs.get('workout:w1')), id: 'bad', data: 'of a later version', seq: server.cursor() })
+    await reopen({ S: null, sync: null })
+    useStore.setState({ user: { id: 'u1' }, ready: true })
+    await store().pullState()
+    expect(savedRecs().confirmed['workout:bad'].unread).toBe(true)
+    await store().resetEverything()
+    await inThree()
+    expect([...server.recs.values()].filter(r => r.kind === 'workout').map(r => [r.id, r.deleted])).toEqual([['w1', true], ['w2', true], ['bad', true]])
+  })
+
+  it('and a backup too, but not when it is merged in', async () => {
+    for (const merge of [true, false]) {
+      await start()
+      server.recs.set('workout:bad', { ...clone(server.recs.get('workout:w1')), id: 'bad', data: 'of a later version', seq: server.cursor() })
+      const backup = server.doc()
+      backup.workouts = [workout('w1')]
+      const asked = await store().importConflict(backup)
+      store().importBackup(backup, merge ? { mergeWith: asked } : {})
+      await inThree()
+      expect(server.recs.get('workout:bad').deleted).toBe(!merge)
+      localStorage.clear()
+    }
+  })
+
+  it('a backup stands over what was sent while its question was open, and not over what came from elsewhere', async () => {
+    await start({ restSec: 90 })
+    const backup = server.doc()
+    store().update(S => { S.restSec = 45 })
+    await store().importConflict(backup)
+    await store().pushState()
+    elsewhere(S => { S.workouts.push(workout('w3', '2026-12-03')) })
+    await store().pullState()
+    store().importBackup(backup)
+    await inThree()
+    for (const S of [store().S, server.doc()]) {
+      expect(S.restSec).toBe(90)
+      expect(ids(S)).toEqual(['w1', 'w2', 'w3'])
+    }
+  })
+})
+
+it('a phone stopped right after an edit lost still has it, though the storage was not written yet', async () => {
+  await start()
+  const lately = [{ at: Date.now(), owner: 'u1', key: 'workout:w1', why: 'a later change elsewhere', data: workout('w1', '2026-12-01', { note: 'mine' }) }]
+  for (let i = 0; i < 2; i++) {
+    putSave({ lately })
+    await reopen()
+    expect(aside().map(p => p.data.note)).toEqual(['mine'])
+  }
+  edit('later')
+  await flush()
+  expect(saved().lately).toBeUndefined()
 })

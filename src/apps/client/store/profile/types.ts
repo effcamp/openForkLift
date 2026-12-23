@@ -192,6 +192,17 @@ export interface Save extends Device {
   skew: number
   /** The taps of the workout's notification and the widget that are in `S` (lib/waiting-taps.ts), the newest TAKEN_MAX. */
   taken: string[]
+  /** Phone: what an edit that lost was, kept in the storage as well, which a phone writes a moment after it is told
+      (set-aside.ts). A start puts it there again. */
+  lately?: Lately[]
+}
+
+export interface Lately {
+  at: number
+  owner: string
+  key: string
+  why: string
+  data?: unknown
 }
 
 /** Where a copy stands with the server, for this account on this server: `confirmed`, what the server said of each record,

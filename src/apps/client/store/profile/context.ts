@@ -3,7 +3,9 @@
 // the save (save.ts): `device`, `recs` and the server's clock.
 import { NO_DEVICE } from './save.ts'
 import type { State } from '@forklift/core/model'
+import type { Times } from '../../lib/edit-list.ts'
 import type {
+  Lately,
   AdoptResult,
   Config,
   Device,
@@ -37,6 +39,8 @@ export interface Ctx {
   syncAgain: boolean
   /** The most edits it puts in one call: fewer after one that was too large. */
   most: number
+  /** What the server refused as too large by itself, until this sync is through: the rest goes without it. */
+  tooLarge: { keys: Set<string>; error: unknown } | null
   /** The unit switch the server is asked for (unit.ts). */
   switching: Promise<UnitAnswer> | null
   /** The system.config in flight, so two callers make one request. */
@@ -46,8 +50,8 @@ export interface Ctx {
   /** The next sync replaces the server's copy outright (reset). */
   forceNext: boolean
   /** What importConflict last read. The import goes by it, so that what another device wrote while its question was
-   *  open is taken in, not wiped. */
-  importRead: { uid: string | undefined; doc: ServerDoc } | null
+   *  open is taken in, not wiped. `sent`: what this device sent meanwhile, which the backup does replace. */
+  importRead: { uid: string | undefined; doc: ServerDoc; sent: Record<string, Times> } | null
   lastCheck: number
   /** A push failed for lack of network: the next one that lands says so. */
   offlineChanges: boolean
@@ -90,6 +94,8 @@ export interface Ctx {
   clockSkew: number
   /** The taps that are in the copy (Save.taken). */
   taken: string[]
+  /** What an edit that lost was, for as long as the storage may not have it on disk (Save.lately). */
+  lately: Lately[]
 }
 
 export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
@@ -102,6 +108,7 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   syncing: null,
   syncAgain: false,
   most: MOST,
+  tooLarge: null,
   switching: null,
   configFetch: null,
   pushPending: false,
@@ -124,5 +131,6 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   sandbox: null,
   recs: null,
   clockSkew: 0,
-  taken: []
+  taken: [],
+  lately: []
 })

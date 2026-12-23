@@ -5,7 +5,7 @@ import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
 import { owes } from './owed.ts'
-import { loadRecs, noteReplaced, serverDoc, standOn, switchedBy } from './records.ts'
+import { dropUnread, loadRecs, noteReplaced, serverDoc, standOn, switchedBy } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
@@ -98,7 +98,7 @@ export async function importConflict(
   }
   if (!res || !isCurrent(ctx, tok)) return null
   const state = res.state
-  ctx.importRead = { uid: ctx.get().user?.id, doc: res }
+  ctx.importRead = { uid: ctx.get().user?.id, doc: res, sent: {} }
   if (!state) return null
   const key = (w: Doc) => entryKey('workouts', w)
   const inBackup = new Set((Array.isArray(backup?.workouts) ? backup.workouts : []).filter(Boolean).map(key))
@@ -129,8 +129,8 @@ export function importBackup(
 ) {
   const cur = ctx.get().S
   const uid = ctx.get().user?.id
-  const doc = mergeWith?.doc ?? (ctx.importRead?.uid === uid ? ctx.importRead?.doc : undefined) ?? null
-  ctx.importRead = null
+  const read = takeRead(ctx)
+  const doc = mergeWith?.doc ?? read?.doc ?? null
   const server = doc?.state || null
   const now = Math.max(Date.now(), highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
   const next = asState(sanitizeAccent(Object.assign(clone(DEF), backup)))
@@ -140,10 +140,17 @@ export function importBackup(
   // so the import keeps it (in the backup's unit). Only with none running does a backup taken
   // mid-workout bring its own session back. Both the replace and "Merge them in" dropped it.
   const running = carryActive(cur, next) || next.active || null
-  const imported: Import = { cur, next, now, running }
+  const imported: Import = { cur, next, now, running, sent: read?.sent ?? {} }
   if (mergeWith?.device && !uid) mergeHere(ctx, imported)
   else if (mergeWith?.state && uid && doc) mergeWithServer(ctx, imported, mergeWith, doc)
   else replaceWith(ctx, imported, doc)
+}
+
+/** What importConflict read for this account. */
+function takeRead(ctx: Ctx) {
+  const read = ctx.importRead
+  ctx.importRead = null
+  return read?.uid === ctx.get().user?.id ? read : null
 }
 
 /** A backup on its way in, beside the copy it meets. */
@@ -153,7 +160,10 @@ interface Import {
   /** After every stamp any of the copies carries. */
   now: number
   running: State['active']
+  /** What this device sent since the server was read for it. */
+  sent: Sent
 }
+type Sent = NonNullable<Ctx['importRead']>['sent']
 
 // No account: "Merge them in" joins this copy's own entries into the backup's.
 function mergeHere(ctx: Ctx, { cur, next, now, running }: Import) {
@@ -164,7 +174,7 @@ function mergeHere(ctx: Ctx, { cur, next, now, running }: Import) {
   persist(ctx, merged, false)
 }
 
-function replaceWith(ctx: Ctx, { cur, next, now, running }: Import, doc: ServerDoc | null) {
+function replaceWith(ctx: Ctx, { cur, next, now, running, sent }: Import, doc: ServerDoc | null) {
   const server = doc?.state ?? null
   const uid = ctx.get().user?.id
   stampRestore(next, [cur, server], now)
@@ -173,10 +183,15 @@ function replaceWith(ctx: Ctx, { cur, next, now, running }: Import, doc: ServerD
   stampReplace(next, [cur, server].filter(Boolean), now)
   next._ts = now
   next.active = running
-  ctx.get().replaceState(next, !!uid, { doc })
+  replaceAll(ctx, next, !!uid, { doc, sent })
 }
 
-function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWith: ImportConflict, doc: ServerDoc) {
+function mergeWithServer(
+  ctx: Ctx,
+  { cur, next, now, running, sent }: Import,
+  mergeWith: ImportConflict,
+  doc: ServerDoc
+) {
   const server = mergeWith.state
   const others = mergeWith.local ? mergeStates<Doc>(cur, server) : server
   // The merge keeps the backup's reset stamp (prefer); a later one this copy or the server's
@@ -189,7 +204,7 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
   merged._ts = now
   merged.active = carryActive({ unit: next.unit, active: running }, merged)
   switchedBy(ctx, cur, merged)
-  const waited = loadRecs(ctx).pending
+  const waited = { ...sent, ...loadRecs(ctx).pending }
   standOn(ctx, doc, () => persist(ctx, merged, true, true, false))
   noteReplaced(ctx, waited)
 }
@@ -200,6 +215,10 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
 // could not be asked), only those, so a record another device wrote since stays. It never takes
 // the reset stamp back (keepReset).
 export function replaceState(ctx: Ctx, S: State, push = false, { doc }: { doc?: ServerDoc | null } = {}) {
+  replaceAll(ctx, S, push, { doc, sent: {} })
+}
+
+function replaceAll(ctx: Ctx, S: State, push: boolean, { doc, sent }: { doc?: ServerDoc | null; sent: Sent }) {
   const cur = ctx.get().S
   const next = keepReset(cur, clone(S))
   if (!push || !ctx.get().user) {
@@ -207,11 +226,12 @@ export function replaceState(ctx: Ctx, S: State, push = false, { doc }: { doc?: 
     return
   }
   switchedBy(ctx, cur, next)
-  const waited = loadRecs(ctx).pending
+  const waited = { ...sent, ...loadRecs(ctx).pending }
   if (doc) standOn(ctx, doc, () => persist(ctx, next, true, true, false))
   else persist(ctx, next, true)
   if (doc === undefined) ctx.forceNext = true
   noteReplaced(ctx, waited)
+  dropUnread(ctx)
 }
 
 // Fires after the moments where losing local data would actually hurt — a workout just

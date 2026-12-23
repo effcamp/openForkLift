@@ -55,7 +55,7 @@ export function listen(ctx: Ctx) {
 /** What this device starts with: the copy, whose it is, and the connection as far as the save knows. */
 export function firstCopy(ctx: Ctx) {
   const { save: saved, aside, moved } = takeStart()
-  const { S, user, sync: recs, lastSynced, skew, taken, v: _, ...device } = saved
+  const { S, user, sync: recs, lastSynced, skew, taken, lately: _l, v: _, ...device } = saved
   register(S)
   // Which photos and videos are still waiting for the server, known before the first sign-out
   // check has to ask (lib/media-owed.ts). A copy without any leaves the media store unopened.

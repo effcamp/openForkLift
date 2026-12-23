@@ -11,7 +11,7 @@ import { DEF, asState, clone, freshState } from './defaults.ts'
 import { oldFromPhone, oldFromStorage, type Raw } from './move.ts'
 import { inTwoLists, type OldRecs } from './old-recs.ts'
 import { NO_DEVICE } from './save.ts'
-import { adoptShape, oldRecsShape, recsShape, stashShape, takenShape, userShape } from './shapes.ts'
+import { adoptShape, latelyShape, oldRecsShape, recsShape, stashShape, takenShape, userShape } from './shapes.ts'
 import { type AdoptMark, type Recs, type Save, type Stashes } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
@@ -97,6 +97,8 @@ export function opened(raw: Raw): Start {
     skew: Number(raw.skew) || 0,
     taken: fits(takenShape, raw.taken) ?? []
   }
+  for (const { owner: whose, key, why, data } of fits(latelyShape, raw.lately) ?? [])
+    setAside([{ key, why, data, lost: true, gone: true }], 'lost', whose)
   return { save, aside: aside + kept.aside + (raw.aside ?? 0), moved: false }
 }
 

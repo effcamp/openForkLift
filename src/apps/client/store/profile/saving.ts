@@ -30,8 +30,8 @@ export function persist(ctx: Ctx, S: State, push = true, stamp = true, edit = st
 }
 
 // Every copy that enters the store — an edit, a pull, an adoption, a restored backup — has its
-// custom exercises marked as such (#378): one stored without the flag by an older plan import
-// goes out with it on the next push, without a stamp of its own (healCustomEx).
+// custom exercises marked as such (#378): an older plan import stored some without the flag
+// (healCustomEx). That is no edit: the server gets it with the next edit of the exercise.
 export function register(S: State) {
   S.customEx = healCustomEx(S.customEx)
   registerCustom(S.customEx)
