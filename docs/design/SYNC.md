@@ -454,7 +454,8 @@ does not matter whether there is a connection, or whether the app is closed befo
 - **"Merge them in"** adds what the backup has and the profile has not (`adding.ts`, as at a sign-in). What both have stays as it is here, and the version of
   the backup is set aside where a person made it, unless the two differ only by what rounding makes of a weight in the other unit. What the backup does not
   have is left alone, and so is how the app is set; its schedule comes along only where nothing is planned here. When the server could not be asked first, what is
-  added waits as edited by nobody (`at: 0`), so a version or a deletion that only the server has stands, and the one of the backup is set aside then (`brought`).
+  added waits as edited by nobody (`at: 0`), so a version or a deletion that only the server has stands, and the one of the backup is set aside then. The lists keep the time of the
+  import with it for that (`brought`), also once it was sent: the other device may have been without a connection too, and what it did before the import get there later.
   An exercise that was merged into another one in the backup is that one here as well.
 - **"Replace"** deletes what is here and not in the backup, and puts the rest as it is there. The app first gets in step with the server, for ten seconds at most,
   so that the question can say how many workouts that is. It deletes only what was here as the question came: `known` holds those, and what came in from elsewhere while the

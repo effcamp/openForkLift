@@ -282,7 +282,7 @@ export function addTo(
   noteEdits(S, edited, r, now)
   // And what has the time of that copy, or none.
   const next = since ? edited : withRecords(edited, [...news, ...over])
-  noteFrom(r, recordsIn(next, r), { news: since ? [] : news, over, at, timeOf, brought: !!backup })
+  noteFrom(r, recordsIn(next, r), { news: since ? [] : news, over, at, timeOf, backup, now })
   const isRounded = roundedIn(S, here, backup)
   const out = [...back, ...differ].filter(
     l =>
@@ -313,8 +313,9 @@ function noteFrom(
     over,
     at,
     timeOf,
-    brought
-  }: { news: Local[]; over: Local[]; at: number; timeOf: (l: Local) => number; brought: boolean }
+    backup,
+    now
+  }: { news: Local[]; over: Local[]; at: number; timeOf: (l: Local) => number; backup: From['backup']; now: number }
 ) {
   r.pending = { ...r.pending }
   for (const l of news) {
@@ -322,7 +323,7 @@ function noteFrom(
     r.pending[keyFor(l)] = {
       at,
       ...(ord === null ? {} : { ord, movedAt: at }),
-      ...(brought && !at ? { brought: true as const } : {})
+      ...(backup && !at ? { brought: now } : {})
     }
   }
   for (const l of over)

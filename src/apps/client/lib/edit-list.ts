@@ -29,9 +29,10 @@ export interface Times {
   movedAt?: number | null
   ord?: number | null
   deleted?: true
-  /** Somebody brought it in, though it goes as edited by nobody (a backup, while the server could not be asked): when it
-      loses, it is set aside like an edit. Only of what waits, until it is edited. */
-  brought?: true
+  /** When somebody brought it in, though it goes as edited by nobody (a backup, while the server could not be asked). When it
+      loses to what was made without knowing of it, it is set aside like an edit: also once it was sent, since another device
+      may have been without a connection as well. */
+  brought?: number
 }
 export interface Confirmed extends Times {
   /** The server has it and this copy does not: this version of the app could not read it (lib/saved-data.ts). */
@@ -116,6 +117,16 @@ function lastOf({ confirmed, pending }: Marks, key: string): { at: number; moved
 /** Whether what waits was edited here, what is in it and not only its place, on what was `confirmed` of it. */
 export const wasEdited = (t: Times | undefined, was: Confirmed | undefined): boolean =>
   !!t?.at && (was?.guess ? t.at !== was.at : isLater(t.at, was?.at))
+/** Whether what is here of `r` was made here, by an edit or by a backup that `r` did not know of (`brought`). */
+const wasMade = ({ confirmed, pending }: Marks, key: string, r: TimedRecord): boolean =>
+  !!pending[key]?.brought ||
+  (!pending[key] && r.at < (confirmed[key]?.brought ?? 0)) ||
+  wasEdited(pending[key], confirmed[key])
+/** What is on the server just as a backup here had it: what is still to come of it is the same as if that had brought it. */
+function keepBrought(marks: Marks, then: Marks, key: string): void {
+  const [c, was] = [marks.confirmed[key], timesOf(then, key)]
+  if (c && was?.brought) marks.confirmed[key] = { ...c, brought: was.brought }
+}
 const placeIn = (marks: Marks, key: string) => {
   const t = timesOf(marks, key)
   return t?.deleted ? undefined : t?.ord
@@ -265,8 +276,8 @@ export function confirm(marks: Marks, sent: Edit[], refused: ReadonlySet<string>
   for (const { kind, id, ...e } of sent) {
     const key = keyOf(kind, id)
     if (refused.has(key)) continue
-    next.confirmed[key] = timesIn(e)
     const p = next.pending[key]
+    next.confirmed[key] = { ...timesIn(e), ...(p?.brought ? { brought: p.brought } : {}) }
     if (p?.at === e.at && (p.movedAt ?? null) === (e.movedAt ?? null)) drop(next.pending, key)
   }
   Object.assign(marks, next)
@@ -311,8 +322,8 @@ export function takeRecords<S extends object>(S: S, marks: Marks, records: Timed
     else drop(next.pending, key)
     if (edited || r.unread) continue
     const same = !!l && !r.deleted && sameData(l.data, r.data)
-    const meant = then.pending[key]?.brought || wasEdited(then.pending[key], then.confirmed[key])
-    if (l && !same && meant) lost.push({ key, data: l.data })
+    if (same) keepBrought(next, then, key)
+    else if (l && wasMade(then, key, r)) lost.push({ key, data: l.data })
     if (r.deleted ? l : !same) patches.push({ kind: r.kind, id: r.id, data: r.data, deleted: r.deleted })
   }
   Object.assign(marks, next)
