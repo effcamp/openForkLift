@@ -333,8 +333,9 @@ describe('a kept copy with nothing to tell what was not sent', () => {
   it('the server was put back from a backup and written to since: what it lost goes back', async () => {
     a.link = 'down'
     await a.update(note('w1', 'mine'))
+    const at = clock
     await signOut()
-    await changeStash(e => { e.sync = before })
+    await changeStash(e => { e.sync = { ...before, edits: { 'workout:w1': { at, h: 'x' } } } })
     server.recs.delete('workout:w3')
     await b.update(S => { S.restSec = 45 })
     await b.push()

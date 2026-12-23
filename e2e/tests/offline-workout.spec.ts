@@ -1,34 +1,12 @@
 // A workout logged without a connection (issue #101): every set is saved on the phone as it is
 // ticked, the app can be closed and opened again meanwhile, and once the server answers the
 // workout is there once, with every set. Runs against the whole dev stack, like the food specs.
-import { expect, test, type Page, type Request } from '@playwright/test'
-import { sendsOf } from '../device.ts'
+import { expect, test, type Request } from '@playwright/test'
+import { put, sendsOf, workoutsOnServer } from '../device.ts'
 import { openApp } from '../open-app.ts'
-import { rpcPath } from '../rpc.ts'
 
 const PASSWORD = 'correct horse battery staple'
 const API = /\/api\//
-
-interface SyncRecord {
-  kind: string
-  id: string
-  version: number
-  deleted: boolean
-  data: { name?: string; note?: string; entries?: { sets: { done?: boolean; r?: number }[] }[] }
-}
-async function records(page: Page): Promise<SyncRecord[]> {
-  const out: SyncRecord[] = []
-  let since = 0
-  for (;;) {
-    const r = await page.request.get(rpcPath('sync.pull'), { params: { input: JSON.stringify({ since }) } })
-    expect(r.ok()).toBe(true)
-    const b = ((await r.json()) as { result: { data: { records: SyncRecord[]; cursor: number; more: boolean } } })
-      .result.data
-    out.push(...b.records)
-    since = b.cursor
-    if (!b.more) return out.filter(x => !x.deleted)
-  }
-}
 
 test('a workout logged offline survives a restart and reaches the server once', async ({ page, context, baseURL }) => {
   test.setTimeout(45_000)
@@ -42,23 +20,12 @@ test('a workout logged offline survives a restart and reaches the server once', 
     expect((await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()).toBe(true)
   const name = `Offline ${Date.now()}`
   const id = `e2e-${Date.now()}`
-  const put = await page.request.post(rpcPath('sync.push'), {
-    headers,
-    data: {
-      changes: [
-        {
-          opId: crypto.randomUUID(),
-          kind: 'routine',
-          id,
-          baseVersion: 0,
-          at: Date.now(),
-          ord: 0,
-          data: { id, name, emoji: 'barbell', ex: [{ id: '0025', sets: 2, reps: 8, weight: 60 }] }
-        }
-      ]
-    }
+  await put(page, baseURL, 'routine', {
+    id,
+    name,
+    emoji: 'barbell',
+    ex: [{ id: '0025', sets: 2, reps: 8, weight: 60 }]
   })
-  expect(put.ok()).toBe(true)
 
   const routine = page.getByText(name).first()
   await openApp(page, '/#/workout', routine)
@@ -85,11 +52,10 @@ test('a workout logged offline survives a restart and reaches the server once', 
   // History has it before the server does.
   await page.goto('/#/history')
   await expect(page.getByText(name).first()).toBeVisible()
-  const mine = async () => (await records(page)).filter(r => r.kind === 'workout' && r.data.name === name)
+  const mine = () => workoutsOnServer(page, name)
   expect(await mine()).toHaveLength(0)
 
-  // Back upstairs. What this page sends is watched, not the record's version: that also goes up when another
-  // device, one of another test's, moves the workout in the list.
+  // Back upstairs.
   const pushed: Request[] = []
   page.on('response', r => {
     if (r.ok() && r.url().includes('sync.exchange')) pushed.push(r.request())

@@ -1,21 +1,13 @@
-// Two requests at once on a real Postgres: a push sent twice, two token writes over one revision, and
+// Two requests at once on a real Postgres: a device's edits sent twice, two token writes over one revision, and
 // a revision read while a device's change is not committed yet (#192); one record made on two devices,
-// and a pull while two pushes overlap (#426). Needs Docker.
+// and a pull while two devices write (#426). Needs Docker.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
 import * as mod from '../index.ts'
-import {
-  openDb,
-  migrate,
-  importProfile,
-  loadProfile,
-  applyChanges,
-  changesSince,
-  currentCursor,
-  writeDiff
-} from '../index.ts'
-import type { Change, Db } from '../index.ts'
+import { openDb, migrate, exchange, loadProfile, changesSince, currentCursor, writeDiff } from '../index.ts'
+import type { Db, RecordEdit } from '../index.ts'
+import { fill } from './fill.ts'
 import { SAMPLE } from './sample.ts'
 
 let pg: Awaited<ReturnType<typeof startPostgres>>
@@ -26,7 +18,7 @@ before(async () => {
   pg = await startPostgres()
   db = openDb(pg.url)
   await migrate(db)
-  await importProfile(db, SAMPLE)
+  await fill(db, SAMPLE)
   // Every connection open before the first round, so the two requests of a round really overlap.
   await Promise.all(Array.from({ length: 5 }, () => db.$client`select pg_sleep(0.05)`))
 })
@@ -42,10 +34,9 @@ const renamed = (S: Record<string, unknown>, name: string) => ({
   routines: routinesOf(S).map((r, i) => (i ? r : { ...r, name }))
 })
 
-async function versionOf(id: string): Promise<number> {
-  const [row] = await db.$client<{ version: number }[]>`select version from gym.workouts where id = ${id}`
-  return row?.version ?? 0
-}
+/** The sync call of a device that has read nothing before. */
+const send = (...edits: RecordEdit[]) => exchange(db, { unit: 'kg', since: 0, edits })
+const seqOf = async (id: string) => (await db.$client`select seq from gym.workouts where id = ${id}`)[0]?.seq as unknown
 
 /** Holds back whoever inserts into `table` with the id `id`, once their row (and its place in the
     sequence) is made and before they commit, until `release`. */
@@ -86,47 +77,33 @@ async function holdWrites(id: string) {
   }
 }
 
-void test('the same push sent twice at once: both get the one stored result, and it is written once', async () => {
-  for (let i = 0; i < ROUNDS; i++) {
-    const id = `twice-${i}`
-    const push: Change[] = ['a', 'b'].map((n, ord) => ({
-      opId: `${id}-${n}`,
-      kind: 'workout',
-      id: `${id}-${n}`,
-      baseVersion: 0,
-      at: 1000 + i,
-      ord,
-      data: { id: `${id}-${n}`, d: '2026-12-07', entries: [] }
-    }))
-    const [one, two] = await Promise.all([applyChanges(db, push), applyChanges(db, push)])
-    assert.deepEqual(one, two)
-    assert.ok(one.every(r => r.status === 'ok' && r.version === 1))
-    const rows = await db.$client<{ version: number }[]>`
-      select version from gym.workouts where id like ${id + '-%'}`
-    assert.deepEqual(
-      rows.map(r => r.version),
-      [1, 1]
-    )
-  }
-})
-
-void test('the same change of a record that exists, sent twice at once, is written once', async () => {
-  for (let i = 0; i < ROUNDS; i++) {
-    const was = await versionOf('twice-0-a')
-    const push: Change[] = [
-      {
-        opId: `again-${i}`,
+void test('the same edits sent twice at once, new ones and later ones, are written once', async () => {
+  const twice = async (at: number, name: string, ids: string[]) => {
+    const edits = ids.map(
+      (id, ord): RecordEdit => ({
         kind: 'workout',
-        id: 'twice-0-a',
-        baseVersion: was,
-        at: 2000 + i,
-        data: { id: 'twice-0-a', d: '2026-12-07', name: `Round ${i}`, entries: [] }
-      }
-    ]
-    const answers = await Promise.all([applyChanges(db, push), applyChanges(db, push), applyChanges(db, push)])
-    assert.deepEqual(answers[1], answers[0])
-    assert.deepEqual(answers[2], answers[0])
-    assert.equal(await versionOf('twice-0-a'), was + 1)
+        id,
+        at,
+        ord,
+        movedAt: 1000,
+        data: { id, d: '2026-12-07', name, entries: [] }
+      })
+    )
+    const answers = await Promise.all([send(...edits), send(...edits), send(...edits)])
+    assert.deepEqual(
+      answers.map(a => a.written).toSorted((a, b) => a - b),
+      [0, 0, ids.length]
+    )
+    // None of them hears that it lost.
+    for (const a of answers) assert.ok(a.records.filter(r => ids.includes(r.id)).every(r => r.at === at))
+    const seqs = await Promise.all(ids.map(seqOf))
+    await send(...edits)
+    assert.deepEqual(await Promise.all(ids.map(seqOf)), seqs)
+  }
+  for (let i = 0; i < ROUNDS; i++) {
+    const ids = [`twice-${i}-a`, `twice-${i}-b`]
+    await twice(1000 + i, 'New', ids)
+    await twice(2000 + i, 'Changed', ids)
   }
 })
 
@@ -156,13 +133,11 @@ void test('a write over a revision that moved writes nothing; over the current o
 // name a change the profile read beside it does not have, and a write over it would undo it.
 void test("a revision to write over waits for a device's change that is not committed yet", async () => {
   const hold = await holdWrites('slow')
-  let pushing: ReturnType<typeof applyChanges>
+  let pushing: ReturnType<typeof send>
   let reading: Promise<[number, Record<string, unknown>]>
   try {
     const data = { id: 'slow', d: '2026-12-08', entries: [] }
-    pushing = applyChanges(db, [
-      { opId: 'slow-1', kind: 'workout', id: 'slow', baseVersion: 0, at: 5000, ord: 99, data }
-    ])
+    pushing = send({ kind: 'workout', id: 'slow', at: 5000, ord: 99, data })
     await hold.reached()
     reading = mod.settledCursor(db).then(async rev => [rev, await loadProfile(db)])
     const first = await Promise.race([reading.then(() => 'read'), new Promise(r => setTimeout(r, 300, 'waits'))])
@@ -170,17 +145,15 @@ void test("a revision to write over waits for a device's change that is not comm
   } finally {
     await hold.release()
   }
-  const [pushed] = await pushing
+  const pushed = await pushing
   const [rev, S] = await reading
-  assert.ok(pushed?.status === 'ok' && pushed.seq === rev)
+  assert.deepEqual([pushed.written, pushed.read], [1, rev])
   assert.ok((S.workouts as Named[]).some(w => w.id === 'slow'))
 })
 
-const madeOn = (device: string, id: string, at: number): Change => ({
-  opId: `${id}-${device}`,
+const madeOn = (device: string, id: string, at: number): RecordEdit => ({
   kind: 'workout',
   id,
-  baseVersion: 0,
   at,
   data: { id, d: '2026-12-09', name: device, entries: [] }
 })
@@ -190,40 +163,36 @@ const nameOf = (data: unknown) => (data as Named).name
 // that it had an edit to compare itself with.
 void test('one record made on two devices at once: the older edit does not replace the newer one', async () => {
   const hold = await holdWrites('made-twice')
-  let newer: ReturnType<typeof applyChanges>
-  let older: ReturnType<typeof applyChanges>
+  let newer: ReturnType<typeof send>
+  let older: ReturnType<typeof send>
   try {
-    newer = applyChanges(db, [madeOn('newer', 'made-twice', 2000)])
+    newer = send(madeOn('newer', 'made-twice', 2000))
     await hold.reached()
-    older = applyChanges(db, [madeOn('older', 'made-twice', 1000)])
+    older = send(madeOn('older', 'made-twice', 1000))
     await hold.settledOrBehind(older)
   } finally {
     await hold.release()
   }
-  const [won] = await newer
-  const [lost] = await older
+  const [won, lost] = [await newer, await older]
   const made = (await changesSince(db, 0, 10_000)).records.find(r => r.id === 'made-twice')
   assert.equal(nameOf(made?.data), 'newer')
-  assert.ok(won?.status === 'ok' && won.version === 1 && won.seq === made?.seq)
-  assert.ok(lost?.status === 'kept' && nameOf(lost.record.data) === 'newer', 'the older one hears what the record is')
+  assert.deepEqual([won.written, lost.written], [1, 0])
+  assert.equal(nameOf(lost.records.find(r => r.id === 'made-twice')?.data), 'newer', 'the older one hears what it is')
 })
 
-void test('one record made on two devices at once: the newer edit coming second is a version of its own', async () => {
+void test('one record made on two devices at once: the newer edit coming second is written over the other', async () => {
   const hold = await holdWrites('made-again')
-  let older: ReturnType<typeof applyChanges>
-  let newer: ReturnType<typeof applyChanges>
+  let older: ReturnType<typeof send>
+  let newer: ReturnType<typeof send>
   try {
-    older = applyChanges(db, [madeOn('older', 'made-again', 1000)])
+    older = send(madeOn('older', 'made-again', 1000))
     await hold.reached()
-    newer = applyChanges(db, [madeOn('newer', 'made-again', 2000)])
+    newer = send(madeOn('newer', 'made-again', 2000))
     await hold.settledOrBehind(newer)
   } finally {
     await hold.release()
   }
-  const [first] = await older
-  const [second] = await newer
-  assert.ok(first?.status === 'ok' && first.version === 1)
-  assert.ok(second?.status === 'ok' && second.version === 2, 'not the version the other device has the older edit as')
+  assert.deepEqual([(await older).written, (await newer).written], [1, 1])
   const made = (await changesSince(db, 0, 10_000)).records.find(r => r.id === 'made-again')
   assert.equal(nameOf(made?.data), 'newer')
 })
@@ -233,13 +202,13 @@ void test('one record made on two devices at once: the newer edit coming second 
 void test('a pull while two pushes overlap never moves past a change it did not get', async () => {
   const since = await currentCursor(db)
   const hold = await holdWrites('overlap-1')
-  let first: ReturnType<typeof applyChanges>
-  let second: ReturnType<typeof applyChanges>
+  let first: ReturnType<typeof send>
+  let second: ReturnType<typeof send>
   let page: Awaited<ReturnType<typeof changesSince>> | undefined
   try {
-    first = applyChanges(db, [madeOn('one', 'overlap-1', 1000)])
+    first = send(madeOn('one', 'overlap-1', 1000))
     await hold.reached()
-    second = applyChanges(db, [madeOn('two', 'overlap-2', 1000)])
+    second = send(madeOn('two', 'overlap-2', 1000))
     await hold.settledOrBehind(second)
     // It does not wait for either push.
     page = await Promise.race([changesSince(db, since), new Promise<undefined>(r => setTimeout(r, 3000, undefined))])
@@ -261,9 +230,8 @@ void test('devices pushing at once while another pulls: it gets every change, an
     for (let i = 0; i < ROUNDS; i++) {
       // Each device makes the same records in an order of its own, its edits of them at different times.
       const pushes = Array.from({ length: devices }, (_, d) =>
-        applyChanges(
-          db,
-          Array.from({ length: 6 }, (_, n) => (n + d * 2) % 6).map(n =>
+        send(
+          ...Array.from({ length: 6 }, (_, n) => (n + d * 2) % 6).map(n =>
             madeOn(`${d}`, `busy-${i}-${n}`, 1000 + ((d + n) % devices))
           )
         )

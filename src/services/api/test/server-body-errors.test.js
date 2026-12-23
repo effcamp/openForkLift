@@ -73,9 +73,9 @@ test('a client that hangs up mid-body costs one log line and no stack', async t 
   const h = await startServer(t);
   const aborts = 5;
   for (let i = 0; i < aborts; i++) {
-    await raw(h, 'POST ' + rpcPath('sync.push'),
+    await raw(h, 'POST ' + rpcPath('sync.exchange'),
       `Cookie: ${h.cookie}\r\nContent-Type: application/json\r\nContent-Length: 5000\r\n`,
-      (s, done) => { s.write('{"changes":['); setTimeout(() => { s.destroy(); done(); }, 60); });
+      (s, done) => { s.write('{"edits":['); setTimeout(() => { s.destroy(); done(); }, 60); });
   }
   await new Promise(r => setTimeout(r, 300));
 

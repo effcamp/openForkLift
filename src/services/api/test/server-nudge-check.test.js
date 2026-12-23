@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, recordsReady, rpcQuery } from './helpers.mjs';
+import { seedProfile, readRecords, boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -35,7 +35,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: ANA, name: 'Ana', created: now, admin: true, owner: true }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [],
   })));
-  fs.writeFileSync(path.join(dataDir, `state-${ANA}.json`), JSON.stringify(state));
+  await seedProfile(dataDir, state);
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' },
@@ -49,10 +49,10 @@ async function startServer(t) {
     const r = await fetch(`${api}/api/nudge-check${date == null ? '' : '?date=' + encodeURIComponent(date)}`, { headers });
     return { status: r.status, text: await r.text() };
   };
-  // Ana's document from before records goes in on start; `rev` is then the records' cursor.
+  // `rev`: the records' cursor.
   const auth = { Authorization: `Bearer ${mintSession(ANA)}` };
   await recordsReady(api, auth);
-  h.rev = (await rpcQuery(api, 'sync.pull', { since: 0, limit: 5000 }, auth)).body.cursor;
+  h.rev = (await readRecords(api, auth)).cursor;
   return h;
 }
 

@@ -146,7 +146,8 @@ async function boot() {
   log('Android is up')
 }
 
-/** Signs the app in to the API as the owner, the way the app keeps it itself (src/apps/client/lib/remote.ts). */
+/** Signs the app in to the API as the owner, the way the app keeps it itself: its save, and the token in
+ *  the file it has beside that (src/apps/client/store/profile/save.ts, lib/remote.ts). */
 async function pair() {
   const signIn = async (route, body) => {
     const r = await fetch(`http://127.0.0.1:${apiPort}/api/${route}/device`, {
@@ -159,9 +160,14 @@ async function pair() {
   const owner = (await signIn('register', { name: 'Lifter' })) ?? (await signIn('login', {}))
   if (!owner) return log('NOT signed in: this worktree\'s owner has another password than e2e/device.ts. Connect by hand.')
   // 10.0.2.2 is this machine as the emulator sees it, over its network: offline really is offline.
-  const pairing = { mode: 'remote', base: `http://10.0.2.2:${apiPort}`, token: owner.token, user: owner.user }
-  await phone.sh(`run-as ${APP} sh -c 'mkdir -p files && cat > files/opengym-remote.json'`, { input: JSON.stringify(pairing) })
-  log(`signed the app in to ${pairing.base} (password: ${PASSWORD})`)
+  const base = `http://10.0.2.2:${apiPort}`
+  const files = {
+    'forklift-token.json': { token: owner.token, server: base },
+    'forklift-save.json': { v: 2, user: owner.user, owner: owner.user.id, pairing: { base } }
+  }
+  for (const [name, what] of Object.entries(files))
+    await phone.sh(`run-as ${APP} sh -c 'mkdir -p files && cat > files/${name}'`, { input: JSON.stringify(what) })
+  log(`signed the app in to ${base} (password: ${PASSWORD})`)
 }
 
 async function install() {

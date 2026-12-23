@@ -4,7 +4,7 @@
 // stays in one place (issue #364). All of them go by the account's one meal plan or that one switch, so they
 // share a file: a file's tests run one after the other, and two files at once changed them under each other.
 import { expect, test } from '@playwright/test'
-import { PASSWORD } from '../device.ts'
+import { PASSWORD, exchange } from '../device.ts'
 import { openApp } from '../open-app.ts'
 import { openMeal } from '../open-meal.ts'
 import { rpcPath } from '../rpc.ts'
@@ -19,12 +19,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   const signIn = await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })
   expect(signIn.ok()).toBe(true)
   // meals start as one line, also after a run that was cut short with the switch off
-  const folded = { opId: crypto.randomUUID(), kind: 'setting', id: 'foldMeals', baseVersion: 0, at: Date.now() }
-  const reset = await page.request.post(rpcPath('sync.push'), {
-    headers,
-    data: { changes: [{ ...folded, ord: null, data: true }] }
-  })
-  expect(reset.ok()).toBe(true)
+  await exchange(page, baseURL, [{ kind: 'setting', id: 'foldMeals', at: Date.now(), data: true }])
 })
 
 test('skip a planned meal on one day, and none wait on days gone by', async ({ page, baseURL }) => {

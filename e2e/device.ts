@@ -12,16 +12,23 @@ export interface Device {
   online: () => Promise<void>
 }
 
-type Data = { name?: string; d?: string; note?: string; entries?: { sets: { w?: number; r?: number }[] }[] }
+type Data = {
+  name?: string
+  d?: string
+  note?: string
+  entries?: { sets: { w?: number; r?: number; done?: boolean }[] }[]
+}
 export interface Kept {
   kind: string
   id: string
-  version: number
   deleted: boolean
   data: Data
 }
 
-const headersOf = (baseURL: string | undefined) => ({ Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' })
+const headersOf = (baseURL: string | undefined) => ({
+  ...(baseURL ? { Origin: baseURL } : {}),
+  'Sec-Fetch-Site': 'same-origin'
+})
 
 /** The first run makes the owner; a reused database already has one. */
 export async function makeOwner(request: APIRequestContext, baseURL: string | undefined): Promise<void> {
@@ -51,6 +58,28 @@ export async function device(browser: Browser, baseURL: string | undefined): Pro
   }
 }
 
+/** Another device's sync call: what it sends, and every record the server has. */
+export async function exchange(page: Page, baseURL?: string, edits: Record<string, unknown>[] = []): Promise<Kept[]> {
+  const out: Kept[] = []
+  for (let since = 0, more = true; more; ) {
+    const r = await page.request.post(rpcPath('sync.exchange'), {
+      headers: headersOf(baseURL),
+      data: { unit: 'kg', since, edits: since ? [] : edits }
+    })
+    expect(r.ok()).toBe(true)
+    const { data } = (
+      (await r.json()) as {
+        result: { data: { cursor: number; more: boolean; records: Kept[]; refused: unknown[] } }
+      }
+    ).result
+    expect(data.refused).toEqual([])
+    out.push(...data.records)
+    since = data.cursor
+    more = data.more
+  }
+  return out
+}
+
 /** Puts a new record on the server, as another device would. */
 export async function put(
   page: Page,
@@ -58,29 +87,13 @@ export async function put(
   kind: 'routine' | 'workout',
   data: { id: string; [key: string]: unknown }
 ): Promise<void> {
-  const r = await page.request.post(rpcPath('sync.push'), {
-    headers: headersOf(baseURL),
-    data: {
-      changes: [{ opId: crypto.randomUUID(), kind, id: data.id, baseVersion: 0, at: Date.now(), ord: 0, data }]
-    }
-  })
-  expect(r.ok()).toBe(true)
+  const at = Date.now()
+  await exchange(page, baseURL, [{ kind, id: data.id, at, ord: 0, movedAt: at, data }])
 }
 
 /** The workouts of this name the server holds. */
-export async function workoutsOnServer(page: Page, name: string): Promise<Kept[]> {
-  const out: Kept[] = []
-  for (let since = 0, more = true; more; ) {
-    const r = await page.request.get(rpcPath('sync.pull'), { params: { input: JSON.stringify({ since }) } })
-    expect(r.ok()).toBe(true)
-    const { data } = ((await r.json()) as { result: { data: { cursor: number; more: boolean; records: Kept[] } } })
-      .result
-    out.push(...data.records.filter(x => x.kind === 'workout' && !x.deleted && x.data.name === name))
-    since = data.cursor
-    more = data.more
-  }
-  return out
-}
+export const workoutsOnServer = async (page: Page, name: string): Promise<Kept[]> =>
+  (await exchange(page)).filter(x => x.kind === 'workout' && !x.deleted && x.data.name === name)
 
 /** An edit as the app sends it (`sync.exchange`): of a record, made at that time. */
 interface Sent {

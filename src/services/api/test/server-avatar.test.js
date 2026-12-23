@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcQuery } from './helpers.mjs';
+import { readRecords, boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcQuery } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,7 +119,7 @@ test('with MEDIA_UPLOADS=0 the server neither offers nor takes a picture, and th
   assert.equal((await h.put(pic)).status, 404);
   const hash = M.sha(pic);
   await h.pushState(avatarState(hash, pic.length));
-  const { records } = (await rpcQuery(h.api, 'sync.pull', { since: 0 }, cookie(ANA))).body;
+  const { records } = await readRecords(h.api, cookie(ANA));
   assert.equal(records.find(r => r.kind === 'setting' && r.id === 'avatar').data.m.hash, hash);
   assert.equal(fs.existsSync(path.join(h.uploads, ANA)), false);
 });

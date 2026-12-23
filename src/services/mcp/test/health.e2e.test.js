@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { CONTRACT } from '../../../packages/contract/breaking.ts'
-import { boundPort, tokenFor, withSessions, recordsReady, rpcMutate } from '../../api/test/helpers.mjs'
+import { seedProfile, boundPort, tokenFor, withSessions, recordsReady, rpcMutate } from '../../api/test/helpers.mjs'
 import { addDays } from '@forklift/core/time'
 import { MAX_CHARS } from '../health-tools.ts'
 
@@ -61,7 +61,7 @@ describe.skipIf(!HAVE_API)('the health tools', () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-health-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: A, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [] })))
-    fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify({ unit: 'kg', tz: 'America/Halifax', workouts: [], routines: [] }))
+    await seedProfile(dataDir, { unit: 'kg', tz: 'America/Halifax', workouts: [], routines: [] })
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MCP: 'on' }

@@ -18,18 +18,18 @@ import { readSave } from '../../lib/save-file.ts'
 import { listSetAside } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { addTo, isWorthKeeping, oneRunning } from './adding.ts'
+import { standing } from './before.ts'
 import { DEF, asState, clone } from './defaults.ts'
-import { goWithDays, inFixedIds } from './fixed-ids.ts'
-import { mended, standing } from './loading.ts'
-import { oldMedia } from './move.ts'
+import { inFixedIds } from './fixed-ids.ts'
+import { mended } from './loading.ts'
 import { owesOwn } from './owed.ts'
-import { atAddress, isOwnCopy, loadRecs, recsOf } from './records.ts'
+import { atAddress, isOwnCopy, loadRecs, recsOf, serverNow } from './records.ts'
 import { excuse } from './save-check.ts'
 import { save, saveNow } from './save.ts'
 import { say } from './say.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
-import { LATER, checked, keepLost } from './set-aside.ts'
+import { LATER, checked, keepLost, tellUndone } from './set-aside.ts'
 import {
   type KeptCopy,
   type LeaveResult,
@@ -122,9 +122,10 @@ interface Copy {
 /** A kept copy as this version of the app can read it, its check-ins in today's form. */
 function readKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
-  const { sync } = standing(e.sync, e.state, broken, { skew: ctx.clockSkew })
-  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))), e.state, sync)
-  return { state: inNewDays(S), sync: sync && mended(S, sync, broken) }
+  const { sync, brought, undone } = standing(e.sync, e.state)
+  if (undone) tellUndone()
+  const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))), e.state)
+  return { state: inNewDays(S), sync: sync && mended(S, sync, broken, brought ? serverNow(ctx) : 0) }
 }
 
 type Synced = { state: State; sync: Recs }
@@ -135,16 +136,11 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   const lead = (b.sync.unit?.at ?? 0) > (a.sync.unit?.at ?? 0) ? b : a
   const unit = lead.sync.unit ?? { unit: lead.state.unit || 'kg', convert: true, at: 0 }
   const [mine, theirs] = [a, b].map(x => inUnitOf(x.state, { unit: unit.unit, unitSet: unit })) as [State, State]
-  const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0, ...stillToTake(a.sync, b.sync) }
+  const reset = Math.max(a.sync.reset ?? 0, b.sync.reset ?? 0)
+  const r: Recs = { ...a.sync, unit: lead.sync.unit, cursor: 0, ...(reset ? { reset } : {}) }
   allAgain(r) // so that each is weighed by its time
-  // A time that is a guess is weighed against nothing but another guess: an edit is later, and whichever of two confirmed
-  // versions the later is, the server will say.
-  for (const key of Object.keys(b.sync.pending))
-    if (isGuess(a.sync, key)) r.pending[key] = { ...r.pending[key], ...UNSURE }
   const all = recordsOf({ state: theirs, sync: b.sync })
-  goWithDays(mine, r, all)
-  const others = all.filter(x => !undecided(a.sync, b.sync, keyOf(x.kind, x.id)))
-  const { S, lost } = takeRecords(mine, r, others, a.sync)
+  const { S, lost } = takeRecords(mine, r, all, a.sync)
   const waited = new Set(joinWaiting(r, a.sync, b.sync))
   const now = recordsIn(S, r)
   for (const x of all) {
@@ -159,27 +155,12 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   return { state, sync: r }
 }
 
-/** What each of the two is still to do with what the server has. */
-function stillToTake(a: Recs, b: Recs): Pick<Recs, 'reset' | 'days'> {
-  const reset = Math.max(a.reset ?? 0, b.reset ?? 0)
-  return { ...(reset ? { reset } : {}), ...(a.days || b.days ? { days: { ...a.days, ...b.days } } : {}) }
-}
-
-const UNSURE = { at: 0, movedAt: 0 }
-const isGuess = (r: Recs, key: string) => !r.pending[key] && !!r.confirmed[key]?.guess
-/** No telling which of the two has the later version of it: one of them guesses, and that one has not edited it, or neither
-    has. */
-const undecided = (a: Recs, b: Recs, key: string) =>
-  !b.pending[key] && !!timesOf(a, key) && (a.pending[key] ? isGuess(b, key) : isGuess(a, key) !== isGuess(b, key))
-
 /** What waits once the two are one (`r`): what waited in either and is the later there. Answers what waited in `b` and lost. */
 function joinWaiting(r: Recs, a: Recs, b: Recs): string[] {
   const lost: string[] = []
   const pending = { ...r.pending }
   // What was confirmed waits only where the other copy has it older: a server put back since had lost it.
-  for (const key of Object.keys(pending))
-    if (!a.pending[key] && (!timesOf(b, key) || (!b.pending[key] && (isGuess(a, key) || isGuess(b, key)))))
-      drop(pending, key)
+  for (const key of Object.keys(pending)) if (!a.pending[key] && !timesOf(b, key)) drop(pending, key)
   for (const [key, t] of Object.entries(b.pending)) {
     const now = timesOf(r, key) ?? t
     const was = b.confirmed[key]
@@ -201,7 +182,7 @@ function recordsOf({ state, sync }: Synced): TimedRecord[] {
     if (!t || isUnit(key) || (!l && !t.deleted)) return []
     const [kind, id] = [key.slice(0, key.indexOf(':')) as TimedRecord['kind'], key.slice(key.indexOf(':') + 1)]
     const at = { at: t.at, ord: t.ord ?? null, movedAt: t.movedAt ?? null }
-    return [{ kind, id, ...at, deleted: !!t.deleted, data: l?.data, guess: isGuess(sync, key) }]
+    return [{ kind, id, ...at, deleted: !!t.deleted, data: l?.data }]
   })
 }
 
@@ -320,8 +301,6 @@ async function goOn(ctx: Ctx, tok: Session, key: string, kept: Stash, { state, s
   if (!isCurrent(ctx, tok) || ctx.sandbox) return false
   if (ctx.device.stashes[key] !== kept) return true // added back meanwhile, or thrown away in Settings
   const joined = joinCopies(ctx, { state, sync }, { state: ctx.get().S, sync: loadRecs(ctx) })
-  // An older version did not note which start of the server it had heard of, so this one cannot say what it lost since.
-  if (!sync.start) allAgain(joined.sync, { sure: false })
   excuse(ctx, null)
   persist(ctx, joined.state, false, false)
   ctx.recs = joined.sync
@@ -391,7 +370,6 @@ export async function savedMediaHashes(ctx: Ctx) {
   return new Set([
     ...mediaOf(null, ctx.device.stashes),
     ...aside.flatMap(S => [...keptHashes(S)]),
-    ...mediaOf(saved.S, saved.stashes ?? {}),
-    ...(ctx.device.old ? await oldMedia() : [])
+    ...mediaOf(saved.S, saved.stashes ?? {})
   ])
 }

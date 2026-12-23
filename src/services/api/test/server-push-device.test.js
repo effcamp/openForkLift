@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
+import { seedProfile, boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -31,7 +31,7 @@ async function startServer(t, subs) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: 'u_test_1', name: 'One', created: new Date().toISOString() }], creds: [], subs
   })));
-  fs.writeFileSync(path.join(dataDir, 'state-u_test_1.json'), JSON.stringify({ _rev: 1, lang: 'en', workouts: [], routines: [] }));
+  await seedProfile(dataDir, { _rev: 1, lang: 'en', workouts: [], routines: [] });
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', AUDIT_LOG: '0', REMINDER_TICK_MS: '100000' }

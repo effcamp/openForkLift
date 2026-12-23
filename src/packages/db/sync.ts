@@ -7,44 +7,22 @@
 
    - `exchange` is the whole sync in one call (#502): the records a device edited go in with their times, and all
      that was written since its cursor comes back. All of it is done or nothing.
-   - `applyChanges` takes a batch of changes of an app from before that call. Each names the version of the record it
-     was made on (`baseVersion`, 0 for a new record). On that version it is written, as made on top of it; on
-     another it is a conflict, and `weigh` decides. A device stamps `at` on the server's clock (it corrects its own by
-     the `now` of every sync answer), and an `at` in the server's future is taken as now, so a phone whose
-     clock runs ahead cannot win every conflict (#92). The loser hears what the record is now. `opId` makes a retry
-     harmless: a change already applied gets its first answer again and changes nothing.
-     A change may say which unit its weights are in (`unit`). When the profile is in the other one by then, it
-     is answered `invalid` with OTHER_UNIT and not remembered: the device pulls the switch, converts, and sends
-     it anew. One that does not say (an older app) is taken to be in the profile's unit. Each record keeps the
-     unit it was written in, so a device that switches knows what was written before the switch (#442).
    - `changesSince` returns every record written after a cursor (its `seq`), tombstones included,
      oldest first, and the cursor to ask from next time.
    - `noteStart` and `serverStart` tell a device that the database was put back to an earlier backup (#502).
    - `switchUnit` puts the whole profile in kg or lb, at once and for every device (#502).
    - `writeDiff` writes what changed between two copies of the profile document: how the gym API
      keeps the records in step with an API token's write.
-   - `writeProfile` writes a whole profile document as records, changing only what differs.
 
-   Two at once (#192, #426): every write holds the profile's lock until it is committed, a push for one
-   change at a time, so two pushes take turns change by change. Records are then committed in the
-   order of their `seq`, which is what lets a pull go on from the last one it saw without taking the
-   lock. Whatever writes a record takes that lock first. */
+   Two at once (#192, #426): every write holds the profile's lock until it is committed. Records are then
+   committed in the order of their `seq`, which is what lets a reader go on from the last one it saw without
+   taking the lock. Whatever writes a record takes that lock first. */
 import { randomBytes } from 'node:crypto'
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { correctDay } from '@forklift/core/reading-ids'
 import { dailyModeOf } from '@forklift/core/weigh-ins'
-import {
-  OTHER_UNIT,
-  hasPlace,
-  inNewForm,
-  liftColumns,
-  listIds,
-  namesIn,
-  placeList,
-  placedLists,
-  splitProfile
-} from './records.ts'
+import { hasPlace, inNewForm, liftColumns, listIds, namesIn, placeList, placedLists, splitProfile } from './records.ts'
 import { declared, isList } from '@forklift/core/synced'
 import type { Kind, ProfileRecord } from './records.ts'
 import { asUnit, dataIn } from './units.ts'
@@ -77,25 +55,9 @@ const COLUMN: Record<string, string> = {
   key: 'key'
 }
 
-export interface Change {
-  opId: string
-  kind: Kind
-  id: string
-  /** The version the device last saw; 0 for a record it made. */
-  baseVersion: number
-  /** When the device made the edit (ms since the epoch). */
-  at: number
-  ord?: number | null
-  data?: unknown
-  deleted?: boolean
-  /** The unit its weights are in, for it to be refused once the profile is in the other. */
-  unit?: string | null
-}
-
 export interface SyncedRecord {
   kind: Kind
   id: string
-  version: number
   seq: number
   ord: number | null
   deleted: boolean
@@ -104,14 +66,8 @@ export interface SyncedRecord {
   unit?: string
 }
 
-export type ChangeResult =
-  | { opId: string; status: 'ok'; version: number; seq: number }
-  | { opId: string; status: 'kept'; record: SyncedRecord }
-  | { opId: string; status: 'invalid'; error: string }
-
 type Row = {
   id: string
-  version: number
   seq: string | number
   ord: number | null
   deleted_at: Date | null
@@ -120,11 +76,10 @@ type Row = {
   data: unknown
   unit: string | null
 }
-const COLUMNS = ['id', 'version', 'seq', 'ord', 'deleted_at', 'edited_at', 'moved_at', 'data', 'unit']
+const COLUMNS = ['id', 'seq', 'ord', 'deleted_at', 'edited_at', 'moved_at', 'data', 'unit']
 const toRecord = (kind: Kind, r: Row): SyncedRecord => ({
   kind,
   id: r.id,
-  version: r.version,
   seq: Number(r.seq),
   ord: r.ord,
   deleted: !!r.deleted_at,
@@ -132,14 +87,6 @@ const toRecord = (kind: Kind, r: Row): SyncedRecord => ({
   ...(r.unit ? { unit: r.unit } : {})
 })
 
-/** What is wrong with a change, or null. */
-export function invalidChange(c: Partial<Change> | null | undefined): string | null {
-  if (!c || typeof c !== 'object') return 'not a change'
-  if (typeof c.opId !== 'string' || !c.opId || c.opId.length > 100) return 'opId required'
-  if (!Number.isInteger(c.baseVersion) || (c.baseVersion as number) < 0) return 'baseVersion required'
-  if (typeof c.at !== 'number' || !Number.isFinite(c.at)) return 'at required'
-  return invalidRecord(c)
-}
 /** The kinds that say in their data which record they are. */
 const NAMED = new Set<Kind>(['weigh_in', 'measurement'])
 function invalidRecord(r: Partial<RecordEdit> | null | undefined): string | null {
@@ -165,7 +112,15 @@ const readRows = (sql: AnySql, kind: Kind): Promise<Row[]> =>
   sql<Row[]>`select ${sql(COLUMNS)} from ${sql(TABLE_NAMES[kind])}`
 
 /** What a record is to hold; `ord` left out: the place it has. */
-type Contents = Pick<Change, 'kind' | 'id' | 'ord' | 'data' | 'deleted' | 'unit'>
+interface Contents {
+  kind: Kind
+  id: string
+  ord?: number | null
+  data?: unknown
+  deleted?: boolean
+  /** The unit its weights are in. */
+  unit?: string | null
+}
 /** When it was last edited, and last given another place. */
 interface Times {
   at: number | null
@@ -174,7 +129,7 @@ interface Times {
 const ms = (v: string | number | null | undefined): number | null => (v == null ? null : Number(v))
 const timesOf = (cur: Row | null): Times => ({ at: ms(cur?.edited_at), movedAt: ms(cur?.moved_at) })
 
-/** One row written: the next version and the next place in the sequence; the lifted columns follow the data (left
+/** One row written, with the next place in the sequence; the lifted columns follow the data (left
     as they were for a deletion, but for a map entry's, which are its id). */
 async function write(sql: AnySql, c: Contents, cur: Row | null, { at, movedAt }: Times): Promise<Row> {
   const deleted = !!c.deleted
@@ -189,7 +144,6 @@ async function write(sql: AnySql, c: Contents, cur: Row | null, { at, movedAt }:
   const now = new Date().toISOString()
   const row = {
     id: c.id,
-    version: (cur?.version || 0) + 1,
     ord: c.ord !== undefined ? c.ord : (cur?.ord ?? null),
     edited_at: at,
     moved_at: movedAt,
@@ -212,7 +166,7 @@ async function write(sql: AnySql, c: Contents, cur: Row | null, { at, movedAt }:
 /** Who wins: the later edit. The same time is the same edit, sent twice. A record that never had one (the import)
     loses to any. */
 const isLater = (at: number | null, than: number | null) => (at ?? 0) > (than ?? 0)
-/** The time of an edit made on the version that is there: later than that one's, also by a clock that is behind. */
+/** The time of an edit made on what is there: later than that one's, also by a clock that is behind. */
 const onTop = (at: number, was: number | null) => Math.max(at, (was ?? 0) + 1)
 /** The times of a record that was edited at `at`, or given another place, or both, as it was there. */
 const timesOnTop = (was: Times, at: number, { edited, moved }: { edited: boolean; moved: boolean }): Times => ({
@@ -275,12 +229,6 @@ async function relabel(sql: TransactionSql, unit: string | null): Promise<void> 
 }
 
 type KindRow = Row & { kind: Kind }
-/** Every record that is not deleted, in the order they were written. */
-async function liveRows(sql: TransactionSql): Promise<KindRow[]> {
-  const rows: KindRow[] = []
-  for (const kind of KINDS) for (const r of await readRows(sql, kind)) if (!r.deleted_at) rows.push({ ...r, kind })
-  return rows.toSorted((a, b) => Number(a.seq) - Number(b.seq))
-}
 /** A record that is not in the profile's unit is told converted (`timedRecords`: `told`). When the switch it waited for
     comes, or is turned back, it is told as it stands from then on: another number, and nothing was written. So it gets
     a new place in the sequence, for the devices to hear of it. */
@@ -369,83 +317,6 @@ export async function switchUnit(db: Db, to: Unit, convert: boolean, madeAt?: nu
     else if (is !== to) await tellAgain(sql, dataIn(live, is, is))
     return lastSwitch(sql)
   })
-}
-
-const relabels = (c: Change) =>
-  c.kind === 'setting' && c.id === 'unitSet' && (c.data as { convert?: boolean } | null)?.convert === false
-
-/** `unitSet` sent for a switch that had been made already, as by a device that switched on its own meanwhile (the one
-    that is there says the unit the profile is still in): of the two, one that converted counts. Its numbers are the
-    ones here, and a device that hears only now has to do the same. */
-function sameSwitch(c: Change, cur: Row | null, unit: string | null): Change {
-  const again = c.kind === 'setting' && c.id === 'unitSet' && !c.deleted && cur && !cur.deleted_at && cur.unit === unit
-  const { convert } = (again ? (cur.data ?? {}) : {}) as { convert?: boolean }
-  return convert ? { ...c, data: { ...(c.data as object), convert } } : c
-}
-
-/** When a change of an app that sends versions was made, as `weigh` takes it. It sends the whole record also when that was
-    only given another place: with what is there already in it, that is what it is. Made on the version that is there,
-    it is later than that. */
-function timesIn(c: Change, cur: Row): { at: number; movedAt: number | null } {
-  const was = timesOf(cur)
-  const made = (last: number | null) => (cur.version === c.baseVersion ? onTop(c.at, last) : c.at)
-  const moved = c.ord !== undefined && c.ord !== cur.ord
-  const edited = !moved || !sameContents(cur, c)
-  return { at: edited ? made(was.at) : (was.at ?? 0), movedAt: moved ? made(was.movedAt) : was.movedAt }
-}
-
-/** Writes a change to a profile in `unit`, or what of it is later than what is there. */
-async function applyChange(sql: TransactionSql, unit: string | null, sent: Change): Promise<ChangeResult> {
-  const { opId, kind, id } = sent
-  const cur = await readRow(sql, kind, id)
-  const c = { ...sameSwitch(sent, cur, unit), unit: sent.unit ?? unit }
-  // Not an edit (at 0): converted to the other unit, or placed anew only because the place was taken.
-  const noEdit = !!cur && c.at === 0 && cur.version === c.baseVersion && !(c.deleted && cur.deleted_at)
-  const { row, written, lost } = noEdit
-    ? { row: await write(sql, c, cur, timesOf(cur)), written: true, lost: false }
-    : await weigh(sql, { ...c, ...(cur ? timesIn(c, cur) : { movedAt: c.ord === undefined ? null : c.at }) }, cur)
-  if (written && relabels(c)) {
-    await tellAgain(sql, dataIn(await liveRows(sql), asUnit(unit), asUnit(unit)))
-    await relabel(sql, unit)
-  }
-  if (written && kind === 'setting' && id === 'unit') {
-    const [was, is] = [asUnit(unit), asUnit(await profileUnit(sql))]
-    if (was !== is) await tellAgain(sql, dataIn(await liveRows(sql), was, was))
-  }
-  // Also when only a part of it was the later one: the app takes the record as it is now.
-  if (lost || !written) return { opId, status: 'kept', record: toRecord(kind, row) }
-  return { opId, status: 'ok', version: row.version, seq: Number(row.seq) }
-}
-
-/** Applies a batch of changes in order, each in its own transaction. */
-export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<ChangeResult[]> {
-  const out: ChangeResult[] = []
-  for (const raw of changes) {
-    const error = invalidChange(raw)
-    if (error) {
-      out.push({ opId: String(raw?.opId ?? ''), status: 'invalid', error })
-      continue
-    }
-    // An edit cannot have been made after it arrived: a clock running ahead is taken as now.
-    const c = { ...(raw as Change), at: Math.min((raw as Change).at, Date.now()) }
-    // An app that has not updated yet may send a record in the form of before.
-    if (!c.deleted) c.data = inNewForm(c.kind, c.data)
-    const result = await db.$client.begin(async sql => {
-      // Whatever else is being written goes first: the same change sent twice, whose answer is then
-      // found below, and a new record made on another device, which could not be seen here before it
-      // was committed and would be written over, a later edit or not.
-      await lockProfile(sql)
-      const seen = await sql<{ result: ChangeResult }[]>`select result from core.sync_ops where op_id = ${c.opId}`
-      if (seen.length) return seen[0]!.result
-      const unit = await profileUnit(sql)
-      if (c.unit && unit && c.unit !== unit) return { opId: c.opId, status: 'invalid', error: OTHER_UNIT }
-      const r = await applyChange(sql, unit, c)
-      await sql`insert into core.sync_ops ${sql({ op_id: c.opId, result: JSON.stringify(r) })}`
-      return r
-    })
-    out.push(result as ChangeResult)
-  }
-  return out
 }
 
 /** Every record written after `since`, oldest first, at most `limit`; `cursor` is where to ask
@@ -750,40 +621,6 @@ export const recordsOf = (S: Record<string, unknown>): ProfileRecord[] =>
   splitProfile(S).map(r => ({ ...r, data: inNewForm(r.kind, r.data) }))
 
 const unitOf = (S: Record<string, unknown>) => (typeof S.unit === 'string' ? S.unit : null)
-
-/** Writes the document `S` as records, edited at `at`: a record that differs is rewritten, one the
-    document no longer has is deleted, the rest stay as they are. Returns how many were written. */
-export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date.now()): Promise<number> {
-  const want = new Map(recordsOf(S).map(r => [r.kind + '\u0000' + r.id, r]))
-  return db.$client.begin(async sql => {
-    await lockProfile(sql)
-    let n = 0
-    for (const kind of KINDS) {
-      const rows = await readRows(sql, kind)
-      const have = new Map(rows.map(r => [r.id, r]))
-      for (const r of rows) {
-        if (r.deleted_at || want.has(kind + '\u0000' + r.id)) continue
-        const was = timesOf(r)
-        await write(sql, { kind, id: r.id, deleted: true }, r, { ...was, at: onTop(at, was.at) })
-        n++
-      }
-      for (const [key, rec] of want) {
-        if (rec.kind !== kind) continue
-        const cur = have.get(rec.id) || null
-        if (cur && !cur.deleted_at && same(cur.data, rec.data ?? null) && (cur.ord ?? null) === rec.ord) continue
-        const is = { kind, id: rec.id, ord: rec.ord, data: rec.data, unit: unitOf(S) }
-        const was = timesOf(cur)
-        const edited = !cur || !sameContents(cur, is)
-        const moved = rec.ord !== null && rec.ord !== cur?.ord
-        await write(sql, is, cur, timesOnTop(was, at, { edited, moved }))
-        n++
-        want.delete(key)
-      }
-    }
-    await relabel(sql, unitOf(S))
-    return n
-  })
-}
 
 /** Whether an item stands where it stood: the same item before it, or after it, as in the
     document it was in (`was`). */

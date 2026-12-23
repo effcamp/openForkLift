@@ -6,8 +6,6 @@ import { startPostgres } from '@forklift/test-postgres'
 import {
   AHEAD,
   TABLE_NAMES,
-  applyChanges,
-  changesSince,
   exchange,
   loadProfile,
   migrate,
@@ -18,6 +16,7 @@ import {
   writeDiff
 } from '../index.ts'
 import type { Db, Exchange, RecordEdit } from '../index.ts'
+import { halfway } from './fill.ts'
 
 let pg: Awaited<ReturnType<typeof startPostgres>>
 let db: Db
@@ -29,7 +28,7 @@ before(async () => {
   await migrate(db)
 })
 beforeEach(async () => {
-  await db.$client.unsafe(`truncate ${Object.values(TABLE_NAMES).join(', ')}, core.sync_ops, core.server_starts`)
+  await db.$client.unsafe(`truncate ${Object.values(TABLE_NAMES).join(', ')}, core.server_starts`)
   await noteStart(db)
   T = Date.now() - 1_000_000
 })
@@ -58,16 +57,6 @@ const find = (records: { id: string }[], id: string) => records.find(r => r.id =
 const nameIn = (records: { id: string }[], id: string) => (find(records, id)?.data as Named | undefined)?.name
 const weightIn = (r?: RecordEdit) =>
   (r?.data as { entries: { sets: { w: number }[] }[] } | undefined)?.entries[0]?.sets[0]?.w
-const old = (id: string, baseVersion: number, at: number, name: string, ord = 0) => ({
-  opId: `${id}-${baseVersion}-${at}`,
-  kind: 'routine' as const,
-  id,
-  baseVersion,
-  at,
-  ord,
-  data: { id, name, ex: [] }
-})
-
 test('later is written, the same time is the same edit, and earlier hears what is there', async () => {
   const first = await say([routine('r1', 'one', T)])
   assert.deepEqual([first.written, first.refused, first.more], [1, [], false])
@@ -181,40 +170,6 @@ test('an assistant in between: what it wrote is later, what it only moved is not
   await writeDiff(db, now, { ...now, routines: (now.routines as Named[]).map(r => ({ ...r, name: 'last' })) })
   assert.equal((await say([routine('r1', 'soon', ahead)])).written, 0)
   assert.equal(await names(), 'last last last')
-})
-
-test('beside an app that sends versions: both ways give the same end', async () => {
-  const { cursor: since } = await say([routine('r1', 'one', T, 0), routine('r2', 'two', T, 1)])
-  // The old app edits on the version it has, by a clock that is behind: it saw that version, so it is later.
-  const [slow] = await applyChanges(db, [old('r1', 1, T - 500, 'old app')])
-  assert.equal(slow?.status, 'ok')
-  const told = await say([routine('r1', 'one', T, 0)], { since })
-  assert.deepEqual([told.written, find(told.records, 'r1')?.at], [0, T + 1])
-
-  // The new one edits; the old app's earlier edit, on the version before that, is kept out, and its later one goes in.
-  await say([routine('r1', 'new app', T + 100, 0, T)], { since })
-  assert.equal((await applyChanges(db, [old('r1', 2, T + 50, 'too old')]))[0]?.status, 'kept')
-  assert.equal((await applyChanges(db, [old('r1', 2, T + 150, 'newest')]))[0]?.status, 'ok')
-  assert.equal((await say([routine('r1', 'late', T + 120, 0, T)], { since })).written, 0)
-
-  // It sends a record it only moved whole: that is no edit, and an edit from before it still goes in.
-  assert.equal((await applyChanges(db, [old('r2', 1, T + 200, 'two', -1)]))[0]?.status, 'ok')
-  assert.equal(await names(), 'two newest')
-  const edited = await say([routine('r2', 'edited before', T + 180, 1, T)], { since })
-  assert.deepEqual([edited.written, find(edited.records, 'r2')?.ord], [1, -1])
-  // And one of the old app's own, that did not know of the move either: its edit goes in, and it is told the place.
-  await applyChanges(db, [old('r2', 3, T + 300, 'edited before', 5)])
-  const [half] = await applyChanges(db, [old('r2', 3, T + 250, 'old app too', -1)])
-  assert.ok(half?.status === 'kept')
-  assert.deepEqual([(half.record.data as Named).name, half.record.ord], ['old app too', 5])
-  assert.equal(await names(), 'newest old app too')
-
-  // What a switch in an old app only converted (sent at 0) keeps the time of its last edit.
-  const seen = find((await say([])).records, 'r2')
-  const version = (await changesSince(db, 0)).records.find(r => r.id === 'r2')?.version ?? 0
-  await applyChanges(db, [old('r2', version, 0, 'converted', 5)])
-  const now = find((await say([])).records, 'r2') as RecordEdit
-  assert.deepEqual([now.at, now.movedAt, nameIn([now], 'r2')], [seen?.at, seen?.movedAt, 'converted'])
 })
 
 test('a new record made on several devices at the same moment is that of the latest edit', async () => {
@@ -366,11 +321,8 @@ test('while the profile is in the other unit nothing is written, and the device 
   assert.deepEqual([told?.at, weightIn(told)], [T, 220.5])
   assert.equal((await say([lift(242.5, T + 5)], { since: out.cursor, unit: 'lb' })).written, 1)
 
-  // An app that switches by itself, and stopped halfway: what it left in the old unit is told in the new one.
-  await applyChanges(db, [
-    { opId: 'u1', kind: 'setting', id: 'unit', baseVersion: 2, at: Date.now(), data: 'kg' },
-    { opId: 'u2', kind: 'setting', id: 'unitSet', baseVersion: 1, at: Date.now(), data: { at: 1, convert: true } }
-  ])
+  // An app from before switched by itself, and stopped halfway: what it left in the old unit is told in the new one.
+  await halfway(db, 'kg')
   const half = find((await say([])).records, 'w1')
   assert.deepEqual([half?.at, weightIn(half)], [T + 5, 110])
 })
@@ -500,24 +452,13 @@ test('a record an old app left in the other unit is told anew when the switch it
     ord: 0,
     movedAt: T
   }
-  const old = async (id: string, baseVersion: number, data: unknown) =>
-    applyChanges(db, [{ opId: `${id}-${baseVersion}`, kind: 'setting', id, baseVersion, at: Date.now(), data }])
   await say([lift])
   // The old app switched to lb and has not converted the workout yet: it is told in lb, and stays there in kg.
-  await old('unit', 1, 'lb')
-  await old('unitSet', 0, { at: 1, convert: true })
+  await halfway(db, 'lb')
   const lb = await say([], { unit: 'lb' })
   assert.equal(weightIn(find(lb.records, 'w1')), 397)
   await switchUnit(db, 'kg', true)
   await switchUnit(db, 'lb', false)
   const back = await say([], { unit: 'lb', since: lb.cursor })
   assert.equal(weightIn(find(back.records, 'w1')), 180)
-
-  // And when the old app itself says it is only the label, after the unit.
-  await old('unit', 3, 'kg')
-  const half = await say([], { since: back.cursor })
-  assert.equal(weightIn(find(half.records, 'w1')), undefined)
-  await old('unitSet', 3, { at: Date.now(), convert: false })
-  const label = await say([], { since: half.cursor })
-  assert.equal(weightIn(find(label.records, 'w1')), 180)
 })

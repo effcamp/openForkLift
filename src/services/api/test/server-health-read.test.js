@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CONTRACT } from '@forklift/contract/breaking';
-import { boundPort, tokenFor, withSessions, recordsReady, rpcQuery, rpcMutate } from './helpers.mjs';
+import { seedProfile, boundPort, tokenFor, withSessions, recordsReady, rpcQuery, rpcMutate } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ANA = 'u_ana', BEA = 'u_bea';
@@ -38,7 +38,7 @@ async function startServer(t, env = {}, records = SAMPLE(), profile = {}) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: ANA, name: 'Ana', created: now, admin: true, owner: true }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [],
   })));
-  fs.writeFileSync(path.join(dataDir, `state-${ANA}.json`), JSON.stringify({ unit: 'kg', tz: 'America/Halifax', workouts: [], routines: [], ...profile }));
+  await seedProfile(dataDir, { unit: 'kg', tz: 'America/Halifax', workouts: [], routines: [], ...profile });
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ...env },
   });

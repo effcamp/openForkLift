@@ -623,49 +623,6 @@ export const supplementIntakes = nutrition.table(
   (t) => [index('intakes_user_date_idx').on(t.userId, t.date)],
 )
 
-// -------------------------------------------------------------------- body --
-
-export const bodyWeights = nutrition.table(
-  'body_weights',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    date: date('date', { mode: 'string' }).notNull(),
-    weightKg: real('weight_kg').notNull(),
-    note: text('note'),
-    /** 'opengym' rows came from a linked openGym account, before the gym's records were read here */
-    source: text('source', { enum: ['manual', 'opengym'] }).notNull().default('manual'),
-    createdAt: createdAt(),
-  },
-  (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
-)
-
-/** A line about the day ("dinner out", "felt flat at training"): for you and the check-in. */
-export const dayNotes = nutrition.table(
-  'day_notes',
-  {
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    date: date('date', { mode: 'string' }).notNull(),
-    text: text('text').notNull(),
-    updatedAt: ts('updated_at').notNull().defaultNow(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.date] })],
-)
-
-/** Tape measurements and body fat: one value per kind and day, centimetres (or percent for body fat). */
-export const bodyMeasurements = nutrition.table(
-  'body_measurements',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    date: date('date', { mode: 'string' }).notNull(),
-    kind: text('kind', { enum: ['waist', 'hips', 'chest', 'neck', 'arm', 'thigh', 'bodyFat'] }).notNull(),
-    value: real('value').notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [uniqueIndex('body_measurements_user_date_kind_uq').on(t.userId, t.date, t.kind)],
-)
-
 // --------------------------------------------------------------- idempotency --
 
 /**

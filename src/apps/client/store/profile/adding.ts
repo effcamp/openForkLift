@@ -4,7 +4,6 @@
 // the server could not be asked, and what both have stays as the account has it. Nothing of it is lost: what does not go in
 // is set aside.
 import {
-  halvesOf,
   keyOf,
   noteEdits,
   recordsIn,
@@ -300,7 +299,7 @@ function noteFrom(
     }
   }
   for (const l of over)
-    r.pending[keyFor(l)] = { ...timesIn(halvesOf(r, keyFor(l))), at: timeOf(l) || at, deleted: undefined }
+    r.pending[keyFor(l)] = { ...timesIn(timesOf(r, keyFor(l))), at: timeOf(l) || at, deleted: undefined }
 }
 
 /** What has a number of its own in the question. */

@@ -10,7 +10,6 @@ import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
 import { owedResult, withActive, withCopy } from './kept.ts'
-import { dropOld } from './move.ts'
 import { localChanged, owes } from './owed.ts'
 import { NO_DEVICE, save, saveNow, tellPhone, write } from './save.ts'
 import { register } from './saving.ts'
@@ -65,7 +64,6 @@ function signedOut(ctx: Ctx, stashes: Stashes, unpair: boolean): Save {
     stashes,
     pairing: unpair ? null : ctx.device.pairing,
     logoutOwed: !MOBILE, // until the server answers
-    old: ctx.device.old,
     lastSynced: 0,
     skew: ctx.clockSkew,
     taken: ctx.taken
@@ -106,15 +104,6 @@ export async function clearLocalSession(
   setSync(ctx, { offline: false, auth: false, lastError: null, pending: false, held: false, lastSynced })
   save(ctx)
   tellPhone(ctx, true) // no reminders of an account that has left
-  if (device.old) {
-    try {
-      await dropOld()
-      ctx.device = { ...ctx.device, old: false }
-      save(ctx)
-    } catch {
-      /* the next sync tries again */
-    }
-  }
   // The account's photos and videos go with its copy (a shared device keeps nothing of it),
   // except the ones a stash still refers to — whatever was pending is in a stash by now
   // (signOut refuses otherwise) and comes back with it. A file picked from here on is kept.

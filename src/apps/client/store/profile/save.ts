@@ -18,8 +18,7 @@ export const NO_DEVICE: Device = {
   adopt: null,
   stashes: {},
   pairing: null,
-  logoutOwed: false,
-  old: false
+  logoutOwed: false
 }
 
 /** The WebView writes its storage to disk up to a second or so after it was told. */
