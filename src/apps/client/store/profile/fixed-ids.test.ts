@@ -6,7 +6,7 @@ import { asState } from './defaults.ts'
 import { dayBefore, goWithDays, hadInFixedIds, inFixedIds, listsInFixedIds } from './fixed-ids.ts'
 import { hadIn, splitSince } from './since.ts'
 import type { Recs } from './types.ts'
-import type { Marks, TimedRecord } from '../../lib/edit-list.ts'
+import { deletion, type Marks, type TimedRecord } from '../../lib/edit-list.ts'
 import { hashOf } from '../../lib/set-aside.ts'
 
 const read = (id: string, w: number, t = 5) => ({ id, at: '07:00', w, t })
@@ -66,6 +66,9 @@ describe('the lists', () => {
     const r = listsInFixedIds(recs({ confirmed: { [was]: { at: 10 } }, pending }), day)
     const key = (id: string) => `weigh_in:${d}.${id}`
     expect(r.pending).toEqual({ [key('old')]: { at: 10 }, [key('new')]: { at: 90 }, [key('hub')]: { at: 90 } })
+    // The server may have got the edit all the same, and has the first by its time then. One made now is later than that.
+    expect(r.confirmed[key('old')]).toEqual({ at: 90 })
+    expect(deletion(r, key('old'), 50)).toEqual({ at: 91, deleted: true })
   })
 
   it('remember a day that was deleted until the server says what was in it, and take nothing else', () => {
