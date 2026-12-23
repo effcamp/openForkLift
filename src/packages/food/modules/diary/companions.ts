@@ -5,7 +5,7 @@
 import { and, eq, gte, isNotNull, lte } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { diaryEntries } from '@/db/schema'
-import { DRINKS_SLOT } from './service'
+import { DRINKS_SLOT } from '@forklift/core/water'
 import { addDays } from '@forklift/core/time'
 
 const LOOK_BACK = 90

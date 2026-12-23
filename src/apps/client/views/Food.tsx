@@ -373,9 +373,9 @@ function plannedFor(onPlan: MealPlanItem[], savedMeals: SavedMeal[] | undefined,
   }
   return planned
 }
-// With the water card off, a drink is added from the menu.
-const drinkItem = (S: State, date: string) =>
-  S.showWater === false ? [{ icon: 'glass', label: t('Add a drink'), onClick: () => drinkSheet(date) }] : []
+// Without the water card (it is off, or nothing is known of the day), a drink is added from the menu.
+const drinkItem = (card: boolean, date: string) =>
+  !card ? [{ icon: 'glass', label: t('Add a drink'), onClick: () => drinkSheet(date) }] : []
 
 function LoadState({
   day,
@@ -460,6 +460,19 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
   )
 }
 
+/** A day the server never answered for: what waits here to be added to it, and more water. */
+function UnreadDay({ day, date, goal }: { day: DiaryDay; date: string; goal: number | null | undefined }) {
+  const showWater = useStore(s => s.S.showWater !== false)
+  return (
+    <>
+      <Waiting />
+      <Meals key={date} day={day} date={date} before={null} planned={{}} />
+      <div style={{ height: 18 }} />
+      {showWater && <WaterCard day={day} date={date} goal={goal} read={false} />}
+    </>
+  )
+}
+
 export default function Food() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -467,7 +480,7 @@ export default function Food() {
   // the past, today and up to a week of planning; anything further in the address lands on today
   const date = withinPlan(dayFrom(params.get('date'), today), today)
   const fd = useFoodDay(date)
-  const { day, loading, error, reload } = fd
+  const { day, read, loading, error, reload } = fd
   const S = useStore(s => s.S)
   const note = dayNoteOf(S, date)
   const prev = addDays(date, -1)
@@ -477,7 +490,7 @@ export default function Food() {
   useFoodPrefs()
   const onPlan = plannedOn(useFoodUser()?.settings.mealPlan, date, today)
   const savedMeals = useSavedMeals(onPlan.length > 0).data
-  const planned = plannedFor(onPlan, savedMeals, day)
+  const planned = plannedFor(onPlan, savedMeals, read ? day : null)
   const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
   // today as it is at the tap: the calendar can have been open since yesterday
   const go = (d: string) => setParams(d === todayISO() ? {} : { date: d }, { replace: true })
@@ -496,7 +509,7 @@ export default function Food() {
   // what is not one of the day's meals: planning, and the settings
   const openMenu = (e: MouseEvent<HTMLButtonElement>) =>
     menuPopover(e.currentTarget, t('Food options'), [
-      ...drinkItem(S, date),
+      ...drinkItem(!!day && S.showWater !== false, date),
       {
         icon: 'repeat',
         label: date === today ? t('Copy all of yesterday') : t('Copy all of the day before'),
@@ -526,9 +539,10 @@ export default function Food() {
       </FoodTop>
       <FoodDayBar date={date} today={today} go={go} />
 
-      <LoadState day={day} error={error} loading={loading} reload={reload} />
+      <LoadState day={read ? day : null} error={error} loading={loading} reload={reload} />
 
-      {day && (
+      {day && !read && <UnreadDay day={day} date={date} goal={fd.targets?.water} />}
+      {day && read && (
         <DayBody
           day={day}
           date={date}

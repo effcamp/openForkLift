@@ -39,14 +39,15 @@ export default function FoodHome() {
   // energy and water in the units of Settings → Food
   const prefs = useFoodPrefs()
   const today = todayISO()
-  const { day, targets } = useFoodDay(today)
+  const { day, read, targets } = useFoodDay(today)
   const showWater = useStore(s => s.S.showWater !== false)
   // Home must never fall over on an answer it did not expect: then the card stays away.
   if (!day?.totals?.combined || !day.drinks || !Array.isArray(day.meals)) return null
   const lines = macroLines(day.totals.combined, targets)
   const [energy, ...macros] = lines
   const logged = day.totals.combined.count > 0 || day.drinks.ml > 0
-  const sub = energySub(energy!, logged)
+  // a day the server never answered for: what waits here is not all of it
+  const sub = read ? energySub(energy!, logged) : t('Only what waits here to be sent')
   const water = waterProgress(day.drinks.ml, targets?.water)
   return (
     <div className="card tap-host food-home">
@@ -58,10 +59,10 @@ export default function FoodHome() {
         open={{ onClick: () => nav('/food') }}
         action={<Icon name="chevronRight" className="chev" />}
       />
-      {energy!.share != null && (
+      {read && energy!.share != null && (
         <Bar share={energy!.share} label={t('Energy')} max={energy!.target!} now={energy!.value ?? 0} />
       )}
-      {logged && <FoodMacros lines={macros} />}
+      {read && logged && <FoodMacros lines={macros} />}
       {showWater && (water.goal != null || water.ml > 0) && (
         <div className="food-home-water small">
           <Icon name="glass" />
@@ -72,7 +73,7 @@ export default function FoodHome() {
           </span>
         </div>
       )}
-      <ProteinMeals day={day} targets={targets} compact />
+      {read && <ProteinMeals day={day} targets={targets} compact />}
     </div>
   )
 }

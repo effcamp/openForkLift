@@ -9,7 +9,7 @@ import { diaryEntries, mealGaps } from '@/db/schema'
 import { dayGaps, expectedMeals, type DayGaps, type DiaryDayFacts } from '@/lib/full-days'
 import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
-import { DRINKS_SLOT } from './service'
+import { DRINKS_SLOT } from '@forklift/core/water'
 import { addDays } from '@forklift/core/time'
 
 export interface LoggedDay extends DiaryDayFacts, DayGaps {

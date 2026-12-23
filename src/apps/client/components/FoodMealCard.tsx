@@ -21,7 +21,7 @@ interface Props {
   name: string
   entries: DiaryEntry[]
   subtotal: NutrientTotals
-  /** In place of the energy: how much was drunk. */
+  /** In place of the energy: how much was drunk, with what waits in it. */
   value?: string
   /** Meals of the plan that wait here. */
   planned?: number
@@ -75,7 +75,13 @@ export default function FoodMealCard(p: Props) {
               ) : (
                 <span className="lrow-s">{t('Nothing logged yet')}</span>
               )}
-              {waiting && <span className="lrow-s">{t('Foods waiting to be sent are not counted yet.')}</span>}
+              {waiting && (
+                <span className="lrow-s">
+                  {p.value
+                    ? t('Waiting to be sent: only the amount is counted yet.')
+                    : t('Foods waiting to be sent are not counted yet.')}
+                </span>
+              )}
             </button>
           )}
           {entries.length > 0 && (
