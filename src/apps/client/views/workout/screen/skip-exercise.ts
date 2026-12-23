@@ -5,10 +5,11 @@ import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
 import { supersetUnits, unitOf } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
+import { isSameEntry } from '@forklift/core/routines'
 import { markerAfterSkip } from '@forklift/core/supersetFlow'
-import { useCircuit } from '../../../store/useCircuit.ts'
+import { onTheClock } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
-import type { Active, Live } from '../types.ts'
+import type { Active, Live, LiveEntry } from '../types.ts'
 import type { Flow } from './flow.ts'
 import { liveState, toast, update } from './live.ts'
 import { stopHoldOf } from './rows.ts'
@@ -32,9 +33,7 @@ export function skipExercise(flow: Flow, idx: number) {
   const A = liveState().active
   const entry = A.entries[idx]
   if (!entry || !canSkip(A, idx)) return
-  // The clock of a circuit knows its stations from the start.
-  const run = useCircuit.getState().run
-  if (run && !run.ended && run.unit.includes(idx)) {
+  if (onTheClock(idx)) {
     toast(t('End the circuit first, then skip it.'))
     return
   }
@@ -53,17 +52,19 @@ export function skipExercise(flow: Flow, idx: number) {
   stopTimers(idx, liveState().active.entries.some(hasOpenSets))
   toast(t('{0} skipped', exerciseNameText(exOr(entry.id))), {
     action: t('Undo'),
-    onAction: () => undoSkip({ activeId, idx, id: entry.id, cur: was })
+    onAction: () => undoSkip({ activeId, idx, entry, cur: was })
   })
 }
 
-// The exercise may have moved since: then it is found by its id, and the marker stays where it is.
-function undoSkip({ activeId, idx, id, cur }: { activeId: Active['id']; idx: number; id: string; cur: number }) {
+// The exercise may have moved since: then it is looked for, and the marker stays where it is.
+function undoSkip(was: { activeId: Active['id']; idx: number; entry: LiveEntry; cur: number }) {
+  const { activeId, idx, cur } = was
+  const isIt = (e: LiveEntry | undefined) => isSameEntry(e, was.entry) && isSkipped(e)
   update((s: Live) => {
     const A = s.active as Active | null
     if (!A || A.id !== activeId) return
-    const still = A.entries[idx]?.id === id && isSkipped(A.entries[idx])
-    const entry = still ? A.entries[idx] : A.entries.find(e => e.id === id && isSkipped(e))
+    const still = isIt(A.entries[idx])
+    const entry = still ? A.entries[idx] : A.entries.find(isIt)
     if (!entry) return
     delete entry.skipped
     if (still && cur < A.entries.length) A.cur = cur

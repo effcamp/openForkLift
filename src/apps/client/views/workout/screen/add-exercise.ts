@@ -8,6 +8,7 @@ import { builtOutOfProgression, buildSessionEntry } from '@forklift/core/session
 import { insertionIndexAfterCurrentUnit } from '@forklift/core/supersetFlow'
 import { joinSessionNoProg } from '../../../lib/session-noprog.ts'
 import { exConfigSheet, exercisePicker } from '../../../sheets.tsx'
+import { useCircuit } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
 import type { Live } from '../types.ts'
 import { liveState, toast, update } from './live.ts'
@@ -52,12 +53,13 @@ export function addExercise() {
           joinSessionNoProg(s.active, {
             id: ex.id,
             ...built,
-            ...(curRid ? { rid: curRid, addedInSession: true } : {}),
+            ...(curRid ? { rid: curRid, place: null, addedInSession: true } : {}),
             ...(noProg ? { noProg: true } : {})
           })
         )
         s.active.cur = insertAt
         useUI.getState().shiftRestOwner(insertAt, 1)
+        useCircuit.getState().follow(i => (i >= insertAt ? i + 1 : i))
       })
     }
     // The "+" on a picker row reads as "add this now" — routed through the same detail

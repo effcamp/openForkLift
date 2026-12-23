@@ -39,6 +39,7 @@ import { isDeloadDay, deloadSets } from './deload-cycle.ts'
 import { todayISO } from './format.ts'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.ts'
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.ts'
+import { placeOf } from './routines.ts'
 import { withSessionTarget } from './session-targets.ts'
 import type { Prescription, PrescriptionKind, Why } from './progression.ts'
 import type { ProgrammeSlot } from './programmes.ts'
@@ -566,10 +567,16 @@ export function buildSessionEntries(st: State, r: Maybe<Routine>): (Entry & Plan
   // The prescription is applied as the session is built, so you walk up to the bar with the
   // right weight already on the screen instead of being told about it afterwards.
   const noProg = r?.excludeFromProgression === true
-  const entries = (r ? r.ex : []).map((cfg): Entry & PlannedEntry => {
+  const entries = (r ? r.ex : []).map((cfg, i, all): Entry & PlannedEntry => {
     const { deload, ...built } = buildPlannedEntry(st, cfg, r, { noProg })
     // A programme's deload week stays out of progression, as a deload routine does.
-    return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true } : {}) }
+    return {
+      id: cfg.id,
+      sg: cfg.sg,
+      place: placeOf(all, i),
+      ...built,
+      ...(noProg || deload ? { noProg: true } : {})
+    }
   })
   // The rows a coach or planner set for this routine on this day (#972, session-targets.ts),
   // in place of the prescription's; the routine and its targets stay what they built.

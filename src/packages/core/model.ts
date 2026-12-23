@@ -112,6 +112,11 @@ export interface Entry {
   ahead?: number
   /** The routine this entry was planned by (history.ts entryRoutineId). */
   rid?: string | null
+  /**
+   * In a running session: which exercise of the routine `rid` it is, the `nth` (from 0) `of` those with this `id`, however it
+   * was moved since. A swap keeps it. Null for one that was added; missing in a session started before #573 (routines.ts routineSlotIndex).
+   */
+  place?: { id: string; nth: number; of: number } | null
   /** Kept out of progression, frozen from its routine's excludeFromProgression. */
   noProg?: boolean
   /** In a running session: skipped, so its open sets are off until it is brought back (cut-sets.ts). */

@@ -118,7 +118,7 @@ export function ProgressionLines({ b, guidance }: { b: Block; guidance: Guidance
       <ShortAim b={b} />
       <EasyAim b={b} />
       <Eased b={b} />
-      {rung && <LadderNext entry={b.entry} next={rung} />}
+      {rung && <LadderNext entry={b.entry} idx={b.entryIdx} next={rung} />}
     </>
   )
 }

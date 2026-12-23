@@ -9,6 +9,7 @@ import { t } from '@forklift/core/i18n'
 import type { Routine } from '@forklift/core/model'
 import { defaultRest } from '@forklift/core/rest-defaults'
 import {
+  isSameEntry,
   keepOwnWarmups,
   keepsWeights,
   ownWarmupsChange,
@@ -54,7 +55,7 @@ const asPlanned = (entries: LiveEntry[]): LiveEntry[] => entries.map(e => bringB
 
 // The sheet can outlive the workout, or the exercise at this index: fail closed.
 const sameEntry = (s: Live, { A }: Session, idx: number) =>
-  s.active?.id === A.id && s.active.entries?.[idx]?.id === A.entries[idx]!.id
+  s.active?.id === A.id && isSameEntry(s.active.entries?.[idx], A.entries[idx])
 // Warm-ups added in the session, and the rest or note edited on the exercise's settings sheet
 // from inside it, belong to this session only: the routine is the plan, and finishing never
 // edits it (lib/session-routines.ts). This is the explicit way to keep them — an item in the

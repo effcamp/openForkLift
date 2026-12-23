@@ -276,14 +276,42 @@ export function replaceSlotExercise(
   return out
 }
 
+/** Which of its exercises a routine's `at`th is, for the session entry that is built from it. */
+export function placeOf(ex: readonly RoutineSlot[], at: number): Exclude<Entry['place'], undefined> {
+  const id = ex[at]?.id
+  if (id === undefined) return null
+  const same = (slot: RoutineSlot) => slot.id === id
+  return { id, nth: ex.slice(0, at).filter(same).length, of: ex.filter(same).length }
+}
+
+/** Whether two entries, of the running session now and as it was, are the same exercise of it. */
+export const isSameEntry = (a: Partial<Entry> | null | undefined, b: Partial<Entry> | null | undefined): boolean =>
+  !!a && !!b && a.id === b.id && a.place?.id === b.place?.id && a.place?.nth === b.place?.nth
+
+/** Puts `slot` at place `at` of the routine while a session runs, whose other exercises keep their place in it. */
+export function replaceInRoutine(
+  routine: Pick<Routine, 'id' | 'ex'>,
+  entries: readonly Entry[] | null | undefined,
+  at: number,
+  slot: RoutineSlot
+): void {
+  const was = (entries ?? []).map((_, i) => routineSlotIndex(routine, entries, i))
+  routine.ex[at] = slot
+  for (const [i, entry] of (entries ?? []).entries()) {
+    const place = was[i] ?? -1
+    if (place >= 0) entry.place = placeOf(routine.ex, place)
+  }
+}
+
 /**
  * Where a running session's exercise sits in the routine it was built from, as an index into
  * `routine.ex`, or -1 when it does not sit anywhere: a freestyle exercise, one added from
  * another routine, one swapped for something the routine never had.
  *
- * A session entry keeps the routine it came from (`rid`), and a combined day can hold the same
- * exercise twice, so the match is by position among the twins: the second bench press of that
- * routine in the session is the routine's second bench press.
+ * A session entry keeps the routine it came from (`rid`) and which of its exercises it is (`place`),
+ * so a move, or a routine that has the same exercise twice, doesn't confuse them (#573). An entry
+ * without a place is from a session that began before there were any: there the match is by position
+ * among the twins, the second bench press of the session being the routine's second bench press.
  */
 export function routineSlotIndex(
   routine: Pick<Routine, 'id' | 'ex'> | null | undefined,
@@ -292,10 +320,18 @@ export function routineSlotIndex(
 ): number {
   const entry = entries?.[idx]
   if (!entry || !routine || !Array.isArray(routine.ex) || entry.rid !== routine.id) return -1
-  const twinsBefore = (entries ?? []).slice(0, idx).filter(e => e && e.rid === routine.id && e.id === entry.id).length
+  const { place } = entry
+  // Added today, or swapped for another exercise: the routine may have that one too, elsewhere.
+  if (place === null || (place && place.id !== entry.id)) return -1
+  const nth =
+    place?.nth ??
+    (entries ?? []).slice(0, idx).filter(e => e && e.place === undefined && e.rid === routine.id && e.id === entry.id)
+      .length
+  // The routine was edited since and has one more or fewer of it: which one this was can't be told.
+  if (place && place.of !== routine.ex.filter(x => x?.id === entry.id).length) return -1
   let seen = 0
   for (let i = 0; i < routine.ex.length; i++) {
-    if (routine.ex[i]?.id === entry.id && seen++ === twinsBefore) return i
+    if (routine.ex[i]?.id === entry.id && seen++ === nth) return i
   }
   return -1
 }

@@ -6,6 +6,7 @@ import { exerciseNameClass, exerciseNameFor, t } from '@forklift/core/i18n'
 import type { SetRow } from '@forklift/core/model'
 import Icon from '../../../components/Icon.tsx'
 import { confirmSheet } from '../../../sheets.tsx'
+import { onTheClock } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
 import { liveState } from './live.ts'
 import { removeActiveExercise } from './rows.ts'
@@ -13,6 +14,10 @@ import { removeActiveExercise } from './rows.ts'
 export function confirmRemoveExercise(idx: number) {
   const e = liveState().active.entries[idx]
   if (!e) return
+  if (onTheClock(idx)) {
+    useUI.getState().toast(t('End the circuit first, then remove it.'))
+    return
+  }
   const hasDone = (e.sets || []).some((s: SetRow) => s.done)
   confirmSheet({
     title: t('Remove {0}?', exerciseNameText(exOr(e.id))),

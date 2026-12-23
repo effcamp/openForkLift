@@ -5,7 +5,7 @@ import { t } from '@forklift/core/i18n'
 import type { SetRow, State } from '@forklift/core/model'
 import { confirmSheet, workoutCompleteSheet } from '../../../sheets.tsx'
 import { useUI } from '../../../store/useUI.ts'
-import type { Live, LiveEntry } from '../types.ts'
+import type { Active, Live, LiveEntry } from '../types.ts'
 import type { Flow } from './flow.ts'
 import { liveState, toast, update } from './live.ts'
 import { doneSets } from './session.ts'
@@ -60,9 +60,16 @@ export const askMarkAllDone = (flow: Flow) =>
     onConfirm: () => {
       const { id, entries } = liveState().active
       markAllDone(flow)
+      const ticked = JSON.stringify(liveState().active.entries)
       toast(t('Every set ticked'), {
         action: t('Undo'),
         onAction: () => {
+          // Moved or changed since: the old list would take that back too, and a running clock would lose its exercises.
+          const { active } = liveState() as { active: Active | null }
+          if (active?.id === id && JSON.stringify(active.entries) !== ticked) {
+            toast(t('The workout moved on meanwhile, so it stays as it is.'))
+            return
+          }
           update((s: Live) => {
             if (s.active?.id === id) s.active.entries = entries
           })
