@@ -20,6 +20,9 @@ describe('what is said once it is logged', () => {
     expect(loggedText(LONG, 'Breakfast', true)).toBe('Logged Greek style yoghurt with honey and… · Breakfast')
     expect(loggedText(LONG, 'Second breakfast at work')).toBe('Logged Greek style… · Second break…')
   })
+  it('never cuts an emoji in half', () => {
+    for (let n = 1; n < 40; n++) expect(loggedText('a'.repeat(n) + '🥣'.repeat(20)).isWellFormed()).toBe(true)
+  })
   it('counts capitals as wider', () => {
     expect(loggedText(LONG.toUpperCase(), 'Breakfast').length).toBeLessThan(loggedText(LONG, 'Breakfast').length)
   })

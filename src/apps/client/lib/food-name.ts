@@ -180,9 +180,9 @@ const SAID_WIDE = 56
 const width = (s: string) => s.length + (s.match(/\p{Lu}/gu)?.length ?? 0) / 2
 function cut(s: string, max: number): string {
   if (width(s) <= max) return s
-  let n = s.length
-  while (n > 0 && width(s.slice(0, n)) > max - 1) n--
-  return s.slice(0, n).trimEnd() + '…'
+  const signs = Array.from(new Intl.Segmenter().segment(s), x => x.segment) // an emoji stays whole
+  while (signs.length && width(signs.join('')) > max - 1) signs.pop()
+  return signs.join('').trimEnd() + '…'
 }
 
 /** "Logged Greek yoghurt … · Breakfast": the name gives way, so that it stays on two lines. `wide`: a second button. */
