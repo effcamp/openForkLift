@@ -1,3 +1,4 @@
+import { useCircuit } from '../store/useCircuit.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { pickedExerciseConfig } from '@forklift/core/history'
@@ -12,10 +13,18 @@ import { exConfigSheet } from './ExConfigSheet.tsx'
 import { exercisePicker } from './ExercisePicker.tsx'
 import { S, ui, update } from './shared.ts'
 
+// The clock of a circuit knows its stations from the start, so none of them changes while it runs (as Skip).
+function inRunningCircuit(index: number): boolean {
+  const { run } = useCircuit.getState()
+  if (!run || run.ended || !run.unit.includes(index)) return false
+  ui().toast(t('End the circuit first, then swap it.'))
+  return true
+}
+
 /** Start a safe swap for one exact active-workout occurrence. */
 export function swapActiveWorkoutExercise(index: number) {
   const active = S().active
-  if (!active?.entries?.[index]) return
+  if (!active?.entries?.[index] || inRunningCircuit(index)) return
 
   // The "+" on a picker row commits with the default config, exactly as it does in the add
   // flows; tapping the row still opens the config sheet first.
@@ -53,7 +62,7 @@ export function swapActiveWorkoutToBackup(index: number, backupId: string) {
   const st = S()
   const current = st.active?.entries?.[index]
   const ex = EXIDX[backupId]
-  if (!current || !ex || backupId === current.id) return
+  if (!current || !ex || backupId === current.id || inRunningCircuit(index)) return
   const cfg = backupSlotConfig(
     { ...plannedConfigOf(current), id: current.id },
     backupId,

@@ -168,6 +168,27 @@ export function startPass(s: RotationState, today = todayISO(), now = Date.now()
 }
 
 /**
+ * How many places of the loop before its running part hold routine `id`. The loop is read without a deleted
+ * routine (sequenceOf), so with those places gone `at` has to move up by as many to point at the same part.
+ */
+export const placesBefore = (s: RotationState, id: string): number =>
+  sequenceOf(s)
+    .slice(0, s.rotation?.at ?? 0)
+    .filter(x => x === id).length
+
+/**
+ * placesBefore's way back, for when `id` is in the loop again: where the part that started at `at` without it
+ * starts now. That is `was`, its place before the delete, unless the loop has moved on since.
+ */
+export function startWith(s: RotationState, id: string, at: number, was: number | undefined): number {
+  const seq = sequenceOf(s)
+  if (was != null && was - seq.slice(0, was).filter(x => x === id).length === at) return was
+  let i = 0
+  for (let left = at; i < seq.length && (left > 0 || seq[i] === id); i++) if (seq[i] !== id) left--
+  return i
+}
+
+/**
  * The running part of this app's own loop (`was`) had only the routine just deleted: the loop goes on with the
  * part after it, which now stands at `at`, on the day this one was to start.
  */

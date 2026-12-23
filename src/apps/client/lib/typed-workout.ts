@@ -31,6 +31,7 @@ import {
 import { exerciseCandidates, aliasMatches, nameKey } from '@forklift/core/exercise-match'
 import { lastLoggedShape } from '@forklift/core/history'
 import { LOG_LIMITS } from '@forklift/core/log-workout'
+import { isOneArm } from '@forklift/core/dumbbells'
 import { loadKindFor } from '@forklift/core/plates'
 import { speedUnitOf, KMH_PER_MPH } from '@forklift/core/speed'
 import type { Exercise, State } from '@forklift/core/model'
@@ -79,8 +80,9 @@ export interface TypedLine {
   sets: ReadSet[]
   words: string[]
   unread: string[]
-  /** "each side" was on the line: its reps and times are one side's. 'leg' when it named the leg. */
-  perSide?: 'side' | 'leg'
+  /** "each side" was on the line: its reps and times are one side's. 'leg' when it named the leg or foot,
+   *  'hand' when it said the weight in each hand, which is about the reps only on a one-arm lift. */
+  perSide?: 'side' | 'leg' | 'hand'
 }
 /** One set as the sheet shows it and log_workout takes it. */
 export interface TypedSet {
@@ -224,8 +226,11 @@ const EFFORT_WORDS = new Set(['rpe', 'rir'])
 // "each side", "per leg", "10 a side", "10/side": what is on the line was done on both sides. Before the
 // numbers only the words that can't belong to a name ("a side plank" is a plank). "Both legs" is not
 // among them: that is the two together, so it stays a note.
-const SIDE_NAME = /[\s,(]+(?:on\s+)?(?:(?:each|ea|per)\s+(side|leg|arm)|both\s+side)s?[\s)]*$/i
-const SIDE_REST = /(?:\b(?:on\s+)?(?:each|ea|per|a)\s+|\/\s*)(side|leg|arm)s?\b|\b(?:on\s+)?both\s+sides?\b/gi
+const SIDE_NAME = /[\s,(]+(?:(?:on|in)\s+)?(?:(?:each|ea|per)\s+(side|leg|arm|foot|hand)|both\s+side)s?[\s)]*$/i
+const SIDE_REST =
+  /(?:\b(?:(?:on|in)\s+)?(?:each|ea|per)\s+|\/\s*)(side|leg|arm|foot|hand)s?\b|\b(?:on\s+)?a\s+(side|leg|arm)s?\b|\b(?:on\s+)?both\s+sides?\b/gi
+// Stands in the text for "each hand" until the numbers around it are read (handDidReps).
+const HAND = 'eachhand'
 
 const LIST_MARK = /^\s*(?:[-*•·–]+|\d{1,2}[.)])\s+/
 
@@ -479,17 +484,44 @@ function spreadAt(sets: ReadSet[], at: ReadSet | null): void {
   }
 }
 
+const isHand = (tok: T): boolean => tok?.t === 'word' && tok.w === HAND
+
+// "each hand", at `i` of the line, is about the reps where the number it follows is surely a count of them:
+// "3x10 each hand", "12kg: 10, 10 each hand". Else it is the weight in each hand: "3x10 with 20kg in each hand",
+// "3x10 20 each hand", "20 each hand x 10".
+function handDidReps(k: Tok[], i: number): boolean {
+  const before = k.slice(0, i).filter(t => t.t !== 'word')
+  const after = k.slice(i + 1).find(t => t.t !== 'word')
+  const [b2, b1, x, n] = [-4, -3, -2, -1].map(at => before.at(at))
+  if (!n) return !isUnitLoad(after)
+  if (isTime(n) || isNum(n, 'reps')) return true
+  if (!isPlain(n)) return false
+  // The last of "3x10x20" is a weight (or sets), the last of "3x10" the reps.
+  if (isX(x)) return !(isX(b2) && isNum(b1, null, 'reps', 'sets'))
+  if (isNum(x, 'sets')) return true
+  return x?.t !== '@' && !isX(after) && k.some(isUnitLoad)
+}
+
 /** One typed line as { line, name, sets, words, unread }. */
 export function readTypedLine(line: string): TypedLine {
   const split = splitTypedLine(line)
-  const said: string[] = []
-  const take = (_: string, limb: string | undefined) => {
-    said.push(limb?.toLowerCase() ?? 'side')
+  const said: NonNullable<TypedLine['perSide']>[] = []
+  const take = (_: string, limb?: string, a?: string) => {
+    const what = (limb ?? a ?? 'side').toLowerCase()
+    if (what === 'hand') return ` ${HAND} `
+    said.push(what === 'leg' || what === 'foot' ? 'leg' : 'side')
     return ' '
   }
-  const name = split.name.replace(SIDE_NAME, take).trim()
-  const k = tokenize(split.rest.replace(SIDE_REST, take))
-  const perSide: Pick<TypedLine, 'perSide'> = said.length ? { perSide: said.includes('leg') ? 'leg' : 'side' } : {}
+  const named = split.name.replace(SIDE_NAME, (hit, limb?: string) => take(hit, limb))
+  const name = named.replace(HAND, '').trim()
+  const all = tokenize((named.includes(HAND) ? HAND + ' ' : '') + split.rest.replace(SIDE_REST, take))
+  const k = all.filter((tok, i) => {
+    if (!isHand(tok)) return true
+    said.push(handDidReps(all, i) ? 'side' : 'hand')
+    return false
+  })
+  const most = (['leg', 'side', 'hand'] as const).find(s => said.includes(s))
+  const perSide: Pick<TypedLine, 'perSide'> = most ? { perSide: most } : {}
   const sets: ReadSet[] = [],
     words: string[] = [],
     unread: string[] = []
@@ -620,7 +652,7 @@ const round2 = (v: number) => Math.round(v * 100) / 100
 // how the bar was loaded ("bench 3x10 20kg each side"), unless the lift is one you do a side at a time.
 const PLATED = new Set(['leverage machine', 'sled machine'])
 const ONE_SIDED = /lunge|split|step[- ]?ups?\b|pistol|alternat|\bside\b(?! pov)/i
-function takesSides(S: Profile, ex: NonNullable<ReturnType<typeof exOf>>, said: 'side' | 'leg'): boolean {
+function takesSides(S: Profile, ex: NonNullable<ReturnType<typeof exOf>>, said: TypedLine['perSide']): boolean {
   if (isCardio(ex)) return false
   if (said === 'leg' || isOneLimb(ex) || ONE_SIDED.test(ex.n || '')) return true
   if (loadKindFor(S, ex.id) !== 'pairs' && !PLATED.has(ex.eq ?? '')) return true
@@ -714,7 +746,8 @@ export function typedWorkoutInput(
     const km = u === 'mi' ? d * KMH_PER_MPH : d
     return round2(distUnit === 'mi' ? km / KMH_PER_MPH : km)
   }
-  const rows = lines.map((l, i): TypedRow => {
+  const rows = lines.map((line, i): TypedRow => {
+    let l = line
     const key = nameKey(l.name)
     const pick = key && Object.hasOwn(picks, key) ? picks[key] : null
     const picked = exists(S, pick) ? pick : null
@@ -736,6 +769,14 @@ export function typedWorkoutInput(
     if (row.unread.length) return fail('unread')
     if (!l.sets.length) return fail('sets')
     const ex = exOf(S, hit.id)
+    if (l.perSide === 'hand') {
+      // The weight of one of two dumbbells is a note; with one arm at a time each hand did the reps.
+      if (isOneArm({ id: hit.id })) l = { ...l, perSide: 'side' }
+      else {
+        l = { ...l, perSide: undefined }
+        row.note = [...l.words, 'each hand'].join(' ').slice(0, 280)
+      }
+    }
     if (ex && l.perSide && !takesSides(S, ex, l.perSide)) return fail('side')
     return isCardio(ex) ? cardioRow(l, row, toDist) : liftRow(l, row, ex, toUnit, unit)
   })

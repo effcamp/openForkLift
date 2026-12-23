@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { swapActiveWorkoutExercise } from '../sheets.tsx'
+import { swapActiveWorkoutExercise, swapActiveWorkoutToBackup } from '../sheets.tsx'
 import { hasOpenSets } from '@forklift/core/cut-sets'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { nextPrescription } from '@forklift/core/progression'
@@ -10,6 +10,7 @@ import { buildSessionEntries } from '@forklift/core/session-start'
 import { EXDB } from '@forklift/core/exercises'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { useCircuit } from '../store/useCircuit.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const ids = EXDB.slice(0, 3).map(exercise => exercise.id)
@@ -208,5 +209,33 @@ describe('swap wording', () => {
     const icon = host.querySelector('.list .item .iconbtn.chev svg')
     expect(icon).not.toBeNull()
     expect(icon?.getAttribute('data-icon')).toBe('swap')
+  })
+})
+
+// Left over from #524: the clock went on with a station that was no longer there.
+describe('an exercise in a running circuit', () => {
+  const run = ended => useCircuit.setState({ run: { wid: 'swap-test', unit: [0, 1], ended } })
+  const swaps = [
+    ['picked', () => swapActiveWorkoutExercise(1)],
+    ['a planned backup', () => swapActiveWorkoutToBackup(1, ids[2])],
+  ]
+  afterEach(() => useCircuit.setState({ run: null }))
+
+  it.each(swaps)('is not swapped, and says why: %s', (_, swap) => {
+    run(false)
+    const before = clone(useStore.getState().S.active)
+    swap()
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(useStore.getState().S.active).toEqual(before)
+    expect(useUI.getState().toastMsg).toBe('End the circuit first, then swap it.')
+  })
+
+  it('is once the circuit has ended, and one outside it is all along', () => {
+    run(false)
+    swapActiveWorkoutToBackup(2, ids[2])
+    expect(useStore.getState().S.active.entries[2].id).toBe(ids[2])
+    run(true)
+    swapActiveWorkoutToBackup(1, ids[2])
+    expect(useStore.getState().S.active.entries[1].id).toBe(ids[2])
   })
 })
