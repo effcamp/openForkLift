@@ -120,5 +120,6 @@ define: { __APP_VERSION__: JSON.stringify(appVersion) },
   optimizeDeps: { include: ['onnxruntime-web/wasm'] },
   worker: { format: 'es' },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
-  test: { setupFiles: ['./test/setup.js'] }
+  // Outside CI at most 6 test files at a time: several agents share one machine (docs/DEV_ENVIRONMENT.md).
+  test: { setupFiles: ['./test/setup.js'], maxWorkers: process.env.CI ? undefined : 6 }
 })

@@ -13,19 +13,19 @@ root `pnpm dev:gym*` / `pnpm compose:gym` scripts so the env files and your work
 (root docs/ENV.md).
 
 ```sh
-# the app (src/apps/client): inner loop first, full run once before you push
+# the app (src/apps/client): only the tests around your change, CI runs the rest
 pnpm test:changed                     # or test:related <files>, test:watch
 pnpm exec vitest run lib/x.test.js -t "name"
-pnpm test                             # the app's whole suite (about 1 min)
+pnpm test                             # the app's whole suite: CI's job, not for the shared dev machine
 pnpm test:tz [files]                  # the same in UTC, America/Halifax and Australia/Lord_Howe
 pnpm typecheck                        # tsc over the .ts/.tsx files
 pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.md
 
-# the rest, each from its own folder
-cd src/packages/core && pnpm test     # the training rules
-cd src/services/api && pnpm test      # node --test, needs Docker
-cd src/services/mcp && pnpm test
-cd src/packages/food && pnpm test
+# the rest, each from its own folder; name the files that cover your change
+cd src/packages/core && pnpm test:changed               # the training rules
+cd src/services/api && pnpm test:file test/x.test.js    # node --test, needs Docker
+cd src/services/mcp && pnpm exec vitest run test/x.test.js
+cd src/packages/food && pnpm exec vitest run test/x.test.ts
 
 # from the repo root
 node scripts/catalogue/build.mjs --check       # when you touch the catalogue (CI runs it too)
