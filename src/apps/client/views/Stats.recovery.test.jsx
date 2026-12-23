@@ -93,9 +93,9 @@ function entry(id, sets) {
 
 function lifecycleWorkouts(now = BASE_NOW) {
   // Six same-load sets on the chest score 6/8 of a full session, amplified by the
-  // acute:chronic gain of a lone recent session ((6+4)/(1.5+4)). Position that
+  // acute:chronic gain of the only chest session in four weeks of log ((6+4)/(1.5+4)). Position that
   // stimulus 30 seconds before its .5 crossing so the real interval update flips it.
-  // (The 30-day-old balance session sits outside the 28-day chronic window.)
+  // (The 30-day-old balance session sits outside the 28-day chronic window and starts the log.)
   const loneGain = (6 + 4) / (6 / 4 + 4)
   const fatigueEdge = now - (
     fatigueHalfLifeOf('chest') * Math.log2(6 / FATIGUE_SETS_PER_UNIT * loneGain / Math.LN2) - 30000
@@ -341,8 +341,8 @@ describe('Stats muscle recovery view runtime', () => {
 
     // One unloaded set is one effective set whatever the profile unit or body mass:
     // intensity is session-local and relative, so the 220 lb bodyweight only travels
-    // through opts while the score stays 1 - exp(-1/8 x novice gain of 5/4.25).
-    expect(lastMap().load.abs).toBeCloseTo(1 - Math.exp(-5 / 34), 6)
+    // through opts while the score stays 1 - exp(-1/8), the log's only session having no gain.
+    expect(lastMap().load.abs).toBeCloseTo(1 - Math.exp(-1 / 8), 6)
     expect(lastMap().thresholds).toBeTruthy()
   })
 

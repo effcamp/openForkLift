@@ -66,10 +66,11 @@ export const FATIGUE_RIR_FLOOR_WEIGHT = 0.3
 // stimulus, halving at most halves it. Maintenance (~1.0) reproduces phase-1 values.
 export const FATIGUE_RATIO_MIN = 0.5
 export const FATIGUE_RATIO_MAX = 2
-// Prior weekly exposure for a muscle never trained in the chronic window: the novice
-// anchor. A first session therefore scores amplified (unadapted), a maintained
-// veteran scores ~1.0 (adapted) - the repeated-bout effect as arithmetic.
-export const FATIGUE_NOVICE_WEEKLY_SETS = 4
+// Prior weekly exposure of every muscle, on both sides of the gain. A muscle that is new in a
+// log that covers the weeks before scores amplified (unadapted), a maintained one ~1.0
+// (adapted) - the repeated-bout effect as arithmetic. The first session of a log is neutral:
+// what came before it is unknown, not zero (see chronicWeeks).
+export const FATIGUE_PRIOR_WEEKLY_SETS = 4
 // kg assumed for a bodyweight exercise's body mass when neither the workout nor the profile
 // carries a bodyweight. Only the RIR estimate reads it (a load against the anchor), so a wrong
 // guess shifts loaded and unloaded bodyweight sets together.
@@ -478,14 +479,25 @@ export function resolveSetRir(
   return estimateSetRir({ w: loadKg, r: row?.r }, anchor, 'kg')
 }
 
+// The weeks the chronic side is averaged over, for a session at `at`: the ones the log covers,
+// counted from its first workout, at least one and at most the whole window. Weeks before the
+// first workout are unknown, not weeks without training. It hangs on the session's own time and
+// not on `now`, so it stays put while resting.
+function chronicWeeks(at: number, logStart: number): number {
+  const week = FATIGUE_ACUTE_WINDOW_MS
+  return Math.min(FATIGUE_CHRONIC_WINDOW_MS, Math.max(week, at - logStart)) / week
+}
+
 // Build normalised stimuli in workout order. Each session is scored from its own
 // quality-weighted sets against the fixed full-session unit, multiplied by the
 // acute:chronic gain left by strictly earlier exposure: a session that doubles the
 // recent weekly rate scores up to twice, a deload down to half, maintenance
-// reproduces phase-1 values. Stimuli stay non-negative and every window is
+// reproduces phase-1 values. A log younger than the chronic window is averaged over the weeks
+// it covers (chronicWeeks). Stimuli stay non-negative and every window is
 // causal, so rest still never increases fatigue and out-of-scan imports stay
-// irrelevant - but deleting a mid-history workout can now re-score later sessions
-// through their anchors and gains (adaptation is history-dependent by design).
+// irrelevant once the log covers the chronic window - but deleting a mid-history workout can
+// now re-score later sessions through their anchors and gains (adaptation is history-dependent
+// by design).
 // Deleting the latest session still never increases anything: earlier windows end
 // before it.
 function fatigueStimuli(
@@ -499,10 +511,15 @@ function fatigueStimuli(
   // pool spans 120d. Narrower would let sessions age out of anchors as `now' advances
   // and fatigue would rise during rest.
   const poolCutoff = current - (FATIGUE_SCAN_MS + FATIGUE_RIR_WINDOW_MS)
-  const pool = (workouts || [])
+  const log = (workouts || [])
     .map((workout, index) => ({ workout, index, timestamp: workoutTimestamp(workout) }))
-    .filter(item => Number.isFinite(item.timestamp) && item.timestamp > poolCutoff)
+    .filter(item => Number.isFinite(item.timestamp))
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
+  const pool = log.filter(item => item.timestamp > poolCutoff)
+  // Looked up in the whole log, not in the pool: after a long break the pool would forget that
+  // the weeks before were logged. A workout without any stimulus (nothing done) starts no log.
+  const logStart = log.find(item => Object.values(sessionEffSets(item.workout, undefined, opts)).some(v => v > 0))
+    ?.timestamp
   const scored = pool.filter(item => item.timestamp > scanCutoff)
   const byWorkout = anchorsByWorkout(
     pool.map(item => item.workout),
@@ -513,6 +530,7 @@ function fatigueStimuli(
 
   for (const item of scored) {
     const i = pool.indexOf(item)
+    const weeks = chronicWeeks(item.timestamp, logStart ?? item.timestamp)
     const acute = emptyMuscleMap(0)
     const chronic = emptyMuscleMap(0)
     // Every muscle map here holds every slug (emptyMuscleMap, sessionEffSets).
@@ -533,8 +551,8 @@ function fatigueStimuli(
         FATIGUE_RATIO_MAX,
         Math.max(
           FATIGUE_RATIO_MIN,
-          ((acute[slug] as number) + FATIGUE_NOVICE_WEEKLY_SETS) /
-            ((chronic[slug] as number) / 4 + FATIGUE_NOVICE_WEEKLY_SETS)
+          ((acute[slug] as number) + FATIGUE_PRIOR_WEEKLY_SETS) /
+            ((chronic[slug] as number) / weeks + FATIGUE_PRIOR_WEEKLY_SETS)
         )
       )
       ;(byMuscle[slug] as Stimulus[]).push({
@@ -601,13 +619,15 @@ function fatigueValue(events: Stimulus[], now: number, slug: string): number {
  * set contributes the exercise's `musclesOf` weights in quality-weighted effective-set units
  * (logged RIR first, Epley-inverse estimate against the 90-day rolling best second, full
  * credit when intensity is unknowable); a full session of ~8 hard sets scores 1.0, scaled by
- * the acute:chronic gain (recent weekly rate vs 28-day exposure, novice prior of 4 sets/week,
- * clamped 0.5-2). The scan is bounded to FATIGUE_SCAN_MS for performance, not semantics.
+ * the acute:chronic gain (recent weekly rate vs 28-day exposure averaged over the weeks the log
+ * covers, prior of 4 sets/week, clamped 0.5-2). The scan is bounded to FATIGUE_SCAN_MS for
+ * performance, not semantics.
  * Stimuli accumulate chronologically with a per-muscle half-life (24h arms/small,
  * 30h torso, 48h legs/lower-back), decayed to `now`, and normalised with the saturation curve
  * 1 - exp(-v). Every window is causal, so rest never increases fatigue and out-of-window
- * imports stay irrelevant; deleting the latest session never increases anything, while
- * deleting mid-history may re-score later sessions through their anchors and gains.
+ * imports stay irrelevant once the log covers 28 days; deleting the latest session never
+ * increases anything, while deleting mid-history may re-score later sessions through their
+ * anchors and gains.
  * The result always contains every drawable muscle slug.
  *
  * @param {Array<object>} workouts Workout history with `start`/`d` and entry set arrays.
