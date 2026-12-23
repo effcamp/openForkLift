@@ -6,6 +6,8 @@
 // skin"), and never lose whether it is raw or how it was cooked. Two foods of one list that would read
 // the same get back what tells them apart.
 
+import { t } from '@forklift/core/i18n'
+
 export interface Named {
   name: string
   brand?: string | null
@@ -168,6 +170,26 @@ export function shortName(f: Named): string {
   if (!isCatalogue(f)) return f.name
   const parts = partsOf(f.name)
   return said(parts, spare(parts))
+}
+
+/** What a message holds on two lines at 360 px: beside Undo, and over it when there is a second button. */
+const SAID = 36
+const SAID_WIDE = 56
+
+/** The letters of a text, a capital for one and a half: many products are named in capitals. */
+const width = (s: string) => s.length + (s.match(/\p{Lu}/gu)?.length ?? 0) / 2
+function cut(s: string, max: number): string {
+  if (width(s) <= max) return s
+  let n = s.length
+  while (n > 0 && width(s.slice(0, n)) > max - 1) n--
+  return s.slice(0, n).trimEnd() + '…'
+}
+
+/** "Logged Greek yoghurt … · Breakfast": the name gives way, so that it stays on two lines. `wide`: a second button. */
+export function loggedText(name: string, meal: string | null = null, wide = false): string {
+  const end = meal ? ` · ${cut(meal, 14)}` : ''
+  const room = (wide ? SAID_WIDE : SAID) - t('Logged {0}', '').length - end.length
+  return t('Logged {0}', cut(name, room)) + end
 }
 
 /** A name as a list shows it. */

@@ -2466,7 +2466,7 @@ body.workout-on #app{margin-bottom:var(--run)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* With an action (Undo): the message, then the button at the end, and the toast takes taps. */
 #toast.has-action{pointer-events:auto;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 6px;text-align:start}
-#toast.has-action .toast-msg{flex:1;min-width:0;padding:7px 0}
+#toast.has-action .toast-msg{flex:1;min-width:0;padding:7px 0;overflow-wrap:anywhere}
 #toast .toast-act{flex:none;display:inline-flex;align-items:center;gap:5px;color:var(--acc-ink);font-weight:700;padding:8px 12px;border-radius:14px;min-height:36px}
 #toast .toast-act:active{background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent)}
 #toast .toast-act .icn{font-size:var(--fs-callout)}

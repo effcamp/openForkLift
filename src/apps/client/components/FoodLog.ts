@@ -7,7 +7,7 @@ import { fmtNum } from '@forklift/core/format'
 import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { withOwnServings } from '../lib/food-shortcuts.ts'
-import { shortName } from '../lib/food-name.ts'
+import { loggedText, shortName } from '../lib/food-name.ts'
 import { rememberPortion } from '../lib/food-queries.ts'
 import { recipeBasis } from '../lib/recipe.ts'
 import type { ItemActions } from './FoodLibraryMenu.tsx'
@@ -97,7 +97,8 @@ const add = async (
 
 /** Says what went where, with Undo, and Used up for what is in the pantry. */
 function sayLogged(name: string, meal: string | null, made: DiaryEntry[], undone?: () => void, food?: Food): void {
-  toast(t('Logged {0}', name) + (meal ? ` · ${meal}` : ''), {
+  const more = usedUpAction(food)
+  toast(loggedText(name, meal, !!more), {
     action: t('Undo'),
     onAction: () => {
       // one that still waits for a connection is taken back here, not on the server
@@ -105,7 +106,7 @@ function sayLogged(name: string, meal: string | null, made: DiaryEntry[], undone
       const undo: Promise<unknown> = one && !more.length ? diary.remove(one) : diary.removeMany(made)
       undo.then(undone).catch(e => toast((e as Error).message))
     },
-    more: usedUpAction(food)
+    more
   })
 }
 

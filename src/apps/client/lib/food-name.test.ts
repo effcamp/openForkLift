@@ -2,10 +2,28 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { listNames, shortName, type Named } from './food-name.ts'
+import { listNames, loggedText, shortName, type Named } from './food-name.ts'
 
 const usda = (name: string): Named => ({ name, brand: null, source: 'usda' })
 const texts = (...names: string[]) => listNames(names.map(usda)).map(n => n.text)
+
+// How many letters fit was measured in the app at 360 px.
+describe('what is said once it is logged', () => {
+  const LONG = 'Greek style yoghurt with honey and walnuts, large family pot'
+  it('leaves a name alone that fits', () => {
+    expect(loggedText('Usual breakfast', 'Dinner')).toBe('Logged Usual breakfast · Dinner')
+    expect(loggedText('Skyr')).toBe('Logged Skyr')
+  })
+  it('cuts a long one, and never the meal it went into', () => {
+    expect(loggedText(LONG, 'Breakfast')).toBe('Logged Greek style yog… · Breakfast')
+    expect(loggedText(LONG)).toBe('Logged Greek style yoghurt with ho…')
+    expect(loggedText(LONG, 'Breakfast', true)).toBe('Logged Greek style yoghurt with honey and… · Breakfast')
+    expect(loggedText(LONG, 'Second breakfast at work')).toBe('Logged Greek style… · Second break…')
+  })
+  it('counts capitals as wider', () => {
+    expect(loggedText(LONG.toUpperCase(), 'Breakfast').length).toBeLessThan(loggedText(LONG, 'Breakfast').length)
+  })
+})
 
 describe('one name', () => {
   it.each([
