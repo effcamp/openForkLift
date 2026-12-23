@@ -31,14 +31,14 @@ const SAMPLE = () => [
   rec('TotalCaloriesBurned', at(4, 0), at(4, 12), { kcal: 1000 }),
 ];
 
-async function startServer(t, env = {}, records = SAMPLE()) {
+async function startServer(t, env = {}, records = SAMPLE(), profile = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-healthread-'));
   const now = new Date().toISOString();
   fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: ANA, name: 'Ana', created: now, admin: true, owner: true }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [],
   })));
-  fs.writeFileSync(path.join(dataDir, `state-${ANA}.json`), JSON.stringify({ unit: 'kg', tz: 'America/Halifax', workouts: [], routines: [] }));
+  fs.writeFileSync(path.join(dataDir, `state-${ANA}.json`), JSON.stringify({ unit: 'kg', tz: 'America/Halifax', workouts: [], routines: [], ...profile }));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ...env },
   });
@@ -111,6 +111,42 @@ test('health and cycle tracking are apart in every call', async t => {
   assert.ok(!(await types(await h.export('', health))).includes('MenstruationPeriod'));
   assert.deepEqual(await types(await h.export('', cycle)), ['MenstruationPeriod']);
   assert.equal((await h.export('?type=Weight,MenstruationPeriod', health)).status, 403, 'one that is not allowed refuses the file');
+});
+
+// What the app's scale saved is on the weigh-ins, and may never have been in Health Connect.
+test('the weight and what a scale measured are the log’s, as far as the token may see them', async t => {
+  const body = { fat: 20.4, lean: 63.7, bone: 3.2, water: 45.1, bmr: 1732, muscle: 43, ohm: 500 };
+  const reading = (d, h, w, more) => ({ id: `s${d}${h}`, d: `2026-06-0${d}`, at: `0${h}:00`, w, t: at(d, h), src: 'scale', seen: { t: at(d, h), kg: w / 2.2046226218 }, ...more });
+  const day = (d, ins) => ({ d: `2026-06-0${d}`, w: ins[0].w, t: ins[0].t, ins });
+  const OTHER = 'com.example.other';
+  const h = await startServer(t, {}, [...SAMPLE(), rec('Weight', at(5, 7), null, { kg: 80.4 }), rec('BodyFat', at(4, 7, 5), null, { percent: 23 }, { origin: OTHER })], {
+    unit: 'lb', bodyweight: [day(4, [reading(4, 7, 177, { body }), reading(4, 9, 178, { body: { fat: 22 } })])],
+    // Of the health hub, on a day without a weigh-in.
+    bodyComp: { f: { k: 'fat', v: 21, t: at(3, 7), d: '2026-06-03', src: 'hc' } },
+  });
+  const LOG = 'io.github.effcamp.forklift';
+  const days = async (scopes, more) => (await h.ask('days', { from: '2026-06-03', to: '2026-06-05', ...more }, await h.token({ health: 'view', ...scopes }))).body;
+
+  const all = await days({ bodyweight: 'view', measurements: 'view' });
+  const [third, fourth, fifth] = all.days;
+  assert.equal(third.bodyFatPercent, 21);
+  const { weightKg, bodyFatPercent, leanMassKg, boneMassKg, bodyWaterKg, basalKcalPerDay } = fourth;
+  assert.deepEqual([weightKg, bodyFatPercent, leanMassKg, boneMassKg, bodyWaterKg, basalKcalPerDay], [80.29, 20.4, 63.7, 3.2, 45.1, 1732]);
+  assert.equal(all.sources.bodyFatPercent, LOG);
+  // A day the log does not have is still the hub's.
+  assert.deepEqual([fifth.weightKg, fifth.apps?.weightKg ?? all.sources.weightKg], [80.4, WATCH]);
+
+  // Another app by name goes first, where it has something.
+  const other = await days({ bodyweight: 'view', measurements: 'view' }, { app: OTHER });
+  assert.deepEqual([other.days[1].bodyFatPercent, other.days[0].bodyFatPercent, other.days[1].weightKg], [23, 21, 80.29]);
+
+  const none = await days({});
+  assert.deepEqual([none.days[1].weightKg, none.days[1].bodyFatPercent, none.days[1].leanMassKg, none.sources.weightKg], [80.12, 23, undefined, WATCH]);
+  const weight = await days({ bodyweight: 'view' });
+  assert.deepEqual([weight.days[1].weightKg, weight.days[1].bodyFatPercent, weight.days[0].bodyFatPercent], [80.29, 23, undefined]);
+
+  const one = (await h.ask('day', { date: '2026-06-04' }, await h.token({ health: 'view', measurements: 'view' }))).body;
+  assert.deepEqual([one.day.weightKg, one.day.leanMassKg, one.sources.leanMassKg], [80.12, 63.7, LOG]);
 });
 
 test('what is there, the days, last night’s heart rate and the records', async t => {

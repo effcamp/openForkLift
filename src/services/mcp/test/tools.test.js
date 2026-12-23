@@ -8,6 +8,7 @@ import { EXDB, exOr } from '@forklift/core/exercises'
 import { _seedStateForTests } from '../state.ts'
 import { TOOLS } from '../tools.ts'
 import { bestSetOf } from '@forklift/core/onerm'
+import { addDays } from '@forklift/core/time'
 
 // Re-stated here so the assertions stand alone without reaching into lib internals to learn
 // the demo state's exact values.
@@ -674,6 +675,58 @@ describe('get_bodyweight', () => {
     const old = call('get_bodyweight').entries[0]
     expect(old.readings).toHaveLength(1)
     expect(old.readings[0].weight).toBe(old.weight)
+  })
+})
+
+/* ---------- years of weigh-ins, and what the scale measured with them ---------- */
+
+describe('a log from a scale', () => {
+  const day = i => addDays('2020-01-01', i)
+  const many = n => Array.from({ length: n }, (_, i) => ({
+    d: day(i), w: 180, t: 1000 + i,
+    ins: [{ id: 'o' + i, d: day(i), at: '07:00', w: 180, t: 1000 + i, src: 'openscale', seen: { t: 1000 + i, kg: 81.65 }, body: { fat: 20 + (i % 3), muscle: 43 } }]
+  }))
+
+  test('gives the latest days, and how to get the ones before', () => {
+    S.unit = 'lb'
+    S.bodyweight = many(1000)
+    const r = call('get_bodyweight', { to: '2030-01-01' })
+    expect([r.count, r.entries.length, r.entries.at(-1).date, r.latest.date]).toEqual([1000, 120, day(999), day(999)])
+    expect(r.cut).toContain(`to: "${day(879)}"`)
+    expect(call('get_bodyweight', { to: day(879) }).entries.at(-1).date).toBe(day(879))
+    expect(call('get_bodyweight', { from: day(990), to: '2030-01-01' })).not.toHaveProperty('cut')
+    // What the scale measured beside the weight is not for a token that has only this tool.
+    expect(JSON.stringify(r)).not.toContain('fat')
+  })
+
+  test('has its values in get_measurements, one line a day, beside what was typed', () => {
+    S.bodyweight = many(3)
+    S.bodyComp = { h: { k: 'fat', v: 25, t: 500, d: day(1) }, i: { k: 'water', v: 45, t: 500, d: day(1) } }
+    S.measurements = [{ id: 'm', d: day(0), t: 1, bodyFat: 15 }]
+    const { scale, entries, note } = call('get_measurements')
+    expect(note).toBeUndefined()
+    expect(entries[0].values).toEqual({ bodyFat: 15 })
+    // The day's first counts.
+    expect(scale.columns).toBe('day,fat,water,muscle')
+    expect(scale.rows).toEqual([`${day(0)},20,,43`, `${day(1)},25,45,43`, `${day(2)},22,,43`])
+    expect(scale.units).toEqual({ fat: '%', water: 'kg', muscle: '%' })
+    expect(scale.change.fat.delta).toBe(2)
+    expect(call('get_measurements', { fields: ['Muscle'], from: day(2) }).scale.rows).toEqual([`${day(2)},43`])
+    expect(call('get_measurements', { fields: ['waist'] })).not.toHaveProperty('scale')
+  })
+
+  test('says so when the weigh-ins may not be seen', () => {
+    delete S.bodyweight
+    S.bodyComp = {}
+    expect(call('get_measurements').scale).toEqual({ note: expect.stringContaining('allow Body weight') })
+  })
+
+  test('stays readable with years of it', () => {
+    S.bodyweight = many(1000)
+    const { scale } = call('get_measurements')
+    expect(scale.rows).toHaveLength(400)
+    expect(scale.cut).toContain('400 of 1000')
+    expect(JSON.stringify(scale).length).toBeLessThan(12_000)
   })
 })
 

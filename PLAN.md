@@ -189,7 +189,7 @@ Health Connect is an **on-device** store with no server API, so the app must rea
 - **Sources** write into Health Connect: Google Health/Fit and Fitbit (steps, sleep, heart rate,
   exercise), and **openScale → openScale Sync** (already on the phone) for weight and body composition.
   openScale talks Bluetooth to the scale; openScale Sync copies its measurements into Health Connect.
-  This stays the way weigh-ins come in while ForkLift's own reading of the scale is a try-out (below).
+  ForkLift also reads one kind of scale itself (below). Both may run side by side: a weigh-in counts once.
 
 ### One super fitness app? Yes, as a hub, not by absorbing everything
 
@@ -212,12 +212,11 @@ tap. In steps:
 
 1. A try-out, off by default (Settings, *Your scale*): it finds the scale, connects and shows the weight and
    every value openScale gives. Nothing is saved. How it works: [docs/design/SCALE.md](docs/design/SCALE.md).
-2. Save the weigh-ins, with all their values, and bring in openScale's history from its content provider. Built, and
-   not connected to the profile yet: that comes after step 8 of the sync rewrite (#502), with
-   [what it needs from it](docs/design/SCALE.md#what-is-left-to-connect).
+2. Save the weigh-ins, with all their values, and bring in openScale's history from its content provider. Built on step 8
+   of the sync rewrite (#502), where each weigh-in is a record of its own (#540).
 3. Retire openScale and openScale Sync as the source of weigh-ins.
 
-Until step 2 is done and has proven itself, Health Connect stays the way in.
+Until step 2 has proven itself with the real scale, openScale and Health Connect stay beside it.
 - **The app reads** every record type it may (issue #412, off until switched on), the history once and then
   with a **changes token** (Health Connect's incremental sync), so each run only fetches what's new.
 - **Only while the app is open.** No background-read permission: a phone opened every few days misses
@@ -333,8 +332,8 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] Stats from the server's copy (#412, step 5)
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 - [x] The scale over Bluetooth, step 1: a try-out that shows a weigh-in and saves nothing
-- [ ] The scale over Bluetooth, step 2: save the weigh-ins and take over openScale's history (built; the connection to
-      the profile waits for #502, step 8); step 3: no more openScale
+- [x] The scale over Bluetooth, step 2: save the weigh-ins and take over openScale's history (#540)
+- [ ] The scale over Bluetooth, step 3: no more openScale
 
 ### Phase 7: Claude
 - [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete. Health reading (2026-12-21, #412): `health` and `cycle` categories, `tokenHealth.*`, five tools
@@ -428,7 +427,7 @@ The repo is meant to be public, and done properly:
 | 22 | One browser tab at a time (2026-12-21, #502) | The phone comes first, so the sync has no code for several tabs: the browser's lock lets one tab run the app, and another one offers *Use it here* (`src/apps/client/lib/one-tab.ts`, docs/design/SYNC.md). On plain http there is no lock, and every tab opens |
 | 23 | Switching kg and lb takes a connection (2026-12-21, #502) | The server converts the whole profile at once and by its own clock, and every device follows with what only it has. Two devices that each converted the same records by themselves, at times of their own, was where most of the hard cases came from (#442, #470). A phone without a server still switches by itself (docs/design/SYNC.md) |
 | 24 | One save on the device (2026-12-22, #502) | The copy, what the sync knows of it, the account and the server are one save, written whole on every change: on the phone a file forced to the disk by a small plugin of our own, in a browser one localStorage key. A dozen keys and four files that could disagree after a stop or a full disk were where most of the hard cases of a start came from. A phone without room goes on and says so; a browser stops (docs/design/SYNC.md, *One save*) |
-| 25 | Our own scale (2026-12-22) | ForkLift reads the QN scales itself over Bluetooth, with openScale's protocol and formulas ported for only those, first as a try-out that saves nothing. Another scale is one more driver behind the same seam, added when somebody has one. openScale → Health Connect stays the way weigh-ins come in until the later steps |
+| 25 | Our own scale (2026-12-22) | ForkLift reads the QN scales itself over Bluetooth, with openScale's protocol and formulas ported for only those, first as a try-out that saves nothing. Another scale is one more driver behind the same seam, added when somebody has one. Since #540 it saves them, and brings in openScale's history; openScale → Health Connect may run beside it until step 3 |
 | 26 | Edits are written down, not worked out (2026-12-22, #502) | The app notes each edit when it is made, with its time, and syncs with one call; the later edit of a record wins, on every device and after a restore. Until then it compared its copy with hashes of what the server had, so anything missing counted as deleted, and each hard case needed a rule of its own. What loses is kept under Settings, Data & backup (docs/design/SYNC.md) |
 | 27 | A sign-in adds, it does not merge (2026-12-22, #502) | "Add them" sends what only this device has, by the rule of every edit, and what the account has too stays as it is there; the other version is set aside. Two whole profiles merged field by field had rules of their own, which the rest of the sync no longer has. A sign-out keeps the whole save when anything waits, food included, and the next sign-in goes on from it (docs/design/SYNC.md, *Signing in*) |
 | 28 | A backup and a reset are edits (2026-12-23, #502) | "Merge them in" adds what is missing and leaves everything else, "Replace" deletes only what was here as the question came, and "Reset everything" also takes what this device had not heard of. All of it waits in the save like any edit, so it needs no connection and survives a restart. The profile keeps its unit, and a backup in the other one is converted. With that the last merge of two whole profiles is gone (docs/design/SYNC.md, *Backups and "Reset everything"*) |

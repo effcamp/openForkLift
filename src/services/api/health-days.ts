@@ -5,7 +5,7 @@
    A number that nobody measured is left out of the row, never 0. */
 import { EXERCISE_TYPES, FORKLIFT, SLEEP_STAGES } from '@forklift/db'
 import type { HealthDayValue, HealthMetric, HealthSession } from '@forklift/db'
-import { DAY_MS, dayFrom, isoAt } from '@forklift/core/time'
+import { DAY_MS, dayFrom, dayNumber, isoAt } from '@forklift/core/time'
 
 const metric = <N extends string>(name: N, type: string, path: string, digits: number) => ({
   metric: name,
@@ -54,6 +54,45 @@ export const NIGHT_HOURS: [number, number] = [1, 4]
 // What ForkLift writes to Health Connect that says what somebody did. The rest of it, the energy of a workout, is
 // worked out by ForkLift itself: not a measurement, so it is read only when somebody asks for ForkLift by name.
 const LOGS = new Set(['ExerciseSession', 'Nutrition', 'Hydration'])
+/* The weight and what a scale measures with it are in ForkLift's own log (packages/db/body.ts), from whatever source: the
+   app's scale, openScale's history, the hub or by hand. Where the log has a day, that day is read from there. */
+const LOGGED = {
+  fat: 'bodyFatPercent',
+  lean: 'leanMassKg',
+  bone: 'boneMassKg',
+  water: 'bodyWaterKg',
+  bmr: 'basalKcalPerDay'
+}
+export const LOGGED_KINDS = Object.keys(LOGGED) as (keyof typeof LOGGED)[]
+type Reading = HealthDayValue & { first: number }
+/** What the log says of some days, as readings of ForkLift. */
+export function loggedReadings(
+  weights: readonly { date: string; weightKg: number }[],
+  body: readonly { date: string; kind: string; value: number }[]
+): Reading[] {
+  const typeOf = new Map<string, string>(FIRSTS.map(m => [m.metric, m.type]))
+  const reading = (date: string, name: string, value: number): Reading[] => {
+    const type = typeOf.get(name)
+    return type ? [{ origin: FORKLIFT, type, metric: name, day: dayNumber(date), value, first: value }] : []
+  }
+  return [
+    ...weights.flatMap(w => reading(w.date, 'weightKg', w.weightKg)),
+    ...body.flatMap(b => reading(b.date, (LOGGED as Record<string, string>)[b.kind] ?? '', b.value))
+  ]
+}
+/** The hub's readings with the log's, which goes first unless `app` asks for another one. */
+export function withLog<T extends { readings: readonly Reading[]; apps: ReadonlyMap<string, readonly string[]> }>(
+  found: T,
+  logged: readonly Reading[],
+  app?: string
+): T {
+  const types = new Set(logged.map(r => r.type))
+  // Two of ForkLift, should it have written one to the hub as well: the log is what it goes by.
+  const hub = found.readings.filter(r => r.origin !== FORKLIFT || !types.has(r.type))
+  const apps = new Map(found.apps)
+  for (const t of types) apps.set(t, preferring([FORKLIFT, ...(apps.get(t) ?? [])], app))
+  return { ...found, readings: [...logged, ...hub], apps }
+}
 /** The rows without ForkLift's own estimates, unless `app` asks for them. */
 export const measured = <T extends { type: string; origin: string }>(rows: readonly T[], app?: string): T[] =>
   rows.filter(r => r.origin !== FORKLIFT || LOGS.has(r.type) || app === FORKLIFT)

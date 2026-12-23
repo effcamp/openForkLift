@@ -1,7 +1,8 @@
 /* One set of body data (docs/design/SYNC.md): the weigh-ins, measurements and day notes are
    the gym's records, and nutrition reads them from there.
 
-   - `weightsKg`, `bodyFatDays` and `dayNoteText` are what nutrition's check-in, history and day view read.
+   - `weightsKg`, `bodyFatDays` and `dayNoteText` are what nutrition's check-in, history and day view read, and
+     `weightsKg` and `bodyDays` what the daily health numbers do.
    - `foldNutritionBody` moves what nutrition kept on its own (`nutrition.body_weights`,
      `body_measurements`, `day_notes`) into the records, once: a day the records already have
      keeps theirs, and the nutrition rows go either way, so a second run finds nothing to do.
@@ -13,6 +14,7 @@ import type { Db } from './index.ts'
 import { applyChanges, TABLE_NAMES } from './sync.ts'
 import type { Change } from './sync.ts'
 import type { Kind } from './records.ts'
+import type { BodyKind } from '@forklift/core/body-values'
 
 const LB_PER_KG = 2.2046226218
 const round1 = (n: number) => Math.round(n * 10) / 10
@@ -48,25 +50,33 @@ export async function weightsKg(db: Db, from: string, to: string): Promise<{ dat
   return days.map(day => ({ date: day.d, weightKg: Math.round(inKg(day.w ?? 0, one ?? 'kg') * 100) / 100 }))
 }
 
-/** The scale's body fat of each day from `from` to `to`, in %, oldest first: the day's first reading. It is on a weigh-in
-    (`body`), or by itself from the health hub (S.bodyComp), where the phone gave it a day (`d`). None typed in Body
-    measurements. */
-export async function bodyFatDays(db: Db, from: string, to: string): Promise<{ date: string; pct: number }[]> {
-  const rows = await db.$client<{ date: string; pct: number }[]>`
-    select distinct on (date) date, pct from (
-      select data ->> 'd' as date, (data ->> 'v')::float as pct, (data ->> 't')::float as t
+/** What a scale said of the body besides the weight, for each day from `from` to `to`, oldest first: of each kind
+    (core/body-values.ts has their units) the day's first. It is on a weigh-in (`body`), or by itself from the health hub
+    (S.bodyComp), where the phone gave it a day (`d`). None typed in Body measurements. */
+export async function bodyDays(
+  db: Db,
+  from: string,
+  to: string,
+  kinds: readonly BodyKind[]
+): Promise<{ date: string; kind: BodyKind; value: number }[]> {
+  const rows = await db.$client<{ date: string; kind: BodyKind; value: number }[]>`
+    select distinct on (date, kind) date, kind, value from (
+      select data ->> 'd' as date, data ->> 'k' as kind, (data ->> 'v')::float as value, (data ->> 't')::float as t
         from gym.map_entries
-       where deleted_at is null and map = 'bodyComp' and data ->> 'k' = 'fat'
+       where deleted_at is null and map = 'bodyComp' and data ->> 'k' = any(${[...kinds]})
       union all
-      select to_char(date, 'YYYY-MM-DD'), (data -> 'body' ->> 'fat')::float,
-             coalesce(data -> 'seen' ->> 't', data ->> 't')::float
-        from gym.weigh_ins
-       where deleted_at is null and data -> 'body' ->> 'fat' is not null
+      select to_char(date, 'YYYY-MM-DD'), b.key, b.value::float, coalesce(data -> 'seen' ->> 't', data ->> 't')::float
+        from gym.weigh_ins,
+             jsonb_each_text(case jsonb_typeof(data -> 'body') when 'object' then data -> 'body' else '{}' end) b
+       where deleted_at is null and b.key = any(${[...kinds]}) and b.value is not null
     ) readings
      where date between ${from} and ${to}
-     order by date, t`
-  return rows.map(r => ({ date: r.date, pct: r.pct }))
+     order by date, kind, t`
+  return rows.map(r => ({ date: r.date, kind: r.kind, value: r.value }))
 }
+/** The scale's body fat of each day, in %. */
+export const bodyFatDays = async (db: Db, from: string, to: string): Promise<{ date: string; pct: number }[]> =>
+  (await bodyDays(db, from, to, ['fat'])).map(r => ({ date: r.date, pct: r.value }))
 
 // The gym's quick picks, for a day note that has no text of its own.
 const TAG_LABEL: Record<string, string> = { sick: 'Sick', travel: 'Travelling', rest: 'Rest day', injured: 'Injured' }

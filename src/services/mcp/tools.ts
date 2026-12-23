@@ -31,6 +31,8 @@ import { policyFor, profileRule } from '@forklift/core/progression'
 import { buildSessionEntries, startsFromLast, type SessionPlan as Plan } from '@forklift/core/session-start'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '@forklift/core/programmes'
 import { readingsOf, dailyModeOf } from '@forklift/core/weigh-ins'
+import { bodyByDay } from '@forklift/core/scale-log'
+import { BODY_KINDS, BODY_VALUES, type BodyKind } from '@forklift/core/body-values'
 import {
   MEASUREMENT_FIELDS,
   MEASUREMENT_KEYS,
@@ -545,6 +547,17 @@ export const getWorkout = defineTool({
   }
 })
 
+// An imported history is years of days, and a model reads every one of them: the latest this many come at once.
+const MAX_WEIGHT_DAYS = 120
+const MAX_SCALE_DAYS = 400
+/** The latest `max` of some days, oldest first, and how to go on when that is not all. */
+function latestDays<T>(days: readonly T[], max: number, dateOf: (x: T) => string): { days: T[]; cut?: string } {
+  const last = days.slice(-max)
+  const first = last[0]
+  if (last.length === days.length || first === undefined) return { days: last }
+  return { days: last, cut: t('cut_days', { n: last.length, all: days.length, to: addDays(dateOf(first), -1) }) }
+}
+
 /** get_bodyweight — recent weigh-ins with the goal line. */
 export const getBodyweight = defineTool({
   name: 'get_bodyweight',
@@ -567,6 +580,7 @@ export const getBodyweight = defineTool({
       })
       .sort((a, b) => (a.d || '').localeCompare(b.d || ''))
     const latest = bw.length ? bw[bw.length - 1] : null
+    const { days, cut } = latestDays(bw, MAX_WEIGHT_DAYS, b => b.d)
     return {
       unit: S.unit || 'kg',
       goal,
@@ -579,7 +593,8 @@ export const getBodyweight = defineTool({
             delta_vs_goal: goal != null ? Math.round((Number(latest.w) - goal) * 10) / 10 : null
           }
         : null,
-      entries: bw.map(b => ({
+      ...(cut ? { cut } : {}),
+      entries: days.map(b => ({
         date: b.d,
         weight: b.w,
         delta_vs_goal: goal != null ? Math.round((Number(b.w) - goal) * 10) / 10 : null,
@@ -661,6 +676,56 @@ function changesOf(entries: { date: string; values: Record<string, number> }[], 
   }
   return change
 }
+const SCALE_LABEL: Record<BodyKind, string> = {
+  fat: 'Body fat',
+  lean: 'Lean mass',
+  bone: 'Bone mass',
+  water: 'Body water',
+  bmr: 'Basal metabolic rate',
+  muscle: 'Muscle',
+  visceral: 'Visceral fat',
+  ohm: 'Resistance'
+}
+const noneNote = (isAny: boolean): { note?: string } => (isAny ? {} : { note: t('no_measurements') })
+interface ScaleSection {
+  units?: Record<string, string | null>
+  labels?: Record<string, string>
+  change?: ReturnType<typeof changesOf>
+  columns?: string
+  rows?: string[]
+  cut?: string
+  note?: string
+}
+/** What a scale measured with the weigh-ins, a line a day; nothing when none of it was asked for or there is none. */
+function scaleSection(
+  S: ProfileState,
+  from: string | undefined,
+  to: string,
+  wanted: (k: string, l: string) => boolean
+): { scale?: ScaleSection } {
+  const kinds = BODY_KINDS.filter(k => wanted(k, SCALE_LABEL[k]))
+  const all = bodyByDay(S).filter(
+    x => (!from || x.d >= from) && x.d <= to && kinds.some(k => x.values[k] !== undefined)
+  )
+  // A weigh-in's own values are there only for a token that may see the weigh-ins.
+  const note: { note?: string } = kinds.length && !S.bodyweight ? { note: t('scale_needs_bodyweight') } : {}
+  if (!all.length) return note.note ? { scale: note } : {}
+  const { days, cut } = latestDays(all, MAX_SCALE_DAYS, x => x.d)
+  const here = kinds.filter(k => days.some(x => x.values[k] !== undefined))
+  const scale = {
+    units: Object.fromEntries(here.map(k => [k, BODY_VALUES[k].unit || null])),
+    labels: Object.fromEntries(here.map(k => [k, SCALE_LABEL[k]])),
+    change: changesOf(
+      days.map(x => ({ date: x.d, values: x.values as Record<string, number> })),
+      here
+    ),
+    columns: ['day', ...here].join(','),
+    rows: days.map(x => [x.d, ...here.map(k => x.values[k] ?? '')].join(',')),
+    ...(cut ? { cut } : {}),
+    ...note
+  }
+  return { scale }
+}
 export const getMeasurements = defineTool({
   name: 'get_measurements',
   description: t('tool_get_measurements', { keys: MEASUREMENT_KEYS.join(', ') }),
@@ -696,6 +761,7 @@ export const getMeasurements = defineTool({
     const keys = [...new Set(entries.flatMap(e => Object.keys(e.values)))]
     const change = changesOf(entries, keys)
     const last = entries[entries.length - 1] ?? null
+    const scale = scaleSection(S, from, hi, wanted)
     return {
       count: entries.length,
       fields: keys,
@@ -704,7 +770,8 @@ export const getMeasurements = defineTool({
       latest: last ? { date: last.date, values: last.values } : null,
       change,
       entries,
-      ...(entries.length ? {} : { note: t('no_measurements') })
+      ...scale,
+      ...noneNote(entries.length > 0 || !!scale.scale?.rows)
     }
   }
 })

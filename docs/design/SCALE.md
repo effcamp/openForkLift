@@ -4,10 +4,6 @@
 stands on it, shows the weight and everything that follows from it, and saves it. It also brings in the history that
 openScale has (PLAN.md, decision 25).
 
-**Not connected to the profile yet.** The last connection waits for step 8 of the sync rewrite (#502): see [What is
-left to connect](#what-is-left-to-connect). Until then a release build is a **try-out**: nothing is saved, synced or
-sent, and the history is not offered. A debug build keeps weigh-ins in memory until the app closes, and says so.
-
 ## Who does what
 
 | Part | Where | Job |
@@ -16,8 +12,7 @@ sent, and the history is not offered. A debug build keeps weigh-ins in memory un
 | `store/useScale.ts`, `lib/scale.ts` | | The switch, the card's life, which scale is yours and the unit on its display (`forklift-scale.json`, on this phone only) |
 | `packages/core/scale.ts` | | Whose body it is worked out for, and whether it can be you |
 | `packages/core/scale-log.ts`, `body-values.ts` | | Which weigh-ins are the same one, which source wins, what is kept in which unit, and Undo |
-| `lib/weigh-in-place.ts` | `src/apps/client` | The one way into the log: `saveWeighIn`, `importWeighIns`, `previewImport`, `undoWeighIns` |
-| `lib/weigh-in-stand-in.ts` | | What stands behind it in a debug build |
+| `lib/scale-saves.ts` | `src/apps/client` | The one way into the log: `saveWeighIn`, `importWeighIns`, `previewImport`, `undoWeighIns` |
 | `sheets/OpenScaleSheet.tsx`, `lib/openscale.ts` | | openScale's history: the steps on the screen, and its values as ours |
 | `OpenScalePlugin.java`, `OpenScaleRead.java` | `src/apps/android` | Reads openScale's own data on this phone |
 | `ScalePlugin.java` | `src/apps/android`, `scale/` | The page's calls, the permission, the app coming and going |
@@ -65,7 +60,10 @@ the same weight look the same to a scale.
 - **Far off, or no earlier weigh-in to tell by**: the card asks *Is this you?* and nothing is saved before the yes. The
   question stays for two minutes; after that, and after a tap that puts the card away, it waits on the settings page.
   No answer is no.
-- **After a No or an Undo** the card says *Not saved*, with a way back.
+- **After a No or an Undo** the card says *Not saved*, with a way back. An Undo counts as deleting it, so no copy of it comes
+  in through Health Connect. Of a No nothing is kept, not even that: it may be anybody's.
+- **Could not save it** means the phone had no room. The weigh-in is then only in memory, and *Try again* saves it.
+- Saved is on this phone, with or without a connection. It goes to the server like every other edit.
 - The resistance often comes some seconds after the weight. It is added to the weigh-in that is there, and one Undo takes
   back both. Stepping on again within five minutes with about the same weight is the same weigh-in too.
 
@@ -87,15 +85,16 @@ better source counts: a weight typed or corrected by hand, then our own scale, t
 hub. So a copy that openScale Sync puts into Health Connect does not come in beside ours, before or after it, and
 its body values do not either. A weigh-in that is there already gets what it lacks.
 
-How the log remembers it, all inside what a day and a value already are:
+How the log remembers it. Each weigh-in is a record of its own (docs/design/SYNC.md), and all of it is on that record:
 
-- a weigh-in of ours has its moment in its id: `s…` from the scale, `o…` from openScale, then the milliseconds in base 36;
+- one of ours has its moment in its id: `s…` from the scale, `o…` from openScale, then the milliseconds in base 36. So the
+  same history brought in on two phones is the same records;
 - a reading that a scale gave has `seen: { t, kg }`, the moment and the kilograms measured. It stays when somebody corrects
   the weight or the time, so that another copy is still known;
-- each value has the key `<reading>-<kind>`; a reading whose id is unique only within its day has the day in it
-  (`0@2026-01-05-fat`). It goes, moves and comes back with its weigh-in;
-- a deleted reading leaves its moment and weight in the day's `gone`, so no copy of it comes back from anywhere. One taken
-  back with Undo leaves nothing and may come again.
+- the values are in its `body`, so they go, move and come back with it. The health hub's own copy of such a value, in
+  `bodyComp`, goes when ours comes in;
+- a deleted one leaves its moment and weight in `weighInsGone`, so no copy of it comes back from anywhere. A history taken
+  back with Undo leaves nothing there and may come again.
 
 Two things it can't tell: a weigh-in **typed** in another time zone has only its minute, so openScale's copy of it is taken
 for another one; and one of the health hub that was corrected by hand before this existed has lost what was measured.
@@ -111,34 +110,18 @@ The screen shows how many are new, from when to when, and how many are here alre
 - It needs an openScale whose provider names each value (API 3); an older one is asked to be updated.
 - What ForkLift has no place for (a waist, a comment) stays in openScale, and the screen names it.
 - Entries without a weight are left out and counted.
+- All of it is saved, or none: when the phone has no room for it, nothing of it stays.
 
-## What is left to connect
+## Who reads it on the server
 
-`weighInPlace()` in `lib/weigh-in-place.ts` answers null in a release build. Connected, it answers
+| Reader | What it takes |
+|---|---|
+| Food's check-in and *food and weight* | The day's weight, and the day's first body fat, from the weigh-ins and `bodyComp` (`packages/db/body.ts`) |
+| `tokenHealth.days` and `.day` | The same, with lean mass, bone, water and resting energy. Where the log has no such day, Health Connect's records |
+| `get_bodyweight` | The weigh-ins, without the scale's values |
+| `get_measurements` | The scale's values, a line a day, beside what was measured by hand |
 
-```ts
-{ log: () => useStore.getState().S, edit: change => editGymRecords(change), deletedAt: day => … }
-```
-
-and everything on this page works as it does in a debug build. Step 8 has to offer:
-
-1. **One edit is one save.** `edit` runs one function over the log, and all it changed is saved, or nothing when it
-   throws. An imported history is thousands of values in one such edit, and goes to the server in as many calls as it
-   needs. Undo is an edit too: it takes records away and puts earlier ones back.
-2. **Two weigh-ins on one day** that both stay when two devices, or the scale and the health hub, each add one while
-   apart. Today a day is one record named by its day and last edit, so an added reading deletes one record and writes
-   another. A record for each reading, named by the reading's id, would settle it.
-3. **The body values with their reading.** Today each is an entry of its own in `bodyComp`. That works, and is
-   large: 1,000 weigh-ins with all eight values are 8,000 records and 900 KB in the save, which is written whole on each
-   change. The same numbers on the reading they belong to are 110 KB and no more records. Recommended before the history
-   comes in, since moving them later means moving them on every device. `scale-log.ts` then changes where it has `valueKey`;
-   the hub's values have no reading and stay in `bodyComp`.
-4. **The names above**: the kinds `muscle`, `visceral` and `ohm`, the sources `scale` and `openscale`, on
-   readings and on values, and `seen` on a reading. They must pass the checks on saved data, in the app and on the server.
-5. **When a day was deleted**, for `deletedAt`: an old weigh-in must not come back with the history. A single reading's
-   deletion is in the day's `gone`, which goes when the whole day does, and a day that was deleted and then weighed on
-   again has forgotten it. A deletion kept for each reading, with its moment and weight, would settle that too.
-6. **An answer for a full or failing store**: `edit` throws, and the card says *Could not save it*.
+A token for body weight alone gets the weigh-ins without `body`; the values need body measurements as well.
 
 ## The unit on the scale's own display
 

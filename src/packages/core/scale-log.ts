@@ -380,6 +380,19 @@ export function undoTaken(log: WeighInLog, taken: Taken, goneAt?: Millis): void 
   if (back.length) log.bodyComp = { ...log.bodyComp, ...Object.fromEntries(back) }
 }
 
+/** What a scale said of the body besides the weight, by day, oldest first: of each value the day's first, from a weigh-in or
+    from the health hub. packages/db/body.ts `bodyDays` is the same for the server's queries. */
+export function bodyByDay(log: WeighInLog): { d: ISODate; values: BodyValues }[] {
+  const all = Object.values(log.bodyComp ?? {}).flatMap(v =>
+    v && isBodyKind(v.k) && v.d && isInstant(v.t) ? [{ d: v.d, t: v.t, values: { [v.k]: v.v } }] : []
+  )
+  for (const r of allReadings(log.bodyweight))
+    if (r.body) all.push({ d: r.d, t: r.seen?.t ?? r.t ?? 0, values: r.body })
+  const days = new Map<ISODate, BodyValues>()
+  for (const { d, values } of all.sort((a, b) => a.t - b.t)) days.set(d, { ...values, ...days.get(d) })
+  return [...days].map(([d, values]) => ({ d, values })).sort((a, b) => (a.d < b.d ? -1 : 1))
+}
+
 /* ---- the health hub, coming after us ---- */
 
 /** Tells of a weigh-in from the hub whether it is one that was typed here, or that a scale of ours or openScale's history

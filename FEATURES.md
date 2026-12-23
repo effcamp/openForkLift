@@ -149,8 +149,8 @@ Sources read, in the upstream repos: both READMEs, both `docs/` folders, the CHA
 ## 7. Body weight, measurements, photos
 
 Both upstreams track these. In ForkLift they move to **one** body/health module (health-api), fed by
-Health Connect (openScale) and manual entry. Reading the scale itself over Bluetooth is a try-out since
-2026-12-22 (Settings, *Your scale*): it shows a weigh-in, and saves it once the sync is ready for it (PLAN decision 25).
+Health Connect (openScale) and manual entry. ForkLift also reads the scale itself over Bluetooth and
+saves the weigh-in with all its values (Settings, *Your scale*; PLAN decision 25).
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
@@ -265,7 +265,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect. Removed in Wave 1 |
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin. The shell's `OnHealthPlugin.java` deleted in #110 (git history has it) |
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.ts` | rewrite | Becomes the general reader (changes token) |
-| Read a scale over Bluetooth | Weight and body values straight from a QN scale (Renpho) | openScale's `QNHandler.kt`, `TrisaBodyAnalyzeLib.kt`; `scale/` in the Android app | rewrite | A try-out in a release: shown, not saved (PLAN decision 25). Saving and openScale's history are built and wait for the sync (#502, step 8); Health Connect stays the way in until then |
+| Read a scale over Bluetooth | Weight and body values straight from a QN scale (Renpho) | openScale's `QNHandler.kt`, `TrisaBodyAnalyzeLib.kt`; `scale/` in the Android app | rewrite | Saved with every value on the weigh-in, and openScale's history can be brought in (#540, PLAN decision 25). Health Connect may run beside it: a weigh-in counts once |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.ts` | keep | Pure matching logic; data via the new reader |
 | Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.ts` | rewrite | We **do** want these synced (the opposite of upstream's choice). Raw records go to the server since #412; Stats still reads the phone |
 | Read activities (other workouts) | Runs and rides from other apps | `lib/activities.ts`, `components/ActivitySheet.tsx` | keep | Shows the whole training load |

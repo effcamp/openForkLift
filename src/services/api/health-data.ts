@@ -15,12 +15,15 @@ import {
   asked,
   buildDays,
   exerciseName,
+  LOGGED_KINDS,
+  loggedReadings,
   measured,
   offsetZone,
   preferring,
   round,
   sleepsByDay,
-  stagesOf
+  stagesOf,
+  withLog
 } from './health-days.ts'
 import type { HealthDay } from './health-days.ts'
 import {
@@ -282,6 +285,15 @@ function healthReads(db: Db) {
   }
 }
 
+/** The weight and the body of some days as ForkLift has them, as far as these scopes may see them. */
+async function logged(db: Db, who: HealthReader, from: string, to: string) {
+  const [weights, body] = await Promise.all([
+    allows(who.scopes, 'bodyweight', 'view') ? mod.weightsKg(db, from, to) : [],
+    allows(who.scopes, 'measurements', 'view') ? mod.bodyDays(db, from, to, LOGGED_KINDS) : []
+  ])
+  return loggedReadings(weights, body)
+}
+
 export function createHealthData(db: Db) {
   const read = healthReads(db)
   return {
@@ -316,7 +328,7 @@ export function createHealthData(db: Db) {
       const end = daysBetween(from, to) >= MAX_DAYS ? addDays(from, MAX_DAYS - 1) : to
       const span = { first: dayNumber(from), last: dayNumber(end) }
       const found = await read(who, sql => gather(sql, who, span, input.app))
-      const answer = buildDays({ ...span, ...found })
+      const answer = buildDays({ ...span, ...withLog(found, await logged(db, who, from, end), input.app) })
       return { timeZone: who.zone, from, to: end, next: end === to ? null : addDays(end, 1), ...answer }
     },
 
@@ -334,7 +346,8 @@ export function createHealthData(db: Db) {
           [0, 23]
         )
       }))
-      const { days, sources } = buildDays({ first: n, last: n, ...found })
+      const all = withLog(found, await logged(db, who, date, date), app)
+      const { days, sources } = buildDays({ first: n, last: n, ...all })
       return {
         timeZone: who.zone,
         day: days[0] as HealthDay,

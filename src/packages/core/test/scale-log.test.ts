@@ -21,6 +21,7 @@ import {
 } from '../weigh-ins.ts'
 import { convertStateUnit } from '../units.ts'
 import { instantAt } from '../time.ts'
+import type { State } from '../model.ts'
 
 const DAY = '2026-03-10'
 const at = (clock: string, d = DAY) => instantAt(d, clock)
@@ -244,7 +245,7 @@ describe('taking it back', () => {
   it('puts the weight back in pounds after a switch', () => {
     let log: WeighInLog = hub({ unit: 'kg' }, at('07:32'), 81.3)
     const got = takeIn(log, [scale(at('07:30'), 81.5, { fat: 20 })])
-    log = convertStateUnit(log, 'lb')
+    log = convertStateUnit(log as State, 'lb')
     expect(allReadings(log.bodyweight)[0]).toMatchObject({ w: 179.7, seen: { kg: 81.5 }, body: { fat: 20 } })
     undoTaken(log, got)
     expect(readings(log)).toEqual([[DAY, '07:32', 179.2, 'hc']])
