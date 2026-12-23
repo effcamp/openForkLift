@@ -519,7 +519,7 @@ describe.each(Object.keys(SAVES).filter(r => r !== 'v0.61.1'))('a browser with t
         await online(w, d)
       }
       await again()
-      while (!session && mustSignIn(d.process)) {
+      for (let n = 0; n < 3 && mustSignIn(d.process); n++) {
         w.inside(d.process, () => signIn(d.process))
         await online(w, d)
         await again()
@@ -650,7 +650,7 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
   it('one that was deleted and weighed again the same day may be back beside the new one, and that is said', async () => {
     const { w, d } = phone('v0.71.4', 'waiting')
     const save = JSON.parse(d.files.get('DATA/forklift-save.json'))
-    for (const key of Object.keys(save.sync.pending)) if (key.startsWith('weigh_in:') && !key.includes('2026-11-24')) delete save.sync.pending[key]
+    save.sync.pending = Object.fromEntries(Object.entries(save.sync.pending).filter(([key]) => !key.startsWith('weigh_in:') || key.includes('2026-11-24')))
     for (const day of w.server.profile().bodyweight) if (!save.S.bodyweight.some(b => b.d === day.d)) save.S.bodyweight.push({ ...day, t: 1000 })
     d.files.set('DATA/forklift-save.json', JSON.stringify(save))
     await start(w, d)

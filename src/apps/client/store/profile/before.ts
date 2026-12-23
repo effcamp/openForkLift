@@ -43,36 +43,60 @@ export interface Standing {
 
 /** Where a copy (`S`, just as it was saved) stood with the server. */
 export function standing(sync: unknown, S: Doc): Standing {
-  if (z.safeParse(recsShape, sync).success) {
-    // From v0.70 on. Until all was read once, some of its times were only the latest they could be: those say nothing.
-    const { days, before: _, ...r } = sync as Recs & { days?: object; before?: unknown }
-    const known = Object.keys(r.confirmed).filter(key => !r.confirmed[key]?.deleted)
-    const sure = Object.entries(r.confirmed).filter(([, c]) => !(c as Confirmed & { guess?: true }).guess)
-    const met = known.length > 0 && !sure.length ? { met: true as const } : {}
-    return {
-      sync: listsInFixedIds({ ...r, ...met, confirmed: Object.fromEntries(sure) }, S, known),
-      brought: false,
-      undone: !!days || deletedDays(r.pending, S, known)
-    }
-  }
+  if (z.safeParse(recsShape, sync).success) return ofLists(sync as Recs, S)
   const old = z.safeParse(oldRecsShape, sync)
-  if (!old.success) return { sync: null, brought: false, undone: false }
-  const { owner = null, server, known, edits, torn } = old.data
-  const none: Omit<Recs, 'pending'> = {
-    ...{ owner, server, cursor: 0, start: null, read: 0, unit: null, confirmed: {} },
+  return old.success ? ofNotes(old.data, S) : { sync: null, brought: false, undone: false }
+}
+
+/** From v0.70 on. Until all was read once, some of its times were only the latest they could be: those say nothing. */
+function ofLists(lists: Recs & { days?: object; before?: unknown }, S: Doc): Standing {
+  const { days, before: _, ...r } = lists
+  const known = Object.keys(r.confirmed).filter(key => !r.confirmed[key]?.deleted)
+  const sure = Object.entries(r.confirmed).filter(([, c]) => !(c as Confirmed & { guess?: true }).guess)
+  const met = known.length > 0 && !sure.length ? { met: true as const } : {}
+  return {
+    sync: listsInFixedIds({ ...r, ...met, confirmed: Object.fromEntries(sure) }, S, known),
+    brought: false,
+    undone: !!days || deletedDays(r.pending, S, known)
+  }
+}
+
+type Notes = z.output<typeof oldRecsShape>
+function ofNotes({ owner = null, server, known, edits, torn }: Notes, S: Doc): Standing {
+  const met: Recs = {
+    owner,
+    server,
+    cursor: 0,
+    start: null,
+    read: 0,
+    unit: edits?.['setting:unit'] ? unitChosen(S, edits['setting:unit'].at) : null,
+    confirmed: {},
+    pending: {},
     met: true
   }
-  const times = Object.entries(edits ?? {}).filter(([key]) => !isUnit(key))
-  // A backup or a reset may have chosen the unit, or the switch was made without a connection.
-  const chosen = edits?.['setting:unit']
+  const names = Object.keys(known)
+  const deleted = Object.values(edits ?? {}).some(e => !e.h)
+  if (!edits || torn || !names.length) return { sync: met, brought: true, undone: !edits || deleted }
+  const pending = waitedIn(edits, known, S)
+  return {
+    sync: listsInFixedIds({ ...met, pending }, S, names),
+    brought: false,
+    undone: deletedDays(pending, S, names)
+  }
+}
+
+/** A backup or a reset has chosen the unit, or the switch was made without a connection. */
+function unitChosen(S: Doc, at: number): Recs['unit'] {
   const set = S.unitSet as { convert?: boolean } | undefined
-  if (chosen) none.unit = { unit: S.unit === 'lb' ? 'lb' : 'kg', convert: set?.convert !== false, at: chosen.at }
-  if (!edits || torn || !Object.keys(known).length)
-    return { sync: { ...none, pending: {} }, brought: true, undone: !edits || times.some(([, e]) => !e.h) }
+  return { unit: S.unit === 'lb' ? 'lb' : 'kg', convert: set?.convert !== false, at }
+}
+
+/** What waited, each with its time. What was moved had none of its own: it was no later than the last edit of the copy. */
+function waitedIn(edits: NonNullable<Notes['edits']>, known: Notes['known'], S: Doc): Recs['pending'] {
+  const times = Object.entries(edits).filter(([key]) => !isUnit(key))
   const pending: Recs['pending'] = Object.fromEntries(
     times.map(([key, { at, h }]) => [key, { at, ...(h ? {} : { deleted: true as const }) }])
   )
-  // What was moved had no time of its own: no later than the last edit of the copy.
   const places = Object.entries(known).flatMap(([key, { o }]) => (o == null ? [] : [[key, { at: 0, ord: o }] as const]))
   for (const [key, { ord }] of recordsIn(S, { confirmed: Object.fromEntries(places), pending: {} })) {
     const was = known[key]?.o
@@ -80,12 +104,7 @@ export function standing(sync: unknown, S: Doc): Standing {
     if (ord === null || (!moved && !pending[key])) continue
     pending[key] = { ...(pending[key] ?? { at: 0 }), ord, movedAt: moved ? Number(S._ts) || 0 : 0 }
   }
-  const names = Object.keys(known)
-  return {
-    sync: listsInFixedIds({ ...none, pending }, S, names),
-    brought: false,
-    undone: deletedDays(pending, S, names)
-  }
+  return pending
 }
 
 // ---------------------------------------------------------------- up to v0.65
@@ -180,19 +199,28 @@ export async function oldFromPhone(): Promise<Raw | null> {
   if (!here && !file && !kept && !pairing && !unread) return null
   const raw: Raw = here ?? {}
   if (unread && setAsideText(unread, raw.owner ?? '')) raw.aside = (raw.aside ?? 0) + 1
-  const base = typeof pairing?.base === 'string' ? pairing.base : ''
-  if (base) raw.pairing = { base }
-  if (base && typeof pairing?.token === 'string') await keepToken(pairing.token, base)
-  raw.user ??= (pairing?.user ?? null) as Save['user']
+  const base = await takePairing(raw, pairing)
   raw.stashes = { ...(kept as Stashes | null), ...raw.stashes }
-  // Where the storage had no room for the notes, they went into a file.
-  if (here?.owner && localStorage.getItem('gym_records') === null) {
-    const its = [of, of?.before as Doc | null | undefined].find(
-      x => x?.owner === here.owner && x?.ts === (raw.S as Doc)?._ts
-    )
-    raw.sync = its?.sync ?? notesLost(here.owner, base)
-  }
+  if (here?.owner && localStorage.getItem('gym_records') === null) raw.sync = notesIn(of, raw, base)
   return file && (hasData(file) || file.active) ? withFile(raw, file, of) : raw
+}
+
+/** Its server, whose address this answers, and the account there. */
+async function takePairing(raw: Raw, pairing: Doc | null): Promise<string> {
+  raw.user ??= (pairing?.user ?? null) as Save['user']
+  const base = typeof pairing?.base === 'string' ? pairing.base : ''
+  if (!base) return ''
+  raw.pairing = { base }
+  if (typeof pairing?.token === 'string') await keepToken(pairing.token, base)
+  return base
+}
+
+/** Where the storage had no room for the notes, they went into the file that says whose the copy is (`of`). */
+function notesIn(of: Doc | null, { owner = '', S }: Raw, base: string): unknown {
+  const its = [of, of?.before as Doc | null | undefined].find(
+    x => x?.owner === owner && x.ts === (S as Doc | null)?._ts
+  )
+  return its?.sync ?? notesLost(owner, base)
 }
 
 /** `of`: whose the file is, by another one, and as of when. */
