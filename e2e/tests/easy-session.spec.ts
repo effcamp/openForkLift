@@ -35,11 +35,12 @@ test('an easy session leaves the top set to you, and the next targets alone', as
     await expect(sheet).toContainText('Just for today.')
     await sheet.getByRole('button', { name: 'Start easy session' }).click()
   }
-  const tickAll = async () => {
+  // An exercise that is done folds, so the count at the top says how far it is.
+  const tickAll = async (sets: number) => {
     const open = page.locator('.wl-unit').getByRole('checkbox', { checked: false })
-    for (let left = await open.count(); left > 0; left--) {
+    for (let done = 1; done <= sets; done++) {
       await open.first().click()
-      await expect(open).toHaveCount(left - 1)
+      await expect(page.locator('.whdr')).toContainText(`${done}/${sets}`)
     }
   }
   const finish = async () => {
@@ -52,7 +53,7 @@ test('an easy session leaves the top set to you, and the next targets alone', as
   const top = page.getByRole('button', { name: /Do the top set: / })
   await expect(top).toBeVisible()
   await expect(page.locator('.whdr')).toContainText('0/4')
-  await tickAll()
+  await tickAll(4)
   await finish()
   await expect(page.getByRole('dialog')).toContainText(new RegExp(`Next time: ${weight} \\S+ × 5`))
   await expect(page.getByRole('dialog').getByText('Easy', { exact: true })).toHaveCount(2)
@@ -75,7 +76,7 @@ test('an easy session leaves the top set to you, and the next targets alone', as
   await expect(top).toHaveCount(0)
   await expect(page.locator('.whdr')).toContainText('0/5')
   await expect(card(page).getByRole('checkbox')).toHaveCount(3)
-  await tickAll()
+  await tickAll(5)
   await finish()
   // Done after all, it counts: a step up for this lift, and the other one stays where it was.
   await expect(page.getByRole('dialog').getByText(/step up/)).toHaveCount(1)

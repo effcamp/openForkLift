@@ -47,10 +47,7 @@ function EasyWorkout({ st, title, planned, initial, onStart, onPlanned }: EasyPr
           setMinutes(v)
           setOwn({})
         }}
-        options={[
-          { value: FULL, label: t('Full length') },
-          ...SHORT_CHOICES.map(m => ({ value: m, label: t('{0} min', m) }))
-        ]}
+        options={[{ value: FULL, label: t('Full') }, ...SHORT_CHOICES.map(m => ({ value: m, label: t('{0} min', m) }))]}
       />
       <output className="small muted sb-total" style={{ display: 'block' }}>
         {minutes && takes > minutes
@@ -106,5 +103,5 @@ export function makeRestEasy() {
   const st = S()
   const { active } = st
   if (!active || runInTheWay() === true) return
-  changeRest(active, { entries: easyRest(st, active), easy: true }, () => t('The rest is easy now'))
+  changeRest(active, { entries: easyRest(st, active), easy: true }, () => t('Easy from here on'))
 }
