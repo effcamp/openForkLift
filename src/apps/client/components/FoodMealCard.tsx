@@ -78,7 +78,7 @@ export default function FoodMealCard(p: Props) {
               {waiting && (
                 <span className="lrow-s">
                   {p.value
-                    ? t('Waiting to be sent: only the amount is counted yet.')
+                    ? t('Waiting to be sent: only the amount counts so far.')
                     : t('Foods waiting to be sent are not counted yet.')}
                 </span>
               )}

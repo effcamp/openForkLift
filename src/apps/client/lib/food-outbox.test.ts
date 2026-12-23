@@ -244,7 +244,7 @@ describe('the water of a day with what waits', () => {
   it('has the drinks that wait, all but the alcoholic ones', () => {
     let list = add([], drink('water', 250), 'k1')
     list = add(list, drink('coffee', 150), 'k2')
-    list = add(list, drink('beer', 500), 'k3')
+    list = add(list, { ...drink('beer', 50), unit: 'cl' }, 'k3')
     const shown = withPending(aDay(D, [glass()]), list, D)
     expect(water(shown)).toEqual([900, 0])
     expect(shown?.drinks.entries.map(e => [e.id, e.ml])).toEqual([

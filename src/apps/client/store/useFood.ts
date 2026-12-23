@@ -266,7 +266,11 @@ const send = async (x: OutboxItem, made: Map<string, DiaryEntry>, signal: AbortS
     const { entry } = await diary.add.mutate(addBody(x.body, x.key), how)
     // one that was taken back: the key says which entry the server has for it, or makes it now
     if (x.gone) await diary.remove.mutate({ id: entry.id }, how)
-    else made.set(x.key, entry)
+    else {
+      made.set(x.key, entry)
+      // at once, as a day can be read while the next ones are still being sent
+      useFood.setState(s => ({ sent: new Map([...s.sent, [x.key, entry.id]]) }))
+    }
   }
   // with its age: the server keeps a newer change, made on another device
   else if (x.op === 'update') await diary.update.mutate(patchBody(x.patch, x.id, sentAgo(x)), how)
@@ -296,8 +300,6 @@ export function flushOutbox(): Promise<void> {
     const r = await flush(list, x => send(x, made, turn.signal))
     const done = [...r.sent, ...r.refused]
     keepRefused(r.refused, turn.whose)
-    if (made.size)
-      useFood.setState(s => ({ sent: new Map([...s.sent, ...[...made].map(([k, e]) => [k, e.id] as const)]) }))
     // off the list once the days have them, or the food would be gone from the screen in between
     if (done.length) await diaryChanged(...done.flatMap(datesOf))
     const left = settle(outboxOf(turn.whose), r, made, newKey)

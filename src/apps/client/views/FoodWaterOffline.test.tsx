@@ -1,16 +1,20 @@
 // @vitest-environment happy-dom
 // Water logged without a connection, on the diary and on Home: it counts at once, on a day this phone
 // has read and on one it has not, goes away again with Undo or a delete, and counts once when it is sent.
+import { act } from 'react'
 import { beforeEach, expect, it } from 'vitest'
 import { todayISO } from '@forklift/core/format'
 import type { DiaryEntry, NewEntry } from '@forklift/contract/food/types'
 import FoodHome from '../components/FoodHome.tsx'
-import { flushOutbox } from '../store/useFood.ts'
+import { daysChanged } from '../lib/food-queries.ts'
+import { flushOutbox, useFood } from '../store/useFood.ts'
 import { OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
 import { aDay, aFood, anEntry } from '../test/utils/food-fixtures.ts'
 import Food from './Food.tsx'
 
 let entries: DiaryEntry[]
+/** What the server does before it takes a drink. */
+let first: (ml: number) => Promise<void>
 const water = (n: number, e: Pick<NewEntry, 'date' | 'mealSlot' | 'amount'>) =>
   anEntry(n, aFood(1, 'Water', { basisUnit: 'ml', nutrients: { energy: 0 } }), e.amount, {
     date: e.date,
@@ -21,7 +25,8 @@ const water = (n: number, e: Pick<NewEntry, 'date' | 'mealSlot' | 'amount'>) =>
 const serve = () =>
   serveFood({
     'food.diary.day': ({ date }: { date: string }) => aDay(date, entries),
-    'food.diary.add': (e: NewEntry) => {
+    'food.diary.add': async (e: NewEntry) => {
+      await first(e.amount)
       const entry = water(100 + entries.length, e)
       entries = [...entries, entry]
       return { entry }
@@ -50,6 +55,7 @@ const home = () => screen.open('/food', { '/food': <FoodHome /> })
 const shows = (text: string) => screen.until(() => expect(screen.page()).toContain(text))
 
 beforeEach(() => {
+  first = async () => {}
   entries = [water(9, { date: todayISO(), mealSlot: 'drinks', amount: 250 })]
   s = serve()
 })
@@ -92,6 +98,30 @@ it('counts once when it is sent, also while the day is read again', async () => 
   expect(s.sent('food.diary.add')).toHaveLength(1)
 })
 
+it('counts once in a day that is read while the next one is still being sent', async () => {
+  await diaryScreen()
+  await shows('Water250 / 2,500 ml')
+  s.online = false
+  await screen.tap('500 ml')
+  await shows('Water750 / 2,500 ml')
+  await screen.tap('250 ml')
+  await shows('Water1,000 / 2,500 ml')
+  let go = () => {}
+  first = ml => (ml === 250 ? new Promise(r => (go = r)) : Promise.resolve())
+  s.online = true
+  const sending = flushOutbox()
+  await screen.until(() => expect(entries).toHaveLength(2))
+  const days = () => s.calls.filter(c => c.path === 'food.diary.day').length
+  const before = days()
+  await act(() => daysChanged())
+  expect(days()).toBeGreaterThan(before)
+  expect(screen.page()).toContain('Water1,000 / 2,500 ml')
+  go()
+  await sending
+  await screen.until(() => expect(screen.page()).not.toContain('Waiting to send'))
+  expect(screen.page()).toContain('Water1,000 / 2,500 ml')
+})
+
 it('counts on Home', async () => {
   await diaryScreen()
   await shows('Water250 / 2,500 ml')
@@ -125,6 +155,7 @@ it('counts on a day that was never read, on the diary and on Home, and says it i
   s.online = true
   await screen.online()
   await shows('Water750 / 2,500 ml')
+  await screen.until(() => expect(useFood.getState().outbox).toEqual([]))
   await diaryScreen()
   await shows('Water750 / 2,500 ml')
   expect(s.sent('food.diary.add')).toHaveLength(1)
