@@ -164,13 +164,10 @@ export function oldRows(S: Doc): { rows: { key: string; data: unknown }[]; keyBe
 
 /** Which of these records of the server were in a day that was deleted here (`days`), and when that was. */
 function deletedWithDays(days: Record<string, GoneDay>, records: TimedRecord[]): Map<TimedRecord, number> {
-  const onDay = Map.groupBy(
-    records.filter(r => r.kind === 'weigh_in' && !r.deleted && isMap(r.data)),
-    r => String((r.data as Doc).d)
-  )
+  const dayOf = (r: TimedRecord) => (r.kind === 'weigh_in' && !r.deleted && isMap(r.data) ? r.data.d : undefined)
   const out = new Map<TimedRecord, number>()
   for (const g of Object.values(days)) {
-    const there = onDay.get(g.d) ?? []
+    const there = records.filter(r => dayOf(r) === g.d)
     // The server has the version that was not answered where it has a reading of that very time.
     g.was ??= there.find(r => !!g.t && (r.data as Doc).t === g.t)?.at ?? null
     const { was } = g
