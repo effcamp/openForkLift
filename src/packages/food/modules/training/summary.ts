@@ -8,7 +8,7 @@ import { clientToday } from '@/server/today'
 /** The part of the gym's profile document that says how a person trains. */
 export interface GymTrainingState {
   unit?: unknown
-  workouts?: { d?: unknown; name?: unknown; start?: unknown; end?: unknown; prs?: unknown; entries?: { id?: unknown; sets?: { done?: unknown; w?: unknown; r?: unknown; phase?: unknown }[] }[] }[]
+  workouts?: { d?: unknown; name?: unknown; start?: unknown; end?: unknown; prs?: unknown; entries?: { id?: unknown; easy?: unknown; sets?: { done?: unknown; w?: unknown; r?: unknown; phase?: unknown }[] }[] }[]
   customEx?: { id?: unknown; name?: unknown }[]
   routines?: { id?: unknown; name?: unknown }[]
   week?: Record<string, unknown>
@@ -51,6 +51,7 @@ function liftOf(e: GymEntry, own: Map<string, string>): { id: string | null; key
 }
 
 // The done sets of one entry: counted and their volume added to `t`, and each lift's best estimated 1RM into `best`.
+// One made easier for the day (the gym's easy session) says nothing about strength.
 function entryTotals(e: GymEntry, lb: boolean, own: Map<string, string>, best: Map<string, LiftBest>, t: { sets: number; volume: number }) {
   const { id, key, name } = liftOf(e, own)
   for (const x of e?.sets ?? []) {
@@ -59,7 +60,7 @@ function entryTotals(e: GymEntry, lb: boolean, own: Map<string, string>, best: M
     const kg = workingKg(x, lb)
     if (kg == null) continue
     t.volume += kg * (x.r as number)
-    const est = id && (key || name) ? e1rm(kg, x.r as number) : null
+    const est = id && e.easy !== true && (key || name) ? e1rm(kg, x.r as number) : null
     if (est && id && est > (best.get(id)?.e1rm ?? 0)) best.set(id, { id, key, name, e1rm: Math.round(est * 10) / 10 })
   }
 }

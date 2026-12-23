@@ -79,13 +79,17 @@ function eased(S: State, entry: Entry): Entry {
   const plain = (rows: readonly SetRow[]): SetRow[] => rows.map(row => (isOpen(row) ? withoutFailure(entry, row) : row))
   const out: Entry = { ...entry, easy: true }
   if (!easesLoad(entry)) return { ...out, sets: plain(entry.sets) }
-  const tops = topSetsOf(entry)
   const work = entry.sets.filter(isWork)
+  // Back-off sets whose top set was taken out are light already.
+  if (work.every(row => row.backoff)) return { ...out, sets: plain(entry.sets) }
+  const tops = topSetsOf(entry)
   if (tops.length && tops.length < work.length) {
     const waiting = tops.filter(isOpen)
+    // With the top set done, nothing is lighter than planned: the exercise still counts.
+    if (!waiting.length) return { ...entry, sets: plain(entry.sets) }
     const at = work.findIndex(row => waiting.includes(row))
     out.sets = plain(entry.sets.filter(row => !waiting.includes(row)))
-    if (waiting.length) out.optional = { at, sets: waiting }
+    out.optional = { at, sets: waiting }
     noteCut(out, waiting)
     return out
   }
@@ -104,7 +108,10 @@ export function easeEntry<E extends Entry>(S: Profile, entry: E): E {
   // Skipped by you: it stays that way, and comes back easy.
   if (entry.easy === true || !hasOpenSets(back)) return entry
   const view = exView(S as State, entry.id)
-  const out = storedEntry(S, eased(view, viewEntry(S, back)), back)
+  const was = viewEntry(S, back)
+  const easier = eased(view, was)
+  if (!easier.easy && JSON.stringify(easier.sets) === JSON.stringify(was.sets)) return entry
+  const out = storedEntry(S, easier, back)
   return (isSkipped(entry) ? { ...out, skipped } : out) as E
 }
 
@@ -135,6 +142,23 @@ export function bringBack<E extends Entry>(entry: E): E {
   const out: Entry = { ...rest, sets: rest.sets.toSpliced(at, 0, ...optional.sets) }
   noteCut(out, [])
   return out as E
+}
+
+/**
+ * Gives a running exercise `sets` for its rows, with the optional set staying where it was among them: before the first
+ * set still there that came after it, or else at the end.
+ */
+export function replaceRows(entry: Entry, sets: SetRow[]): void {
+  const { optional } = entry
+  if (optional) {
+    const work = sets.filter(isWork)
+    const next = entry.sets
+      .filter(isWork)
+      .slice(optional.at)
+      .find(row => work.includes(row))
+    entry.optional = { ...optional, at: next ? work.indexOf(next) : work.length }
+  }
+  entry.sets = sets
 }
 
 /** Whether the open sets of an exercise are to stop about three reps short, to say so beside them. */

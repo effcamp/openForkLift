@@ -208,6 +208,16 @@ describe('mid-workout', () => {
     expect(S.active.gym).toEqual({ id: 'home', name: 'Home gym' })
   })
 
+  it('moves the optional set of an easy session along (#549)', () => {
+    let S = migrated()
+    switchGym(S, 'big', 2000)
+    S = session(S)
+    S.active.entries[1].optional = { at: 0, sets: [{ w: 17, r: 5 }] }
+    S.active.entries[1].sets = [{ w: 10, r: 10 }]
+    switchGym(S, 'home', 3000)
+    reRoundOpenSets(S)
+    expect(S.active.entries[1].optional).toEqual({ at: 0, sets: [{ w: 15, r: 5 }] })
+  })
 
   it('a finished workout names its gym; a session without gyms does not', () => {
     const S = session(migrated())

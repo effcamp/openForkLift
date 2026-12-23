@@ -37,6 +37,15 @@ describe('gym split (#988)', () => {
     expect(gymSplitView(S, EX).workouts.length).toBe(3)
   })
 
+  it('takes no easy session for a history of that gym (#549)', () => {
+    const easy = workout('w3', '2026-10-09', 'c', 9)
+    easy.easy = true
+    easy.entries[0].easy = true
+    const S = base({ exGym: split(), activeEquipId: 'c' })
+    expect(lastEntryFor(S, EX).sets[0].w).toBe(12)
+    expect(lastEntryFor({ ...S, workouts: [...S.workouts, easy] }, EX).sets[0].w).toBe(12)
+  })
+
   it('falls back to the sessions from before any gym, never to another gym', () => {
     const S = base({ exGym: split(), equipProfiles: [{ id: 'c', name: 'New' }], activeEquipId: 'c' })
     expect(lastEntryFor(S, EX).sets[0].w).toBe(12)

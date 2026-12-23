@@ -32,10 +32,13 @@ session and the totals it is a workout like any other. For what comes next, an e
   streak of misses all stay what they were. `core/test/easy-session.test.js` holds this against every rule.
 - **A top set brought back** makes its exercise a normal one. Done as planned it counts, records and the step up
   included. Missed, it leaves no trace: the day was an easy one. The same goes for an exercise finished before the rest
-  was made easy.
+  was made easy, a walk or a carry included, and for one whose top set was done by then: nothing in it is lighter.
 - **The deload suggestion, leftovers and the check-in's comparisons** leave easy workouts out.
 - **The summary and the history** say *Easy* and draw no arrow against last time.
 - **A run/walk plan** doesn't move up.
+- **Repeating an easy day** repeats what was lifted, as straight sets, and that is an ordinary workout. *Save as routine* takes
+  what was planned.
+- **The food check-in** counts its sets and volume, and leaves what was made easier out of the strength trend.
 
 ## Decided while building
 

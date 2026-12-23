@@ -26,6 +26,16 @@ describe('repeatSessionEntries (#58)', () => {
     expect(entries[0].target.sets).toBe(4)
   })
 
+  it('repeats an easy day as it was lifted, not at the weight that was kept for the next one (#549)', () => {
+    const target = { sets: 1, reps: 5, weight: 100, backoffSets: { sets: 2, pct: 15, reps: 8 }, intensifier: { type: 'dropset', count: 1, pct: 20 } }
+    const w = { name: 'Legs', easy: true, entries: [entry('0043', target, [row({ w: 85, r: 8 }), row({ w: 85, r: 8 })], { easy: true, cut: 1, planned: { sets: 1, reps: 5 } })] }
+    const [e] = repeatSessionEntries(state({ workouts: [w], exWeights: { '0043': { w: 100 } } }), w, { exists }).entries
+    expect(work(e)).toEqual([{ w: 85, r: 8, done: false }, { w: 85, r: 8, done: false }].map(x => expect.objectContaining(x)))
+    expect(e.sets.some(s => s.drops)).toBe(false)
+    expect(e.target).toMatchObject({ sets: 2, reps: 8, weight: 85 })
+    expect(e).not.toHaveProperty('easy')
+  })
+
   it('every row starts unchecked, and the source workout is not changed', () => {
     const w = { name: 'Push', entries: [entry('bench', { reps: 8 }, [row(), row({ done: false })])] }
     const before = structuredClone(w)

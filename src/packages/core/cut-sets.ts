@@ -117,11 +117,13 @@ export function saysNothing(w: { short?: unknown; easy?: unknown } | null | unde
   if ((Number(entry.cut) || 0) > 0) return true
   const rows = judgedRows(entry.sets)
   const asked = entry.target ?? {}
-  // Cardio and carries keep no aim of their own to hold them against.
+  // Cardio and carries have no aim that being short on time would show in, so there they never count. In an easy
+  // workout one that kept its plan was finished before the rest was made easy, and does.
+  const paced = (s: SetRow): boolean =>
+    isShort(w) ? s.min == null && s.m == null : (s.min ?? 0) >= (asked.min ?? 0) && (s.m ?? 0) >= (asked.m ?? 0)
   const met = (s: SetRow, k: number): boolean =>
     s.done === true &&
-    s.min == null &&
-    s.m == null &&
+    paced(s) &&
     (s.r == null || s.r >= repsAsked(asked, k)) &&
     (s.sec == null || s.sec >= (asked.sec ?? 0))
   return count(rows, false) < (plannedSetCount(entry) ?? 1) || !rows.every(met) || lighterThanAsked(entry, rows)

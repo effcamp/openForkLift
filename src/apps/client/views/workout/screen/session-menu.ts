@@ -125,7 +125,7 @@ export function openSessionMenu(w: Session, flow: Flow, fold: Folding) {
             },
           !A.backfill &&
             !w.editing &&
-            canMakeEasy(A) && {
+            canMakeEasy(w.S, A) && {
               icon: 'gauge',
               label: t('Make the rest easy'),
               sub: t('Lighter sets, a heavy top set is optional'),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bringBack, easeEntry, easySession, stopsEarly } from '../easy-session.ts'
+import { bringBack, easeEntry, easySession, replaceRows, stopsEarly } from '../easy-session.ts'
 import { viewEntry, withExUnit } from '../ex-unit.ts'
 import { EXDB, isAssisted } from '../exercises.ts'
 import { buildCompletedWorkout } from '../finish-workout.ts'
@@ -87,6 +87,51 @@ describe('a lift with a top set', () => {
   })
 })
 
+describe('a top set that is done before the rest is made easy', () => {
+  const S = state([top(SQUAT, { prog: 'linear', backoffSets: { sets: 2, pct: 15, reps: 8, failure: true } })])
+  const underway = () => build(S).map(e => ({ ...tick(e), rid: 'r' }))
+  const failing = es => es.map(e => ({ ...e, sets: e.sets.map(s => (s.done ? s : { ...s, failure: true })) }))
+
+  it('leaves its exercise as planned, and one with nothing to ease the very same', () => {
+    const plan = underway()
+    expect(easy(S, plan)[0]).toBe(plan[0])
+    const [e] = easy(S, failing(plan))
+    expect(e.sets).toEqual(plan[0].sets)
+    expect(e).not.toHaveProperty('easy')
+    expect(e).not.toHaveProperty('optional')
+  })
+
+  it('counts as in any workout when it was done as planned, and leaves no trace when it was missed', () => {
+    const next = reps => {
+      const done = underway().map(e => ({ ...e, sets: e.sets.map(s => (s.done && !isWarmupRow(s) ? { ...s, r: reps } : s)) }))
+      const w = buildCompletedWorkout({ id: 'a', d: '2026-02-01', start: 1, routineIds: ['r'], entries: easy(S, done).map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, done: true })) })), easy: true }, { end: 2 })
+      return nextPrescription({ ...S, workouts: [w] }, S.routines[0].ex[0], S.routines[0])
+    }
+    expect(next(5)).toMatchObject({ kind: 'up', weight: 102.5 })
+    expect(next(3)).toEqual(nextPrescription(S, S.routines[0].ex[0], S.routines[0]))
+  })
+})
+
+describe('the place of the optional set', () => {
+  const pyramid = () => easy(state([lift(BENCH, { pyramid: [12, 10, 8], pyramidWeight: [50, 55, 60], prog: 'off' })]))[0]
+  const back = e => work(bringBack(e)).map(s => s.w)
+
+  it('stays the same while the sets before it come and go', () => {
+    const e = pyramid()
+    expect([e.optional.at, back(e)]).toEqual([2, [50, 55, 60]])
+    replaceRows(e, e.sets.slice(1))
+    expect([e.optional.at, back(e)]).toEqual([1, [55, 60]])
+    replaceRows(e, [...e.sets, { ...e.sets[0] }])
+    expect(back(e)).toEqual([55, 55, 60])
+  })
+
+  it('is before the first set that came after it', () => {
+    const [e] = easy(state([top(SQUAT)]))
+    replaceRows(e, [{ w: 60, r: 8, done: false }, ...e.sets])
+    expect(back(e)).toEqual([60, 100, 85, 85])
+  })
+})
+
 describe('a lift without one', () => {
   it('is 10% lighter with a set fewer, on weights that can be loaded', () => {
     const [bench, raise] = easy(state([lift(BENCH, { weight: 82.5 }), lift(RAISE, { weight: 10, sets: 1 })]))
@@ -103,6 +148,14 @@ describe('a lift without one', () => {
     expect(Math.max(...warm)).toBeLessThan(90)
     expect(warm).not.toEqual(build(S)[0].sets.filter(isWarmupRow).map(s => s.w))
     expect(work(squat).map(s => s.w)).toEqual([20, 20])
+  })
+
+  it('leaves back-off sets whose top set was taken out as light as they are', () => {
+    const S = state([top(SQUAT)])
+    const [plan] = build(S)
+    const [e] = easy(S, [{ ...plan, sets: plan.sets.filter(s => s.backoff) }])
+    expect(work(e).map(s => s.w)).toEqual([85, 85])
+    expect(e.easy).toBe(true)
   })
 
   it('gets more help on an assistance machine', () => {
@@ -298,6 +351,19 @@ describe('an easy workout in the log', () => {
     const done = build(S).map(e => ({ ...tick(e, 3), rid: 'r' }))
     const w = buildCompletedWorkout({ id: 'a', d: '2026-02-01', start: 1, routineIds: ['r'], entries: easy(S, done), easy: true }, { end: 2 })
     expect(nextPrescription({ ...S, workouts: [w] }, cfg, S.routines[0])).toMatchObject({ kind: 'up', weight: 62.5 })
+  })
+
+  it('counts a walk and a carry finished before the rest was made easy, unless they fell short', () => {
+    for (const [id, asked, less] of [[WALK, { mode: 'cardio', min: 20 }, { min: 10 }], [BENCH, { mode: 'distance', m: 40, weight: 20 }, { m: 20 }]]) {
+      const S = state([{ id, sets: 1, ...asked }])
+      const last = change => {
+        const entries = build(S).map(e => ({ ...e, rid: 'r', sets: e.sets.map(s => ({ ...s, ...change, done: true })) }))
+        const w = buildCompletedWorkout({ id: 'a', d: '2026-02-01', start: 1, routineIds: ['r'], entries: easy(S, entries), easy: true }, { end: 2 })
+        return lastEntryFor({ ...S, workouts: [w] }, id, 'r')
+      }
+      expect(last({})).toMatchObject({ d: '2026-02-01' })
+      expect(last(less)).toBeNull()
+    }
   })
 
   it('is left out of what the deload suggestion compares', () => {

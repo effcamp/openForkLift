@@ -14,7 +14,8 @@ import { leftoversOf } from '../lib/leftovers.ts'
 import { workoutPerformance } from '../lib/form-insights.ts'
 import { editCompletedSession, saveWorkoutEdit } from '../lib/session-edit.ts'
 import { keepWarmupsFor } from '../views/workout/screen/keep-in-routine.ts'
-import { doTopSet } from '../views/workout/screen/rows.ts'
+import { openProgressionSettings } from '../views/workout/screen/entry-settings.ts'
+import { copyActiveSet, deleteActiveSet, doTopSet } from '../views/workout/screen/rows.ts'
 import { ExerciseBlock } from '../views/workout/ExerciseBlock.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -138,10 +139,10 @@ describe('on the way', () => {
     expect(A()).toMatchObject({ easy: true, cur: 1 })
     expect(A().entries[0]).toEqual(before.entries[0])
     expect(work(A().entries[1])).toHaveLength(2)
-    expect(canMakeEasy(A())).toBe(false)
+    expect(canMakeEasy(S(), A())).toBe(false)
     undo()
     expect(A()).toEqual({ ...before, cur: 0 })
-    expect(canMakeEasy(A())).toBe(true)
+    expect(canMakeEasy(S(), A())).toBe(true)
   })
 
   it('can be shortened afterwards, and that undone, still easy', () => {
@@ -189,6 +190,35 @@ describe('the top set', () => {
     act(() => doTopSet(0))
     expect(useUI.getState().timer.forSet).toBe(first + 1)
     act(() => useUI.getState().stopRest())
+  })
+
+  it('keeps its place when a set before it goes, comes back or is copied', () => {
+    update(s => { s.routines[0].ex[0] = { id: SQUAT, sets: 3, reps: 8, pyramid: [12, 10, 8], pyramidWeight: [50, 55, 80], prog: 'off' } })
+    startIt()
+    const at = () => A().entries[0].optional.at
+    expect([at(), weights(A().entries[0])]).toEqual([2, [50, 55]])
+    act(() => { deleteActiveSet(0, 0) })
+    expect(at()).toBe(1)
+    undo()
+    expect(at()).toBe(2)
+    act(() => { copyActiveSet(0, 0) })
+    act(() => doTopSet(0))
+    expect(weights(A().entries[0])).toEqual([50, 50, 55, 80])
+  })
+
+  it('is still the one that waits when a lighter set is done and the settings are saved', () => {
+    startIt()
+    const save = () => act(() => {
+      openProgressionSettings(0)
+      const sheet = useUI.getState().sheets.at(-1)
+      const { existing, onSave } = sheet.render(() => {}).props
+      onSave(existing)
+      useUI.getState().closeSheet(sheet.id)
+    })
+    update(s => { work(s.active.entries[0])[0].done = true })
+    save()
+    expect(work(A().entries[0]).map(s => [s.w, s.done])).toEqual([[80, true], [80, false]])
+    expect(A().entries[0].optional.sets).toMatchObject([{ w: 100, r: 5 }])
   })
 
   it('stays put when a set was ticked before the Undo', () => {

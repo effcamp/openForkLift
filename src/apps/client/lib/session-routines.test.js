@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { routineFromSession, routineSources, saveSessionAsRoutine } from './session-routines.ts'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { easySession } from '@forklift/core/easy-session'
 import { buildSessionEntries } from '@forklift/core/session-start'
 import { makeSideSet, setSideField, toggleSide, isWarmupRow, syncSideAggregate } from '@forklift/core/workout-model'
 
@@ -298,5 +299,24 @@ describe('routineSources (#1010)', () => {
     expect(got.map(x => x.w.id)).toEqual(['b', 'a'])
     expect(routineSources([w('a', 'A', '2026-10-01'), w('b', 'B', '2026-10-02'), w('c', 'C', '2026-10-03')], 2).map(x => x.w.id)).toEqual(['c', 'b'])
     expect(routineSources(undefined)).toEqual([])
+  })
+})
+
+describe('an easy session (#549)', () => {
+  const routine = { id: 'r', name: 'A', ex: [
+    { id: '0043', mode: 'reps', sets: 1, reps: 5, weight: 100, backoffSets: { sets: 2, pct: 15, reps: 8 } },
+    { id: '0025', mode: 'reps', sets: 3, reps: 8, weight: 60 }
+  ] }
+  const S = { unit: 'kg', workouts: [], exWeights: {}, routines: [routine] }
+  const finished = change => {
+    const entries = change(buildSessionEntries(S, routine)).map(e => ({ ...e, rid: 'r', sets: e.sets.map(s => ({ ...s, done: true })) }))
+    return buildCompletedWorkout({ id: 'a', d: '2026-02-01', start: 1, routineIds: ['r'], entries }, { end: 2 })
+  }
+  const easy = es => easySession(S, es, { clocked: () => false })
+
+  it('is saved as the routine it was planned as, not as the lighter one', () => {
+    const copy = w => routineFromSession(w, 'Copy', S.routines).ex
+    expect(copy(finished(easy))).toEqual(copy(finished(es => es)))
+    expect(copy(finished(easy))).toMatchObject([{ sets: 1, reps: 5, weight: 100 }, { sets: 3, reps: 8, weight: 60 }])
   })
 })

@@ -140,7 +140,7 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   // lastLoggedShape starts an exercise picked from the library. With a setup, its flag decides:
   // a lift switched off per side is stored without it and must not get it back (#736).
   if (!hasTarget && mode === 'reps' && done.length && done.every(isSideSet)) cfg.side = true
-  fromLastRow(cfg, mode, done, entry)
+  if (!easedFromPlan(cfg, mode, entry, target)) fromLastRow(cfg, mode, done, entry)
   fromPlan(cfg, mode, entry)
   finishCopy(cfg, entry, target, source)
   return cfg
@@ -162,6 +162,14 @@ function finishCopy(cfg: RoutineSlot, entry: Maybe<Entry>, target: ExCfg, source
   // in a routine: a copied `planned` or `rid` would tell the next session it had been built from
   // another plan or another routine.
   for (const key of SESSION_ONLY) Reflect.deleteProperty(cfg, key)
+}
+
+// An exercise made easier for the day (core/easy-session.ts) was lighter than its plan on purpose, and may miss its top
+// set. The routine gets what was planned: the sets, reps and weight the session started from.
+function easedFromPlan(cfg: RoutineSlot, mode: string, entry: Maybe<Entry>, target: ExCfg): boolean {
+  if (entry?.easy !== true || mode !== 'reps' || positive(target.reps) == null) return false
+  cfg.sets = positive(target.sets) ?? cfg.sets
+  return true
 }
 
 // The copy's target from the last done work set: its hold, its cardio, or its reps and weight
