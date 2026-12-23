@@ -46,13 +46,14 @@ export function createHistory(first) {
   /** Whether `f` is surely the later edit of the two: made on what `e` left, on the same device, or by the clock. */
   function after(key, f, e) {
     if (f.i <= e.i) return false
-    if (f.saw === e.i || f.by === e.by || (f.timed && e.timed && f.at - e.at >= SLACK)) return true
+    // On the same device, unless the app was stopped before it had saved `e`, and went on without.
+    if (f.saw === e.i || (f.by === e.by && (f.timed || f.saw >= e.i || e.firm)) || (f.timed && e.timed && f.at - e.at >= SLACK)) return true
     return f.saw > e.i && after(key, of(key)[f.saw], e)
   }
 
   function add(key, was, is, how) {
     const list = of(key)
-    const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, saw: shownOn(how.by, key, was) }
+    const e = { firm: true, ...how, i: list.length, t: is?.t, n: is?.n, mark: is?.mark, before: was?.t, apart: was?.apart, saw: shownOn(how.by, key, was) }
     list.push(e)
     // It shows this one from here on, also where another left the same text.
     if (is && looks.has(how.by)) looks.get(how.by).set(key, e.i)
@@ -98,8 +99,17 @@ export function createHistory(first) {
     },
     /** Whether this unit was chosen before, at the same time. */
     hadSwitch: unit => shownFrom('unit', unit) > 0,
-    /** Whether the edit that left this is one of `by`. */
-    isOf: (by, key, was) => of(key)[shownFrom(key, was)]?.by === by,
+    /** `by` was started again without room for its last save, and shows `is`: of its own edits it knows no others. */
+    forget(by, is) {
+      for (const [key, edits] of records) for (const e of edits) if (e.by === by) e.forgotten = is.get(key)?.t !== e.t
+    },
+    /** Whether the edit that left this is one of `by`, which it still knew of when it was started last. */
+    isOf(by, key, was) {
+      const e = of(key)[shownFrom(key, was)]
+      return e?.by === by && !e.forgotten
+    },
+    /** Whether `mine` was left by an edit of `by` that is later than the one that left `theirs`. */
+    isAhead: (by, key, mine, theirs) => of(key)[shownFrom(key, mine)]?.by === by && shownFrom(key, mine) > shownFrom(key, theirs),
     /** Whether somebody deleted this, and no edit is surely later. */
     mayBeGone: key => mayStand(key, of(key)).some(e => e.i > 0 && e.t === undefined),
     /** The records that others than `by` edited since then; `unsure`: by a clock that was changed. */
@@ -166,7 +176,9 @@ export function createHistory(first) {
   function stands(key, e, got) {
     if (!key.startsWith('weigh-in')) return e.t === got?.t
     const [there, left, seen] = [times(got?.t), times(e.t), readingsBefore(key, e)]
-    return left.every(t => there.includes(t) || deletedBefore.has(`${key} ${t}`)) && there.every(t => left.includes(t) || !seen.has(t) || of(key).some(f => f.i > 0 && times(f.t).includes(t) && !knew(key, e, f)))
+    // Of a day with a record for each reading, this edit was of one of them only. Another device may have deleted the other.
+    const alone = t => e.apart && times(e.before).includes(t) && of(key).some(f => f.i > 0 && !times(f.t).includes(t) && !knew(key, e, f))
+    return left.every(t => there.includes(t) || deletedBefore.has(`${key} ${t}`) || alone(t)) && there.every(t => left.includes(t) || !seen.has(t) || of(key).some(f => f.i > 0 && times(f.t).includes(t) && !knew(key, e, f)))
   }
   /** Whether `f` is among the edits that `e` was made on. */
   function knew(key, e, f) {
@@ -193,9 +205,11 @@ export function createHistory(first) {
       const on = go(s.convert ? converted(n, from, s.t) : n, s.t, rest)
       return sure ? on : [...on, ...go(n, from, rest)]
     }
+    // A switch of only the label that was lost with a server put back: told again of the one before it, that converts by it.
+    const back = later.filter(s => !s.firm && !s.convert && s.t !== unit).map(s => converted(e.n, s.t, unit))
     const out = go(e.n, e.unit, later)
     // The unit at the end is not the one of the last switch: that is said of the unit.
-    return out.length ? out : [e.n, converted(e.n, 'kg', 'lb'), converted(e.n, 'lb', 'kg')]
+    return out.length ? [...out, ...back] : [e.n, converted(e.n, 'kg', 'lb'), converted(e.n, 'lb', 'kg')]
   }
 }
 const times = t => t?.split('+') ?? []

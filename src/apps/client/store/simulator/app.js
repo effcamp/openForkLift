@@ -140,7 +140,7 @@ function addDay(out, b) {
   const day = out.get('weigh-in ' + b.d)
   const read = readingsOf(b)
   const times = read.map(r => r.at).join('+')
-  out.set('weigh-in ' + b.d, day ? { t: day.t + '+' + times } : { t: times, n: read.length > 1 ? undefined : b.w })
+  out.set('weigh-in ' + b.d, day ? { t: day.t + '+' + times, apart: true } : { t: times, n: read.length > 1 ? undefined : b.w })
 }
 export const routineOrder = S => (S.routines ?? []).map(r => r.id)
 

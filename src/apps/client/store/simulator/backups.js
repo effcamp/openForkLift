@@ -122,8 +122,9 @@ export function untrue(says, { backup, here, asked }) {
   return told >= least && told <= most ? [] : [{ kind: 'untrue', text: `says that ${told} workouts will be deleted, and it is ${least === most ? least : `${least} to ${most}`}` }]
 }
 
-/** A reset. `here` and `is` as above, `server` what that has at that moment, `others` what is known of elsewhere, `fresh` a new app. */
-export function wiped({ here, is, server, others, fresh }) {
+/** A reset. `here` and `is` as above, `server` what that has at that moment, `others` what is known of elsewhere, `fresh` a new app.
+    `owed`: whether what is here of a record is an edit made here that is later than what the server has, and only waits to be sent. */
+export function wiped({ here, is, server, others, fresh, owed }) {
   const [edits, wrong] = [[], []]
   for (const key of keysOf(here, is, server, others)) {
     if (key.startsWith(RUNNING) && !here.has(key)) continue
@@ -131,7 +132,8 @@ export function wiped({ here, is, server, others, fresh }) {
     wrong.push(...wrongOn(key, is.get(key), [next]))
     const known = here.has(key) || server.has(key)
     // An edit elsewhere that was not sent yet may win over what is as in a new app here, or not.
-    const changes = !same(here.get(key), next) || !same(server.get(key), next)
+    // Nor does it change what an earlier reset here left, and the server has not got yet.
+    const changes = !same(here.get(key), next) || (!same(server.get(key), next) && !owed(key))
     edits.push({ key, was: here.get(key), is: next, firm: known && changes, unnamed: !here.has(key) })
   }
   return { edits, wrong }

@@ -266,21 +266,27 @@ async function start({ w, problems }, d) {
 async function reopen(game, d, text) {
   saved(d)
   if (!d.process.dead) return
+  const full = saysUnsaved(d.process)
   lose(game, d)
   game.log.push(`     ${d.name}: ${text}`)
   await start(game, d)
+  // What came back from the server later on is news to it, also what it once made itself.
+  if (full && !d.process.app.noStart && signedIn(d.process)) game.history.forget(d.name, shown(copyOf(d.process), d.name))
 }
 // What was not saved when the app went may be there the next time or not.
 function lose(game, d) {
   for (const e of d.unsaved) e.firm = false
   if (d.unsaved.some(e => e.order)) game.order.sure = false
   d.unsaved = []
+  // Nor what it had heard of the server's time.
+  if (d.skewSaved !== d.skew) d.clockKnown = false
 }
 // An edit is saved unless the app says it is not, and it may say so only when a write was refused.
 function saved(d) {
   if (d.process.dead || (saysUnsaved(d.process) && refusals(d) !== d.savedAt)) return
   d.unsaved = []
   d.savedAt = refusals(d)
+  if (d.clockKnown) d.skewSaved = d.skew
 }
 const refusals = d => d.refused.storage + d.refused.files
 
@@ -541,7 +547,8 @@ const STEPS = {
     const is = copyOf(p)
     const unit = is.unit ?? 'kg'
     const [here, after, fresh] = [was, is, p.app.DEF].map(S => shownIn(S, unit, d.name))
-    const { edits, wrong } = wiped({ here, is: after, server: byServer(game, unit), others: game.history.lastOf(), fresh })
+    const server = byServer(game, unit)
+    const { edits, wrong } = wiped({ here, is: after, server, others: game.history.lastOf(), fresh, owed: key => game.history.isAhead(d.name, key, here.get(key), server.get(key)) })
     wrongIn(game, `the reset on the ${d.name}`, wrong)
     putInPlace(game, d, was, is, edits, { at: w.clock, by: d.name, timed: d.clockKnown })
     d.resetAt = { at: w.clock, fresh, answers: d.answers, timed: d.clockKnown }
@@ -640,8 +647,10 @@ const SERVER = {
     const there = game.devices.filter(d => signedIn(d.process))
     const copies = list => list.map(d => [d.name, shown(copyOf(d.process))]).concat(game.newer ? [['newer', shown(game.newer.doc())]] : [])
     // What a device could not save is gone if the app stops before it has sent it back. One that is signing out was told
-    // that the server has it all, and lets go of its copy.
-    const sure = there.filter(d => !saysUnsaved(d.process) && !d.process.app.leaving)
+    // that the server has it all, and lets go of its copy. One that is reading the profile to sign in shows nothing, and that is
+    // no deletion it knows of.
+    const reads = d => d.process.app.state().sync.held && ![...shown(copyOf(d.process)).keys()].some(key => !['unit', 'rest time'].includes(key))
+    const sure = there.filter(d => !saysUnsaved(d.process) && !d.process.app.leaving && !reads(d))
     game.history.notePutBack(was, shown(server.profile()), copies(there).map(([, shows]) => shows), { at: game.backup.at ?? -Infinity, saved: copies(sure), byTime: !!game.newer })
     game.order.sure = false
     game.lost = true
