@@ -8,6 +8,7 @@
 import { pretendServer } from '@forklift/db/pretend-server'
 import { splitProfile } from '../lib/profile-records.ts'
 import { isUnit } from '../lib/edit-list.ts'
+import { hashOf } from '../lib/set-aside.ts'
 import { putSave } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -66,6 +67,12 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
       const confirmed = Object.fromEntries([...recs].filter(([k]) => !isUnit(k)).map(([k, { at, ord, movedAt, deleted }]) =>
         [k, { at: at ?? 0, ...(ord == null ? {} : { ord, movedAt: movedAt ?? null }), ...(deleted ? { deleted } : {}) }]))
       return { owner, server: base, cursor, start: rules.serverStart().start, read: cursor, unit, confirmed, pending: {} }
+    },
+    /** The same as the versions up to v0.69 had it: per record its version and a hash. */
+    inStepBefore(owner, base = pageOrigin()) {
+      const cursor = rules.cursor()
+      const known = Object.fromEntries([...recs].filter(([, r]) => !r.deleted).map(([k, r]) => [k, { v: r.version, h: hashOf(r.data), o: r.ord }]))
+      return { owner, server: base, cursor, known, inflight: null, edits: {}, heard: { start: rules.serverStart().start, read: cursor, at: Date.now() } }
     },
     /** The server starts again, with all it has. */
     restart: () => rules.noteStart(),

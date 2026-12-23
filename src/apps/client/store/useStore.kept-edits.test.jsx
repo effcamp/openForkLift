@@ -15,6 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 import { convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
 import { putSave, saved } from '../test/utils/saved.ts'
+import { listSetAside } from '../lib/set-aside.ts'
 
 const ME = { id: 'me', name: 'Olga' }
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
@@ -192,20 +193,22 @@ it('a workout running at a sign-out with nothing owed comes back alone', async (
   expect((await settled()).restSec).toBe(45)
 })
 
-it('the sign-in back cannot send: the edit waits here with its own time', async () => {
+it('the sign-in back cannot send: the edits wait here with their own times', async () => {
   a.link = 'down'
-  await a.update(note('w1', 'mine'))
+  await a.update(S => { note('w1', 'mine')(S); note('w2', 'mine')(S) })
   await signOut()
   await b.update(note('w1', 'theirs, later'))
   await b.push()
   const answer = a.answer
-  let pulls = 0
-  a.answer = (path, opts) => { if (++pulls > 1) throw new Error('offline'); return answer(path, opts) }
+  let calls = 0
+  a.answer = (path, opts) => { if (++calls > 1) throw new Error('offline'); return answer(path, opts) }
   await signIn()
   expect((await a.on(s => s.unsyncedChanges())).count).toBe(1)
   await a.restart()
   a.answer = answer
-  expect(find(await settled(), 'w1').note).toBe('theirs, later')
+  const doc = await settled()
+  expect([find(doc, 'w1').note, find(doc, 'w2').note]).toEqual(['theirs, later', 'mine'])
+  expect(await a.on(() => listSetAside('me').pieces.map(p => [p.key, p.data.note]))).toEqual([['workout:w1', 'mine']])
 })
 
 it('kept again before the server could be reached: the first edit is still there', async () => {
@@ -303,6 +306,10 @@ it('too little room for the kept copy and where it stood: the copy is kept', asy
 })
 
 describe('a kept copy with nothing to tell what was not sent', () => {
+  // As the versions up to v0.69 kept it, and those before the server's starts did.
+  let before
+  beforeEach(() => { ({ heard: before, ...before } = server.inStepBefore('me')) })
+
   it('from an earlier version of the app: the edit is not lost', async () => {
     a.link = 'down'
     await a.update(S => { note('w1', 'mine')(S); S.workouts.push(workout('w4', 70, 'new', '2026-12-04')) })
@@ -317,7 +324,7 @@ describe('a kept copy with nothing to tell what was not sent', () => {
     a.link = 'down'
     await a.update(note('w1', 'mine'))
     await signOut()
-    await changeStash(e => { delete e.sync.heard })
+    await changeStash(e => { e.sync = before })
     server.recs.clear()
     await signIn()
     expect(server.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'mine'], ['w2', 'other'], ['w3', 'third']])
@@ -327,7 +334,7 @@ describe('a kept copy with nothing to tell what was not sent', () => {
     a.link = 'down'
     await a.update(note('w1', 'mine'))
     await signOut()
-    await changeStash(e => { delete e.sync.heard })
+    await changeStash(e => { e.sync = before })
     server.recs.delete('workout:w3')
     await b.update(S => { S.restSec = 45 })
     await b.push()

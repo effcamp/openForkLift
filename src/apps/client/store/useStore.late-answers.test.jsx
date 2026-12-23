@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 
-/* Answers that reach the device in another order than the server gave them (#435). A push does not wait
-   for a pull under way, so a pull read before this device's own edit landed can arrive after it. Here
-   every request reaches the server as it is made and its answer waits until the test lets it in, so
-   each order happens every time. */
+/* Answers that reach the device late, or never (#435). One call runs at a time, so no two answers cross, but an edit can
+   be made while one is on its way, and that answer was read before the edit. Here every request reaches the server as it
+   is made and its answer waits until the test lets it in, so each order happens every time. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', async () => {
@@ -16,7 +15,6 @@ import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
 import { convertStateUnit } from '@forklift/core/units'
-import { savedRecs } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const workout = (id, note, d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [], ...(note ? { note } : {}) })
@@ -26,11 +24,11 @@ const note = (id = 'w1') => store().S.workouts.find(w => w.id === id)?.note
 const edit = (id, text) => store().update(s => { s.workouts.find(w => w.id === id).note = text })
 const drop = id => store().update(s => { s.workouts = s.workouts.filter(w => w.id !== id) })
 const restore = () => store().update(s => { s.workouts.unshift(workout('w1', 'first')) })
-const cursor = () => savedRecs().cursor
 
 let server, uid, n = 0
-let held = null // the answers waiting, while they are held: { method, let: in it goes, lose: it never arrives }
-const next = method => held.splice(held.findIndex(x => x.method === method), 1)[0]
+let held = null // the answers waiting, while they are held: { let: in it goes, lose: it never arrives }
+/** The call under way: there is never more than one. */
+const next = () => { expect(held.length).toBe(1); return held.pop() }
 const letIn = async (c) => { c.let(); await flush() }
 // Another device: its edit is on the server at once, later than any made here so far.
 const elsewhere = (mut, at = Date.now() + 1000) => { const S = server.doc(); mut(S); server.write(S, at) }
@@ -49,7 +47,7 @@ async function settle() {
   const posts = server.posts.length
   await store().pullState()
   expect(server.posts.length).toBe(posts)       // and it stays settled
-  expect(server.pulls.at(-1)).toBe(server.cursor()) // asking only for what is new
+  expect(server.calls.at(-1).since).toBe(server.cursor()) // asking only for what is new
 }
 
 const realNow = Date.now
@@ -67,7 +65,7 @@ beforeEach(async () => {
     const a = await answer(path, opts)
     if (!held) return a
     return new Promise((resolve, reject) => {
-      held.push({ method: opts?.method || 'GET', let: () => resolve(a), lose: () => reject(new Error('offline')) })
+      held.push({ let: () => resolve(a), lose: () => reject(new Error('offline')) })
     })
   })
   useStore.setState({ S: { ...clone(DEF), unit: 'kg' }, user: { id: uid }, ready: true })
@@ -84,68 +82,69 @@ afterEach(() => {
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
 
-/** A pull that has been read on the server, `w1` in it as another device left it, its answer still on its way. */
-async function slowPull(mut = S => { S.workouts.find(w => w.id === 'w1').note = 'second' }) {
+/** A call that has been read on the server, `w1` in it as another device left it, its answer still on its way. */
+async function slowAnswer(mut = S => { S.workouts.find(w => w.id === 'w1').note = 'second' }) {
   elsewhere(mut, Date.now() - 1000)
   void store().pullState()
   await flush()
-  return next('GET')
+  return next()
 }
 /** What was changed here, on the server and answered. */
 async function pushed() {
   void store().pushState()
   await flush()
-  while (held.some(c => c.method === 'POST')) await letIn(next('POST'))
+  while (held.length) await letIn(next())
 }
 
-/** A push the server took and whose answer never came. */
+/** Edits the server took and whose answer never came. */
 async function lostPush() {
   void store().pushState()
   await flush()
-  next('POST').lose()
+  next().lose()
   await flush()
 }
-/** A push that never reached the server. */
+/** A call that never reached the server. */
 async function unsent() {
   const answer = api.getMockImplementation()
   api.mockImplementation(async () => { throw new Error('offline') })
   await store().pushState()
   api.mockImplementation(answer)
 }
-/** A pull, and whatever it sends after, answered at once. */
+/** A sync answered at once, from its first call to its last. */
 async function pulled() {
   held = null
   await store().pullState()
 }
 
-describe('a pull answered after this device pushed', () => {
-  it('leaves the edit that went up meanwhile as it is', async () => {
-    const pull = await slowPull()
+describe('an answer that was read before an edit made here', () => {
+  it('leaves the edit as it is, and that goes with the next call', async () => {
+    const answer = await slowAnswer()
     edit('w1', 'mine')
-    await pushed()
+    void store().pushState() // waits for the one under way
+    await flush()
+    expect(held).toEqual([])
     const w1 = store().S.workouts.find(w => w.id === 'w1')
-    await letIn(pull)
+    await letIn(answer)
     expect(note()).toBe('mine')
     expect(store().S.workouts.find(w => w.id === 'w1')).toBe(w1)
+    await letIn(next())
     expect(store().unsyncedChanges().count).toBe(0)
     await settle()
     expect(note()).toBe('mine')
   })
 
-  it('still takes the other records it brings', async () => {
-    const pull = await slowPull(S => { S.workouts[0].note = 'second'; S.workouts[1].note = 'news' })
+  it('still brings the other records', async () => {
+    const answer = await slowAnswer(S => { S.workouts[0].note = 'second'; S.workouts[1].note = 'news' })
     edit('w1', 'mine')
-    await pushed()
-    await letIn(pull)
+    await letIn(answer)
     expect([note('w1'), note('w2')]).toEqual(['mine', 'news'])
     await settle()
   })
 
   it('does not bring back a record deleted here meanwhile', async () => {
-    const pull = await slowPull()
+    const answer = await slowAnswer()
     drop('w1')
-    await pushed()
-    await letIn(pull)
+    await letIn(answer)
     expect(store().S.workouts.map(w => w.id)).toEqual(['w2'])
     await settle()
     expect(store().S.workouts.map(w => w.id)).toEqual(['w2'])
@@ -155,34 +154,31 @@ describe('a pull answered after this device pushed', () => {
     store().update(s => { s.workouts.push(workout('w3', 'new', '2026-12-03')) })
     void store().pushState()
     await flush()
-    void store().pullState() // waits for the push, then asks: its answer has w3 in it
-    await letIn(next('POST'))
-    const pull = next('GET')
     drop('w3')
-    await pushed()
-    await letIn(pull)
+    await letIn(next())
     expect(store().S.workouts.map(w => w.id)).toEqual(['w1', 'w2'])
     await settle()
+    expect(store().S.workouts.map(w => w.id)).toEqual(['w1', 'w2'])
   })
 
-  // The pull was read before the push arrived, and is here before the push's answer: that answer is the later.
+  // What was sent is confirmed by the answer, and what was done here since then is on top of it.
   it.each([
     ['a deletion taken back, answered', () => drop('w1'), () => restore(), true, 'first'],
     ['a deletion taken back, unheard', () => drop('w1'), () => restore(), false, 'first'],
     ['an edit taken back, answered', () => edit('w1', 'mine'), () => edit('w1', 'first'), true, 'first'],
     ['an edit taken back, unheard', () => edit('w1', 'mine'), () => edit('w1', 'first'), false, 'first'],
     ['an edit on to what they chose too', () => edit('w1', 'mine'), () => edit('w1', 'second'), true, 'second'],
-  ])('and what was done here after that push stays: %s', async (_, first, then, answered, now) => {
-    const pull = await slowPull()
+  ])('and what was done here after an edit was sent stays: %s', async (_, first, then, answered, now) => {
+    elsewhere(S => { S.workouts[0].note = 'second' }, Date.now() - 1000)
     first()
     void store().pushState()
     await flush()
-    const push = next('POST')
+    const push = next()
     then()
-    await letIn(pull)
     if (answered) push.let()
     else push.lose()
     await flush()
+    expect(note()).toBe(now)
     await settle()
     expect(note()).toBe(now)
   })
@@ -193,7 +189,7 @@ describe('a pull answered after this device pushed', () => {
     elsewhere(S => { S.workouts.unshift(workout('w1', 'again')) })
     void store().pullState()
     await flush()
-    await letIn(next('GET'))
+    await letIn(next())
     expect(note()).toBe('again')
     await settle()
   })
@@ -208,19 +204,18 @@ describe('a pull answered after this device pushed', () => {
   })
 })
 
-describe('a pull that meets an edit not on the server yet', () => {
+describe('an answer that meets an edit not on the server yet', () => {
   it('keeps the edit, and the server decides', async () => {
-    const pull = await slowPull()
+    const answer = await slowAnswer()
     edit('w1', 'mine')
-    await letIn(pull)
+    await letIn(answer)
     expect(note()).toBe('mine')
     await settle()
     expect(note()).toBe('mine')
   })
 
-  // The answer to a push is lost, and the push goes again later: the server answers it as the first time,
-  // which says nothing of what was written on top of it.
-  it('brings the later edit made elsewhere on top of a push whose answer was lost', async () => {
+  // The answer is lost, and the edit goes again later, with the time it had: it loses to what was written on top of it.
+  it('brings the later edit made elsewhere on top of one whose answer was lost', async () => {
     edit('w1', 'mine')
     await lostPush()
     noteElsewhere('theirs, later')
@@ -288,81 +283,29 @@ describe('a pull that meets an edit not on the server yet', () => {
   })
 })
 
-describe('two pulls answered out of order', () => {
-  // The second is the one a push makes when a change of its batch lost to a later edit.
-  async function twoPulls(mut) {
-    const first = await slowPull(S => { S.workouts[1].note = 'second' })
-    noteElsewhere('theirs, later')
-    mut()
-    edit('w1', 'mine')
-    void store().pushState()
-    await flush()
-    await letIn(next('POST'))
-    await letIn(next('GET'))
-    expect(note()).toBe('theirs, later')
-    return first
-  }
-
-  it('the older one puts nothing back, and the cursor does not move back', async () => {
-    const first = await twoPulls(() => noteElsewhere('third', 'w2'))
-    expect(note('w2')).toBe('third')
-    const at = cursor()
-    await letIn(first)
-    expect([note('w1'), note('w2')]).toEqual(['theirs, later', 'third'])
-    expect(cursor()).toBeGreaterThanOrEqual(at)
-    await settle()
-  })
-
-  it('nor does it bring back what the newer one deleted', async () => {
-    const first = await twoPulls(() => elsewhere(S => { S.workouts.splice(1, 1) }))
-    expect(store().S.workouts.map(w => w.id)).toEqual(['w1'])
-    await letIn(first)
-    expect(store().S.workouts.map(w => w.id)).toEqual(['w1'])
-    await settle()
-  })
-
-  // The record that lost comes before the other in the sequence, so the cursor stays before both.
-  it.each([
-    ['an edit', () => noteElsewhere('third', 'w2'), ['theirs', 'third']],
-    ['a deletion', () => elsewhere(S => { S.workouts.splice(1, 1) }), ['theirs', undefined]],
-  ])('nor beside a record that waits for its answer: %s', async (_, mut, now) => {
-    noteElsewhere('theirs')
-    noteElsewhere('second', 'w2')
-    void store().pullState()
-    await flush()
-    const first = next('GET')
-    mut()
-    edit('w1', 'mine')
-    void store().pushState()
-    await flush()
-    await letIn(next('POST'))
-    await letIn(next('GET'))
-    expect([note('w1'), note('w2')]).toEqual(now)
-    await letIn(first)
-    expect([note('w1'), note('w2')]).toEqual(now)
-    await settle()
-  })
-
-  it('a first pull that comes late leaves an edit made since a push', async () => {
+describe('the first sync of a profile', () => {
+  it('leaves what was made and edited here while its answer was on its way', async () => {
     held = null
     localStorage.clear()
     server = recordServer(api, null)
     const answer = api.getMockImplementation()
     let open
-    api.mockImplementationOnce(async (...a) => { await new Promise(r => { open = r }); return answer(...a) })
+    api.mockImplementationOnce(async (...a) => { const got = await answer(...a); await new Promise(r => { open = r }); return got })
     useStore.setState({ S: { ...clone(DEF), unit: 'kg' }, user: { id: uid + '-new' }, ready: true })
     const pull = store().pullState()
     await flush()
     store().update(s => { s.workouts.push(workout('w1', 'one')) })
-    await store().pushState()
+    void store().pushState()
     edit('w1', 'two')
     open()
     await pull
     expect(note()).toBe('two')
+    await settle()
+    expect(note()).toBe('two')
   })
 })
 
-describe('a push answered, or sent again, late', () => {
+describe('an edit answered, or sent again, late', () => {
   // #322: what a unit switch converts is not edited by that, though another edit here came after theirs.
   it.each([true, false])('a change that lost and was only converted since stays lost (it had arrived: %s)', async arrived => {
     const lift = w => [{ id: 'bench', sets: [{ w, r: 5, done: true }] }]
@@ -418,8 +361,7 @@ describe('a push answered, or sent again, late', () => {
     expect(note()).toBe('two')
   })
 
-  // The server answers a batch sent again as the first time, whatever was written since.
-  it('an old answer does not go over the later version a pull brought', async () => {
+  it('an edit sent again does not go over the later one of the same words', async () => {
     noteElsewhere('theirs')
     edit('w1', 'same')
     await lostPush()
@@ -440,17 +382,12 @@ describe('any order', () => {
     const wire = [] // requests and answers on their way
     const whole = api.getMockImplementation()
     // Two records to a page on every other seed, and few different notes, so that both sides often agree.
-    const answer = async (path, opts) => {
-      const a = await whole(path, opts)
-      if (seed % 2 || !a.records) return a
-      const records = a.records.slice(0, 2)
-      return { records, more: a.records.length > 2, cursor: records.at(-1)?.seq ?? a.cursor }
-    }
+    if (seed % 2) server.page = 2
     held = null
     api.mockImplementation((path, opts) => new Promise((resolve, reject) => {
       const lose = () => reject(new Error('offline'))
       wire.push({ lose, go: async () => {
-        const a = await answer(path, opts)
+        const a = await whole(path, opts)
         wire.push({ lose, go: async () => resolve(a) })
       } })
     }))

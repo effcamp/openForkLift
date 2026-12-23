@@ -23,8 +23,8 @@ const PROFILE = () => ({
 const ME = 'user-1'
 
 let api, server, useStore
-/** The server in step with `synced`, this device's storage holding `saved`, and the app started on it. */
-async function start(saved, { synced = null, known = synced, inflight = null, owner = ME, before } = {}) {
+/** The server in step with `synced` (`edited`: the records changed here since, `inflight`: what v0.69 had on its way), this device's storage holding `saved`, and the app started on it. */
+async function start(saved, { synced = null, known = synced, edited = [], inflight = null, owner = ME, before } = {}) {
   vi.resetModules()
   api = (await import('../lib/api.ts')).api
   const { recordServer } = await import('./record-server.test-helper.js')
@@ -36,7 +36,9 @@ async function start(saved, { synced = null, known = synced, inflight = null, ow
       putSave({ user: { id: ME, name: 'F' } })
       putSave({ owner: ME })
       server.markInStep(ME)
-      if (inflight) putSave({ sync: { ...savedRecs(), inflight } })
+      const { confirmed, ...sync } = savedRecs()
+      const pending = Object.fromEntries(edited.map(key => [key, { ...confirmed[key], at: Date.now() }]))
+      putSave({ sync: inflight ? { ...server.inStepBefore(ME), inflight } : { ...sync, confirmed, pending } })
     }
     before?.()
     if (known !== synced) server.write({ ...clone(DEF), ...synced })
@@ -90,7 +92,7 @@ describe('a saved copy with broken pieces', () => {
     const p = PROFILE()
     const { DEF } = await import('./useStore.ts')
     const edited = workout('w2', '2026-12-02', { name: 'Heavy', bw: '80' })
-    await start({ ...clone(DEF), ...PROFILE(), workouts: [p.workouts[0], edited, p.workouts[2]] }, { synced: p })
+    await start({ ...clone(DEF), ...PROFILE(), workouts: [p.workouts[0], edited, p.workouts[2]] }, { synced: p, edited: ['workout:w2'] })
     expect(server.sent().map(c => [c.id, c.deleted ?? false])).toEqual([['w2', false]])
     expect(server.doc().workouts[1]).toMatchObject({ name: 'Heavy', bw: 80 })
   })
@@ -108,8 +110,10 @@ describe('a broken piece and the sync around it', () => {
     await useStore.getState().pushState()
     await useStore.getState().pullState()
     expect(server.sent().filter(c => c.deleted)).toEqual([])
-    expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3', 'w4'])
-    expect(useStore.getState().S.workouts.map(w => [w.id, w.name])).toEqual([['w1', undefined], ['w2', 'Edited'], ['w3', undefined], ['w4', undefined]])
+    expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3'])
+    expect(useStore.getState().S.workouts).toEqual(p.workouts)
+    // What was in it is kept aside.
+    expect(aside().pieces.filter(x => x.why === 'not sent').map(x => [x.key, x.data.name ?? x.data.d])).toEqual([['workout:w2', 'Edited'], ['workout:w4', '2026-12-04']])
   })
 
   it('a row left out does not cost the next one of the same day its record', async () => {

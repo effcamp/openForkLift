@@ -12,7 +12,8 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { twoDevices } from './two-devices.test-helper.js'
-import { SAVE, putOldSave, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
+import { listSetAside } from '../lib/set-aside.ts'
+import { SAVE, putOldSave, putSave, saved, savedCopy } from '../test/utils/saved.ts'
 
 const workout = (id, note, day) => ({ id, d: '2026-12-0' + day, start: day, end: day + 1, entries: [], note })
 const shown = S => S.workouts.map(w => [w.id, w.note])
@@ -109,20 +110,28 @@ describe('a row that lost its id', () => {
     expect(shown(server.doc())).toEqual([['w2', 'two'], ['w3', 'mine'], ['w4', 'new']])
   })
 
-  it('the edit of it that was on its way is put back', async () => {
-    await edit(a, note('w2', 'sent'))
-    a.link = 'down'
-    await a.push()
-    await damage(ways['is null'])
-    a.link = 'up'
+  it('an edit of it that waited cannot be told from the damage: the server\'s comes back', async () => {
+    await offline(async () => {
+      await edit(a, note('w2', 'not sent'))
+      await damage(ways['is null'])
+    })
     await settle()
     expect(deletions()).toEqual([])
-    expect(shown(server.doc())).toEqual([['w1', 'one'], ['w2', 'sent'], ['w3', 'three']])
+    expect(shown(server.doc())).toEqual(ALL)
+  })
+
+  it('an earlier version had it on its way: that is kept aside', async () => {
+    const older = { ...server.inStepBefore('me'), inflight: [{ opId: 'x', kind: 'workout', id: 'w2', baseVersion: 1, at: clock, data: workout('w2', 'on its way', 2) }] }
+    await offline(async () => { await damage(ways['is null'], { older: JSON.stringify(older) }) })
+    await settle()
+    expect(deletions()).toEqual([])
+    expect(shown(server.doc())).toEqual(ALL)
+    expect(await a.on(() => listSetAside('me').pieces.map(p => p.data?.note))).toContain('on its way')
   })
 
   it('and what the sync knows is older than the copy: nothing is deleted, the edit goes out', async () => {
     await offline(async () => {
-      const older = await a.on(() => JSON.stringify(savedRecs()))
+      const older = await a.on(() => JSON.stringify(server.inStepBefore('me')))
       await edit(a, note('w3', 'mine'))
       await damage(ways['is null'], { older })
     })
@@ -139,7 +148,7 @@ describe('a row that lost its id', () => {
       ['a garbled id and nothing else', S => { S.workouts[1] = { id: 'w2x' } }],
     ]) it(`has ${String(how)}, what the sync knows is ${String(when)}`, async () => {
       await offline(async () => {
-        const older = before(await a.on(() => JSON.stringify(savedRecs())))
+        const older = before(await a.on(() => JSON.stringify(server.inStepBefore('me'))))
         await edit(a, note('w3', 'mine'))
         await damage(mut, { older })
       })
@@ -164,7 +173,7 @@ describe('a row that lost its id', () => {
   it('in a profile from before the edits had times', async () => {
     await offline(async () => {
       await edit(a, note('w3', 'mine'))
-      const older = await a.on(() => JSON.stringify({ ...savedRecs(), edits: undefined }))
+      const older = await a.on(() => JSON.stringify({ ...server.inStepBefore('me'), edits: undefined }))
       await damage(ways['is null'], { older })
     })
     await settle()
@@ -189,7 +198,7 @@ describe('part of a record the sync does not know yet', () => {
   /** Both devices weigh in on the same day; the row of device a, which has not sent it, loses its readings. */
   const both = async (opts = {}) => {
     a.link = 'down'
-    const older = opts.older && await a.on(() => JSON.stringify(savedRecs()))
+    const older = opts.older && await a.on(() => JSON.stringify(server.inStepBefore('me')))
     await edit(b, day(81, { ins: [{ id: 'i1', w: 81 }] }))
     await b.push()
     await edit(a, day(70, { ins: [{ id: 'i2', w: 70 }] }))
@@ -247,7 +256,7 @@ describe('what is not damage', () => {
     server.posts.length = 0
     await offline(async () => {
       await edit(a, S => { S.routines = [...S.routines].reverse() })
-      const older = await a.on(() => JSON.stringify({ ...savedRecs(), edits: undefined }))
+      const older = await a.on(() => JSON.stringify({ ...server.inStepBefore('me'), edits: undefined }))
       await damage(ways['is null'], { older })
     })
     await settle()

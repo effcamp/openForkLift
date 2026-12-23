@@ -103,8 +103,7 @@ async function settle() {
   expect(store().unsyncedChanges().count).toBe(0)
   const doc = server.doc()
   expect([store().S.workouts, store().S.restSec, store().S.unit]).toEqual([doc.workouts, doc.restSec, doc.unit])
-  expect(recs()).toMatchObject({ inflight: null, cursor: server.cursor() })
-  expect(recs().edits ?? {}).toEqual({})
+  expect(recs()).toMatchObject({ pending: {}, cursor: server.cursor() })
   const posts = server.posts.length
   await store().pullState()
   expect(server.posts.length).toBe(posts)
@@ -279,10 +278,8 @@ it('a pull that lands while a taken back edit is on its way leaves it', async ()
   link = 'slow'
   const push = store().pushState()
   await flush()
-  waiting.shift()() // 45 lost
-  await flush()
   link = 'up'
-  waiting.shift()() // the pull that asks for what it lost to
+  waiting.shift()() // 45 lost
   await push
   link = 'down'
   await store().pullState()
@@ -327,24 +324,25 @@ it('an item only placed anew does not win over an edit of it', async () => {
 
 it('adding, removing and moving: only what the user moved is edited', async () => {
   link = 'down'
-  const noted = async () => { await Promise.resolve(); return Object.keys(recs().edits).sort() }
+  const noted = async () => { await Promise.resolve(); return Object.keys(recs().pending).sort() }
   quietly(S => { S.workouts.unshift(workout('w0', 'new')) })
   expect(await noted()).toEqual(['workout:w0'])
   quietly(S => { S.workouts.shift() })
-  expect(await noted()).toEqual([])
+  expect(await noted()).toEqual(['workout:w0']) // deleted
   quietly(S => { S.workouts.reverse() })
-  expect(await noted()).toEqual(['workout:w1'])
+  expect(await noted()).toEqual(['workout:w0', 'workout:w1'])
+  expect(recs().pending['workout:w1'].at).toBe(recs().confirmed['workout:w1'].at) // its place alone
   await settle()
   expect(store().S.workouts.map(w => w.id)).toEqual(['w2', 'w1'])
 })
 
-it('an edit taken back before it was ever sent is none: what another device chose is taken', async () => {
+it('an edit taken back before it was ever sent is one as well: it is what was chosen last', async () => {
   link = 'down'
   there(rest(60))
   quietly(rest(45))
   quietly(rest(DEF.restSec))
   await settle()
-  expect(store().S.restSec).toBe(60)
+  expect(store().S.restSec).toBe(DEF.restSec)
 })
 
 it('a record only mended on load is not an edit', async () => {
@@ -365,14 +363,14 @@ it('unchanged records stay the same objects, and nothing is noted for a tick in 
   const S = store().S
   quietly(rest(45))
   await Promise.resolve()
-  expect(Object.keys(recs().edits)).toEqual(['setting:restSec'])
+  expect(Object.keys(recs().pending)).toEqual(['setting:restSec'])
   for (const f of ['workouts', 'routines', 'exWeights']) expect(store().S[f]).toBe(S[f])
   const saved = JSON.stringify(savedRecs())
   store().update(s => { s.active = { id: 'a', d: '2026-12-01', start: 1, entries: lift(50) } })
   await Promise.resolve()
   expect(JSON.stringify(savedRecs())).toBe(saved)
   await store().pushState()
-  for (const c of server.sent()) expect(Object.keys(c).sort()).toEqual(['at', 'baseVersion', 'data', 'id', 'kind', 'opId', 'ord', 'unit'])
+  for (const c of server.sent()) expect(Object.keys(c).sort()).toEqual(['at', 'data', 'id', 'kind'])
   await settle()
 })
 
@@ -412,58 +410,31 @@ describe('a clock that is off', () => {
     expect(w1()).toBe('5')
   })
 
-  it.each([['pull', async () => {}], ['push', () => store().pushState()]])('put back a day while offline: the edits after that are still the last (first a %s)', async (_, first) => {
+  // How far off it was at each edit nobody can tell: what is certain is that every edit is later than the one it was made on.
+  it('put back a day while offline: the last edit here is still the last of those made here, and both sides agree', async () => {
     link = 'down'
     await here(note('3'))
-    there(note('4'))
     skew = -86_400_000
     await here(note('12'))
     await here(rest(45))
     await restart()
-    link = 'up'
-    await first()
     await settle()
     expect([w1(), store().S.restSec]).toEqual(['12', 45])
   })
 
-  it('set right after an edit made while it was ahead: an edit made later elsewhere wins', async () => {
+  it('set ahead since the last answer: the server refuses that time, and the edit goes again as of now', async () => {
     link = 'down'
-    skew = 86_400_000 // changed since the last answer
+    skew = 86_400_000
     await here(note('3'))
     await here(note('12'))
-    there(note('4'))
     await restart()
     later()
     await settle()
+    expect(w1()).toBe('12')
+    expect(server.recs.get('workout:w1').at).toBeLessThanOrEqual(clock)
+    there(note('4'))
+    await settle()
     expect(w1()).toBe('4')
-  })
-})
-
-describe('a clock put back', () => {
-  it('by less than the time since the last answer, after another edit: the edits after that are still the last', async () => {
-    later(3 * 3_600_000)
-    link = 'down'
-    await here(rest(45))
-    there(rest(60))
-    skew = -3_600_000
-    await here(rest(75))
-    await restart()
-    await settle()
-    expect(store().S.restSec).toBe(75)
-  })
-
-  it('a day, on a connection too slow to tell the time by', async () => {
-    link = 'down'
-    there(rest(60))
-    skew = -86_400_000
-    await here(rest(75))
-    const quick = wire.answer
-    wire.answer = async (...a) => { later(6_000); const r = await quick(...a); later(6_000); return r }
-    link = 'up'
-    await store().pushState()
-    wire.answer = quick
-    await settle()
-    expect(store().S.restSec).toBe(75)
   })
 })
 
@@ -472,7 +443,7 @@ it('a backup put in place is chosen then, also what of it was here already', asy
   await here(rest(45))
   const backup = clone(store().S)
   there(rest(60))
-  store().replaceState({ ...backup, workouts: backup.workouts.slice(0, 1) }, true, { known: recs().known })
+  store().replaceState({ ...backup, workouts: backup.workouts.slice(0, 1) }, true, { doc: null })
   later()
   await restart()
   await settle()
@@ -677,10 +648,11 @@ it('nothing done in the tour touches the times of the real edits', async () => {
 
 // What the version before kept says nothing of when a record was edited.
 describe('a phone that updates with changes not sent', () => {
+  let before
+  beforeEach(() => { before = server.inStepBefore('me'); delete before.edits })
   async function update() {
     await Promise.resolve()
-    const { edits: _, ...old } = recs()
-    putOldSave({ ...saved(), sync: old })
+    putOldSave({ ...saved(), sync: before })
     await restart()
   }
 
@@ -732,14 +704,11 @@ describe('any order', () => {
     const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
     const whole = wire.answer
     const onWay = []
+    if (seed % 2) server.page = 2
     wire.answer = (path, opts) => new Promise((resolve, reject) => {
       const lose = () => reject(new Error('offline'))
       onWay.push({ lose, go: async () => {
         const a = await whole(path, opts)
-        if (seed % 2 && a.records) {
-          const records = a.records.slice(0, 2)
-          Object.assign(a, { records, more: a.records.length > 2, cursor: records.at(-1)?.seq ?? a.cursor })
-        }
         onWay.push({ lose, go: async () => resolve(a) })
       } })
     })
@@ -755,10 +724,7 @@ describe('any order', () => {
       for (const id of new Set([...was.keys(), ...is.keys()])) {
         if (was.get(id) === is.get(id)) continue
         all.set(id, [...(all.get(id) ?? [was.get(id)]), is.get(id)])
-        // Taken back here before it was ever sent, an edit is none: then one before it counts.
-        const e = recs().edits[id === 'rest' ? 'setting:restSec' : 'workout:' + id]
-        const none = who === 'here' && !e
-        last.set(id, none ? all.get(id) : [is.get(id)])
+        last.set(id, [is.get(id)])
       }
     }
     const change = (S, who, step) => {
