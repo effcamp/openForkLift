@@ -12,18 +12,36 @@ import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 const notDone = (s: SetRow | null | undefined): boolean =>
   !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
 
+type FirstOpen = (idx: number) => { idx: number; i: number } | null
+
+// Whether a rest leads to the exercise the marker is on: within a superset, after a round or an exercise (`rk`), and
+// when its own exercise has nothing left. Exercises may have joined or left the superset since the rest began (#568).
+const leadsToMarker = (rk: string | undefined, unit: readonly number[], cur: number, own: boolean): boolean =>
+  unit.includes(cur) || rk === 'superset' || rk === 'exercise' || !own
+
+// Round and round a superset from the exercise after `at`; one on its own is all of its unit.
+function nextInUnit(unit: readonly number[], at: number, firstOpen: FirstOpen): ReturnType<FirstOpen> {
+  const k = unit.indexOf(at)
+  for (let j = 1; j <= unit.length; j++) {
+    const hit = firstOpen(unit[(k + j) % unit.length] ?? at)
+    if (hit) return hit
+  }
+  return null
+}
+
 /**
- * The set that comes after a rest started by entry `forIdx`: in a superset the next exercise of
- * the group that still has a set to do (round and round), else the same exercise, else the next
- * exercise down the list with one. `{ idx, i }` or null when the workout is done.
+ * The set that comes after a rest started by entry `forIdx`, of the kind `rk`: where the marker is when the rest
+ * leads there, else in a superset the next exercise of the group that still has a set to do (round and round), else
+ * the same exercise, else the next exercise down the list with one. `{ idx, i }` or null when the workout is done.
  */
 export function nextSetAfter(
   active: (Workout & { cur?: number }) | null | undefined,
-  forIdx: number | null | undefined
+  forIdx: number | null | undefined,
+  rk?: string
 ): { idx: number; i: number } | null {
   const entries = active?.entries || []
   if (!entries.length) return null
-  const firstOpen = (idx: number): { idx: number; i: number } | null => {
+  const firstOpen: FirstOpen = idx => {
     const i = (entries[idx]?.sets || []).findIndex((s, k) => notDone(s) && !isOff(entries[idx], k))
     return i >= 0 ? { idx, i } : null
   }
@@ -32,16 +50,11 @@ export function nextSetAfter(
       ? forIdx
       : active?.cur || 0
   const unit = supersetUnits(entries).find(u => u.includes(at)) || [at]
-  if (unit.length > 1) {
-    const k = unit.indexOf(at)
-    for (let j = 1; j <= unit.length; j++) {
-      const hit = firstOpen(unit[(k + j) % unit.length] ?? at)
-      if (hit) return hit
-    }
-  } else {
-    const hit = firstOpen(at)
-    if (hit) return hit
-  }
+  const cur = active?.cur ?? at
+  const marked = cur !== at && leadsToMarker(rk, unit, cur, !!firstOpen(at)) ? firstOpen(cur) : null
+  if (marked) return marked
+  const near = nextInUnit(unit, at, firstOpen)
+  if (near) return near
   for (let j = 1; j < entries.length; j++) {
     const hit = firstOpen((at + j) % entries.length)
     if (hit) return hit
@@ -68,8 +81,12 @@ function whatOf(s: SetRow, side: SetRow | null, mode: string, unit: string, entr
 }
 
 /** The next set after a rest started by entry `forIdx`, as a line, or '' when nothing is left. */
-export function restNextLine(S: Partial<State> | null | undefined, forIdx: number | null | undefined): string {
-  const next = nextSetAfter(S?.active, forIdx)
+export function restNextLine(
+  S: Partial<State> | null | undefined,
+  forIdx: number | null | undefined,
+  rk?: string
+): string {
+  const next = nextSetAfter(S?.active, forIdx, rk)
   if (!next || !S?.active) return ''
   const entry = S.active.entries[next.idx]
   if (!entry) return ''

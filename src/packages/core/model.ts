@@ -108,6 +108,8 @@ export interface Entry {
   sg?: string
   /** A circuit's settings (lib/circuit.ts); a circuit may be one exercise. */
   sgCircuit?: Record<string, unknown>
+  /** In a running session: it joined its superset halfway, this many sets ahead of the others' rounds (live-supersets.ts). */
+  ahead?: number
   /** The routine this entry was planned by (history.ts entryRoutineId). */
   rid?: string | null
   /** Kept out of progression, frozen from its routine's excludeFromProgression. */

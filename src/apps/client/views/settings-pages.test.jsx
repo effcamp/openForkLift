@@ -162,7 +162,7 @@ describe('the pages', () => {
     expect([...host.querySelectorAll('.sect-f')].some(f => /screen stays on/.test(f.textContent))).toBe(false)
     mount('advanced')
     expect(titles()).toEqual(['Default progression', 'Progression rules', 'Timed workouts', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means', 'Keep timing after target', 'Timed holds start by themselves', 'Weight and reps buttons',
-      'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Muscle map at the top', 'Superset buttons in the exercise header', 'Move, swap and remove buttons below the exercise'])
+      'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Muscle map at the top', 'Move, swap and remove buttons below the exercise'])
   })
 
   it('Default progression shows linear on an older profile and writes S.progDefault', () => {
@@ -181,8 +181,8 @@ describe('the pages', () => {
 
   it('the Fine-tuning switches write S.wc as the old Workout controls sheet did', () => {
     mount('advanced')
-    act(() => rowTitled('Superset buttons in the exercise header').querySelector('[role="switch"]').click())
-    expect(mocks.S.wc.pairButtons).toBe(true)
+    act(() => rowTitled('Move, swap and remove buttons below the exercise').querySelector('[role="switch"]').click())
+    expect(mocks.S.wc.exerciseButtons).toBe(true)
     // the chip row at the top of a workout (#323) is on by default; its switch turns it off
     const chips = rowTitled('Exercise chips at the top').querySelector('[role="switch"]')
     expect(chips.getAttribute('aria-checked')).toBe('true')

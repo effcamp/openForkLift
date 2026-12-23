@@ -49,11 +49,11 @@ describe('routineFromSession', () => {
     const session = {
       name: 'Repeated work',
       entries: [
-        entry('a', { reps: 5, sg: 'target-group' }, [row({ r: 5 })]),
-        entry('a', { reps: 7, sg: 'target-group' }, [row({ r: 7 })]),
+        entry('a', { reps: 5 }, [row({ r: 5 })], { sg: 'x' }),
+        entry('a', { reps: 7 }, [row({ r: 7 })], { sg: 'x' }),
         entry('b', { reps: 9 }, [row({ r: 9 })]),
-        entry('c', { reps: 11, sg: 'target-group' }, [row({ r: 11 })]),
-        entry('d', { reps: 12, sg: 'target-group' }, [row({ r: 12 })]),
+        entry('c', { reps: 11 }, [row({ r: 11 })], { sg: 'x' }),
+        entry('d', { reps: 12 }, [row({ r: 12 })], { sg: 'x' }),
         entry('e', { reps: 13 }, [row({ r: 13 })], { sg: 'entry-group' }),
       ]
     }
@@ -62,11 +62,18 @@ describe('routineFromSession', () => {
     expect(ex.map(e => e.id)).toEqual(['a', 'a', 'b', 'c', 'd', 'e'])
     expect(ex[0].sg).toBeTruthy()
     expect(ex[0].sg).toBe(ex[1].sg)
-    expect(ex[0].sg).not.toBe('target-group')
+    expect(ex[0].sg).not.toBe('x')
     expect(ex[3].sg).toBeTruthy()
     expect(ex[3].sg).toBe(ex[4].sg)
     expect(ex[3].sg).not.toBe(ex[0].sg)
     expect(ex[5].sg).toBeUndefined()
+  })
+
+  // #568: split up during the workout, the exercises still say on their target which superset was planned.
+  it('leaves a superset apart that was split up in the workout, without its name and rest', () => {
+    const planned = { sg: 'planned', sgName: 'Rows and calves', sgRest: 60 }
+    const { ex } = routineFromSession({ name: 'Split', entries: [entry('a', { reps: 5, ...planned }, [row()]), entry('b', { reps: 5, ...planned }, [row()])] })
+    for (const cfg of ex) for (const key of Object.keys(planned)) expect(cfg).not.toHaveProperty(key)
   })
 
   it('uses entry scalar group ids when present and supports timed and cardio targets', () => {

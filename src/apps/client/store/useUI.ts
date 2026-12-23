@@ -247,7 +247,8 @@ const pushRestTimer = (sec: number, next = '') => {
 // so a set edited during the rest is named as it now stands.
 const nextLine = () => {
   try {
-    return restNextLine(useStore.getState().S, useUI.getState().timer?.forIdx)
+    const { timer } = useUI.getState()
+    return restNextLine(useStore.getState().S, timer?.forIdx, timer?.rk)
   } catch {
     return ''
   }

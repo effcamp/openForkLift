@@ -1,5 +1,5 @@
 // The top of an exercise's card: its name with the note, search and ⋯ buttons, whether it counts for
-// progression, the superset buttons and the tags.
+// progression, and the tags.
 import { t, exerciseNameClass, exerciseNameFor } from '@forklift/core/i18n'
 import { guideReps, tempoOf } from '../../lib/tempo.ts'
 import { isPerSide } from '@forklift/core/history'
@@ -11,7 +11,6 @@ import { exerciseNoteSheet } from '../../sheets.tsx'
 import ExerciseSearch from '../../components/ExerciseSearch.tsx'
 import Icon from '../../components/Icon.tsx'
 import { TempoTag, tempoGuideSheet } from '../../components/Tempo.tsx'
-import { Button } from '../../components/ui.tsx'
 import { openExerciseMenu, type MenuFacts } from './exercise-menu.ts'
 import { PlanLine } from './PlanLine.tsx'
 import type { Block } from './block.ts'
@@ -73,34 +72,6 @@ export function NotCounted({ b }: { b: Block }) {
           {t('Undo')}
         </button>
       )}
-    </div>
-  )
-}
-
-function PairButton({ b, label, onClick }: { b: Block; label: string; onClick: (() => void) | null | undefined }) {
-  if (!onClick) return null
-  return (
-    <Button
-      size="xs"
-      variant="tinted"
-      icon="link"
-      title={label}
-      aria-label={b.names.several ? b.names.inEx(label) : undefined}
-      onClick={onClick}
-    >
-      {label}
-    </Button>
-  )
-}
-
-/** The superset buttons, for who has them on (Workout controls). */
-export function PairButtons({ b }: { b: Block }) {
-  const { compact, onPairPrev, onPairNext } = b.props
-  if (!b.controls.pairButtons || compact || !(onPairPrev || onPairNext)) return null
-  return (
-    <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-      <PairButton b={b} label={t('Make superset with previous')} onClick={onPairPrev} />
-      <PairButton b={b} label={t('Make superset with next')} onClick={onPairNext} />
     </div>
   )
 }

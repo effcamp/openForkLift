@@ -49,6 +49,16 @@ describe('what comes next after a rest', () => {
     a.entries[1].sets[0].done = true
     expect(nextSetAfter(a, 1)).toEqual({ idx: 0, i: 1 })
   })
+  it('follows the marker after a round or an exercise, and stays with the exercise between its own sets (#568)', () => {
+    const open = [set(80, 8, true), set(80, 8)]
+    // Taken out of its superset, or into another one, during the rest after the round it closed.
+    const left = { cur: 0, entries: [entry(BENCH, open, undefined, { sg: 'g' }), entry('0294', open, undefined, { sg: 'g' }), entry(SQUAT, open)] }
+    expect(nextSetAfter(left, 2, 'superset')).toEqual({ idx: 0, i: 1 })
+    expect(nextSetAfter(left, 2, 'set')).toEqual({ idx: 2, i: 1 })
+    // The next exercise joined a superset halfway a round: who still owes a set is first, not the first of the superset.
+    const joined = { cur: 2, entries: [entry(BENCH, [set(80, 8, true)]), entry('0294', open, undefined, { sg: 'g' }), entry(SQUAT, [set(100, 5)], undefined, { sg: 'g' })] }
+    expect(nextSetAfter(joined, 0, 'exercise')).toEqual({ idx: 2, i: 0 })
+  })
   it('nothing left, nothing next', () => {
     expect(nextSetAfter({ entries: [entry(BENCH, [set(80, 8, true)])] }, 0)).toBe(null)
   })

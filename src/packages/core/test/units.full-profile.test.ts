@@ -107,6 +107,7 @@ const entry = {
   planned: { sets: 3, reps: 8, weight: 72.5 },
   sgCircuit: { mode: 'emom', every: 60, count: 10 },
   cut: 1,
+  ahead: 1,
   optional: { at: 0, sets: [{ w: 100, r: 5, done: false }], lighter: [{ w: 77.5, from: 80 }] },
   topW: 80,
   sessionTarget: { id: 'target', by: 'Coach' },
@@ -256,7 +257,7 @@ const NO_WEIGHT = new Set(
   `r reps repsMin repsMax sets setsMax rowReps pyramid pyramidDraft count pct cut rounds dup rir rpe rpeTarget wp
    sec restSec restMin rest min every durationMin short shortMin pyramidRest nextRestSec warmupRestSec
    sideRestSec compoundRestSec restPauseSec m km speed incline level warmupSets deloadFactor cur at start end t _ts
-   pausedAt resetAt since cycle bump weekStart accV birthYear heightCm text
+   ahead pausedAt resetAt since cycle bump weekStart accV birthYear heightCm text
    sleep energy fresh calm sleepHours freshAt`.split(/\s+/)
 )
 // A photo's size in pixels is a `w` too.

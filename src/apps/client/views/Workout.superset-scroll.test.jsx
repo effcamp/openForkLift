@@ -162,7 +162,7 @@ describe('the superset card after a rating', () => {
     expect(seen).toEqual([partnerBlock()])
   })
 
-  it('unpairing during the wait cancels the queued scroll', async () => {
+  it('splitting the superset during the wait cancels the queued scroll', async () => {
     await mount(superset(), 0)
     mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()
     const seen = watchScrolls()

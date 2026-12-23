@@ -1,5 +1,5 @@
 // Everything about an exercise that is not a set you are logging right now, behind its one ⋯ button. It
-// leads with the handful you reach for at the gym (note, swap, warm-up, rest, history) and folds the rest
+// leads with the handful you reach for at the gym (note, skip, swap, superset, warm-up, rest, history) and folds the rest
 // under More: the exercise's settings, the how-to, the order of the session and the progression toggle.
 // Remove stays last, on its own.
 import { t, tn, exerciseNameClass, exerciseNameFor } from '@forklift/core/i18n'
@@ -94,6 +94,7 @@ function gymItems(b: Block, { lastDay }: MenuFacts) {
     skipItem(b),
     onSwap && { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: props.busy },
     ...backupItems(b),
+    ...props.supersetItems(),
     sidesItem(b),
     { icon: 'sunrise', label: t('Add warm-up set'), onClick: props.onAddWarmup },
     // Today's warm-ups as the routine's own from now on (#525, core/warmup-ramp.ts).
@@ -142,10 +143,8 @@ function exerciseItems({ entry, ex, cfg, mode, loading, props }: Block, { rule }
 }
 
 function orderItems({ props }: Block) {
-  const { onPairPrev, onPairNext, onMoveUp, onMoveDown, canMoveUp, canMoveDown, busy } = props
+  const { onMoveUp, onMoveDown, canMoveUp, canMoveDown, busy } = props
   return [
-    onPairPrev && { icon: 'link', label: t('Make superset with previous'), onClick: onPairPrev },
-    onPairNext && { icon: 'link', label: t('Make superset with next'), onClick: onPairNext },
     onMoveUp && { icon: 'chevronUp', label: t('Move up'), onClick: onMoveUp, disabled: busy || !canMoveUp },
     onMoveDown && { icon: 'chevronDown', label: t('Move down'), onClick: onMoveDown, disabled: busy || !canMoveDown }
   ]
@@ -162,7 +161,7 @@ export function openExerciseMenu(b: Block, facts: MenuFacts) {
       {
         more: [
           { title: t('Exercise'), items: exerciseItems(b, facts) },
-          { title: t('Order and supersets'), items: orderItems(b) },
+          { title: t('Order'), items: orderItems(b) },
           {
             title: t('This session'),
             items: [

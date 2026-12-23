@@ -19,6 +19,14 @@ const SIDES: readonly Side[] = ['L', 'R']
 const sessionEntries = (session: Maybe<Session>): Maybe<Entry>[] =>
   Array.isArray(session?.entries) ? session.entries : []
 
+// An exercise in no superset has no name or rest of one either. A clock may be one exercise's own.
+function alone(ex: { sg?: string; sgName?: unknown; sgRest?: unknown; sgCircuit?: unknown }): void {
+  delete ex.sg
+  if (ex.sgCircuit) return
+  delete ex.sgName
+  delete ex.sgRest
+}
+
 function groupIds<T extends { sg?: string }>(ex: readonly T[]): T[] {
   const next = ex.map(entry => ({ ...entry }))
   let i = 0
@@ -26,14 +34,14 @@ function groupIds<T extends { sg?: string }>(ex: readonly T[]): T[] {
   while (i < next.length) {
     const raw = at(i).sg
     if (raw == null || raw === '') {
-      delete at(i).sg
+      alone(at(i))
       i++
       continue
     }
     const start = i
     while (i + 1 < next.length && at(i + 1).sg === raw) i++
     const end = i
-    if (end === start) delete at(start).sg
+    if (end === start) alone(at(start))
     else {
       const mapped = `sg-${uid()}`
       for (let j = start; j <= end; j++) at(j).sg = mapped
@@ -142,20 +150,20 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   if (!hasTarget && mode === 'reps' && done.length && done.every(isSideSet)) cfg.side = true
   if (!easedFromPlan(cfg, mode, entry, target)) fromLastRow(cfg, mode, done, entry)
   fromPlan(cfg, mode, entry)
-  finishCopy(cfg, entry, target, source)
+  finishCopy(cfg, entry, source)
   return cfg
 }
 
-function finishCopy(cfg: RoutineSlot, entry: Maybe<Entry>, target: ExCfg, source: Maybe<Routine>): void {
+function finishCopy(cfg: RoutineSlot, entry: Maybe<Entry>, source: Maybe<Routine>): void {
   // A rule set on the source routine rather than on the exercise decides how the plan is read:
   // a range is a double-progression aim there and a flat target under the default. A copy
   // without it would open 3 × 8–12 at 12. Each exercise keeps its own routine's rule, since a
   // combined session can hold routines that progress differently.
   if (!cfg.prog && typeof source?.prog === 'string' && source.prog) cfg.prog = source.prog
 
-  // buildCompletedWorkout carries setup.sg inside target, while older records may carry it on
-  // the entry. Keep either form, but never copy session-only ownership fields such as rid.
-  const sg = scalarGroup(entry?.sg ?? target.sg)
+  // The superset it was done in, which is the entry's own: the one on the target is what was planned, and
+  // may have been split up during the workout (#568). The history shows supersets by the entry too.
+  const sg = scalarGroup(entry?.sg)
   if (sg) cfg.sg = sg
   else delete cfg.sg
   // What a session stamps on its entries describes that session, not a plan. None of it belongs
@@ -275,8 +283,15 @@ export function routineAdditions(
   return [...groups.values()].map(({ routine, entries }) => ({
     routineId: routine.id,
     name: routine.name,
-    ex: groupIds(entries.map(e => copiedEntry(e, routine)))
+    ex: groupIds(entries.map(e => withoutLostClock(copiedEntry(e, routine), e, sessionEntries(active), entries)))
   }))
+}
+
+// The clock of a superset is not one exercise's own: it stays behind with the others (#568).
+function withoutLostClock(slot: RoutineSlot, entry: Entry, all: readonly Maybe<Entry>[], kept: readonly Entry[]) {
+  const others = (list: readonly Maybe<Entry>[]) => list.some(e => e && e !== entry && e.sg === entry.sg)
+  if (entry.sg && others(all) && !others(kept)) delete slot.sgCircuit
+  return slot
 }
 
 /** Append those exercises to the routine (a store draft), skipping any it has by now. Returns how many. */
