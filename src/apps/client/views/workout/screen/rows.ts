@@ -92,7 +92,7 @@ export function stopHoldOf(idx: number) {
   ui.stopWork()
 }
 
-/** Puts the top set an easy session left to you back in its place (core/easy-session.ts), with an Undo while nothing else
+/** Puts the top set an easy session left to you back in its place, the rest as planned (core/easy-session.ts), with an Undo while nothing else
  *  happened to the exercise. */
 export function doTopSet(idx: number) {
   const A = useStore.getState().S.active
@@ -111,7 +111,16 @@ export function doTopSet(idx: number) {
     useUI.getState().rebookRest()
   }
   put(back, e, waiting.length)
-  useUI.getState().toast(waiting.length > 1 ? t('Top sets are back in') : t('Top set is back in'), {
+  const many = waiting.length > 1
+  // The lighter sets go by last time in an easy session, and by the plan again now.
+  const msg = e.optional?.lighter?.length
+    ? many
+      ? t('Top sets are back in, the lighter sets as planned')
+      : t('Top set is back in, the lighter sets as planned')
+    : many
+      ? t('Top sets are back in')
+      : t('Top set is back in')
+  useUI.getState().toast(msg, {
     action: t('Undo'),
     onAction: () => put(e, back, -waiting.length)
   })

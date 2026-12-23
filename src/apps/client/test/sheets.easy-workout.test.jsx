@@ -145,6 +145,20 @@ describe('on the way', () => {
     expect(canMakeEasy(S(), A())).toBe(true)
   })
 
+  it('goes by last time as well, and the Undo has the step up back', () => {
+    act(() => startOrPreview(['legs']))
+    doAll()
+    act(() => finishWorkoutNow({ cutOpen: true }))
+    vi.setSystemTime(new Date('2026-11-08T12:00:00'))
+    act(() => startOrPreview(['legs']))
+    const before = A().entries.map(weights)
+    expect(before).toEqual([[105, 85, 85], [65, 65, 65], [22.5, 22.5]])
+    act(() => makeRestEasy())
+    expect(A().entries.map(weights)).toEqual([[80, 80], [55, 55], [17.5]])
+    undo()
+    expect(A().entries.map(weights)).toEqual(before)
+  })
+
   it('can be shortened afterwards, and that undone, still easy', () => {
     underway()
     act(() => makeRestEasy())
@@ -180,6 +194,26 @@ describe('the top set', () => {
     expect(A().entries[0]).not.toHaveProperty('easy')
     undo()
     expect(host.querySelector('.opt-top')).not.toBeNull()
+    expect(weights(A().entries[0])).toEqual([80, 80])
+  })
+
+  it('has the lighter sets as last time after a step up, and as planned once it is back', () => {
+    act(() => startOrPreview(['legs']))
+    doAll()
+    act(() => finishWorkoutNow({ cutOpen: true }))
+    vi.setSystemTime(new Date('2026-11-08T12:00:00'))
+    act(() => startEasy(['legs']))
+    mountTopSheet()
+    expect(lines()).toEqual([
+      expect.stringMatching(/^2 × 80.*8 \| Optional: 105.*5$/),
+      expect.stringMatching(/^2 × 55.*8$/),
+      expect.stringMatching(/^17\.5.*10$/)
+    ])
+    click('Start easy session')
+    act(() => doTopSet(0))
+    expect(weights(A().entries[0])).toEqual([105, 85, 85])
+    expect(useUI.getState().toastMsg).toBe('Top set is back in, the lighter sets as planned')
+    undo()
     expect(weights(A().entries[0])).toEqual([80, 80])
   })
 
