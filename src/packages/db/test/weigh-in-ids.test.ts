@@ -434,7 +434,7 @@ test('a year of days, eight times, in kg and lb: no reading is lost, none is new
     let [n, expected] = [0, 0]
     for (const [d, rows] of liveDays) {
       const goneAt = (rid: string) =>
-        Math.max(0, ...rows.map(r => Number((r.data?.gone as Record<string, number> | undefined)?.[rid] ?? 0)))
+        Math.max(0, ...rows.map(r => (r.data?.gone as Record<string, number> | undefined)?.[rid] ?? 0))
       const was = rows
         .flatMap(r => readBefore(r.data as Doc).map(x => ({ ...x, row: r })))
         .filter(x => x.t > goneAt(x.rid))
