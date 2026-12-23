@@ -1,4 +1,4 @@
-// What the versions of the app up to v0.69 knew of the sync, gone over to the two lists of this one (lib/edit-list.ts). They
+// What the versions of the app before the one call (up to v0.69.0) knew of the sync, gone over to the two lists of this one (lib/edit-list.ts). They
 // kept no list of edits: what was to be sent was what the copy held differently from what the server had confirmed
 // (`known`, a hash of each record), with the time of each edit beside it (`edits`), and a batch that had no answer yet
 // (`inflight`). It goes with step 9 of #502, once no phone can still have one.

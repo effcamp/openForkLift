@@ -109,9 +109,7 @@ export async function importConflict(
   const mine = owes(ctx)
     ? (ctx.get().S.workouts || []).filter(w => w && !inBackup.has(key(w)) && !onServer.has(key(w))).length
     : 0
-  return workouts + mine
-    ? { workouts: workouts + mine, state, doc: res, local: mine > 0 || owes(ctx) }
-    : null
+  return workouts + mine ? { workouts: workouts + mine, state, doc: res, local: mine > 0 || owes(ctx) } : null
 }
 
 // A backup in place of this copy. With `mergeWith` — importConflict's answer — the server's copy

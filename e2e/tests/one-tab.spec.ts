@@ -1,12 +1,12 @@
 // Two tabs of one browser (#502): one runs the app, the other says so, and "Use it here" moves it over. The tab that was
 // left saves and sends nothing more, also when an answer reaches it late. Runs against the whole dev stack.
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
-import { device, makeOwner, onDevice, opIds, put, sendsOf, workoutIn, workoutsOnServer } from '../device.ts'
+import { device, makeOwner, onDevice, editIds, put, sendsOf, workoutIn, workoutsOnServer } from '../device.ts'
 import { openApp } from '../open-app.ts'
 
 const elsewhere = (page: Page) => page.getByText('ForkLift is open in another tab')
 const useHere = (page: Page) => page.getByRole('button', { name: 'Use it here' })
-const PUSH = /sync\.push/
+const SYNC = /sync\.exchange/
 
 /** What a page asks the server for from now on. */
 function requestsOf(page: Page): string[] {
@@ -54,11 +54,11 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   // The finished workout reaches the server, and the answer is held back.
   let land = async () => {}
   const sent = new Promise<string[]>(resolve => {
-    void old.route(PUSH, async (route: Route) => {
+    void old.route(SYNC, async (route: Route) => {
       if (!workoutIn(route.request(), name)) return route.continue()
       const response = await route.fetch()
       land = () => route.fulfill({ response })
-      resolve(opIds(route.request()))
+      resolve(editIds(route.request()))
     })
   })
   await old.getByText(name).first().click()
@@ -72,7 +72,7 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   const asked = requestsOf(now)
   const pushed: Request[] = []
   now.on('request', r => {
-    if (PUSH.test(r.url())) pushed.push(r)
+    if (SYNC.test(r.url())) pushed.push(r)
   })
   await now.goto('/#/history')
   await expect(elsewhere(now)).toBeVisible()
@@ -86,7 +86,7 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   const again = now.waitForRequest(r => !!workoutIn(r, name))
   await useHere(now).click()
   await expect(elsewhere(old)).toBeVisible()
-  expect(opIds(await again)).toEqual(expect.arrayContaining(batch))
+  expect(editIds(await again)).toEqual(expect.arrayContaining(batch))
   await expect(now.getByText(name).first()).toBeVisible()
   await expect(elsewhere(now)).toHaveCount(0)
 
@@ -101,7 +101,7 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
 
   // There once, and sent by the new tab only as the old one had sent it.
   expect(await workoutsOnServer(now, name)).toHaveLength(1)
-  expect(sendsOf(pushed, name).map(opIds)).toEqual([batch])
+  expect(sendsOf(pushed, name).map(editIds)).toEqual([batch])
   expect(await onDevice(now, name)).toHaveLength(1)
 
   // And back again.

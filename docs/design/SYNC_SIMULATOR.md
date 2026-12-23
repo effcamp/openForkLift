@@ -29,9 +29,9 @@ From `src/apps/client`:
 | `pnpm sim:sync` | The runs 1 to 3000, in a few minutes |
 | `pnpm sim:sync --runs 500 --from 3001` | Others: a number of runs and the first seed. `--jobs 2` on a busy machine |
 | `pnpm sim:sync --known` | Also tells the shortest run it met of each known failure |
-| `pnpm sim:sync --beside` | The same runs beside a device of the next version (below) |
-| `VITE_SIM_RUNS=6000 pnpm exec vitest run store/sync-exchange.test.js` | Only devices of the next version, in about 20 seconds. `VITE_SIM_FROM` for other seeds |
-| `pnpm sim:sync --run '{…}'` | One run again, with every push and pull |
+| `pnpm sim:sync --beside` | The same runs beside a third device (below) |
+| `VITE_SIM_RUNS=6000 pnpm exec vitest run store/sync-exchange.test.js` | Only devices written from the rules, in about 20 seconds. `VITE_SIM_FROM` for other seeds |
+| `pnpm sim:sync --run '{…}'` | One run again, with every call |
 
 **Run the long one before and after a change of the sync.** The quick size only catches what is plainly broken. The
 long one ends with an error when there is a failure it does not know, or clearly more of a known one. It also says
@@ -43,14 +43,14 @@ like any other in what has to hold at the end. In two of five the connection goe
 did it and before it could say so. The step looks at the screen as well: without a connection nothing may change, with a
 good one all has to be switched, and what the app says of it has to be true.
 
-**The next version of the app** syncs with the one call (`sync.exchange`). Until the app does that itself, `simulator/newer.js` stands for it: all that such a device has to do
-([SYNC.md](SYNC.md#the-one-call)), without storage or screens.
+**A device written from the rules**, `simulator/newer.js`, is all that a device has to do to sync ([SYNC.md](SYNC.md#the-one-call)), in some 120
+lines, without storage or screens. It was there before the app synced that way, and shares none of its code, so where the two disagree one of them has the
+rules wrong.
 
-- `--beside` has one as a third device next to the two apps as they are: it edits 6 to 17 times, and the unit is switched one to
+- `--beside` has one as a third device next to the two apps: it edits 6 to 17 times, and the unit is switched one to
   three times. Its runs are apart from the others, which stay the same, and have counts of their own (`beside` in
-  `known-failures.js`): with more edits and switches in each, the known failures of the two apps come up more often. A
-  failed run may have three known causes at once there. The quick size plays 15 of them.
-- `store/sync-exchange.test.js` has two of them and an assistant, and no old app. **No failure is known there and none is
+  `known-failures.js`), with more edits and switches in each. The quick size plays 15 of them.
+- `store/sync-exchange.test.js` has two of them and an assistant, and no app. **No failure is known there and none is
   allowed.** What it leaves out is said in [SYNC.md](SYNC.md#the-one-call): a run has either a server put back or one switch that changes only the label.
 
 A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
@@ -68,7 +68,7 @@ Then: rest time is "90", and should be "1018" (last edit: phone)
 ## Known failures
 
 `known-failures.js` lists what the simulator finds in the sync as it is: the cause, its issue, a short run that shows
-it, and how often it came up in the runs 1 to 3000.
+it, and how often it came up in the runs 1 to 3000. **There is none** since the app syncs with the one call.
 
 - **The listed run ends well after your change.** The test fails and says so. `pnpm sim:sync --known` tells whether
   the cause is gone or only looks different now. Gone: take the entry out, so that it counts as new from then on.

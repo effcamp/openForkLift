@@ -1,7 +1,6 @@
-/* A device of the next version of the app (step 6b of #502), for the runs beside one: it keeps its copy as records with
-   the times of their edits and what of it is not confirmed yet, and syncs with the one call, `exchange`. It is all
-   that a device has to do (docs/design/SYNC.md, "The one call"), without storage or screens. It goes once the app
-   itself does this. */
+/* A device written from the rules of docs/design/SYNC.md ("The one call"), not from the app's code, for the runs beside
+   one: it keeps its copy as records with the times of their edits and what of it is not confirmed yet, and syncs with
+   the one call, `exchange`. It is all that a device has to do, without storage or screens. */
 import { convertStateUnit } from '@forklift/core/units'
 import { sameData } from '../../lib/edit-list.ts'
 import { LIST_KINDS, joinProfile, listIds, placeList, splitProfile } from '../../lib/profile-records.ts'

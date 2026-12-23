@@ -43,7 +43,9 @@ export function keepLost(ctx: Ctx, lost: { key: string; data: unknown }[], why: 
   ctx.set({ asideRev: ctx.get().asideRev + 1 })
   say(() => {
     if (!kept)
-      return t('A change made here was replaced, and there is no room to keep it. Save it now in Settings, Data & backup.')
+      return t(
+        'A change made here was replaced, and there is no room to keep it. Save it now in Settings, Data & backup.'
+      )
     return why === LATER
       ? t('A later change from elsewhere replaced one made here. Yours is kept in Settings, Data & backup.')
       : t('The server could not take a change made here. It is kept in Settings, Data & backup.')

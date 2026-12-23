@@ -3,7 +3,18 @@
 // the save (save.ts): `device`, `recs` and the server's clock.
 import { NO_DEVICE } from './save.ts'
 import type { State } from '@forklift/core/model'
-import type { AdoptResult, Config, Device, Recs, Save, ServerDoc, Session, StoreState, Timer, UnitAnswer } from './types.ts'
+import type {
+  AdoptResult,
+  Config,
+  Device,
+  Recs,
+  Save,
+  ServerDoc,
+  Session,
+  StoreState,
+  Timer,
+  UnitAnswer
+} from './types.ts'
 
 /** The most edits in one call (the server's limit). */
 export const MOST = 500

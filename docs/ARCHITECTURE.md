@@ -68,11 +68,10 @@ same answer from the same function.
 ## Sync
 
 The server keeps the profile as records in Postgres, one per workout, routine, setting and so on. A
-device sends the records it changed (`sync.push`), each made on the version it last saw, and pulls every
-record written since its cursor (`sync.pull`). A change made on an older version wins only when it was
-made after the record's last edit. `sync.exchange`, which does both in one call and will take their place (#502), is on the server
-and in no app yet. `lib/record-sync.ts` is the app's side (what to send),
-`lib/sync-transport.ts` its calls, `src/packages/db` the server's. The API's reminders, the API
+device writes down each edit when it is made, with its time (`lib/edit-list.ts`), and syncs with one call,
+`sync.exchange`: its edits go in, and all that was written since its cursor comes back. The later edit of a record wins.
+`store/profile/exchange.ts` is the app's side, `lib/sync-transport.ts` its calls, `src/packages/db` the server's. The apps from
+before that use `sync.push` and `sync.pull`, which stay for a while (#502). The API's reminders, the API
 tokens and the MCP server read and write the same records.
 
 Health Connect's records are not part of that. With its switch on, the phone sends them one way, to

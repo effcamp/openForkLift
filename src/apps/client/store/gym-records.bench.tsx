@@ -61,7 +61,7 @@ function profile(): State {
 // The server, over tRPC or REST, whichever the app asks.
 let seq = 0
 type Stored = TimedRecord & { version: number; seq: number }
-type Change = Edit & { opId: string } // what the app sent until v0.69
+type Change = Edit & { opId: string } // what the app sent before the one call
 const records = new Map<string, Stored>()
 const put = (r: Pick<Stored, 'kind' | 'id' | 'data'> & Partial<Stored>) =>
   records.set(r.kind + ':' + r.id, { version: 1, at: 0, movedAt: null, ord: null, deleted: false, ...r, seq: ++seq })
@@ -78,7 +78,7 @@ function push(changes: Change[]) {
   })
   return { now: Date.now(), results, cursor: seq }
 }
-/** The one call, from v0.70. */
+/** The one call. */
 function exchange({ since, edits }: { since: number; edits: Edit[] }) {
   const news = pull(since)
   for (const e of edits) put({ ...e, data: e.data, deleted: !!e.deleted })

@@ -61,7 +61,7 @@ export function writeRun(seed) {
   }
 }
 
-/** The run of a seed, with a device of the next version beside it: it edits, syncs with the one call (sync.exchange,
+/** The run of a seed, with a third device beside it: it edits, syncs with the one call (sync.exchange,
     newer.js) and has the server switch the unit (sync.switchUnit), one to three times. A run of its own: those of
     `writeRun` stay what they were. */
 export function writeRunBeside(seed) {
@@ -380,7 +380,7 @@ const ASSISTANT = { device: { name: 'assistant', skew: 0 }, dead: false }
 // What only the device it runs on knows of.
 const RUNNING = ['start workout', 'log a set', 'finish workout']
 
-// The device that syncs with the one call (newer.js).
+// The third device (newer.js).
 function newer(game, s, say) {
   const d = game.newer
   if (s.do === 'link') {

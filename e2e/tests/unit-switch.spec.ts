@@ -2,7 +2,7 @@
 // meanwhile ends in the new unit too, converted once, and an edit made on either is kept, the last one winning (#442).
 // Runs against the whole dev stack. The profile is in kilograms again at the end.
 import { expect, test, type Page } from '@playwright/test'
-import { device, makeOwner, put, workoutsOnServer, type Device } from '../device.ts'
+import { device, makeOwner, put, workoutIn, workoutsOnServer, type Device } from '../device.ts'
 import { openApp } from '../open-app.ts'
 
 const NOON = Date.UTC(2026, 5, 10, 12)
@@ -125,7 +125,7 @@ test('a unit switch and what the other device changed meanwhile', async ({ brows
 
   // Changed there, then here while another change waits, then switched there, then something else here.
   await a.offline()
-  const notSent = a.page.waitForEvent('requestfailed', r => r.url().includes('sync.push'))
+  const notSent = a.page.waitForEvent('requestfailed', r => !!workoutIn(r, other))
   await edit(a.page, other, 3)
   await notSent
   await edit(b.page, bench, 4)

@@ -40,11 +40,10 @@ export async function fillProfile(base) {
   const { token } = await ask(base, '/api/register/device', { body: OWNER })
   const at = Date.now()
   const workout = { id: 'release-check', d: DAY, name: 'Release check', start: at - 60_000, end: at, entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] }
-  const { results } = await mutate(base, token, 'sync.push', { changes: [
-    { opId: 'release-check-1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
-    { opId: 'release-check-2', kind: 'workout', id: workout.id, baseVersion: 0, at, ord: 0, data: workout },
+  const { written, refused } = await mutate(base, token, 'sync.exchange', { unit: 'kg', since: 0, edits: [
+    { kind: 'workout', id: workout.id, at, ord: 0, movedAt: at, data: workout },
   ] })
-  assert.deepEqual(results.map(r => r.status), ['ok', 'ok'], 'the workout was not saved')
+  assert.deepEqual({ written, refused }, { written: 1, refused: [] }, 'the workout was not saved')
   const meal = 'Release check porridge'
   await mutate(base, token, 'food.diary.add', { date: DAY, mealSlot: 'breakfast', amount: 1, unit: 'serving', sourceKind: 'custom', custom: { name: meal, nutrients: { energy: 350 } } })
   await catalogueLoaded(base, token)
@@ -54,7 +53,7 @@ export async function fillProfile(base) {
 /** Reads back what `fillProfile` left, still signed in. */
 export async function checkProfile(base, left) {
   assert.equal((await query(base, left.token, 'auth.me')).user.name, left.name)
-  const { records } = await query(base, left.token, 'sync.pull', { since: 0 })
+  const { records } = await mutate(base, left.token, 'sync.exchange', { unit: 'kg', since: 0, edits: [] })
   const workout = records.find(r => r.kind === 'workout' && r.id === left.workout && !r.deleted)
   assert.equal(workout?.data.entries[0].sets[0].w, 100, 'the workout is gone')
   const day = await query(base, left.token, 'food.diary.day', { date: left.day })

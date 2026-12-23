@@ -1,15 +1,16 @@
-/* What the simulator finds in the sync as it is, by cause. None is left since the app syncs with the one
-   call (#502). One that is found has the shortest run that shows it, which has to go on failing: once a change of the app puts it right, sync-simulator.test.jsx asks to take the entry out, and
-   from then on that failure counts as a new one.
+/* What the simulator finds in the sync as it is, by cause. None is left since the app syncs with the one call (#502).
+   One that is found gets an entry in KNOWN with its issue and the shortest run that shows it, which has to go on
+   failing: once a change of the app puts it right, sync-simulator.test.jsx asks to take the entry out, and from then on
+   that failure counts as a new one.
 
    Whether a failed run is one of these is found out by playing it without what the cause needs: everything in `needs`
    is left out in turn, and what was wrong has to be gone each time. `kinds` is all it may do. That is still
-   coarse: a new fault that needs the same trouble hides behind it. So the long run also counts them (`often`: how
-   many of the runs 1 to 3000 it was, and `beside` a newer device), and the quick size takes them only in the runs that are named here (`quick`).
+   coarse: a new fault that needs the same trouble hides behind it. So the long run also counts them (`often`: how many
+   of the runs 1 to 3000 it was, and `beside` a third device), and the quick size takes them only in the runs that are
+   named here (`quick`).
    A record that is gone though nobody deleted it would need an entry that says `gone`, and there is none. */
 
 const change = (run, f) => ({ ...run, steps: run.steps.map(f).filter(Boolean) })
-
 
 /** The runs `often` is counted over: 1 to this. */
 export const OFTEN_OF = 3000
@@ -55,7 +56,7 @@ export async function causeOf(run, problems, play) {
   for (const known of fit)
     for (const other of fit)
       if (known !== other && covers(known, other) && (await all(known.needs.flatMap(a => other.needs.map(b => b(a(run))))))) return known
-  // Three of them only beside a newer device: those runs are longer, and switch the unit more often.
+  // Three of them only beside a third device: those runs are longer, and switch the unit more often.
   if (!run.newer) return null
   for (const [i, one] of fit.entries())
     for (const [j, two] of fit.entries())

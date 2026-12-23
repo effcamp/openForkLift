@@ -160,7 +160,7 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
   // 4 and 5.
   const was = ctx.get().S
   let S = a.unit && a.unit.unit !== (was.unit || 'kg') ? inUnit(ctx, r, was, a.unit) : was
-  // An app of before v0.70 writes how it switched after the unit itself. Heard of in between, it seemed to convert.
+  // An app from before the one call writes how it switched after the unit itself. Heard of in between, it seemed to convert.
   const onlyLabel = !!a.unit && S === was && a.unit.at === r.unit?.at && r.unit.convert && !a.unit.convert
   if (onlyLabel) S = { ...convertStateUnit(was, was.unit === 'lb' ? 'kg' : 'lb'), unit: was.unit }
   if (a.unit) r.unit = { unit: a.unit.unit, convert: a.unit.convert, at: a.unit.at }
@@ -179,7 +179,10 @@ function take(ctx: Ctx, r: Recs, sent: Sent, a: Answer): boolean | 'switch' {
     if (r.back && !r.back.all) r.back = { n: r.back.n + Object.keys(r.pending).length, all: true }
   }
   if (S !== was) {
-    excuse(ctx, onlyLabel || (a.unit && a.unit.unit !== (was.unit || 'kg')) ? null : records.map(x => keyOf(x.kind, x.id)))
+    excuse(
+      ctx,
+      onlyLabel || (a.unit && a.unit.unit !== (was.unit || 'kg')) ? null : records.map(x => keyOf(x.kind, x.id))
+    )
     put(ctx, r, S)
   }
   reached(ctx)

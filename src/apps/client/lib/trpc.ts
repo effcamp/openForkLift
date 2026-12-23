@@ -18,7 +18,7 @@ import { foodMessage } from './food-error.ts'
 
 export type { AppRouter, AppRouterInputs, AppRouterOutputs }
 
-/** What a call may say about how it is sent: `trpcClient.sync.push.mutate(input, { context: { alone: true } })`. */
+/** What a call may say about how it is sent: `trpcClient.sync.exchange.mutate(input, { context: { alone: true } })`. */
 export interface CallContext {
   /** In a request of its own, never batched: another call's failure or size can't take it down. */
   alone?: boolean

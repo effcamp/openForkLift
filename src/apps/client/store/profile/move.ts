@@ -43,7 +43,15 @@ const KEYS = {
   skew: 'gym_clock_offset'
 }
 // Nothing reads the last ones any more.
-const ALL_KEYS = [COPY, ...Object.values(KEYS), 'gym_dirty', 'gym_sync', 'gym_state_wids', 'gym_state_owner', 'gym_clock_heard']
+const ALL_KEYS = [
+  COPY,
+  ...Object.values(KEYS),
+  'gym_dirty',
+  'gym_sync',
+  'gym_state_wids',
+  'gym_state_owner',
+  'gym_clock_heard'
+]
 const STATE = 'opengym-state.json'
 const OWNER = 'opengym-state-owner.json'
 const STASHES = 'opengym-stash.json'

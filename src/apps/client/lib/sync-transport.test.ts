@@ -23,7 +23,11 @@ beforeEach(async () => {
   vi.resetModules()
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
     const u = new URL(url, 'http://x')
-    sent.push({ method: init?.method ?? 'GET', path: u.pathname, body: init?.body ? JSON.parse(init.body as string) : null })
+    sent.push({
+      method: init?.method ?? 'GET',
+      path: u.pathname,
+      body: init?.body ? JSON.parse(init.body as string) : null
+    })
     return Promise.resolve(answer(u.pathname))
   })
   ;({ exchange, askForUnit } = await import('./sync-transport.ts'))

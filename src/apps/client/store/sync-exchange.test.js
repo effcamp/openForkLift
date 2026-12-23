@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-/* The one sync call (sync.exchange, #502) among devices that all use it, as the app will from step 6b on: random orders
-   of edits on two of them and by an assistant, with answers lost and late, unit switches and a server put back. The
-   devices are the simulator's own (simulator/newer.js), so nothing here is a known failure: every run has to end well.
+/* The rules of the one sync call (sync.exchange, #502), without the app: random orders of edits on two devices and by an
+   assistant, with answers lost and late, unit switches and a server put back. The devices are the simulator's own
+   (simulator/newer.js), written from the rules, and every run has to end well.
    More of it: VITE_SIM_RUNS=5000 pnpm exec vitest run store/sync-exchange.test.js */
 import { expect, it } from 'vitest'
 import { EDITS, PROFILE, converted, routineOrder, shown } from './simulator/app.js'
@@ -39,7 +39,7 @@ function play(seed) {
   const history = createHistory(first)
   /** Every record there was, and when it was last deleted. */
   const keys = new Map([...first.keys()].map(key => [key, 0]))
-  let backup = server.snapshot()
+  let [backup, backedUp] = [server.snapshot(), w.clock]
   let order = routineOrder(PROFILE)
   /** The places that made it, on the copy of whoever changed it last. */
   const placesOn = records => String([...records].filter(r => r.kind === 'routine' && !r.deleted).map(r => `${r.id} ${r.ord}`).sort())
@@ -94,11 +94,12 @@ function play(seed) {
       devices[by].link = pick(LINKS)
       log.push(`${n}. ${by} is ${devices[by].link}`)
     } else if (act === 20) switchUnit(n)
-    else if (act === 21) { backup = server.snapshot(); log.push(`${n}. a backup`) }
+    else if (act === 21) { [backup, backedUp] = [server.snapshot(), w.clock]; log.push(`${n}. a backup`) }
     else if (act === 22 && restores) {
       const was = shown(server.profile())
       server.putBack(backup)
-      history.notePutBack(was, knownBy(server.profile(), server.recs.values(), keys), all.map(d => knownBy(d.doc(), d.records(), keys)), { byTime: true })
+      const saved = Object.entries(devices).map(([by, d]) => [by, knownBy(d.doc(), d.records(), keys)])
+      history.notePutBack(was, knownBy(server.profile(), server.recs.values(), keys), saved.map(([, shows]) => shows), { at: backedUp, saved, byTime: true })
       order = null
       log.push(`${n}. put back`)
     } else server.noteStart()

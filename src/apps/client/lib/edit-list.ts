@@ -9,7 +9,15 @@
      place in its list each have their own.
 
    The order in which an answer is taken is in store/profile/exchange.ts. */
-import { LIST_KINDS, MAP_KINDS, isRecordField, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
+import {
+  LIST_KINDS,
+  MAP_KINDS,
+  isRecordField,
+  listIds,
+  patchProfile,
+  placeList,
+  splitProfile
+} from './profile-records.ts'
 import type { Kind, RecordPatch } from './profile-records.ts'
 
 type Doc = Record<string, unknown>
@@ -229,12 +237,7 @@ export interface Taken<S> {
 
 /** The server's records taken into a copy, each unless what waits here is later: what is in it by `at`, its place by
     `movedAt`. `then`: both lists as they were when the answer came, so that an edit that lost is known as one. */
-export function takeRecords<S extends object>(
-  S: S,
-  marks: Marks,
-  records: TimedRecord[],
-  then: Marks
-): Taken<S> {
+export function takeRecords<S extends object>(S: S, marks: Marks, records: TimedRecord[], then: Marks): Taken<S> {
   const before = recordsIn(S as Doc, marks, fieldsOf(records.map(r => keyOf(r.kind, r.id))))
   const next = { confirmed: { ...marks.confirmed }, pending: { ...marks.pending } }
   const patches: RecordPatch[] = []

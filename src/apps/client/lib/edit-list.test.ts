@@ -178,7 +178,9 @@ describe('what the server answers', () => {
     const m = inStep(S)
     const mine = { ...S, routines: [{ id: 'r1', name: 'mine' }] }
     noteEdits(S, mine, m, 15)
-    const out = take(mine, m, [rec({ kind: 'routine', id: 'r1', data: { id: 'r1', name: 'theirs' }, ord: 0, movedAt: 10 })])
+    const out = take(mine, m, [
+      rec({ kind: 'routine', id: 'r1', data: { id: 'r1', name: 'theirs' }, ord: 0, movedAt: 10 })
+    ])
     expect(out.S.routines).toEqual([{ id: 'r1', name: 'theirs' }])
     expect(out.lost).toEqual([{ key: 'routine:r1', data: { id: 'r1', name: 'mine' } }])
     expect(countWaiting(m)).toBe(0)
@@ -189,7 +191,9 @@ describe('what the server answers', () => {
     const m = inStep(S)
     const mine = { ...S, routines: [{ id: 'r1', name: 'Pull' }] }
     noteEdits(S, mine, m, 15)
-    const out = take(mine, m, [rec({ kind: 'routine', id: 'r1', data: { name: 'Pull', id: 'r1' }, ord: 0, movedAt: 10 })])
+    const out = take(mine, m, [
+      rec({ kind: 'routine', id: 'r1', data: { name: 'Pull', id: 'r1' }, ord: 0, movedAt: 10 })
+    ])
     expect([out.lost, countWaiting(m)]).toEqual([[], 0])
     expect(out.S).toBe(mine) // the very same copy: nothing to show or save
   })
