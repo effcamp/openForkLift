@@ -132,6 +132,21 @@ test('nutrition reads the weights in kg and the day note as a line', async () =>
   assert.equal(await dayNoteText(db, '2026-12-03'), null)
 })
 
+test('of a day with several weigh-ins nutrition reads the one the profile shows, also in two units', async () => {
+  const day = [
+    { id: 'b', d: '2026-12-01', at: '21:00', w: 82, t: 1 },
+    { id: 'a', d: '2026-12-01', at: '07:00', w: 80, t: 2 },
+    { id: 'c', d: '2026-12-01', at: '23:00', w: 84, t: 0 }
+  ]
+  for (const [bwDaily, weightKg] of [[undefined, 80], ['first', 80], ['last', 84], ['avg', 82]] as const) {
+    await reset()
+    await importProfile(db, { bwDaily, bodyweight: [{ d: '2026-12-01', w: 1, ins: day }] })
+    assert.deepEqual(await weightsKg(db, '2026-12-01', '2026-12-01'), [{ date: '2026-12-01', weightKg }])
+  }
+  await db.$client`update gym.weigh_ins set unit = 'lb', weight = 176.4 where id = 'a'`
+  assert.equal((await weightsKg(db, '2026-12-01', '2026-12-01'))[0]?.weightKg, 82)
+})
+
 test("nutrition reads the scale's body fat by its day", async () => {
   await reset()
   const at = Date.UTC(2026, 11, 2, 12)
@@ -144,10 +159,15 @@ test("nutrition reads the scale's body fat by its day", async () => {
       before: { k: 'fat', t: at, v: 22, d: '2026-12-01', _ts: 1 },
       after: { k: 'fat', t: at, v: 22, d: '2026-12-04', _ts: 1 }
     },
+    bodyweight: [
+      { d: '2026-12-02', ins: [{ id: 'x', d: '2026-12-02', at: '08:00', w: 80, t: at + 500, body: { fat: 20.9 } }] },
+      { d: '2026-12-03', ins: [{ id: 'y', d: '2026-12-03', at: '08:00', w: 80, t: at, body: { fat: 21.4 } }] }
+    ],
     measurements: [{ d: '2026-12-03', t: 1, bodyFat: 15 }]
   })
   assert.deepEqual(await bodyFatDays(db, '2026-12-01', '2026-12-03'), [
     { date: '2026-12-01', pct: 22 },
-    { date: '2026-12-02', pct: 20.5 }
+    { date: '2026-12-02', pct: 20.5 },
+    { date: '2026-12-03', pct: 21.4 }
   ])
 })

@@ -32,7 +32,10 @@
 import { randomBytes } from 'node:crypto'
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
-import { LIST_KINDS, OTHER_UNIT, inNewForm, liftColumns, listIds, placeList, splitProfile } from './records.ts'
+import { correctDay } from '@forklift/core/reading-ids'
+import { dailyModeOf } from '@forklift/core/weigh-ins'
+import { OTHER_UNIT, hasPlace, inNewForm, liftColumns, listIds, namesIn, placeList, placedLists, splitProfile } from './records.ts'
+import { declared, isList } from '@forklift/core/synced'
 import type { Kind, ProfileRecord } from './records.ts'
 import { asUnit, dataIn } from './units.ts'
 import type { Unit } from './units.ts'
@@ -127,6 +130,8 @@ export function invalidChange(c: Partial<Change> | null | undefined): string | n
   if (typeof c.at !== 'number' || !Number.isFinite(c.at)) return 'at required'
   return invalidRecord(c)
 }
+/** The kinds that say in their data which record they are. */
+const NAMED = new Set<Kind>(['weigh_in', 'measurement'])
 function invalidRecord(r: Partial<RecordEdit> | null | undefined): string | null {
   if (!r || typeof r !== 'object') return 'not a record'
   if (!isKind(r.kind)) return 'unknown kind'
@@ -134,6 +139,8 @@ function invalidRecord(r: Partial<RecordEdit> | null | undefined): string | null
   if (r.id.includes('\u0000')) return 'an id cannot hold a NUL'
   if (r.kind === 'map_entry' && !r.id.includes(':')) return 'a map entry id is <map>:<key>'
   if (!r.deleted && !('data' in r)) return 'data or deleted required'
+  // One from before weigh-ins and measurements had an id of their own, which would be a second one of its day.
+  if (!r.deleted && NAMED.has(r.kind) && (r.data as { id?: unknown } | null)?.id !== r.id) return 'it does not say its id'
   return null
 }
 
@@ -238,7 +245,7 @@ async function weigh(sql: AnySql, c: Weighed, cur: Row | null): Promise<{ row: R
 
 /** Waits for every write of records under way, and keeps new ones out until the transaction ends. A
     statement of its own, so that the one after it sees what was committed meanwhile. */
-const lockProfile = (sql: TransactionSql) => sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
+export const lockProfile = (sql: TransactionSql) => sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
 
 /** The unit the profile is in, null when it says none. */
 async function profileUnit(sql: TransactionSql): Promise<string | null> {
@@ -649,11 +656,15 @@ export async function settledCursor(db: Db): Promise<number> {
     writes any: with the profile's lock held, so that no other process writes one between the look and the note.
     What the records themselves say, and not the sequence: a dump can hold a later place of that than of them. */
 export async function noteStart(db: Db): Promise<void> {
-  const id = `${Date.now()}-${randomBytes(6).toString('hex')}`
   await db.$client.begin(async sql => {
     await lockProfile(sql)
-    await sql`insert into core.server_starts (id, cursor) values (${id}, ${await lastSeq(sql)})`
+    await noteStartIn(sql)
   })
+}
+/** The same under the lock that is held, as before anything that gives records a new place in the sequence. */
+export async function noteStartIn(sql: TransactionSql): Promise<void> {
+  const id = `${Date.now()}-${randomBytes(6).toString('hex')}`
+  await sql`insert into core.server_starts (id, cursor) values (${id}, ${await lastSeq(sql)})`
 }
 
 /** How far the records go. */
@@ -791,7 +802,7 @@ async function writeChanged(
   const cur = await readRow(sql, r.kind, r.id)
   // Deleted meanwhile: giving it another place does not bring it back.
   if (left && cur?.deleted_at) return false
-  const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
+  const ord = place !== undefined ? place : hasPlace(r) ? (cur?.ord ?? r.ord) : null
   const live = cur && !cur.deleted_at ? cur : null
   // What the writer left as it was stays so, in the unit it is in: they may have read it converted (loadProfile).
   const is = left && live ? { data: live.data, unit: live.unit } : { data: r.data, unit }
@@ -800,6 +811,23 @@ async function writeChanged(
   const times = timesOnTop(timesOf(cur), at, { edited, moved: place !== undefined && place !== live?.ord })
   await write(sql, { kind: r.kind, id: r.id, ord, ...is }, cur, times)
   return true
+}
+
+/** A writer that knows a day of weigh-ins by its weight alone, and changed that: it is the reading the day's weight comes
+    from that they corrected. */
+export function withDayEdits(before: Record<string, unknown>, after: Record<string, unknown>, at: number) {
+  type Day = { d?: unknown; w?: unknown; ins?: unknown; src?: unknown } | null
+  const daysOf = (S: Record<string, unknown>) => (Array.isArray(S.bodyweight) ? (S.bodyweight as Day[]) : [])
+  const was = new Map(daysOf(before).map(day => [day?.d, day]))
+  const mode = dailyModeOf(after)
+  const days = daysOf(after).map(day => {
+    const old = was.get(day?.d)
+    if (!day || !old || !Array.isArray(day.ins) || !(Number(day.w) > 0)) return day
+    if (day.w === old.w || !same(day.ins, old.ins)) return day
+    const ins = correctDay(day.ins as Record<string, unknown>[], Number(day.w), { mode, t: at })
+    return { ...day, ins }
+  })
+  return days.some((day, i) => day !== daysOf(after)[i]) ? { ...after, bodyweight: days } : after
 }
 
 /** Writes what a writer of the document changed: the records that differ between `before` (the
@@ -816,33 +844,33 @@ export async function writeDiff(
   baseRev?: number
 ): Promise<{ written: number; rev: number }> {
   const old = new Map(recordsOf(before).map(r => [r.kind + '\u0000' + r.id, r]))
-  const now = recordsOf(after)
+  const now = recordsOf(withDayEdits(before, after, at))
   const nowKeys = new Set(now.map(r => r.kind + '\u0000' + r.id))
   return db.$client.begin(async sql => {
     await lockProfile(sql)
     if (baseRev !== undefined && (await readCursor(sql)) !== baseRev) throw new RevisionMoved()
     // The places the records have for every list, so a moved or new item lands between its neighbours.
-    const places = new Map<string, Map<string, number>>()
-    for (const [kind, field] of Object.entries(LIST_KINDS) as [Kind, string][]) {
+    const places = new Map<string, number>()
+    for (const field of placedLists()) {
       const list = Array.isArray(after[field]) ? (after[field] as unknown[]) : []
       if (!list.length) continue
+      const d = declared(field)
+      const { kind } = namesIn(field, isList(d) ? d : undefined)
       const rows = await sql<
         { id: string; ord: number | null }[]
       >`select id, ord from ${sql(TABLE_NAMES[kind])} where deleted_at is null`
       const have = new Map(rows.map(r => [r.id, r.ord]))
-      const ids = listIds(list)
+      const ids = listIds(field, list)
       // An item the writer did not move keeps its place; one it moved is placed again.
-      const stay = notMoved(ids, Array.isArray(before[field]) ? listIds(before[field] as unknown[]) : [])
-      places.set(
-        kind,
-        placeList(ids, id => (stay(id) ? have.get(id) : undefined))
-      )
+      const stay = notMoved(ids, Array.isArray(before[field]) ? listIds(field, before[field] as unknown[]) : [])
+      for (const [id, ord] of placeList(ids, id => (stay(id) ? have.get(id) : undefined)))
+        places.set(kind + '\u0000' + id, ord)
     }
     let n = 0
     const unit = unitOf(after)
     for (const r of now) {
       const prev = old.get(r.kind + '\u0000' + r.id)
-      const place = places.get(r.kind)?.get(r.id)
+      const place = places.get(r.kind + '\u0000' + r.id)
       if (await writeChanged(sql, r, prev, place, { at, unit })) n++
     }
     for (const [key, r] of old) {

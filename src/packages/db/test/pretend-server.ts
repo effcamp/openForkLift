@@ -2,9 +2,10 @@
    a push, a pull and an assistant's write, without the tables. The rules are written here a second time, so
    pretend-server.test.ts gives this one and the real one the same random changes and compares every answer. A rule
    that changes in sync.ts changes here in the same pull request. */
-import { LIST_KINDS, OTHER_UNIT, inNewForm, listIds, placeList } from '../records.ts'
+import { SYNCED, type ListOf } from '@forklift/core/synced'
+import { OTHER_UNIT, hasPlace, inNewForm, listIds, namesIn, placeList, placedLists } from '../records.ts'
 import type { Kind, ProfileRecord } from '../records.ts'
-import { AHEAD, KINDS, invalidChange, invalidEdit, nameOf, recordsOf } from '../sync.ts'
+import { AHEAD, KINDS, invalidChange, invalidEdit, nameOf, recordsOf, withDayEdits } from '../sync.ts'
 import type {
   Change,
   ChangeResult,
@@ -372,26 +373,24 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     /** `writeDiff`: what a writer of the document (an assistant, through an API token) changed in it. */
     writeDiff(before: Doc, after: Doc, at = now()): number {
       const old = new Map(recordsOf(before).map(r => [keyOf(r.kind, r.id), r]))
-      const next = recordsOf(after)
+      const next = recordsOf(withDayEdits(before, after, at))
       const keys = new Set(next.map(r => keyOf(r.kind, r.id)))
-      const places = new Map<string, Map<string, number>>()
-      for (const [kind, field] of Object.entries(LIST_KINDS)) {
+      const places = new Map<string, number>()
+      for (const field of placedLists()) {
         const list = Array.isArray(after[field]) ? (after[field] as unknown[]) : []
         if (!list.length) continue
-        const ids = listIds(list)
-        const stay = notMoved(ids, Array.isArray(before[field]) ? listIds(before[field] as unknown[]) : [])
+        const { kind } = namesIn(field, SYNCED[field] as ListOf)
+        const ids = listIds(field, list)
+        const stay = notMoved(ids, Array.isArray(before[field]) ? listIds(field, before[field] as unknown[]) : [])
         const placeOf = (id: string) => {
           const r = recs.get(keyOf(kind, id))
           return r && !r.deleted ? r.ord : undefined
         }
-        places.set(
-          kind,
-          placeList(ids, id => (stay(id) ? placeOf(id) : undefined))
-        )
+        for (const [id, ord] of placeList(ids, id => (stay(id) ? placeOf(id) : undefined))) places.set(keyOf(kind, id), ord)
       }
       const unit = unitOf(after)
       let n = 0
-      for (const r of next) if (writeChanged(r, old.get(keyOf(r.kind, r.id)), places.get(r.kind)?.get(r.id))) n++
+      for (const r of next) if (writeChanged(r, old.get(keyOf(r.kind, r.id)), places.get(keyOf(r.kind, r.id)))) n++
       for (const [key, r] of old) {
         const cur = recs.get(key)
         if (keys.has(key) || !cur || cur.deleted) continue
@@ -406,7 +405,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
         if (left && place === undefined) return false
         const cur = recs.get(keyOf(r.kind, r.id)) ?? null
         if (left && cur?.deleted) return false
-        const ord = place ?? (r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null)
+        const ord = place ?? (hasPlace(r) ? (cur?.ord ?? r.ord) : null)
         const live = cur && !cur.deleted ? cur : null
         const is = left && live ? { data: live.data, unit: live.unit ?? null } : { data: r.data, unit }
         const c = { kind: r.kind, id: r.id, ord, ...is }

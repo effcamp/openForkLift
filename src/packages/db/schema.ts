@@ -84,6 +84,13 @@ export const serverStarts = core.table('server_starts', {
   cursor: bigint('cursor', { mode: 'number' }).notNull()
 })
 
+/** What a start did once to the records that SQL alone cannot do, by name (weigh-in-ids.ts). It comes and goes with the records
+    in a backup, so a server put back to one from before does it again. */
+export const recordMoves = core.table('record_moves', {
+  id: text('id').primaryKey(),
+  doneAt: timestamp('done_at', { withTimezone: true }).notNull().defaultNow()
+})
+
 /** The profiles of the server: the owner (`data.owner`), and on a server from before the one
     owner rule, the older profiles. `data` is the profile as the gym API keeps it (name, password
     hash, settings); `ord` keeps their order, which decides the owner of such an old server. */

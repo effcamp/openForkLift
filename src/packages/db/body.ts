@@ -8,6 +8,7 @@
 
    The gym keeps a weight in the profile's unit (the `unit` setting, kg or lb), or for a while after a switch in
    the one before it (the record's own `unit`), and a length in cm. */
+import { dailyModeOf, daysFrom } from '@forklift/core/weigh-ins'
 import type { Db } from './index.ts'
 import { applyChanges, TABLE_NAMES } from './sync.ts'
 import type { Change } from './sync.ts'
@@ -23,30 +24,41 @@ export async function weightUnit(db: Db): Promise<'kg' | 'lb'> {
   return row?.unit === 'lb' ? 'lb' : 'kg'
 }
 
-/** The weight of each day from `from` to `to` (YYYY-MM-DD, both included), in kg, oldest first:
-    the day's own value, the last one written when a day has more than one record. */
+/** The weight of each day from `from` to `to` (YYYY-MM-DD, both included), in kg, oldest first: the one of its readings
+    that the profile's daily value picks, as the app shows it (core/weigh-ins.ts). */
 export async function weightsKg(db: Db, from: string, to: string): Promise<{ date: string; weightKg: number }[]> {
   const unit = await weightUnit(db)
-  const rows = await db.$client<{ date: string; weight: number; unit: string | null }[]>`
-    select distinct on (date) to_char(date, 'YYYY-MM-DD') as date, weight, unit
+  const [chosen] = await db.$client<{ data: unknown }[]>`
+    select data from gym.settings where id = 'bwDaily' and deleted_at is null`
+  const rows = await db.$client<{ date: string; data: Record<string, unknown>; weight: number; unit: string | null }[]>`
+    select to_char(date, 'YYYY-MM-DD') as date, data, weight, unit
       from gym.weigh_ins
-     where deleted_at is null and weight > 0 and date between ${from} and ${to}
-     order by date, seq desc`
-  return rows.map(r => ({
-    date: r.date,
-    weightKg: (r.unit ?? unit) === 'lb' ? Math.round((r.weight / LB_PER_KG) * 100) / 100 : r.weight
-  }))
+     where deleted_at is null and weight > 0 and date between ${from} and ${to}`
+  const inKg = rows.map(r => ({ ...r.data, d: r.date, w: (r.unit ?? unit) === 'lb' ? r.weight / LB_PER_KG : r.weight }))
+  const days = daysFrom(
+    inKg.map((data, i) => ({ id: String(i), data })),
+    dailyModeOf({ bwDaily: chosen?.data })
+  )
+  return days.map(day => ({ date: day.d, weightKg: Math.round((day.w ?? 0) * 100) / 100 }))
 }
 
-/** The scale's body fat of each day from `from` to `to`, in %, oldest first: the day's first reading.
-    Only readings the phone gave a day (S.bodyComp `d`), and none typed in Body measurements. */
+/** The scale's body fat of each day from `from` to `to`, in %, oldest first: the day's first reading. It is on a weigh-in
+    (`body`), or by itself from the health hub (S.bodyComp), where the phone gave it a day (`d`). None typed in Body
+    measurements. */
 export async function bodyFatDays(db: Db, from: string, to: string): Promise<{ date: string; pct: number }[]> {
   const rows = await db.$client<{ date: string; pct: number }[]>`
-    select distinct on (data ->> 'd') data ->> 'd' as date, (data ->> 'v')::float as pct
-      from gym.map_entries
-     where deleted_at is null and map = 'bodyComp' and data ->> 'k' = 'fat'
-       and data ->> 'd' between ${from} and ${to}
-     order by data ->> 'd', (data ->> 't')::float`
+    select distinct on (date) date, pct from (
+      select data ->> 'd' as date, (data ->> 'v')::float as pct, (data ->> 't')::float as t
+        from gym.map_entries
+       where deleted_at is null and map = 'bodyComp' and data ->> 'k' = 'fat'
+      union all
+      select to_char(date, 'YYYY-MM-DD'), (data -> 'body' ->> 'fat')::float,
+             coalesce(data -> 'seen' ->> 't', data ->> 't')::float
+        from gym.weigh_ins
+       where deleted_at is null and data -> 'body' ->> 'fat' is not null
+    ) readings
+     where date between ${from} and ${to}
+     order by date, t`
   return rows.map(r => ({ date: r.date, pct: r.pct }))
 }
 
@@ -74,21 +86,6 @@ const MEASURE_FIELD: Record<string, string> = {
   bodyFat: 'bodyFat'
 }
 
-// A place for a new item of a dated list: between the items of the days around it.
-async function ordFor(db: Db, table: string, date: string): Promise<number> {
-  const [r] = await db.$client.unsafe<{ before: number | null; after: number | null }[]>(
-    `select (select max(ord) from ${table} where deleted_at is null and date <= $1) as before,
-            (select min(ord) from ${table} where deleted_at is null and date > $1) as after`,
-    [date]
-  )
-  const before = r?.before ?? null,
-    after = r?.after ?? null
-  if (before != null && after != null) return (before + after) / 2
-  if (before != null) return before + 1
-  if (after != null) return after - 1
-  return 0
-}
-
 async function hasDay(db: Db, kind: Kind, date: string): Promise<boolean> {
   const table = TABLE_NAMES[kind]
   const col = kind === 'day_note' ? 'id' : 'date'
@@ -113,8 +110,8 @@ export async function foldNutritionBody(db: Db): Promise<number> {
     const t = db
     const unit = await weightUnit(t)
     const changes: Change[] = []
-    const add = (kind: Kind, id: string, at: number, data: unknown, ord: number | null) =>
-      changes.push({ opId: `fold:${kind}:${id}`, kind, id, baseVersion: 0, at, ord, data })
+    const add = (kind: Kind, id: string, at: number, data: unknown) =>
+      changes.push({ opId: `fold:${kind}:${id}`, kind, id, baseVersion: 0, at, data })
 
     // Rows copied from openGym (source 'opengym') are the gym's own weigh-ins already.
     const weights = await t.$client<{ date: string; kg: number; at: Date }[]>`
@@ -124,18 +121,12 @@ export async function foldNutritionBody(db: Db): Promise<number> {
       if (await hasDay(t, 'weigh_in', w.date)) continue
       const at = new Date(w.at).getTime()
       const value = round1(unit === 'lb' ? w.kg * LB_PER_KG : w.kg)
-      const id = `${w.date}|${at}`
+      const id = `${w.date}.n${at.toString(36)}`
       add(
         'weigh_in',
         id,
         at,
-        {
-          d: w.date,
-          w: value,
-          t: at,
-          ins: [{ id: `n${at.toString(36)}`, at: null, w: value, t: at, src: 'nutrition' }]
-        },
-        await ordFor(t, 'gym.weigh_ins', w.date)
+        { id, d: w.date, at: null, w: value, t: at, src: 'nutrition' }
       )
     }
 
@@ -153,13 +144,8 @@ export async function foldNutritionBody(db: Db): Promise<number> {
     }
     for (const [date, m] of byDay) {
       if (await hasDay(t, 'measurement', date)) continue
-      add(
-        'measurement',
-        `${date}|${m.at}`,
-        m.at,
-        { d: date, t: m.at, ...m.fields },
-        await ordFor(t, 'gym.measurements', date)
-      )
+      const id = `${date}|${m.at}`
+      add('measurement', id, m.at, { id, d: date, t: m.at, ...m.fields })
     }
 
     const notes = await t.$client<{ date: string; text: string; at: Date }[]>`
@@ -168,7 +154,7 @@ export async function foldNutritionBody(db: Db): Promise<number> {
     for (const n of notes) {
       if (!n.text.trim() || (await hasDay(t, 'day_note', n.date))) continue
       const at = new Date(n.at).getTime()
-      add('day_note', n.date, at, { text: n.text.trim().slice(0, 500), _ts: at }, null)
+      add('day_note', n.date, at, { text: n.text.trim().slice(0, 500), _ts: at })
     }
 
     const results = changes.length ? await applyChanges(t, changes) : []

@@ -9,7 +9,7 @@ test('split: one record per list item, map key and setting; the running workout 
   const ids = (k: string) => recs.filter(r => r.kind === k).map(r => r.id)
   assert.deepEqual(ids('workout'), ['w1', 'w2'])
   assert.deepEqual(ids('routine'), ['r2', 'r1'])
-  assert.deepEqual(ids('weigh_in'), ['2026-12-01|10', '2026-12-01|20', '2026-12-02'])
+  assert.deepEqual(ids('weigh_in'), ['a', 'b', 'c'])
   assert.deepEqual(ids('day_note'), ['2026-12-02'])
   assert.deepEqual(ids('map_entry'), ['exWeights:bench', 'plates:kg'])
   assert.ok(ids('setting').includes('reminder'))
@@ -58,7 +58,8 @@ test('join puts the document back as it was, lists in their order', () => {
     gymNotes: {},
     journalFolders: {},
     activities: {},
-    bodyComp: {}
+    bodyComp: {},
+    weighInsGone: {}
   })
 })
 
