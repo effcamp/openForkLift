@@ -42,7 +42,8 @@ describe('the lists', () => {
         // Brought in by a backup while the server could not be asked: that goes along.
         pending: { 'weigh_in:2026-11-02|7': { at: 0, ord: 1, movedAt: 0, brought: 77 } }
       }),
-      S
+      S,
+      []
     )
     expect(r.confirmed).toEqual({
       'weigh_in:2026-11-01.a': { at: 10 },
@@ -53,16 +54,16 @@ describe('the lists', () => {
     })
     expect(r.pending).toEqual({ 'weigh_in:2026-11-02.0': { at: 0, brought: 77 } })
     // Once more changes nothing.
-    expect(listsInFixedIds(r, inFixedIds(S))).toEqual(r)
+    expect(listsInFixedIds(r, inFixedIds(S), [])).toEqual(r)
   })
 
   it('know when a whole day was deleted, whose readings only the server can name', () => {
     const gone = { at: 50, deleted: true as const }
     // The day is there in another version: it was corrected.
-    expect(deletedDays({ 'weigh_in:2026-11-01|4': gone, 'workout:w': gone }, S)).toBe(false)
-    expect(deletedDays({ 'weigh_in:2026-10-03|1': gone }, S)).toBe(true)
-    expect(deletedDays({ 'weigh_in:2026-10-03.a': gone }, S)).toBe(false) // a name of now
-    const r = listsInFixedIds(recs({ pending: { 'weigh_in:2026-10-03|1': gone } }), S)
+    expect(deletedDays({ 'weigh_in:2026-11-01|4': gone, 'workout:w': gone }, S, [])).toBe(false)
+    expect(deletedDays({ 'weigh_in:2026-10-03|1': gone }, S, [])).toBe(true)
+    expect(deletedDays({ 'weigh_in:2026-10-03.a': gone }, S, [])).toBe(false) // a name of now
+    const r = listsInFixedIds(recs({ pending: { 'weigh_in:2026-10-03|1': gone } }), S, [])
     expect(r.pending).toEqual({})
   })
 })

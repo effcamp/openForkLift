@@ -14,12 +14,12 @@ export const recsShape = z.looseObject({
   pending: times
 })
 
-/** What the versions up to v0.69 knew instead (before.ts), as far as anything still asks: the edits that had no answer yet, each
-    with a hash of what it left, '' for a deletion. `torn`: it is of another moment than the copy. */
+/** What the versions up to v0.69 knew instead (before.ts), as far as anything still asks: the place of each record the server
+    had (`o`), and the edits that had no answer yet, each with a hash of what it left, '' for a deletion. `torn`: it is of another moment than the copy. */
 export const oldRecsShape = z.looseObject({
   owner: z.optional(z.nullable(z.string())),
   server: z.string(),
-  known: z.looseObject({}),
+  known: z.record(z.string(), z.looseObject({ o: z.optional(z.nullable(z.number())) })),
   edits: z.optional(z.record(z.string(), z.looseObject({ at: z.number(), h: z.string() }))),
   torn: z.optional(z.boolean())
 })

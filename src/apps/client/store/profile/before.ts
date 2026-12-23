@@ -3,7 +3,7 @@
 //
 //   - v0.70 and v0.71 had the two lists of today (lib/edit-list.ts), so what waited still waits. Only their weigh-ins went by
 //     other names (fixed-ids.ts).
-//   - The versions before noted the time of each edit that waited: it waits with that. Of all else of their copy it is not
+//   - The versions before noted the time of each edit that waited, but for a new order: it waits with that. Of all else of their copy it is not
 //     known what the server had, so that is written only where the server has nothing.
 //   - Up to v0.65 the save was in several places, not written together. Where the notes are not of the same moment as the
 //     copy, it goes on as one that was brought in while the server could not be asked: where the server has another version,
@@ -20,6 +20,7 @@ import type { Ctx } from './context.ts'
 import { hasData } from './defaults.ts'
 import { deletedDays, listsInFixedIds } from './fixed-ids.ts'
 import { saveNow } from './save.ts'
+import { ownBase } from './session.ts'
 import { oldRecsShape, recsShape } from './shapes.ts'
 import type { Doc, Recs, Save, Stash, Stashes } from './types.ts'
 import { t } from '@forklift/core/i18n'
@@ -45,33 +46,46 @@ export function standing(sync: unknown, S: Doc): Standing {
   if (z.safeParse(recsShape, sync).success) {
     // From v0.70 on. Until all was read once, some of its times were only the latest they could be: those say nothing.
     const { days, before: _, ...r } = sync as Recs & { days?: object; before?: unknown }
+    const known = Object.keys(r.confirmed).filter(key => !r.confirmed[key]?.deleted)
     const sure = Object.entries(r.confirmed).filter(([, c]) => !(c as Confirmed & { guess?: true }).guess)
-    const confirmed = Object.fromEntries(sure)
+    const met = known.length > 0 && !sure.length ? { met: true as const } : {}
     return {
-      sync: listsInFixedIds({ ...r, confirmed }, S),
+      sync: listsInFixedIds({ ...r, ...met, confirmed: Object.fromEntries(sure) }, S, known),
       brought: false,
-      undone: !!days || deletedDays(r.pending, S)
+      undone: !!days || deletedDays(r.pending, S, known)
     }
   }
   const old = z.safeParse(oldRecsShape, sync)
   if (!old.success) return { sync: null, brought: false, undone: false }
   const { owner = null, server, known, edits, torn } = old.data
-  const none: Omit<Recs, 'pending'> = { owner, server, cursor: 0, start: null, read: 0, unit: null, confirmed: {} }
-  if (Object.keys(known).length) none.met = true
+  const none: Omit<Recs, 'pending'> = {
+    ...{ owner, server, cursor: 0, start: null, read: 0, unit: null, confirmed: {} },
+    met: true
+  }
   const times = Object.entries(edits ?? {}).filter(([key]) => !isUnit(key))
   // A backup or a reset may have chosen the unit, or the switch was made without a connection.
   const chosen = edits?.['setting:unit']
   const set = S.unitSet as { convert?: boolean } | undefined
   if (chosen) none.unit = { unit: S.unit === 'lb' ? 'lb' : 'kg', convert: set?.convert !== false, at: chosen.at }
-  if (!edits || torn) return { sync: { ...none, pending: {} }, brought: true, undone: times.some(([, e]) => !e.h) }
-  const here = recordsIn(S, { confirmed: {}, pending: {} })
-  const pending = Object.fromEntries(
-    times.map(([key, { at, h }]) => {
-      const ord = here.get(key)?.ord ?? null
-      return [key, { at, ...(ord === null ? {} : { ord, movedAt: 0 }), ...(h ? {} : { deleted: true as const }) }]
-    })
+  if (!edits || torn || !Object.keys(known).length)
+    return { sync: { ...none, pending: {} }, brought: true, undone: !edits || times.some(([, e]) => !e.h) }
+  const pending: Recs['pending'] = Object.fromEntries(
+    times.map(([key, { at, h }]) => [key, { at, ...(h ? {} : { deleted: true as const }) }])
   )
-  return { sync: listsInFixedIds({ ...none, pending }, S), brought: false, undone: deletedDays(pending, S) }
+  // What was moved had no time of its own: no later than the last edit of the copy.
+  const places = Object.entries(known).flatMap(([key, { o }]) => (o == null ? [] : [[key, { at: 0, ord: o }] as const]))
+  for (const [key, { ord }] of recordsIn(S, { confirmed: Object.fromEntries(places), pending: {} })) {
+    const was = known[key]?.o
+    const moved = was != null && ord !== was
+    if (ord === null || (!moved && !pending[key])) continue
+    pending[key] = { ...(pending[key] ?? { at: 0 }), ord, movedAt: moved ? Number(S._ts) || 0 : 0 }
+  }
+  const names = Object.keys(known)
+  return {
+    sync: listsInFixedIds({ ...none, pending }, S, names),
+    brought: false,
+    undone: deletedDays(pending, S, names)
+  }
 }
 
 // ---------------------------------------------------------------- up to v0.65
@@ -124,6 +138,9 @@ export function isOldThere(): boolean {
   }
 }
 
+/** Its account is known, and nothing else of where it stood: there was no room for that. */
+const notesLost = (owner: string, server: string | null) => ({ owner, server: server ?? '', known: {}, torn: true })
+
 /** What they left in the storage; null when there is nothing. */
 export function oldFromStorage(): Raw | null {
   if (!isOldThere()) return null
@@ -131,7 +148,7 @@ export function oldFromStorage(): Raw | null {
   const owner = get('gym_owner') ?? ''
   const notes = asDoc(get('gym_records'))
   const raw: Raw = {
-    sync: notes && { ...notes, torn: notes.wid !== get('gym_state_wid') },
+    sync: notes ? { ...notes, torn: notes.wid !== get('gym_state_wid') } : owner && notesLost(owner, ownBase()),
     user: asDoc(get('gym_user')) as Save['user'],
     owner,
     ownerName: get('gym_owner_name') ?? '',
@@ -159,13 +176,22 @@ export async function oldFromPhone(): Promise<Raw | null> {
     await readOld(PAIRING)
   ]
   const here = oldFromStorage()
-  if (!here && !file && !kept && !pairing) return null
+  const unread = file ? null : await readFile(STATE)
+  if (!here && !file && !kept && !pairing && !unread) return null
   const raw: Raw = here ?? {}
+  if (unread && setAsideText(unread, raw.owner ?? '')) raw.aside = (raw.aside ?? 0) + 1
   const base = typeof pairing?.base === 'string' ? pairing.base : ''
   if (base) raw.pairing = { base }
   if (base && typeof pairing?.token === 'string') await keepToken(pairing.token, base)
   raw.user ??= (pairing?.user ?? null) as Save['user']
   raw.stashes = { ...(kept as Stashes | null), ...raw.stashes }
+  // Where the storage had no room for the notes, they went into a file.
+  if (here?.owner && localStorage.getItem('gym_records') === null) {
+    const its = [of, of?.before as Doc | null | undefined].find(
+      x => x?.owner === here.owner && x?.ts === (raw.S as Doc)?._ts
+    )
+    raw.sync = its?.sync ?? notesLost(here.owner, base)
+  }
   return file && (hasData(file) || file.active) ? withFile(raw, file, of) : raw
 }
 
@@ -181,7 +207,7 @@ function withFile(raw: Raw, file: Doc, of: Doc | null): Raw {
       S: file,
       user: raw.user ?? { id: owner },
       owner,
-      sync: { owner, server: base, known: {}, torn: true }
+      sync: notesLost(owner, base)
     }
   if (!S && !owner && !raw.user && !base) return { ...raw, S: file }
   if (Number(S?._ts) >= Number(file._ts)) return raw

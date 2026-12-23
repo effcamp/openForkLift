@@ -200,7 +200,6 @@ function leftBy(game, d, { server, phones }, { old, skew }) {
   const how = { at: w.clock - 90_000, timed: true }
   noteEdit(game, d.name, [got, withBack(got, is)], how)
   noteEdit(game, d.name, [withBack(got, is), is], { ...how, firm: false })
-  game.history.put(editedWithDay(shown(got), shown(is)), { was: {}, is: {} }, { ...how, by: d.name })
   d.session = old.state !== 'signedOut'
   d.link = old.state === 'signedOut' ? 'up' : old.link
   d.clockKnown = !skew[0]
@@ -218,12 +217,6 @@ function withBack(got, is) {
     days.set(d, { ...here, w: all[0].w, ins: all })
   }
   return { ...is, bodyweight: [...days.values()] }
-}
-// And an edit of one reading was one of all that its day still had.
-function editedWithDay(was, is) {
-  const dayOf = key => /^weigh-in ([\d-]+)\./.exec(key)?.[1]
-  const changed = new Set([...was.keys(), ...is.keys()].filter(key => was.get(key)?.t !== is.get(key)?.t || was.get(key)?.n !== is.get(key)?.n).map(dayOf))
-  return [...is].filter(([key, r]) => dayOf(key) && changed.has(dayOf(key)) && r.t === was.get(key)?.t).map(([key, r]) => ({ key, was: was.get(key), is: r, firm: true }))
 }
 
 // Before anybody signs in here. What of it counts, the question at the sign-in decides.

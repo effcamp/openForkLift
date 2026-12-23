@@ -3,15 +3,19 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
-## After 1.2.1: a server from before 0.1.0 has to start 1.2.1 once
+## The release after 1.2: no way back to an older version
 
-Newer versions no longer take in what a server kept before the profile was in the database: openGym's and ForkLift's own
-profile file (`data/state-<id>.json`), and the weigh-ins, measurements and day notes that the food part had for itself. Start
-1.2.1 once on the way (`FORKLIFT_VERSION=1.2.1` in `.env`, then `docker compose up -d`), and the newer version after it. Servers that ran any
-version since 0.1.0 have nothing to do.
+It takes tables and columns out of the database that only older versions used, so 1.2 and older don't run on that database any more. To
+go back, put back a backup of the database from before the update.
 
-A server that skipped it loses nothing: the file stays where it is, the api's log says so, and the food part's tables stay while anything is in them.
-The profile file can also be brought in by hand as a backup, in the app under Settings, Data & backup.
+**A server from before 0.1.0** has to start 1.2 once before it: newer versions no longer take in what a server kept before the profile
+was in the database. That is openGym's and ForkLift's own profile file (`data/state-<id>.json`), and the weigh-ins, measurements and
+day notes that the food part had for itself. Set `FORKLIFT_VERSION` in `.env` to the last 1.2 release, run `docker compose up -d`, and update
+after that. Servers that ran any version since 0.1.0 have nothing to do.
+
+Where that was skipped, nothing is deleted. The profile file stays where it is and the api's log says so: import it in the app as a backup, under
+Settings, Data & backup. The food part's tables stay while anything is in them, but only an older version reads them, on a backup of the database
+from before the update.
 
 ## The release with readable health data: a longer first start
 

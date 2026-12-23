@@ -59,7 +59,7 @@ themselves with a later release ([below](#old-images)).
 GHCR never deletes an image by itself. So after each release the *Clean images* workflow
 (`scripts/clean-images.mjs`) leaves two versions of every image, **the latest release and the one before
 it**, and deletes the rest: older releases, old `-rc` images and untagged leftovers. A server can go back one
-version with `FORKLIFT_VERSION=X.Y.Z`; anything older has to be built from its tag. Git tags and
+version with `FORKLIFT_VERSION=X.Y.Z`, unless [UPGRADING.md](UPGRADING.md) says that a release changed the database too much for that; anything older has to be built from its tag. Git tags and
 GitHub Releases all stay.
 
 It leaves images newer than the latest release alone, and deletes nothing when `:stable` isn't the latest

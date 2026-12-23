@@ -58,7 +58,7 @@ rules wrong.
 
 - A backup is exported, and imported later: that one, or one of two that are there from the start, in kg and in lb. The answer is "Merge them in" or "Replace anyway", at once or only after other things have happened.
 - Everything is reset. A sign-in ends, somebody signs in again, or as another account in between.
-- In three of ten the phone starts with the save of v0.65.1, v0.69.0 or v0.71.4 (`store/old-saves`), in one of the states it was left in. Up to v0.71 a day of weigh-ins was one record, and the simulator judges those days so: a reading whose whole day was deleted and not sent may be back (the app says so), and an edit of one reading was one of all in its day. In three of ten one device was used without an account before, in a third of those in lb, and the question at its sign-in gets either answer. In half of them
+- In three of ten the phone starts with the save of v0.65.1, v0.69.0 or v0.71.4 (`store/old-saves`), in one of the states it was left in. Up to v0.71 a day of weigh-ins was one record, and the simulator judges those days so: a reading whose whole day was deleted and not sent may be back (the app says so). In three of ten one device was used without an account before, in a third of those in lb, and the question at its sign-in gets either answer. In half of them
   the app is stopped at one of the next writes: it has to ask again, or to be through with it.
 
 What an import, a reset and that question are supposed to do is written down in one place, at the top of `simulator/backups.js`. It is

@@ -213,11 +213,12 @@ the old one, forces it to the disk and renames it. In a browser it is the localS
 | From | What becomes of it |
 |---|---|
 | v1.0 and later | It is this save |
-| v0.70 to v0.71.4 | The two lists stay as they are. An edit of a day of weigh-ins becomes one of each reading. A whole day that was deleted and not sent comes back, and that is said |
-| v0.65.1 to v0.69 | The edits that waited, and the deletions, keep the time that version noted. All else goes with `at: 0`, so the server's stands. A new order that was not sent is lost |
+| v0.70 to v0.71.4 | The two lists stay as they are. An edit of a day of weigh-ins becomes one of each reading that was touched. A whole day that was deleted and not sent may be back, and that is said |
+| v0.65.1 to v0.69 | The edits that waited, and the deletions, keep the time that version noted, and a new order gets that of the copy. All else goes with `at: 0`, so the server's stands. Days of weigh-ins as above |
 | v0.65.0 and before | The same, when what it knew is of the same moment as the copy. If not, all goes with `at: 0`: where the server has another version that one stands, and this one is set aside, and that is said |
 
 - Up to v0.65.0 the phone had a second copy in a file. When that is later than the other one, or nothing says whose it is, it is kept, and Settings offers to save it as a backup file.
+- None of them knew the server's times, so such a copy says itself that it was in step once (`met`). Taken for one that never synced, it would be added to the account anew.
 - The old save stays where it is until the new one is saved (`dropOld`).
 - `store/old-saves.test.jsx` opens saves that v0.61.1 to v0.71.4 wrote, with edits waiting and a running workout, and stops the app at every write.
 - Backup files of every version can be opened.

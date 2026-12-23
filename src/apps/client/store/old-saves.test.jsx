@@ -184,6 +184,38 @@ describe.each(RELEASES)('a phone with %s, updated to this version', release => {
     expect(oldOf(d)).toEqual({})
   })
 
+  it('the storage had no room for what the sync knew: that is in the file then, and all of it gets there', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const of = JSON.parse(d.files.get('DATA/opengym-state-owner.json'))
+    d.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: of.owner, ts: of.ts, sync: JSON.parse(d.storage.get('gym_records')) }))
+    d.storage.delete('gym_records')
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(oldOf(d)).toEqual({})
+  })
+
+  it('and it is not there either, as in a browser: nothing is lost, and what may be back is said', async () => {
+    for (const got of [true, false]) {
+      const { w, d } = phone(release, 'waiting', { got })
+      d.storage.delete('gym_records')
+      await start(w, d)
+      await online(w, d)
+      expectNothingLost(w, d, stateIn('waiting'))
+      expect(sim.toasts).toContainEqual(expect.stringMatching(UNDONE))
+    }
+  })
+
+  it('an old file that cannot be read, and nothing in the storage: its text is kept', async () => {
+    const { w, d } = phone(release, 'waiting', { evicted: true })
+    const text = d.files.get('DATA/opengym-state.json').slice(0, -20)
+    d.files.set('DATA/opengym-state.json', text)
+    await start(w, d)
+    await online(w, d)
+    expect([...d.storage.values()]).toContain(text)
+    expect(notes(copyOf(d.process))).toEqual(notes(w.server.profile()))
+  })
+
   it('a file that is later than the storage, or nobody\'s: it is kept beside it, to save as a backup, and that is said', async () => {
     for (const evicted of [false, true]) {
       const { w, d } = phone(release, 'waiting', { evicted })
@@ -306,6 +338,18 @@ describe.each(['v0.65.1', 'v0.69.0'])('a phone with the one save of %s, updated 
     expectAll(w, d, [true, true, true])
     expect(inFile(d).sync.pending).toEqual({})
     expect(w.inside(d.process, () => says(d).setAsideList())).toEqual({ pieces: [], copies: [] })
+  })
+
+  it('put in another order without a connection: it stays so', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const save = JSON.parse(d.files.get(FILE))
+    save.S.routines.reverse()
+    save.S._ts = w.clock - 1000
+    d.files.set(FILE, JSON.stringify(save))
+    await start(w, d)
+    await online(w, d)
+    expect(w.server.profile().routines.map(r => r.name)).toEqual(['Pull B', 'Push'])
+    expect(copyOf(d.process).routines.map(r => r.name)).toEqual(['Pull B', 'Push'])
   })
 
   it.each(['waiting', 'stoppedWriting', 'stoppedMoving'])('%s: all of it gets to the server, whether or not the batch had, also stopped at any write until then', async state => {
@@ -588,17 +632,48 @@ describe('a phone with v0.71.4 whose weigh-ins wait, updated to this version', (
     expect(read(copyOf(d.process)).map(([id]) => id).sort()).toEqual(ids)
   })
 
-  // A day was one record then, so its readings go by when the day was last edited.
-  it('a day edited here after another device had edited it stands as it is here', async () => {
+  it('and what it did to a reading that was not touched here, on a day that was edited here', async () => {
     const { w, d } = phone('v0.71.4', 'waiting')
     const S = w.server.profile()
     const next = JSON.parse(JSON.stringify(S))
+    // "b" of the 21st is deleted there and "g" of the 26th corrected, before the edits of this phone.
     next.bodyweight.find(b => b.d === '2026-11-21').ins.splice(1, 1)
     next.bodyweight.find(b => b.d === '2026-11-26').ins[0].w = 70
     w.server.writeDiff(S, next, w.server.recs.get('weigh_in:2026-11-21.b').at + 1)
     await start(w, d)
     await online(w, d)
+    const want = ALL.filter(([id]) => id !== '2026-11-21.b').map(r => (r[0] === '2026-11-26.g' ? [r[0], r[1], 70] : r))
+    expect(sorted(read(w.server.profile()))).toEqual(want)
+    expect(sorted(read(copyOf(d.process)))).toEqual(want)
+  })
+
+  it('one that was deleted and weighed again the same day may be back beside the new one, and that is said', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting')
+    const save = JSON.parse(d.files.get('DATA/forklift-save.json'))
+    for (const key of Object.keys(save.sync.pending)) if (key.startsWith('weigh_in:') && !key.includes('2026-11-24')) delete save.sync.pending[key]
+    for (const day of w.server.profile().bodyweight) if (!save.S.bodyweight.some(b => b.d === day.d)) save.S.bodyweight.push({ ...day, t: 1000 })
+    d.files.set('DATA/forklift-save.json', JSON.stringify(save))
+    await start(w, d)
+    await online(w, d)
+    expect(read(w.server.profile()).filter(([, day]) => day === '2026-11-24').map(([, , kg]) => kg)).toEqual([86, 86.5])
+    expect(sim.toasts).toEqual([expect.stringMatching(UNDONE)])
+  })
+
+  // v0.70 took the times over from the version before as guesses, until it had read everything once.
+  it('opened only without a connection since v0.69, and its session has ended: what was deleted goes, and nothing is set aside', async () => {
+    const { w, d } = phone('v0.71.4', 'waiting', { got: false })
+    const save = JSON.parse(d.files.get('DATA/forklift-save.json'))
+    for (const t of Object.values(save.sync.confirmed)) t.guess = true
+    save.sync.cursor = 0
+    d.files.set('DATA/forklift-save.json', JSON.stringify(save))
+    d.link = 'up'
+    d.session = false
+    await start(w, d)
+    await online(w, d)
+    expect(mustSignIn(d.process)).toBe(true)
+    w.inside(d.process, () => signIn(d.process))
+    await online(w, d)
+    expect(notes(w.server.profile())).toEqual(NOTES)
     expectReadings(w, d)
-    expect(copyOf(d.process).bodyweight.find(b => b.d === '2026-11-26').ins[0].w).toBe(88)
   })
 })

@@ -75,7 +75,7 @@ export async function startRecords({
   const r = records()
   if (r && file && fs.existsSync(file) && !(await r.mod.hasProfile(r.db).catch(() => true)))
     log.error(
-      `records: ${path.basename(file)} has a profile from before ForkLift kept it in the database, and this version does not take it in. Start v1.2.1 once, or import the file in the app as a backup.`
+      `records: ${path.basename(file)} has a profile from before ForkLift kept it in the database, and this version does not take it in. Import the file in the app as a backup (docs/UPGRADING.md).`
     )
   await refreshProfile()
   started = true
