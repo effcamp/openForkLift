@@ -44,9 +44,12 @@ function putAway(today: string) {
 /** The answers as one line: each question's icon and the word chosen. */
 function Folded({ form, onOpen, focus }: { form: DayForm; onOpen: () => void; focus: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
-  // The button that was tapped last has folded away: a keyboard or a screen reader goes on from here.
+  // The button that was tapped last has folded away: a keyboard or a screen reader goes on from here, and the line, which is
+  // where the top of the card was, stays in sight.
   useEffect(() => {
-    if (focus) ref.current?.focus({ preventScroll: true })
+    if (!focus) return
+    ref.current?.focus({ preventScroll: true })
+    ref.current?.scrollIntoView({ block: 'nearest' })
   }, [focus])
   const places = SPOTS.filter(s => form.where.includes(s.id)).map(s => t(s.name))
   const said = FORM_KEYS.flatMap(k => {
