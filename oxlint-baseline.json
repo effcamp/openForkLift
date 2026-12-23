@@ -1303,9 +1303,6 @@
   "src/apps/client/test/sheets.dumbbells.test.jsx": {
    "typescript(unbound-method)": 1
   },
-  "src/apps/client/test/sheets.effort-picker.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
   "src/apps/client/test/sheets.ex-unit.test.jsx": {
    "typescript(no-floating-promises)": 3
   },
