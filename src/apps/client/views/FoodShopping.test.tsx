@@ -28,6 +28,7 @@ it('keeps a tick after the page was left', async () => {
   expect(readTicks(todayISO())).toEqual({})
 })
 
+const DAY = '2026-12-22'
 const line = (quantity: number | null, times = 1, name = 'Oats', foodId: string | null = null): ShoppingItem => ({
   name,
   foodId,
@@ -67,22 +68,29 @@ it('opens a ticked line again for what it grew by', async () => {
 
 it('judges two foods of one name together, and shows each whole when they grew', () => {
   const both = [line(100, 1, 'Milk', 'a'), line(300, 1, 'Milk', 'b')] as [ShoppingItem, ShoppingItem]
-  const ticks = tick({}, both[0], both, '2099-01-01')
-  expect(both.map(i => toBuy(ticks, i, both))).toEqual([null, null])
+  const ticks = tick({}, both[0], both, DAY, '2099-01-01')
+  expect(both.map(i => toBuy(ticks, i, both, DAY))).toEqual([null, null])
   const more = [both[0], line(400, 2, 'Milk', 'b')]
-  expect(more.map(i => toBuy(ticks, i, more))).toEqual(more)
+  expect(more.map(i => toBuy(ticks, i, more, DAY))).toEqual(more)
+})
+
+it('shows the whole of a line that grew after the day it was ticked: what was bought may be eaten', () => {
+  const ticks = tick({}, line(100), [line(100)], DAY, '2026-12-29')
+  expect(toBuy(ticks, line(150), [line(150)], DAY)).toEqual(line(50))
+  expect(toBuy(ticks, line(150), [line(150)], addDays(DAY, 1))).toEqual(line(150))
+  expect(toBuy(ticks, line(100), [line(100)], addDays(DAY, 1))).toBeNull()
 })
 
 it('keeps a tick of an earlier version, which knew no amount', () => {
   localStorage.setItem('forklift.food.shopping', JSON.stringify({ 'Oats|g': '2026-12-25' }))
   const ticks = readTicks('2026-12-24')
-  expect(toBuy(ticks, line(900), [line(900)])).toBeNull()
-  expect(tick(ticks, line(900), [line(900)], '2026-12-27')).toEqual({})
+  expect(toBuy(ticks, line(900), [line(900)], '2026-12-24')).toBeNull()
+  expect(tick(ticks, line(900), [line(900)], '2026-12-24', '2026-12-27')).toEqual({})
 })
 
 it('lets go of a tick once the last day it was for has come', () => {
-  const to = addDays('2026-12-22', 3)
-  tick({}, line(350, 5), [line(350, 5)], to)
-  expect(readTicks('2026-12-24')).toEqual({ 'Oats|g': { to, quantity: 350, times: 5 } })
+  const to = addDays(DAY, 3)
+  tick({}, line(350, 5), [line(350, 5)], DAY, to)
+  expect(readTicks('2026-12-24')).toEqual({ 'Oats|g': { on: DAY, to, quantity: 350, times: 5 } })
   expect(readTicks('2026-12-25')).toEqual({})
 })

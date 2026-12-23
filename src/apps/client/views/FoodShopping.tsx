@@ -79,7 +79,7 @@ export default function FoodShopping() {
         <div className="sect-b fnum-shop">
           {items.map(i => {
             const k = shoppingKey(i)
-            const open = toBuy(done, i, items)
+            const open = toBuy(done, i, items, today)
             const on = !open
             return (
               <button
@@ -87,7 +87,7 @@ export default function FoodShopping() {
                 type="button"
                 className={'lrow tap fnum-row' + (on ? ' fnum-done' : '')}
                 aria-pressed={on}
-                onClick={() => setDone(tick(done, i, items, days.to))}
+                onClick={() => setDone(tick(done, i, items, today, days.to))}
               >
                 <span className={'fnum-box' + (on ? ' on' : '')} aria-hidden="true">
                   {on && <Icon name="check" />}
