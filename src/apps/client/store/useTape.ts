@@ -28,6 +28,8 @@ interface TapeStore {
   /** It was on at least once since the app was opened, so there are details to copy. */
   used: boolean
   live: { cm: number; around: boolean } | null
+  /** Where the last value came from, until the tape has moved from there. */
+  taken: number | null
   /** The last press, when it became no value. */
   refused: { why: Refused; cm: number } | null
 }
@@ -39,14 +41,13 @@ export const useTape = create<TapeStore>()(() => ({
   ended: false,
   used: false,
   live: null,
+  taken: null,
   refused: null
 }))
 const { setState: set, getState: get } = useTape
 
 let round = 0
 let hooked = false
-/** Where the last value came from, until the tape has moved from there. */
-let taken: number | null = null
 let takenAt = 0
 /** The spot on the screen: takes the value, or says why not. */
 let spot: ((cm: number) => Refused | null) | null = null
@@ -65,13 +66,12 @@ export function onTapePress(take: (cm: number) => Refused | null): () => void {
 export function tapeStays(): void {
   const { live } = get()
   if (!live) return
-  taken = live.cm
+  set({ taken: live.cm })
   takenAt = Date.now()
 }
 /** The last value was taken back, so the same place may be measured again. */
 export function tapeAgain(): void {
-  taken = null
-  set({ refused: null })
+  set({ taken: null, refused: null })
 }
 
 function take(cm: number): void {
@@ -82,9 +82,8 @@ function take(cm: number): void {
     vibrate([60, 80, 60])
     return
   }
-  taken = cm
   takenAt = Date.now()
-  set({ refused: null })
+  set({ taken: cm, refused: null })
   // Nobody looks at the phone while pressing.
   beep(sound, 880, 0.12)
   vibrate(60)
@@ -96,7 +95,7 @@ export function takeRefused(): void {
 }
 
 function pressed(p: TapePress): void {
-  const why = whyNoValue(p, taken)
+  const why = whyNoValue(p, get().taken)
   if (!why) {
     take(p.cm)
     return
@@ -106,18 +105,21 @@ function pressed(p: TapePress): void {
 }
 
 function shows(cm: number, around: boolean): void {
-  if (hasMoved(taken, cm)) taken = null
-  const { refused } = get()
+  const { refused, taken } = get()
   // What was wrong is over once the tape is somewhere else. Only a wrong zero stays wrong.
   const over = refused && refused.why !== 'zero' && (refused.why === 'straight' ? around : hasMoved(refused.cm, cm))
-  set({ live: { cm, around }, ...(over ? { refused: null } : {}) })
+  set({
+    live: { cm, around },
+    ...(hasMoved(taken, cm) ? { taken: null } : {}),
+    ...(over ? { refused: null } : {})
+  })
 }
 
 function heard(e: TapeEvent): void {
   if (!get().on || e.round !== round) return
   switch (e.is) {
     case 'state':
-      if (e.where === 'connected' && Date.now() - takenAt >= OFF_MS) taken = null
+      if (e.where === 'connected' && Date.now() - takenAt >= OFF_MS) set({ taken: null })
       set({
         where: e.where,
         trouble: e.trouble,
@@ -141,9 +143,18 @@ function heard(e: TapeEvent): void {
 export async function startTape(): Promise<void> {
   if (get().on) return
   const mine = ++round
-  taken = null
   unlock(useStore.getState().S.sound)
-  set({ on: true, used: true, seen: false, ended: false, where: 'looking', trouble: '', live: null, refused: null })
+  set({
+    on: true,
+    used: true,
+    seen: false,
+    ended: false,
+    where: 'looking',
+    trouble: '',
+    live: null,
+    taken: null,
+    refused: null
+  })
   try {
     const h = await scalePlugin()
     if (!h) throw new Error('no plugin')
@@ -167,7 +178,6 @@ export function stopTape(): void {
     return
   }
   round++
-  taken = null
   set({ on: false, ended: false, live: null, refused: null })
   void scalePlugin()
     .then(h => h?.p.tapeStop())
@@ -184,6 +194,6 @@ export async function tapeDetails(): Promise<string | null> {
 export function _resetTape(): void {
   round = takenAt = 0
   hooked = false
-  taken = spot = null
+  spot = null
   set({ ...useTape.getInitialState() }, true)
 }

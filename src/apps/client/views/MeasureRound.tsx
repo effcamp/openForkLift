@@ -38,7 +38,7 @@ import { everyLabel, saveCheckinReminder } from '../components/CheckinReminder.t
 import { PageHeader } from '../components/PageHeader.tsx'
 import { useKeepsPlaces, useSpotPhoto } from '../components/spot-photo.ts'
 import { SpotPhoto } from '../components/SpotPlace.tsx'
-import { SpotTape, TapeButton, TapeDetails } from '../components/SpotTape.tsx'
+import { SpotTape, TapeButtons, TapeDetails } from '../components/SpotTape.tsx'
 import TapeSpot from '../components/TapeSpot.tsx'
 import { Button, NumberField, Row, Section, Switch } from '../components/ui.tsx'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -518,7 +518,7 @@ function Spot({
           </div>
         </>
       )}
-      <TapeButton />
+      <TapeButtons />
       <div className="mround-acts">
         {back && (
           <Button variant="ghost" className="dim" icon="chevronLeft" onClick={back}>
@@ -620,7 +620,9 @@ function Done({
           {t('Measure more spots')}
         </Button>
       )}
-      <TapeDetails />
+      <div className="mround-tape-acts">
+        <TapeDetails />
+      </div>
       <Schedule S={S} keys={measured} />
       <div style={{ height: 16 }} />
       <Button variant="primary" onClick={() => void nav('/measurements')}>

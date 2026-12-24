@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { fmtNum } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { toMeasurementDisplay } from '@forklift/core/measurements'
+import { hasMoved } from '@forklift/core/tape'
 import { openAppSettings } from '../lib/app-settings.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { allowScale, enableBluetooth, refreshScale, useScale } from '../store/useScale.ts'
@@ -20,16 +21,27 @@ function useSupported(): boolean {
   return supported === true
 }
 
-/** The way to the tape, where there is one: below the field, out of the way of who types. */
-export function TapeButton() {
+/** Below the field, out of the way of who types: the way to the tape where there is one, and back. */
+export function TapeButtons() {
   const supported = useSupported()
   const on = useTape(s => s.on)
   const ended = useTape(s => s.ended)
-  if (!supported || on || ended) return null
+  if (!supported) return null
   return (
-    <Button size="sm" variant="ghost" className="mround-place" icon="ruler" onClick={() => void startTape()}>
-      {t('Use a Bluetooth tape')}
-    </Button>
+    <div className="mround-tape-acts">
+      {on ? (
+        <Button size="sm" variant="ghost" icon="xmark" onClick={stopTape}>
+          {t('Without the tape')}
+        </Button>
+      ) : (
+        !ended && (
+          <Button size="sm" variant="ghost" icon="ruler" onClick={() => void startTape()}>
+            {t('Use a Bluetooth tape')}
+          </Button>
+        )
+      )}
+      <TapeDetails />
+    </div>
   )
 }
 
@@ -60,8 +72,7 @@ const REFUSED: Record<Refused, (length: string) => string> = {
   straight: () => t('Nothing was taken: the tape measures straight, not around you.'),
   range: length => t('{0} looks off, so it was not taken.', length),
   first: length => t('The tape was only just heard. Press its button again to take {0}.', length),
-  still: length =>
-    t('Not taken: the tape is still where the last value came from. Take it off first. It says {0}.', length),
+  still: () => t('Not taken: the tape is still where the last value came from. Take it off first.'),
   measured: () => t('Not taken: this spot has its value. Tap “Measure again” first.'),
   typed: () => t('Not taken: there is a number in the field. Save it or clear it first.'),
   covered: length => t('{0} was not taken, because something else was open.', length)
@@ -110,47 +121,40 @@ function Waiting(): ReactNode {
 
 /** The tape at the top of a spot, while it is on. `unit`: the app's own, whatever the tape's display is set to. */
 export function SpotTape({ unit }: { unit: 'cm' | 'in' }) {
-  const { on, ended, live, refused } = useTape()
+  const { on, ended, live, taken, refused } = useTape()
   if (!on)
     return ended ? (
       <div className="mround-tape">
         <p>{t('Not looking for the tape any more. You can type, or look for it again.')}</p>
-        <div className="mround-tape-acts">
-          <Button size="sm" variant="tinted" onClick={() => void startTape()}>
-            {t('Look again')}
-          </Button>
-          <TapeDetails />
-        </div>
+        <Button size="sm" variant="tinted" onClick={() => void startTape()}>
+          {t('Look again')}
+        </Button>
       </div>
     ) : null
   const length = (cm: number) => `${fmtNum(toMeasurementDisplay(cm, unit, null))} ${unit}`
   const straight = live && !live.around
   return (
     <div className="mround-tape">
-      {live && !straight ? (
+      {!live && <Waiting />}
+      {live?.around && (
         <p className="mround-value">
-          {fmtNum(toMeasurementDisplay(live.cm, unit, null))} <i>{unit}</i>
+          {/* Always with its decimal, or the number would jump about while it moves. */}
+          {toMeasurementDisplay(live.cm, unit, null)?.toFixed(1)} <i>{unit}</i>
         </p>
-      ) : (
-        !live && <Waiting />
       )}
       {straight && <p>{t('The tape measures straight, not around you. Hold its M button until it switches over.')}</p>}
       {/* The moving number is not read out, only what became of a press. */}
       <output>
         {refused && !(straight && refused.why === 'straight') ? REFUSED[refused.why](length(refused.cm)) : ''}
       </output>
-      {live && !straight && !refused && <p className="mround-last">{t('Press the tape’s button to take it.')}</p>}
-      <div className="mround-tape-acts">
-        {refused && ['first', 'still', 'covered'].includes(refused.why) && (
-          <Button size="sm" variant="tinted" onClick={takeRefused}>
-            {t('Take {0}', length(refused.cm))}
-          </Button>
-        )}
-        <Button size="sm" variant="ghost" icon="xmark" onClick={stopTape}>
-          {t('Without the tape')}
+      {live?.around && !refused && live.cm > 0 && hasMoved(taken, live.cm) && (
+        <p className="mround-last">{t('Press the tape’s button to take it.')}</p>
+      )}
+      {refused && ['first', 'still', 'covered'].includes(refused.why) && (
+        <Button size="sm" variant="tinted" onClick={takeRefused}>
+          {t('Take {0}', length(refused.cm))}
         </Button>
-        <TapeDetails />
-      </div>
+      )}
     </div>
   )
 }

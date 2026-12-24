@@ -48,10 +48,11 @@
 .mround-tape{padding:12px 16px;border-radius:var(--r-card);background:var(--surface)}
 .mround-tape p{margin:0;line-height:1.4}
 .mround-tape>.btn{width:auto;margin-top:8px}
-.mround-tape .mround-value{font-size:4rem;line-height:1.1}
+.mround-tape .mround-value{font-size:5rem;line-height:1.05}
 .mround-tape output{display:block;line-height:1.4}
 .mround-tape-acts{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:8px}
-.mround-tape-acts .btn{width:auto;min-height:44px}
+.mround-tape-acts:empty{display:none}
+.mround-tape-acts .btn{width:auto;min-height:44px;padding-inline:2px}
 .mround.taping .tape-spot svg,.mround.taping .spot-photo img{max-height:min(24vh,180px)}
 
 /* Where the tape was: one's own picture beside the drawing, and the sheet for it (sheets/SpotPlaceSheet.tsx). */
