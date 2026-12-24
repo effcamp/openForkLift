@@ -9,6 +9,7 @@ import { uid } from '@forklift/core/format'
 import { readStored } from './stored.ts'
 import { ingredientOf, type Ingredient } from './recipe.ts'
 import { useUnsaved } from './unsaved.ts'
+import { weightsNow } from '../store/useFoodWeights.ts'
 import type { Food } from '@forklift/contract/food/types'
 
 const KEY = 'forklift.food.recipeDraft'
@@ -113,7 +114,7 @@ export function useWaitingRecipe(to: string | null): void {
 export function addToDraft(to: string, f: Food): boolean {
   const d = kept(to)
   if (!d) return false
-  keep({ ...d, ings: [...d.ings, ingredientOf(f, uid())], at: Date.now() })
+  keep({ ...d, ings: [...d.ings, ingredientOf(f, uid(), undefined, weightsNow().get(f.id))], at: Date.now() })
   return true
 }
 

@@ -220,11 +220,11 @@ const implausible = (n: Record<string, number | undefined>) =>
   (n.energy ?? 0) > 900 || (n.protein ?? 0) > 100 || (n.fat ?? 0) > 100 || (n.carbohydrate ?? 0) > 100
 
 interface LabelFields {
-  serving_size?: string
+  serving_size?: string | number
   serving_quantity?: string | number
   serving_quantity_unit?: string
-  nutrition_data_per?: string
-  set?: { per?: string } | undefined
+  nutrition_data_per?: string | number
+  set?: { per?: string | number } | undefined
 }
 
 /** What the values are per, where Open Food Facts says so for certain. Its "100g" is no such thing (serving.ts). */

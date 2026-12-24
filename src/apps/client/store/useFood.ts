@@ -43,6 +43,7 @@ import {
   type OutboxItem
 } from '../lib/food-outbox.ts'
 import { foodOwner, foodTurn, onFoodOwner } from '../lib/food-waiting.ts'
+import { basisNow, flushWeights, weightWaits, weightsSent } from './useFoodWeights.ts'
 import type {
   DayTargets,
   DiaryDay,
@@ -259,8 +260,14 @@ type Update = AppRouterInputs['food']['diary']['update']
 const patchBody = (p: EntryPatch, id: string, agoMs?: number) =>
   ({ ...p, id, ...(agoMs === undefined ? {} : { agoMs }) }) as Update
 const addBody = (e: NewEntry, key: string) => ({ ...e, key }) as AppRouterInputs['food']['diary']['add']
+/** A food whose cup the server has not heard of yet: it goes when that has arrived, and holds up none of the others. */
+const measuredLater = (x: OutboxItem): boolean =>
+  x.op === 'add'
+    ? !!x.body.foodId && weightWaits(x.body.foodId)
+    : x.op === 'update' && !!x.patch.unit && weightWaits(null)
 const send = async (x: OutboxItem, made: Map<string, DiaryEntry>, signal: AbortSignal) => {
   const { diary } = trpcClient.food
+  if (measuredLater(x)) throw Object.assign(new Error('its weight waits'), { status: 500 })
   const how = { ...ALONE, signal } // on its own: a batch goes on for as long as one call in it does
   if (x.op === 'add') {
     const { entry } = await diary.add.mutate(addBody(x.body, x.key), how)
@@ -296,6 +303,7 @@ export function flushOutbox(): Promise<void> {
     const list = useFood.getState().outbox
     const turn = foodTurn()
     if (!turn || !list.length) return
+    if (weightWaits(null)) await flushWeights()
     const made = new Map<string, DiaryEntry>()
     const r = await flush(list, x => send(x, made, turn.signal))
     const done = [...r.sent, ...r.refused]
@@ -329,6 +337,7 @@ async function log(e: NewEntry, name?: string, basis?: NutritionBasis, whose = f
   const key = newKey()
   try {
     if (whose !== foodOwner()) throw new Error('another account') // waits for its own
+    if (e.foodId && weightWaits(e.foodId) && !(await weightsSent())) throw new Error('its weight waits')
     return (await trpcClient.food.diary.add.mutate(addBody(e, key))).entry
   } catch (err) {
     if (!isOffline(err)) throw err
@@ -388,6 +397,7 @@ export const diary = {
       return flushOutbox()
     }
     try {
+      if (patch.unit && weightWaits(e.foodId) && !(await weightsSent())) throw new Error('its weight waits')
       const { entry } = await trpcClient.food.diary.update.mutate(patchBody(patch, e.id))
       await diaryChanged(e.date, entry.date)
     } catch (err) {
@@ -398,6 +408,7 @@ export const diary = {
   /** What went into a logged recipe this time. Needs a connection: the server works its numbers out. */
   async remake(e: DiaryEntry, r: Pick<RecipeBody, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<DiaryEntry> {
     const { servings, cookedWeightG, ingredients } = r
+    await weightsSent()
     if (changeWaits(e.id)) await flushOutbox() // it was made before this one
     const { entry } = await trpcClient.food.diary.update.mutate({
       id: e.id,
@@ -456,7 +467,7 @@ export const diary = {
     return diary.add(
       { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' },
       f.name,
-      basisOf(f)
+      basisNow(f)
     )
   },
   /** Every food of a saved meal, into a meal of a day. */
@@ -483,6 +494,7 @@ export const diary = {
     name: string,
     items: AppRouterInputs['food']['savedMeals']['update']['items']
   ): Promise<void> {
+    await weightsSent()
     await trpcClient.food.savedMeals.update.mutate({ id, name, items })
     shoppingChanged()
     await queryClient.invalidateQueries(trpc.food.savedMeals.pathFilter())

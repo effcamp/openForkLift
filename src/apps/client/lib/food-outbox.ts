@@ -233,7 +233,8 @@ function workedOut(e: DiaryEntry, b: NutritionBasis | null): WaterEntry {
     nutrients: (b && nutrientsFor(b, amount, unit)) ?? {},
     equivalentQuantity: eq?.quantity ?? null,
     equivalentUnit: eq?.unit ?? null,
-    servingLabels: (b?.servings ?? []).map(s => s.label).join(' ')
+    servingLabels: (b?.servings ?? []).map(s => s.label).join(' '),
+    snapshot: { density: b?.density }
   }
 }
 

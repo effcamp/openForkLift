@@ -5,11 +5,13 @@ import {
   convertAmount,
   defaultAmount,
   isPiece,
+  needsWeight,
   niceAmount,
   nutrientsFor,
   toBasis,
   unitOptions
 } from './food-amount.ts'
+import { AMOUNT_CASES } from '@forklift/contract/food/amount-cases'
 import type { Food, NutritionBasis } from '@forklift/contract/food/types'
 
 // USDA's banana: per 100 g, one peeled banana is 115 g.
@@ -73,6 +75,33 @@ describe('toBasis', () => {
   })
 })
 
+// the server's own sum runs the same ones (src/packages/food/test/unit/amount-cases.test.ts)
+it.each(AMOUNT_CASES)('works out $says', ({ food, amount, unit, kcal }) => {
+  const got = nutrientsFor(food, amount, unit)?.energy ?? null
+  expect(got && Number(got.toFixed(5))).toBe(kcal && Number(kcal.toFixed(5)))
+})
+
+describe('a food in grams with a serving in ml', () => {
+  const beans = AMOUNT_CASES.find(c => c.unit === 'cup')?.food ?? bar
+  it('asks what a volume weighs, and only then', () => {
+    expect(['cup', 'ml', 'serving:serving'].every(u => needsWeight(beans, u))).toBe(true)
+    expect(['g', 'kg', 'package', 'serving:gone'].some(u => needsWeight(beans, u))).toBe(false)
+    expect(needsWeight({ ...beans, density: 0.7 }, 'cup')).toBe(false)
+    expect(needsWeight({ ...beans, basisUnit: 'ml' }, 'g')).toBe(true)
+    expect(needsWeight(bar, 'ml')).toBe(false)
+  })
+  it('offers cups and spoons once it is known, and starts at what can be worked out', () => {
+    expect(unitOptions(beans).map(o => o.value)).toEqual(['g', 'kg', 'serving:serving', 'package'])
+    const known = { ...beans, density: 0.7 }
+    const units = ['g', 'kg', 'ml', 'cup', 'tbsp', 'tsp', 'serving:serving', 'package']
+    expect(unitOptions(known).map(o => o.value)).toEqual(units)
+    const first = { ...beans, defaultServingId: 'serving' }
+    expect(defaultAmount(first)).toEqual({ amount: 100, unit: 'g' })
+    expect(defaultAmount({ ...first, density: 0.7 })).toEqual({ amount: 1, unit: 'serving:serving' })
+    expect(convertAmount(known, 1, 'cup', 'g')).toBe(166)
+  })
+})
+
 describe('nutrientsFor', () => {
   it('scales what is known and leaves the unknown unknown', () => {
     const n = nutrientsFor(banana, 1, 'serving:p267795')!
@@ -105,7 +134,7 @@ describe('unitOptions', () => {
     expect(named('1 cup (1250 ml)', 250, 'ml')).toBe('1 cup (1250 ml) (250 ml)')
   })
   it('offers volume first for a drink, weight too with a density, and the package', () => {
-    expect(unitOptions(cola).map(o => o.value)).toEqual(['ml', 'l', 'g', 'kg', 'package'])
+    expect(unitOptions(cola).map(o => o.value)).toEqual(['ml', 'l', 'cup', 'tbsp', 'tsp', 'g', 'kg', 'package'])
   })
   it('puts the label serving first for a per-serving food', () => {
     expect(unitOptions(bar).map(o => o.value)).toEqual(['serving:s1', 'g', 'kg'])

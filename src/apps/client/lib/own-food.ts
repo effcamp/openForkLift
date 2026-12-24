@@ -57,6 +57,12 @@ export function emptyForm(name = ''): OwnFoodForm {
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
+/**
+ * The portion the form shows. Its size is typed in the food's own unit, so "1/2 cup (125 ml)" of a food in
+ * grams is not it: as 125 g it would be another amount. It stays with the food, beside the form.
+ */
+const shownServing = (f: Food) => f.servings?.find(s => s.unit === f.basisUnit)
+
 /** The form filled with a food you added, its values per 100 as stored. */
 export function formFromFood(f: Food): OwnFoodForm {
   const values: OwnFoodForm['values'] = {}
@@ -66,7 +72,7 @@ export function formFromFood(f: Food): OwnFoodForm {
   }
   // the catalogue has some per serving only, whose size it does not know: that is asked for
   const perServing = f.basisUnit === 'serving'
-  const s = f.servings?.find(x => (x.unit === 'serving') === perServing)
+  const s = shownServing(f)
   return {
     name: f.name,
     brand: f.brand ?? '',
@@ -98,10 +104,10 @@ function besides(f: OwnFoodForm, was: Food | undefined): Pick<OwnFoodBody, 'nutr
   if (!was || !Number.isFinite(k) || (k === 1 && was.basisUnit !== f.basisUnit)) return { nutrients, servings: [] }
   for (const [code, n] of Object.entries(was.nutrients))
     if (!ON_FORM.has(code) && typeof n === 'number') nutrients[code] = n * k
-  const [shown, ...rest] = was.servings.filter(s => s.unit !== 'serving')
+  const shown = was.basisUnit === 'serving' ? was.servings.find(s => s.unit !== 'serving') : shownServing(was)
   const size = (s: { quantity: number; unit: string }) => s.quantity === f.servingSize && s.unit === f.basisUnit
-  const servings = rest
-    .filter(s => s !== shown && !size(s))
+  const servings = was.servings
+    .filter(s => s.unit !== 'serving' && s !== shown && !size(s))
     .map(s => ({ label: s.label.slice(0, 80), quantity: s.quantity, unit: s.unit as 'g' | 'ml' }))
   return { nutrients, servings: servings.slice(0, 9) }
 }

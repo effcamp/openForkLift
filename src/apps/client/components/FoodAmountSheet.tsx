@@ -8,17 +8,20 @@ import { useUI } from '../store/useUI.ts'
 import { addServing, removeServing, setFavourite, useFavourites, useServings } from '../lib/food-queries.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
-import { convertAmount, equivalentOf, nutrientsFor, unitName, unitOptions } from '../lib/food-amount.ts'
+import { convertAmount, equivalentOf, needsWeight, nutrientsFor, unitName, unitOptions } from '../lib/food-amount.ts'
 import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'
+import { measuredBy, type VolumeWeight } from '../lib/food-weights.ts'
+import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
-import type { Food, NutritionBasis } from '@forklift/contract/food/types'
+import type { Food, NutrientMap, NutritionBasis } from '@forklift/contract/food/types'
 import { MoreButton, type ItemActions } from './FoodLibraryMenu.tsx'
 import Icon from './Icon.tsx'
 import { DetailsRow } from './FoodPictures.tsx'
 import { PantryButton } from './PantryActions.tsx'
 import QuickMark from './QuickMark.tsx'
 import { Button, NumberField, TextField } from './ui.tsx'
+import { VolumeWeightForm, saidText } from './VolumeWeight.tsx'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
 
@@ -51,6 +54,8 @@ interface Props extends ItemActions {
   favourite?: Food | null
   /** the food it is, when it has a page of its own; `foodId` if not given */
   detailsOf?: string | null | undefined
+  /** something logged before: it keeps the numbers it was logged with, and only what they lack is asked */
+  kept?: boolean
   close: () => void
 }
 
@@ -132,6 +137,51 @@ function OwnPortion({
   )
 }
 
+/**
+ * What a volume of it weighs: the question, once an amount can't be worked out without it or when asked for;
+ * else what was said, to change, or the way to say it.
+ */
+function Weigh({
+  foodId,
+  name,
+  basis,
+  unit,
+  said,
+  onLeft
+}: {
+  foodId: string
+  name: string
+  basis: NutritionBasis
+  unit: string
+  said: VolumeWeight | undefined
+  /** not answered: the amount goes back to a unit that works, if this one does not */
+  onLeft: () => void
+}) {
+  const [asking, setAsking] = useState(false)
+  if (asking || needsWeight(basis, unit))
+    return (
+      <VolumeWeightForm
+        key={unit}
+        foodId={foodId}
+        name={name}
+        basis={basis}
+        said={said}
+        picked={unit}
+        done={how => {
+          setAsking(false)
+          if (how !== 'said') onLeft()
+        }}
+      />
+    )
+  // the catalogue knows, or the label says both
+  if (!said && basis.density) return null
+  return (
+    <Button size="xs" icon={said ? 'pencil' : 'scale'} className="food-portion-btn" onClick={() => setAsking(true)}>
+      {said ? saidText(said) : basis.basisUnit === 'ml' ? t('Use grams') : t('Use cups or ml')}
+    </Button>
+  )
+}
+
 function Star({ food }: { food: Food }) {
   const favs = useFavourites().data
   const on = !!favs?.some(f => f.id === food.id)
@@ -188,6 +238,66 @@ export function MealChips({
   )
 }
 
+/** What the amount comes to; a dash where that is not known. */
+function Macros({ n }: { n: NutrientMap | null }) {
+  return (
+    <div className="food-amount-macros" aria-live="polite">
+      {MACROS.map(code => {
+        const v = n?.[code]
+        return (
+          <div key={code}>
+            <b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b>
+            <span className="muted small">{macroLabel(code)}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function UnitChips({
+  units,
+  value,
+  onChange
+}: {
+  units: { value: string; label: string }[]
+  value: string
+  onChange: (unit: string) => void
+}) {
+  if (units.length < 2) return null
+  return (
+    <div className="chips" role="group" aria-label={t('Unit')}>
+      {units.map(o => (
+        <button
+          key={o.value}
+          type="button"
+          className={'chip nocap' + (o.value === value ? ' on' : '')}
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** What it is measured by: the person's own portions, and what they said a volume of it weighs. */
+function useMeasured({
+  basis: b,
+  foodId,
+  detailsOf,
+  kept
+}: Pick<Props, 'basis' | 'foodId' | 'detailsOf'> & { kept: boolean }) {
+  const servings = useServings(!!foodId).data
+  const { weights, served } = useFoodWeights()
+  const said = detailsOf ? weights.get(detailsOf) : undefined
+  const basis = measuredBy(withOwnServings(b, foodId, servings ?? []), said, kept)
+  // one logged with a weight of its own keeps that one
+  const askable = !!detailsOf && served && basis.basisUnit !== 'serving' && !(kept && b.density)
+  return { basis, said, askable }
+}
+
 function AmountSheet({
   name,
   brand,
@@ -207,14 +317,14 @@ function AmountSheet({
   foodId,
   favourite,
   detailsOf = foodId,
+  kept = false,
   close
 }: Props) {
   const [amount, setAmount] = useState<number | null>(a0)
   const [unit, setUnit] = useState(u0)
   const [meal, setMeal] = useState(m0)
   const [busy, setBusy] = useState(false)
-  const servings = useServings(!!foodId).data
-  const basis = withOwnServings(b0, foodId, servings ?? [])
+  const { basis, said, askable } = useMeasured({ basis: b0, foodId, detailsOf, kept })
   const units = unitOptions(basis)
   // An entry logged in a unit this sheet does not offer keeps it as a choice.
   if (!units.some(o => o.value === unit)) units.unshift({ value: unit, label: unitName(unit) })
@@ -222,6 +332,12 @@ function AmountSheet({
   const pickUnit = (to: string) => {
     setAmount(convertAmount(basis, amount, unit, to))
     setUnit(to)
+  }
+  // the way out of a unit that can't be worked out: what the food is measured in
+  const useOwnUnit = () => {
+    if (!needsWeight(b0, unit)) return
+    setAmount(100)
+    setUnit(b0.basisUnit)
   }
   const save = async () => {
     if (!amount || amount <= 0) return
@@ -270,22 +386,11 @@ function AmountSheet({
         />
         <span className="muted">{units.find(o => o.value === unit)?.label ?? unit}</span>
       </div>
-      {units.length > 1 && (
-        <div className="chips" role="group" aria-label={t('Unit')}>
-          {units.map(o => (
-            <button
-              key={o.value}
-              type="button"
-              className={'chip nocap' + (o.value === unit ? ' on' : '')}
-              aria-pressed={o.value === unit}
-              onClick={() => pickUnit(o.value)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+      <UnitChips units={units} value={unit} onChange={pickUnit} />
+      {askable && detailsOf && (
+        <Weigh foodId={detailsOf} name={name} basis={basis} unit={unit} said={said} onLeft={useOwnUnit} />
       )}
-      {foodId && (
+      {foodId && !needsWeight(basis, unit) && (
         <OwnPortion
           foodId={foodId}
           basis={basis}
@@ -295,7 +400,7 @@ function AmountSheet({
             setUnit(u)
             setAmount(1)
           }}
-          onForgot={() => pickUnit(unitOptions(b0)[0]?.value ?? 'g')}
+          onForgot={() => pickUnit(unitOptions(basis)[0]?.value ?? 'g')}
         />
       )}
       {favourite && <PantryButton food={favourite} />}
@@ -305,17 +410,7 @@ function AmountSheet({
           {t('Change ingredients')}
         </Button>
       )}
-      <div className="food-amount-macros" aria-live="polite">
-        {MACROS.map(code => {
-          const v = n?.[code]
-          return (
-            <div key={code}>
-              <b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b>
-              <span className="muted small">{macroLabel(code)}</span>
-            </div>
-          )
-        })}
-      </div>
+      <Macros n={n} />
       <MealChips meals={meals} value={meal} onChange={setMeal} />
       <div style={{ height: 16 }} />
       <Button variant="primary" onClick={save} disabled={busy || !amount || amount <= 0 || !n}>

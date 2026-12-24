@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // What a change to food asks again (lib/food-queries.ts, lib/supplement-data.ts): the lists that
 // show it and nothing else, and never what goes online or fills a form.
 import { QueryObserver, InfiniteQueryObserver } from '@tanstack/react-query'

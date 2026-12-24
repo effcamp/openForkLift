@@ -6,7 +6,7 @@ import type { Db } from '@/db'
 import { diaryEntries, favouriteFoods, foodBarcodes, foodNotes, foodPictures, foods, pantryItems, recentSearches, userServings, volumeWeights, type FoodSource } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@forklift/contract/food/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
-import { energyLooksInconsistent } from '@/lib/nutrients/calc'
+import { energyLooksInconsistent, type Serving } from '@/lib/nutrients/calc'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/user'
 import { LICENSES } from '../sources/licenses'
@@ -491,6 +491,9 @@ export async function markDuplicate(db: Db, id: string, duplicateOf: string | nu
 
 // ------------------------------------------------------------- contributions --
 
+/** The portion offered first: one that can be worked out, so not "1/2 cup (125 ml)" of a food in grams. */
+const firstOf = (servings: Serving[], basisUnit: string, density: number | null | undefined) => servings.find((s) => s.unit === basisUnit || density)?.id ?? null
+
 export async function contributeFood(db: Db, user: User, input: z.infer<typeof contributionSchema>): Promise<Food> {
   const original = input.copyOf ? await getFood(db, user.id, input.copyOf) : null
   if (original?.source === 'user') throw new HttpError(400, 'own_food', 'This food is your own already')
@@ -528,7 +531,7 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
         nutrientFlags: {},
         density: input.density ?? original?.density ?? null,
         servings,
-        defaultServingId: servings[0]?.id ?? null,
+        defaultServingId: firstOf(servings, input.basisUnit, input.density ?? original?.density),
         packageQuantity: input.packageQuantity ?? null,
         packageUnit: input.packageQuantity ? input.basisUnit : null,
         ingredientsText: input.ingredientsText ?? original?.ingredientsText ?? null,
@@ -585,7 +588,7 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
       nutrients,
       density: input.density ?? before.density,
       servings,
-      defaultServingId: servings[0]?.id ?? null,
+      defaultServingId: firstOf(servings, input.basisUnit, input.density ?? before.density),
       packageQuantity: input.packageQuantity ?? null,
       packageUnit: input.packageQuantity ? input.basisUnit : null,
       ingredientsText: input.ingredientsText ?? before.ingredientsText,

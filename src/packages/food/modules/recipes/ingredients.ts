@@ -58,7 +58,7 @@ export async function leaveRecipes(tx: Db, food: Food, to: string | null = null)
   }
 }
 
-/** The copies this person's recipes, and recipes they logged differently, have of a food, newest first. */
+/** The copies this person's recipes, recipes they logged differently and their days have of a food, newest first. */
 async function keptCopies(db: Db, userId: string, foodId: string): Promise<FoodSnapshot[]> {
   const rows = await db
     .select({ snapshot: recipeIngredients.snapshot })
@@ -75,7 +75,13 @@ async function keptCopies(db: Db, userId: string, foodId: string): Promise<FoodS
     .orderBy(desc(diaryEntries.createdAt))
     .limit(20)
   const made = entries.flatMap((e) => e.snapshot.made?.ingredients ?? []).map((i) => i.snapshot)
-  return [...rows.map((r) => r.snapshot), ...made.filter((s) => s.foodId === foodId)]
+  const days = await db
+    .select({ snapshot: diaryEntries.snapshot })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, userId), sql`${diaryEntries.snapshot}->>'foodId' = ${foodId}`))
+    .orderBy(desc(diaryEntries.createdAt))
+    .limit(20)
+  return [...rows.map((r) => r.snapshot), ...made.filter((s) => s.foodId === foodId), ...days.map((d) => d.snapshot)]
 }
 
 /**

@@ -28,6 +28,8 @@ import {
 } from '../lib/recipe.ts'
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import { draftFor, editorPath, forgetDraft, leaveRecipe, type RecipeDraft } from '../lib/recipe-draft.ts'
+import { measuredBy } from '../lib/food-weights.ts'
+import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useSave } from '../lib/use-save.ts'
 import { foodPickerSheet, type PickMore } from '../sheets.tsx'
@@ -385,10 +387,13 @@ export default function RecipeEditor({
   const made = madeFrom(meal, ings)
   const swap = made && replace ? replacedEntries(ings, made.entries) : null
 
-  const calc = servings ? computeRecipe(ings, servings, cooked) : null
+  // each by what this person says a cup of it weighs, also when that is said right here
+  const { weights } = useFoodWeights()
+  const measured = ings.map(i => ({ ...i, basis: measuredBy(i.basis, weights.get(i.foodId)) }))
+  const calc = servings ? computeRecipe(measured, servings, cooked) : null
   const patch = (key: string, p: Partial<Ingredient>) => setIngs(s => s.map(x => (x.key === key ? { ...x, ...p } : x)))
   const add = (f: Food, line?: string) => {
-    setIngs(s => [...s, ingredientOf(f, uid(), line)])
+    setIngs(s => [...s, ingredientOf(f, uid(), line, weights.get(f.id))])
     if (line) setUnplaced(u => u.filter(x => x.line !== line))
   }
 
@@ -477,7 +482,7 @@ export default function RecipeEditor({
       )}
 
       <Section title={t('Ingredients')}>
-        {ings.map(i => (
+        {measured.map(i => (
           <IngredientRow
             key={i.key}
             i={i}

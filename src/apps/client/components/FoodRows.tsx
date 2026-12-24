@@ -7,6 +7,7 @@ import { energyNum } from '../lib/food-labels.ts'
 import type { Shown } from '../lib/food-name.ts'
 import { useServings } from '../lib/food-queries.ts'
 import { proteinPer100kcal } from '../lib/food-shortcuts.ts'
+import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { foodToLog, logAgain, logSheet, portionKcal, portionText, type LogInto } from './FoodLog.ts'
 import { ownFoodActions, type ItemActions } from './FoodLibraryMenu.tsx'
 import Icon from './Icon.tsx'
@@ -92,6 +93,7 @@ export function FoodRow({
   actions?: ItemActions
 }) {
   // the portion logged last time may be one of this person's own ("1 × small banana")
+  useFoodWeights() // its portion and kcal go by them
   const whole = foodToLog(f, kind, useServings().data)
   const item = { ...whole, short: shown?.text ?? whole.short }
   const per = density ? proteinPer100kcal(f.nutrients) : null

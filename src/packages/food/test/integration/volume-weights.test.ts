@@ -107,6 +107,24 @@ describe('what a volume weighs', () => {
     await say(87.5)
     const changed = await ask('savedMeals.update', { id: meal.id, name: 'Beans', items: [{ foodId: beans, amount: 1, unit: 'cup' }] })
     expect(changed.meal.items[0]).toMatchObject({ unit: 'cup', snapshot: { density: 0.7 } })
+    // one it had in grams already, now by the cup
+    const again = await ask('savedMeals.create', { name: 'More', entryIds: [entry.id] })
+    const cup = await ask('savedMeals.update', { id: again.meal.id, name: 'More', items: [{ at: 0, amount: 1, unit: 'cup' }] })
+    expect(cup.meal.items[0]).toMatchObject({ unit: 'cup', snapshot: { density: 0.7 } })
+  })
+
+  it('a cup that was logged can go in a recipe, though the answer was forgotten since', async () => {
+    await say(87.5)
+    await add(1, 'cup')
+    await say(null)
+    const { recipe } = await ask('recipes.create', { name: 'Chili', servings: 1, ingredients: [{ foodId: beans, amount: 1, unit: 'cup' }] })
+    expect(recipe.nutrition.total.energy).toBeCloseTo(165.6, 1)
+  })
+
+  it('a version in grams keeps a serving in ml, and does not start with it', async () => {
+    const servings = [{ label: '1/2 cup', quantity: 125, unit: 'ml' }]
+    const { food } = await ask('foods.create', { name: 'Black beans', basisUnit: 'g', nutrients: { energy: 100 }, servings, copyOf: beans })
+    expect(food).toMatchObject({ servings: [{ unit: 'ml' }], defaultServingId: null })
   })
 
   it('reads "1/2 cup of black beans" from a list', async () => {

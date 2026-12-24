@@ -118,6 +118,16 @@ const measurable = (b: NutritionBasis, unit: 'g' | 'ml', other: 'g' | 'ml'): boo
   (b.basisUnit === other && !!b.density) ||
   (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === unit))
 
+/**
+ * Whether an amount in this unit only needs somebody to say what a volume of the food weighs: ml or a cup of
+ * a food in grams, grams of one in ml, or a portion that is one of those.
+ */
+export function needsWeight(b: NutritionBasis, unit: string): boolean {
+  if (b.basisUnit === 'serving' || b.density) return false
+  const dim = toBase(b, 1, unit)?.dim
+  return !!dim && dim !== 'serving' && dim !== b.basisUnit
+}
+
 /** The units to offer for a food: its own portions, the package, then weight and volume where they work. */
 export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()): UnitOption[] {
   const own: UnitOption[] = (b.servings ?? []).map(s => ({
@@ -132,9 +142,11 @@ export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()
   const mass = measurable(b, 'g', 'ml')
   const vol = measurable(b, 'ml', 'g')
   const measures: UnitOption[] = []
-  // metric stays with grams and litres; imperial puts ounces, cups and spoons first and keeps g and ml
+  // metric stays with grams and litres, and cups and spoons once it is known what they weigh; imperial puts ounces, cups and spoons first and keeps g and ml
   const massUnits = (imperial ? ['oz', 'lb', 'g'] : ['g', 'kg']).map(u => ({ value: u, label: unitName(u) }))
-  const volUnits = (imperial ? ['fl_oz', 'cup', 'tbsp', 'tsp', 'ml'] : ['ml', 'l']).map(u => ({
+  const cups = b.density ? ['cup', 'tbsp', 'tsp'] : []
+  const metric = b.basisUnit === 'g' ? ['ml', ...cups] : ['ml', 'l', ...cups]
+  const volUnits = (imperial ? ['fl_oz', 'cup', 'tbsp', 'tsp', 'ml'] : metric).map(u => ({
     value: u,
     label: unitName(u)
   }))
@@ -166,7 +178,8 @@ export function defaultAmount(b: NutritionBasis, imperial: boolean = imperialNow
   const list = b.servings ?? []
   const s = b.defaultServingId ? list.find(x => x.id === b.defaultServingId) : undefined
   const catalogue = s && (/^p\d+$/.test(s.id) || /\breference serving\b/i.test(s.label))
-  if (s && !catalogue) return { amount: 1, unit: `serving:${s.id}` }
+  // one that nobody weighed yet can't be worked out
+  if (s && !catalogue && !needsWeight(b, `serving:${s.id}`)) return { amount: 1, unit: `serving:${s.id}` }
   const piece = list.find(x => /^p\d+$/.test(x.id) && isPiece(x.label))
   if (piece) return { amount: 1, unit: `serving:${piece.id}` }
   if (b.basisUnit === 'serving' && list[0]) return { amount: 1, unit: `serving:${list[0].id}` }

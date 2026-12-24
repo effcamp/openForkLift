@@ -22,6 +22,7 @@ import { _forgetDays } from '../../lib/food-days.ts'
 import { queryClient } from '../../lib/query.ts'
 import { useFood } from '../../store/useFood.ts'
 import { useDetailsWaiting } from '../../store/useFoodDetails.ts'
+import { useWeightsWaiting } from '../../store/useFoodWeights.ts'
 import { usePantryWaiting } from '../../store/usePantry.ts'
 import { useUI } from '../../store/useUI.ts'
 import { fakeServer, Refuse } from './food-server.ts'
@@ -48,6 +49,7 @@ const INPUT = {
   'food.recipes.update': takes.updateRecipeInput,
   'food.recipes.remove': takes.recipeIdInput,
   'food.recipes.import': takes.importRecipeSchema,
+  'food.volumeWeights.set': takes.volumeWeightInput,
   'food.supplements.create': takes.userSupplementSchema,
   'food.supplements.update': takes.updateSupplementInput,
   'food.supplements.remove': takes.supplementIdInput,
@@ -148,6 +150,7 @@ export function foodScreen() {
     _forgetDays()
     useFood.setState({ outbox: [], refused: [] })
     usePantryWaiting.setState({ waiting: [] })
+    useWeightsWaiting.setState({ waiting: [] })
     useDetailsWaiting.setState({ waiting: [] })
     host = document.body.appendChild(document.createElement('div'))
     root = createRoot(host)

@@ -470,7 +470,8 @@ export async function updateSavedMeal(db: Db, userId: string, id: string, input:
   for (const { at, foodId, amount, unit } of input.items) {
     const kept = at === undefined ? undefined : m.items[at]
     if (!kept && !foodId) throw notFound('food of the saved meal')
-    const snapshot = kept?.snapshot ?? await asMeasuredBy(db, userId, snapshotFromFood(await getFood(db, userId, foodId ?? '')), foodId ?? '')
+    const known = kept && (canMeasure(basisFromSnapshot(kept.snapshot), { amount, unit }) || !kept.foodId ? kept.snapshot : await asMeasuredBy(db, userId, kept.snapshot, kept.foodId))
+    const snapshot = known ?? await asMeasuredBy(db, userId, snapshotFromFood(await getFood(db, userId, foodId ?? '')), foodId ?? '')
     // refuses a unit this food does not have (422)
     computeEntry(snapshot, amount, unit)
     items.push({ foodId: kept ? kept.foodId : snapshot.foodId, recipeId: kept?.recipeId ?? null, name: kept?.name ?? snapshot.name, snapshot, amount, unit })

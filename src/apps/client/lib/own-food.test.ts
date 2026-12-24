@@ -141,4 +141,15 @@ describe('a food put right', () => {
     expect(b.nutrients).toMatchObject({ energy: 200, vitamin_c: 12 })
     expect(b.servings).toEqual([{ label: 'slice', quantity: 50, unit: 'g' }])
   })
+  it('a serving in ml of a food in grams stays what it is, and is not shown as grams', () => {
+    const cup = { label: '1/2 cup (125 ml)', quantity: 125, unit: 'ml' as const }
+    const beans = food({ nutrients: { energy: 90 }, servings: [{ id: 's', ...cup }] })
+    const f = formFromFood(beans)
+    expect(f).toMatchObject({ basisUnit: 'g', per: '100', servingSize: null })
+    expect(bodyFromForm(f, 'serving', beans).servings).toEqual([cup])
+    expect(bodyFromForm({ ...f, servingSize: 88 }, 'serving', beans).servings).toEqual([
+      { label: 'serving', quantity: 88, unit: 'g' },
+      cup
+    ])
+  })
 })
