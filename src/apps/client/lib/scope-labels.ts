@@ -28,6 +28,14 @@ export const levelLabel = (lv: string): string =>
 
 /** What a level hands over, said where it is picked, for the categories whose name does not tell. */
 export const levelNote = (id: string, lv: TokenLevel): string | undefined => {
+  if (id === 'nutrition' && lv === 'view')
+    return t(
+      'Reads your food diary with its drinks and supplements, your targets, the weekly check-in, your foods, saved meals and recipes. Changes nothing.'
+    )
+  if (id === 'nutrition' && lv === 'apply')
+    return t(
+      'Logs, changes and deletes entries of your diary, and creates and changes recipes, besides reading it all. It can’t delete a recipe, or change your foods, targets, check-ins or supplements.'
+    )
   if (lv !== 'view') return undefined
   if (id === 'health')
     return t(

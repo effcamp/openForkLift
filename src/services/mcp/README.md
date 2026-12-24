@@ -60,6 +60,7 @@ Twenty-eight read-only tools, and eight that write:
 | `get_food_and_weight` | Does what I log explain what my scale does? Week by week, with the verdict over the last four weeks. Weight only with *Body weight*, body fat only with *Measurements*. |
 | `get_nutrients` | Which vitamins and minerals run low or high, from which foods, and for how much of my food that is known at all? |
 | `search_foods` | Foods on my server with their portions, and my saved meals and recipes; without a query, the foods I logged or put in a recipe lately. |
+| `get_recipe` | What goes in my lasagne, how much of each, and what is a serving? |
 | `match_meal` | "2 eggs and 200 g skyr" as foods and amounts. It logs nothing. |
 | `log_workout` | *Writes.* "I did dumbbell curls, 12 kg, 12/12/10" → a logged session in your history, on every device. Cardio too: "20 min treadmill at 3.5 mph, incline 7". Needs a token that may change Workouts: [The token](#the-token). |
 | `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. Also a progression rule (`policy`, for the routine or one exercise), a rep range (`reps_min` to `reps`), supersets (the same `superset` label on neighbouring exercises) and the bands a band exercise starts with (`bands`, by your band names; a weight there is refused, since it would stop the bands from moving up). |
@@ -67,6 +68,8 @@ Twenty-eight read-only tools, and eight that write:
 | `log_food` | *Writes.* "Two eggs, toast and a latte for breakfast" → entries in that meal, all or nothing: foods, recipes, saved meals, or a quick entry with the numbers you give. Needs Nutrition at Change directly. |
 | `update_food_entry` | *Writes.* Another amount, meal or day for one entry. |
 | `delete_food_entry` | *Writes.* Only with `confirm: true`; it answers what was deleted. |
+| `create_recipe` | *Writes.* A pasted ingredient list, or foods with amounts → a recipe with its nutrition per serving. Needs Nutrition at Change directly. |
+| `update_recipe` | *Writes.* Another name, number of servings, cooked weight or list of ingredients. Days it was logged on keep their values. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
 | `list_problem_reports` | What did I report from inside the app that is still open? |
 | `get_problem_report` | One report: the note, the device, what happened before it and the screenshot ([PROBLEM_REPORTS.md](../../../docs/PROBLEM_REPORTS.md)). |
@@ -88,6 +91,11 @@ value a food does not state is left out, never 0, and a total that misses some i
 `log_food` is always two calls. The first saves nothing and answers the foods, amounts and totals with
 a `save_key`; the second is the same call with that key, after you agree. A save that differs from its
 preview is refused, and one sent twice logs once.
+
+`create_recipe` and `update_recipe` are two calls as well (`preview.ts`). An ingredient is a food by its id with an amount, or a
+line of text the server matches as the app's recipe import does. `guessed` names every line matched from text or marked
+`estimated`, and `unplaced` every line without a food or an amount: with one of those there is no `save_key`, and the server
+refuses the save too. A recipe page is not fetched: the assistant passes on the ingredients. Nothing here deletes a recipe.
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
 easiest way for a coach to give wrong advice. `get_routine` reports what the routine *stores*.

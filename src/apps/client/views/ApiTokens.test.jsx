@@ -83,6 +83,16 @@ describe('API tokens page', () => {
     expect(host.textContent).not.toContain('No tokens yet')
   })
 
+  it('says what a token that may change nutrition covers, and only for that one', async () => {
+    for (const [nutrition, says] of [['apply', true], ['view', false]]) {
+      mocks.answers['tokens.list'] = { tokens: [{ ...TOK, scopes: { ...TOK.scopes, nutrition } }], mcp: false }
+      queryClient.clear()
+      await render(<ApiTokensPage />)
+      await click(byText(host, 'Claude'))
+      expect((await openSheet()).textContent.includes('creates and changes recipes')).toBe(says)
+    }
+  })
+
   it('lists a token with what it may do, and revokes it', async () => {
     mocks.answers['tokens.list'] = { tokens: [TOK], mcp: false }
     mocks.answers['tokens.revoke'] = { tokens: [], revoked: 1 }

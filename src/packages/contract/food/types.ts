@@ -711,6 +711,30 @@ export interface RecipeBody {
   ingredients: { foodId: string; amount: number; unit: string }[]
 }
 
+/** One line of a recipe a token writes, as the server placed it. */
+export interface RecipeLine {
+  /** the words it was matched from; null for a food given by its id */
+  text: string | null
+  food: { id: string; name: string; brand: string | null; servings: Serving[] } | null
+  /** null while it is not known, or the food cannot be measured that way */
+  amount: number | null
+  unit: string | null
+  nutrients: NutrientMap
+  /** why it is not in the recipe; null when it is */
+  problem: string | null
+}
+
+/** What writing a recipe answers, saved or not. */
+export interface WrittenRecipe {
+  lines: RecipeLine[]
+  /** of the lines that have a place; null when none has */
+  recipe: Recipe | null
+  /** the recipe before the change; null for a new one */
+  before: Recipe | null
+  /** for the save; null while a line has no place */
+  digest: string | null
+}
+
 /** A recipe page or a pasted list read into a draft (POST /recipes/import): nothing is saved. */
 export interface RecipeDraft {
   name: string
