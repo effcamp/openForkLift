@@ -74,7 +74,7 @@ describe('a custom measurement without a unit', () => {
     ] })
     const host = render(<MemoryRouter><Measurements /></MemoryRouter>)
     expect(host.querySelector('.big').textContent.trim()).toBe('8')
-    expect(host.textContent).toContain('-1 since previous')
+    expect(host.textContent).toContain('Before: 9, on ')
     expect(host.querySelector('.measure-preview b').textContent.trim()).toBe('8')
   })
 })

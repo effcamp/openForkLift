@@ -90,14 +90,14 @@ describe('custom measurement units in the app (#699)', () => {
     expect(useStore.getState().S.measurements[0].other[0]).toMatchObject({ value: 42, unit: '%' })
   })
 
-  it('shows the same percent value, delta and history after changing the profile to pounds', () => {
+  it('shows the same percent value, the one before and history after changing the profile to pounds', () => {
     install({ customMeasurements: [custom('Muscle ratio', '%')], measurements: [
       { d: '2026-10-01', other: [{ id: 'Muscle ratio', value: 40 }] },
       { d: '2026-10-02', other: [{ id: 'Muscle ratio', value: 40.5 }] },
     ] })
     const host = render(<MemoryRouter><Measurements /></MemoryRouter>)
     expect(host.querySelector('.big').textContent).toBe('40.5 %')
-    expect(host.textContent).toContain('+0.5 % since previous')
+    expect(host.textContent).toContain('Before: 40 %, on ')
     expect(host.querySelector('.measure-preview b').textContent).toBe('40.5 %')
     expect(host.querySelector('.chart svg')).toBeTruthy()
     act(() => useStore.setState(s => ({ S: { ...s.S, unit: 'lb' } })))

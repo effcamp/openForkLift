@@ -375,3 +375,24 @@ describe('every LineChart call site names its chart', () => {
     })
   }
 })
+
+describe('how far a point can be off', () => {
+  const tape = e => [
+    { ...point(2026, 1, 1, 90), e },
+    { ...point(2026, 2, 1, 89), e }
+  ]
+  it('is a band around the line, with a dot on each point and room for it in the scale', () => {
+    act(() => root.render(<LineChart points={tape(3)} color="red" />))
+    const ys = container.querySelector('.cband').getAttribute('points').split(' ').map(p => Number(p.split(',')[1]))
+    expect(ys).toHaveLength(4)
+    expect(Math.min(...ys)).toBeGreaterThan(0)
+    expect(Math.max(...ys)).toBeLessThan(128)
+    // The band is taller than the line falls.
+    expect(ys[3] - ys[0]).toBeGreaterThan(ys[1] - ys[0])
+    expect(container.querySelectorAll('circle[r="2.6"]')).toHaveLength(2)
+  })
+  it('is not drawn where nothing says so', () => {
+    act(() => root.render(<LineChart points={tape(undefined)} color="red" />))
+    expect(container.querySelector('.cband')).toBeNull()
+  })
+})

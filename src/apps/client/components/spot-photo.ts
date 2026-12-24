@@ -18,12 +18,23 @@ export const spotPath = (spot: string, typed: number | null): string =>
     One not known yet (no connection at the start) may keep them. */
 export const useKeepsPlaces = (): boolean => useStore(s => !s.user || !s.config?.media || !!s.config.media.spots)
 
+// Making a picture small takes a moment, and the sheet can be gone by then, or open again. So the pictures are counted as they
+// are taken, and this is the latest one kept at each spot.
+let taken = 0
+const latest = new Map<string, number>()
+const account = () => useStore.getState().user?.id ?? null
+
 export function useSpotPhoto() {
   const { pick, busy, note, canAdd } = useMediaPicker()
   const keep = async (spot: string, photo: File): Promise<void> => {
+    const turn = ++taken
+    const owner = account()
     const m = await pick(photo)
     if (!m) return
     if (m.kind !== 'image') return useUI.getState().toast(t('That is not a photo.'))
+    // One taken after it is there already, or somebody else has signed in: it is not theirs.
+    if (turn < (latest.get(spot) ?? 0) || (owner && owner !== account())) return
+    latest.set(spot, turn)
     editGymRecords((s: State) => setPlacePhoto(s, spot, m, Date.now()))
     void syncMedia({ force: true })
   }
