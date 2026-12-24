@@ -124,7 +124,7 @@ describe('weigh-ins sheet', () => {
     act(() => { opens[0].click() })
     expect(host.querySelectorAll('.bw-said')).toHaveLength(1)
     // One that was typed opens to be edited, as before.
-    expect(host.querySelectorAll('button[aria-label^="Edit weigh-in, "]')).toHaveLength(4)
+    expect(host.querySelectorAll('.bw-row button[aria-label^="Edit weigh-in, "]')).toHaveLength(4)
   })
 
   it('has an empty state', () => {

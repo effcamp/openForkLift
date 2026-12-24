@@ -157,7 +157,7 @@ about two thirds fat. The page says so once, and gives no verdict such as fat lo
 
 **One weigh-in** opens in *All weigh-ins* to all the scale said with it (`saidWith` in `core/scale-log.ts`), the button to edit it included.
 Of several on a day each has its own. A value from Health Connect or Apple Health has only its moment, so it is shown with that day's
-nearest weigh-in, and never in place of a value that one has itself. A weigh-in without such values opens to be edited, as before.
+nearest weigh-in, never in place of a value that one has itself, and not when it came with a deleted one. A weigh-in without such values opens to be edited, as before.
 
 ### Is it a change?
 
@@ -176,8 +176,9 @@ and next-door neighbours would look calmer than they are. There is also a least 
 points of body fat, as in *Food and weight*, ...), however steady somebody is.
 
 **Without the one that counts most**: the change is worked out again without the weigh-in that makes up most of the trend at the
-start, and without the one that does at the end. The first weigh-in after a break is nearly all of its trend, and the very first one much of it when that week has few; without this an odd one
-would be a change for weeks.
+start, and without the one that does at the end. In a range that begins in the first month it is also worked out without each one of the first
+week, since the line begins in the middle of those. The first weigh-in after a break is nearly all of its trend, and in a first week with two
+each is half of where the line begins; without this an odd one would be a change for weeks.
 
 What it answers, for made-up people whose mornings differ by 0.5 kg (one standard deviation), without and with water that is half carried over
 to the next day:
@@ -187,17 +188,20 @@ to the next day:
 | Two weeks, steady | 0 to 2 % | 98 to 100 % | |
 | The same, the first or the last morning 2 kg up | 0 to 3 % | 97 to 100 % | |
 | A steady month or year, with weigh-ins before it | 0 to 2 % | 98 to 100 % | |
-| A steady month or year from the very first weigh-in on | 0 to 8 % | 92 to 100 % | |
+| Steady, weighed twice a week, one of the first two 2 kg up | 6 to 9 % | 91 to 94 % | |
+| A steady month or year from the very first weigh-in on | 0 to 5 % | 95 to 100 % | |
+| 2 kg lost in two weeks, daily | 17 to 29 % | 71 to 83 % | |
 | 2 kg lost in two months, daily | 99 % | 1 % | |
-| The same, weighed once a week | 79 to 83 % | 17 to 21 % | |
+| The same, weighed once a week | 80 to 82 % | 18 to 20 % | |
 | Back after a month, 2 kg lighter, first weigh-in | 0 to 1 % | 1 to 2 % | 98 % |
 | The same after a week of weigh-ins | 100 % | | |
 
-`packages/core/test/scale-course.test.ts` checks this. The trend lags a steady loss by about nine days, so the number shown is somewhat less than what was lost.
+`packages/core/test/scale-course.test.ts` checks this. The trend lags a steady loss by about nine days, so the number shown is somewhat less than what was lost, and
+two weeks are often too short to name even a quick loss.
 
 One weigh-in moves the trend no further than if it were 2.5 % off (15 % for fat, its kilos, the visceral fat and the resistance), so that a wild one counts only so far.
 For each week without a weigh-in that is as much again: after months off a body can really be ten kilos lighter, and with the limit of a
-single day the trend would have been kilos off for weeks. The weight charts and the check-in go by the same trend.
+single day the trend would have been kilos off for weeks. The weight charts and the check-in do the same.
 
 ## The unit on the scale's own display
 

@@ -444,19 +444,21 @@ export function bodyDaysOf(log: WeighInLog): BodyDay[] {
     .sort((a, b) => (a.d < b.d ? -1 : 1))
 }
 
-/** What a scale said with one weigh-in. `hub`: some of it came through the health hub. */
+/** What a scale said with one weigh-in. `hub`: which of it came through the health hub. */
 export interface SaidWith {
   values: BodyValues
-  hub: boolean
+  hub: BodyKind[]
 }
 /** The values that came through the health hub, each with that day's weigh-in nearest to its moment, the nearest first. */
 function hubValues(log: WeighInLog): { id: string; k: BodyKind; v: number }[] {
   const days = new Map<ISODate, { id: string; t: Millis }[]>()
   for (const r of allReadings(log.bodyweight))
-    if (isDay(r.d)) days.set(r.d, [...(days.get(r.d) ?? []), { id: r.id, t: r.seen?.t ?? readingAt(r.d, r.at) }])
+    if (isDay(r.d))
+      days.set(r.d, [...(days.get(r.d) ?? []), { id: r.id, t: measured(r, log.unit)?.t ?? readingAt(r.d, r.at) }])
+  const isHere = valuesHere(log)
   return Object.values(log.bodyComp ?? {})
     .flatMap(c => {
-      if (!c?.d || !isBodyKind(c.k) || !isInstant(c.t)) return []
+      if (!c?.d || !isBodyKind(c.k) || !isInstant(c.t) || isHere(c.k, c.t)) return []
       const { k, t } = c
       const v = bodyValue(k, c.v)
       const near = (days.get(c.d) ?? [])
@@ -468,17 +470,17 @@ function hubValues(log: WeighInLog): { id: string; k: BodyKind; v: number }[] {
 }
 /**
  * What a scale said with each weigh-in, by the reading's id. A value that came through the health hub has only its moment, so
- * it goes to that day's weigh-in nearest to it, unless that one has a value of its own.
+ * it goes to that day's weigh-in nearest to it, unless that one has a value of its own, or it came with a deleted one.
  */
 export function saidWith(log: WeighInLog): Map<string, SaidWith> {
   const out = new Map<string, SaidWith>()
   for (const r of allReadings(log.bodyweight)) {
     const values = cleaned(r.body ?? {})
-    if (Object.keys(values).length) out.set(r.id, { values, hub: false })
+    if (Object.keys(values).length) out.set(r.id, { values, hub: [] })
   }
   for (const { id, k, v } of hubValues(log)) {
-    const values = out.get(id)?.values ?? {}
-    if (values[k] === undefined) out.set(id, { values: { ...values, [k]: v }, hub: true })
+    const { values, hub } = out.get(id) ?? { values: {}, hub: [] }
+    if (values[k] === undefined) out.set(id, { values: { ...values, [k]: v }, hub: [...hub, k] })
   }
   return out
 }

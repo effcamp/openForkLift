@@ -6,7 +6,7 @@ import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import { readingsOf, allReadings, dailyModeOf, type Reading } from '@forklift/core/weigh-ins'
 import { saidWith } from '@forklift/core/scale-log'
-import { hubName, saidLines } from '../lib/scale-course.ts'
+import { hubName, saidBy, saidLines } from '../lib/scale-course.ts'
 import { weightUnitOf } from '../lib/food-body.ts'
 import { useScalePerson } from '../lib/scale-person.ts'
 import { weeklyWeights } from '@forklift/core/bodyweight'
@@ -37,11 +37,16 @@ function WeighIns() {
   const mode = dailyModeOf(st)
   const { person } = useScalePerson()
   const heightCm = Number(st.heightCm) || person?.heightCm
-  const { bodyweight, bodyComp } = st
-  const saidBy = useMemo(() => saidWith({ bodyweight, bodyComp }), [bodyweight, bodyComp])
+  const { bodyweight, bodyComp, weighInsGone } = st
+  const unit = weightUnitOf(st)
+  const all = useMemo(
+    () => saidWith({ bodyweight, bodyComp, weighInsGone, unit }),
+    [bodyweight, bodyComp, weighInsGone, unit]
+  )
+  const hub = useMemo(() => hubName(bodyComp), [bodyComp])
   const saidOf = (r: Reading) => {
-    const said = saidBy.get(r.id)
-    return said && { lines: saidLines(r, said, weightUnitOf(st), heightCm), hub: said.hub ? hubName(bodyComp) : null }
+    const said = all.get(r.id)
+    return said && (() => ({ lines: saidLines(r, said, unit, heightCm), from: saidBy(said, hub) }))
   }
   if (!n)
     return (

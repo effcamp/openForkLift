@@ -123,11 +123,18 @@ export function saidLines(
     muscle: v => courseText('weight', (kg * v) / 100, unit),
     water: v => courseText('fat', (v / kg) * 100, unit)
   }
-  const bmi = heightCm ? kg / (heightCm / 100) ** 2 : undefined
+  // Not the scale's, but ours: of the weight as it counts, also when that was corrected since.
+  const bmi = heightCm ? r.w / inUnit('weight', 1, unit) / (heightCm / 100) ** 2 : undefined
   return SHOWN.flatMap(kind => {
     const v = kind === 'weight' ? undefined : kind === 'bmi' ? bmi : values[kind]
     if (v === undefined) return []
     const beside = besides[kind]?.(v)
     return [{ kind, value: courseText(kind, v, unit), ...(beside ? { beside } : {}) }]
   })
+}
+/** Which of it came through the health hub, called `name`, in a sentence; null when none did. */
+export function saidBy({ values, hub }: SaidWith, name: string): string | null {
+  if (!hub.length) return null
+  if (hub.length === Object.keys(values).length) return t('Values from {0}.', name)
+  return t('From {0}: {1}.', name, hub.map(courseLabel).join(', '))
 }

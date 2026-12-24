@@ -37,5 +37,8 @@ describe('trendAlong', () => {
     // A week later is no beginning any more: who weighs in once a week starts at the first.
     expect(on([80, 79, 78], 7)[0]).toBe(80)
     expect(on([80])).toEqual([80])
+    // A day without a weight has no say in it.
+    const gap = [80, null, 80].map((v, i) => ({ d: addDays('2026-03-01', i), v }))
+    expect(trendAlong(gap)).toEqual([80, 80, 80])
   })
 })

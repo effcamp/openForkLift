@@ -7,7 +7,7 @@
 // Where the numbers come from: docs/design/SCALE.md, "Is it a change?"
 import { bodyDaysOf, type WeighInLog } from './scale-log.ts'
 import { RATE_MIN_SPAN_DAYS, RATE_MIN_WEIGHINS } from './bodyweight.ts'
-import { FAT_CLAMP, heaviest, median, trendAlong, WEIGHT_CLAMP } from './weight-trend.ts'
+import { FAT_CLAMP, firstWeek, heaviest, median, trendAlong, WEIGHT_CLAMP } from './weight-trend.ts'
 import { daysBetween, isDay } from './time.ts'
 import { LB_PER_KG } from './units.ts'
 import type { BodyKind } from './body-values.ts'
@@ -122,9 +122,13 @@ export function allCourses(log: WeighInLog, heightCm?: number | null): Courses {
 
 /** So many of the latest weigh-ins say how far somebody's own scatter. */
 const LATEST = 60
-/** A trend that moved less than this many scatters may not have moved at all: with it one steady weight in 12 at most is
+/** A trend that moved less than this many scatters may not have moved at all: with it one steady weight in 10 at most is
     called changed (test/scale-course.test.ts). */
 const SURE = 1.5
+/** After so many days next to nothing of where the line began is left in it. */
+const BEGINNING_DAYS = 30
+/** Readings that hold all of a first week, one a day. */
+const FIRST_FEW = 7
 
 /**
  * How far the readings scatter, as a standard deviation: how far each lies from the straight line between the one two before
@@ -180,9 +184,11 @@ export function changeSince(
   // there are none, before or after a long break, nobody knows.
   const without = (i: number): boolean | null => {
     const rest = own.filter((_, j) => j !== i)
-    const trend = trendAlong(rest, clamp)
     const at = rest.findIndex(p => p.d >= first.d)
-    const other = (trend.at(-1) ?? 0) - (trend[at] ?? 0)
+    // One from long before the last day has no part in the trend there, and years of them need not be gone through again.
+    const old = daysBetween(own[i]?.d ?? last.d, last.d) > 3 * BEGINNING_DAYS
+    const trend = trendAlong(old ? rest.slice(0, Math.max(at + 1, FIRST_FEW)) : rest, clamp)
+    const other = (old ? last.trend : (trend.at(-1) ?? 0)) - (trend[at] ?? 0)
     if (Math.sign(other) === Math.sign(delta) && Math.abs(other) > limit) return true
     const [a, b] = [rest[at]?.d, rest.at(-1)?.d]
     const near = (x: ISODate | undefined, y: ISODate) =>
@@ -192,8 +198,13 @@ export function changeSince(
   const beyond = (): boolean | null => {
     if (own.length < RATE_MIN_WEIGHINS || daysBetween(first.d, last.d) < RATE_MIN_SPAN_DAYS) return null
     if (Math.abs(delta) <= limit) return false
-    const atStart = without(heaviest(own.slice(0, start + 1)))
-    return atStart === true ? without(heaviest(own)) : atStart
+    // The line begins in the middle of the first week, so in a range from about then on each of that week's counts.
+    const early = daysBetween(own[0]?.d ?? first.d, first.d) < BEGINNING_DAYS ? firstWeek(own).map((_, i) => i) : []
+    for (const i of new Set([heaviest(own.slice(0, start + 1)), ...early, heaviest(own)])) {
+      const still = without(i)
+      if (still !== true) return still
+    }
+    return true
   }
   return {
     from: { d: first.d, trend: first.trend },

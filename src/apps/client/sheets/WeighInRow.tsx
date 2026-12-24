@@ -32,7 +32,8 @@ export function WeighInRow({
   unit: string | undefined
   confirm?: boolean
   dayShown?: boolean
-  said?: { lines: SaidLine[]; hub: string | null } | undefined
+  /** Worked out only for a row that is open: there can be thousands. */
+  said?: (() => { lines: SaidLine[]; from: string | null }) | undefined
 }) {
   const [open, setOpen] = useState(false)
   const panel = useId()
@@ -111,12 +112,13 @@ export function WeighInRow({
     </div>
   )
   if (!said || !open) return row
+  const { lines, from } = said()
   return (
     <>
       {row}
       <div className="bw-said" id={panel}>
         <dl>
-          {said.lines.map(l => (
+          {lines.map(l => (
             <div key={l.kind}>
               <dt>{courseLabel(l.kind)}</dt>
               <dd>
@@ -126,8 +128,8 @@ export function WeighInRow({
             </div>
           ))}
         </dl>
-        {said.hub && <p className="small dim">{t('Values from {0}.', said.hub)}</p>}
-        <Button size="sm" icon="pencil" onClick={edit}>
+        {from && <p className="small dim">{from}</p>}
+        <Button size="sm" icon="pencil" onClick={edit} aria-label={t('Edit weigh-in') + ', ' + whenSaid}>
           {t('Edit weigh-in')}
         </Button>
       </div>
