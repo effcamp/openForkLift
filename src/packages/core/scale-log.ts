@@ -10,7 +10,7 @@
 // The health hub's copies of those values (S.bodyComp) go, since each is kept once.
 import type { BodyCompRecord, ISODate, Millis, WeightUnit } from './model.ts'
 import { BODY_KINDS, bodyValue, isBodyKind, type BodyKind, type BodyValues } from './body-values.ts'
-import { addDays, dayOf, isInstant } from './time.ts'
+import { addDays, dayOf, isDay, isInstant } from './time.ts'
 import { LB_PER_KG } from './units.ts'
 import {
   allReadings,
@@ -401,15 +401,17 @@ export interface BodyDay {
 }
 /**
  * What a scale said of the body besides the weight, by day, oldest first. Of several on a day, the one that the profile's
- * daily value picks, so that it belongs to the weight shown: the first, the last or the average (of those from the first
+ * daily value picks: the first, the last or the average (of those from the first
  * one's source). packages/db/body.ts `bodyDays`, for the server's queries, always takes the first.
  */
 export function bodyDaysOf(log: WeighInLog): BodyDay[] {
   const all = Object.values(log.bodyComp ?? {}).flatMap(v =>
-    v && isBodyKind(v.k) && v.d && isInstant(v.t) ? [{ d: v.d, t: v.t, values: { [v.k]: v.v }, ours: false }] : []
+    v && isBodyKind(v.k) && v.d && isDay(v.d) && isInstant(v.t)
+      ? [{ d: v.d, t: v.t, values: { [v.k]: v.v }, ours: false }]
+      : []
   )
   for (const r of allReadings(log.bodyweight))
-    if (r.body) all.push({ d: r.d, t: r.seen?.t ?? r.t ?? 0, values: r.body, ours: true })
+    if (r.body && isDay(r.d)) all.push({ d: r.d, t: r.seen?.t ?? r.t ?? 0, values: r.body, ours: true })
   all.sort((a, b) => a.t - b.t)
   const mode = dailyModeOf(log)
   const days = new Map<ISODate, Map<BodyKind, { v: number; ours: boolean }[]>>()
@@ -417,8 +419,8 @@ export function bodyDaysOf(log: WeighInLog): BodyDay[] {
     const day = days.get(d) ?? new Map<BodyKind, { v: number; ours: boolean }[]>()
     days.set(d, day)
     for (const k of BODY_KINDS) {
-      const v = values[k]
-      if (v !== undefined) day.set(k, [...(day.get(k) ?? []), { v, ours }])
+      const v = bodyValue(k, values[k])
+      if (v !== null) day.set(k, [...(day.get(k) ?? []), { v, ours }])
     }
   }
   const pick = (had: readonly { v: number; ours: boolean }[]) => {

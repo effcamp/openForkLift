@@ -1,4 +1,5 @@
 /* Everything from your scale (views/ScaleStats.tsx) */
+.sc-top{scroll-margin-top:calc(var(--sat) + var(--conn) + 8px)}
 .sc-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
 .sc-head h2{margin:0}
 .sc-head b{font-size:var(--fs-title3);font-variant-numeric:tabular-nums;white-space:nowrap}

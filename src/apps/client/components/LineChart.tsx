@@ -11,6 +11,8 @@ export interface ChartPoint {
   d?: string
   m?: number | null
   note?: string
+  /** On a trend: which of several lines it is on. Points of two are not joined, and the last one's is the clear one. */
+  part?: number
 }
 
 /** One of several lines: its points, colour and spoken name. */
@@ -390,7 +392,7 @@ function spokenChart({
       : sameDays
         ? valueRun(written(rightPts), right.label, right.unit)
         : right.label + ' ' + lineRun(written(rightPts), right.unit)
-  const spokenTrend = smooth ? valueRun(written(smooth), t('Trend')) : ''
+  const spokenTrend = smooth ? valueRun(written(partsOf(smooth).at(-1) ?? smooth), t('Trend')) : ''
   const said = [
     spoken,
     spokenTrend,
@@ -549,6 +551,18 @@ function ErrorBand({ g, color }: { g: Geo; color: string }) {
   )
 }
 
+/** A trend's lines, by `part`; the one of the latest point last. */
+function partsOf(line: ChartPoint[]): ChartPoint[][] {
+  const parts = new Map<number, ChartPoint[]>()
+  for (const p of line) {
+    const had = parts.get(p.part ?? 0)
+    if (had) had.push(p)
+    else parts.set(p.part ?? 0, [p])
+  }
+  const last = line.at(-1)?.part ?? 0
+  return [...parts].sort(([a], [b]) => Number(a === last) - Number(b === last)).map(([, ps]) => ps)
+}
+
 // The one line: its fill, the line, the marked points, the readings behind a trend, the last dot.
 function MainLine({
   g,
@@ -566,8 +580,10 @@ function MainLine({
   gid: string
 }) {
   const { pts, smooth, X, Y, H, P } = g
-  const line = smooth ?? pts
-  const poly = line.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  const lines = smooth ? partsOf(smooth) : [pts]
+  const line = lines.at(-1) ?? pts
+  const drawn = (ps: ChartPoint[]) => ps.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  const poly = drawn(line)
   const last = pts[pts.length - 1] ?? first
   const start = line[0] ?? first,
     end = line[line.length - 1] ?? last
@@ -583,6 +599,18 @@ function MainLine({
           fill={`url(#${gid})`}
         />
       )}
+      {lines.slice(0, -1).map((ps, i) => (
+        <polyline
+          key={'l' + i}
+          points={drawn(ps)}
+          fill="none"
+          stroke={color}
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          opacity=".5"
+        />
+      ))}
       <polyline
         points={poly}
         fill="none"

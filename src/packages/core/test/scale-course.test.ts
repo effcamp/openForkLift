@@ -64,6 +64,16 @@ describe('whether it is a change', () => {
     expect(beyond(course([...before, ...every(1, 14).map(i => i + 90)], lighter), 30)).toBe(true)
     expect(beyond(course([...before, ...every(1, 14).map(i => i + 90)]), 30)).toBe(false)
   })
+  it('ten kilos over half a year without the scale are ten kilos', () => {
+    const days = [...every(1, 60), ...every(1, 7).map(i => i + 240)]
+    const c = changeSince(
+      course(days, i => (i < 60 ? 90 : 80)),
+      'weight',
+      START
+    )
+    expect(c?.beyond).toBe(true)
+    expect(Math.abs((c?.delta ?? 0) + 10)).toBeLessThan(1)
+  })
   it('a lone weigh-in long ago is nothing to compare with', () => {
     expect(beyond(course([0, ...every(1, 30).map(i => i + 200)], i => (i ? 76 : 80)))).toBeNull()
   })
@@ -159,7 +169,28 @@ describe('the courses of a log', () => {
   it("keeps the scale's own lean mass", () => {
     const c = allCourses({ bodyweight: [day(0, reading(0, '07:00', 80, { fat: 25, lean: 59.5 }))] })
     expect(c.lean?.[0]?.v).toBe(59.5)
-    expect(c.fatKg?.[0]?.v).toBeCloseTo(20.5, 5)
+    // The fat goes by the body fat, whatever the day's weight was corrected to since.
+    const fat = (59.5 * 25) / 75
+    expect(c.fatKg?.[0]?.v).toBeCloseTo(fat, 5)
+    expect(
+      allCourses({ bodyweight: [day(0, reading(0, '07:00', 76, { fat: 25, lean: 59.5 }))] }).fatKg?.[0]?.v
+    ).toBeCloseTo(fat, 5)
+    const hubLean = { b: hub(0, 'lean', 60) }
+    expect(allCourses({ bodyComp: hubLean, bodyweight: [day(0, reading(0, '07:00', 80))] }).fatKg?.[0]?.v).toBeCloseTo(
+      20,
+      5
+    )
+  })
+  it('leaves out what is broken', () => {
+    const broken = {
+      a: { ...hub(0, 'fat', 20), d: 'someday' },
+      b: { ...hub(1, 'fat', 20), v: '20.5' as unknown as number },
+      c: hub(2, 'fat', 200)
+    }
+    expect(scaleCourses({ bodyComp: broken }).fat).toEqual([
+      { d: addDays(START, 1), v: 20.5, trend: 20.5, ours: false }
+    ])
+    expect(allCourses({ bodyComp: broken, bodyweight: [{ d: 'someday', w: 80 }] }).weight).toBeUndefined()
   })
   it("takes the day's value by the daily setting", () => {
     const bodyweight = [day(0, reading(0, '07:00', 80, { fat: 20 }), reading(0, '20:00', 81, { fat: 23 }))]

@@ -32,7 +32,7 @@ import { buildSessionEntries, startsFromLast, type SessionPlan as Plan } from '@
 import { programmesOf, programmeStatus, programmeRoutineIds } from '@forklift/core/programmes'
 import { readingsOf, dailyModeOf } from '@forklift/core/weigh-ins'
 import { bodyDaysOf } from '@forklift/core/scale-log'
-import { changeSince, scaleCourses } from '@forklift/core/scale-course'
+import { changeSince, scaleCourses, type Courses } from '@forklift/core/scale-course'
 import { BODY_KINDS, BODY_VALUES, type BodyKind } from '@forklift/core/body-values'
 import {
   MEASUREMENT_FIELDS,
@@ -707,14 +707,14 @@ interface ScaleSection {
   units?: Record<string, string | null>
   labels?: Record<string, string>
   change?: ReturnType<typeof changesOf>
+  other_source?: Record<string, { days: number; from: string; to: string }>
   columns?: string
   rows?: string[]
   cut?: string
   note?: string
 }
 /** Each scale value's change over the days shown, trend against trend (core/scale-course.ts). */
-function scaleChanges(S: ProfileState, kinds: readonly BodyKind[], from: string, to: string) {
-  const courses = scaleCourses(S, kinds)
+function scaleChanges(courses: Courses, kinds: readonly BodyKind[], from: string, to: string) {
   const round2 = (n: number) => Math.round(n * 100) / 100
   return Object.fromEntries(
     kinds.flatMap(k => {
@@ -728,6 +728,17 @@ function scaleChanges(S: ProfileState, kinds: readonly BodyKind[], from: string,
         ...(c.beyond === null ? {} : { error: { smallest_change: round2(c.limit), from: 'own weigh-ins' as const } })
       }
       return [[k, change]]
+    })
+  )
+}
+/** The days whose values came from another source than the latest one, so by another formula. */
+function otherSource(courses: Courses, kinds: readonly BodyKind[], from: string, to: string) {
+  return Object.fromEntries(
+    kinds.flatMap(k => {
+      const course = (courses[k] ?? []).filter(p => p.d >= from && p.d <= to)
+      const others = course.filter(p => p.ours !== course.at(-1)?.ours)
+      const [first, last] = [others[0], others.at(-1)]
+      return first && last ? [[k, { days: others.length, from: first.d, to: last.d }]] : []
     })
   )
 }
@@ -747,10 +758,14 @@ function scaleSection(
   if (!all.length) return note.note ? { scale: note } : {}
   const { days, cut } = latestDays(all, MAX_SCALE_DAYS, x => x.d)
   const here = kinds.filter(k => days.some(x => x.values[k] !== undefined))
+  const [first, last] = [days[0]?.d ?? to, days.at(-1)?.d ?? to]
+  const courses = scaleCourses(S, here)
+  const others = otherSource(courses, here, first, last)
   const scale = {
     units: Object.fromEntries(here.map(k => [k, BODY_VALUES[k].unit || null])),
     labels: Object.fromEntries(here.map(k => [k, SCALE_LABEL[k]])),
-    change: scaleChanges(S, here, days[0]?.d ?? to, days.at(-1)?.d ?? to),
+    change: scaleChanges(courses, here, first, last),
+    ...(Object.keys(others).length ? { other_source: others } : {}),
     columns: ['day', ...here].join(','),
     rows: days.map(x => [x.d, ...here.map(k => x.values[k] ?? '')].join(',')),
     ...(cut ? { cut } : {}),

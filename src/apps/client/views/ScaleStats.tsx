@@ -9,22 +9,24 @@ import {
   allCourses,
   changeSince,
   COURSE_RULES,
+  latestSource,
   type CourseChange,
   type CoursePoint,
   type Courses
 } from '@forklift/core/scale-course'
 import type { WeightUnit } from '@forklift/core/model'
 import {
-  changeOver,
   changeText,
   chartPoints,
   courseLabel,
   courseText,
   courseUnit,
   dayText,
+  hubName,
   inUnit,
   SHOWN,
   sizeText,
+  twoSources,
   type ShownKind
 } from '../lib/scale-course.ts'
 import { weightUnitOf } from '../lib/food-body.ts'
@@ -61,11 +63,12 @@ function shownIn(courses: Courses, from: string | null): Shown[] {
   })
 }
 
-function BigChart({ shown, unit }: { shown: Shown; unit: WeightUnit }) {
+function BigChart({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: string }) {
   const { kind, course, last, change } = shown
   const { values, trend } = useMemo(() => chartPoints(kind, course, unit), [kind, course, unit])
   const label = courseLabel(kind)
-  const since = changeOver(course)
+  const two = twoSources(course)
+  const [latest, other] = two?.ours ? [t('Your scale'), hub] : [hub, t('Your scale')]
   const said = changeText(kind, change, unit, true)
   return (
     <div className="card sc-chart">
@@ -88,7 +91,7 @@ function BigChart({ shown, unit }: { shown: Shown; unit: WeightUnit }) {
               h={180}
               unit={courseUnit(kind, unit)}
               least={leastSpan(kind, unit)}
-              cut={since ? { t: noonOf(since), label: t('Your scale') } : null}
+              cut={two?.since ? { t: noonOf(two.since), label: latest } : null}
               ariaLabel={label}
             />
           </div>
@@ -100,11 +103,11 @@ function BigChart({ shown, unit }: { shown: Shown; unit: WeightUnit }) {
               ]}
             />
           )}
-          {since && (
+          {two && (
             <p className="muted small">
               {t(
-                'Before {0} the values came through Health Connect. A step there is another formula, not your body.',
-                dayText(since)
+                'The fainter line is from: {0}. It goes by another formula, so a step between the two is not your body.',
+                other
               )}
             </p>
           )}
@@ -123,22 +126,26 @@ function ValueRow({
 }: {
   shown: Shown
   unit: WeightUnit
-  /** The weight's trend, for a share of it in kg. */
+  /** The weight's trend on the day of the latest value, for a share of it in kg. */
   kg: number | undefined
   picked: boolean
   onPick: () => void
 }) {
   const { kind, course, last, change } = shown
   const text = (v: number) => courseText(kind, v, unit)
-  const first = course[0]
+  // The values of one source only: a step to another one is not to be read as a course.
+  const own = latestSource(course)
+  const first = own[0]
   return (
     <button type="button" className="lrow tap sc-row" aria-pressed={picked} onClick={onPick}>
       <span className="lrow-m">
         <span className="lrow-t">{courseLabel(kind)}</span>
-        <span className="lrow-s">{changeText(kind, change, unit, change?.from.d !== first?.d) ?? dayText(last.d)}</span>
+        <span className="lrow-s">
+          {changeText(kind, change, unit, change?.from.d !== course[0]?.d) ?? dayText(last.d)}
+        </span>
       </span>
       <Sparkline
-        ys={course.map(p => p.trend)}
+        ys={own.map(p => p.trend)}
         least={COURSE_RULES[kind].least * LEAST_SPAN}
         label={first ? t('Trend from {0} to {1}', text(first.trend), text(last.trend)) : ''}
       />
@@ -155,7 +162,7 @@ function Makeup({ courses, from, unit }: { courses: Courses; from: string | null
   const { lean, fatKg } = courses
   const points = useMemo(() => {
     const fat = new Map(fatKg?.map(p => [p.d, p.trend]))
-    return (lean ?? []).flatMap(p => {
+    return latestSource(lean ?? []).flatMap(p => {
       const f = fat.get(p.d)
       return f === undefined || (from && p.d < from)
         ? []
@@ -195,7 +202,9 @@ function Makeup({ courses, from, unit }: { courses: Courses; from: string | null
               color: p.color,
               opacity: p.opacity,
               label: p.label,
-              value: [now && courseText(p.kind, now.trend, unit), change].filter(Boolean).join(' · ')
+              value: [now && courseText(p.kind, now.trend, unit), change ?? (now && dayText(now.d))]
+                .filter(Boolean)
+                .join(' · ')
             }
           })}
         />
@@ -209,7 +218,7 @@ function Makeup({ courses, from, unit }: { courses: Courses; from: string | null
   )
 }
 
-function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: boolean }) {
+function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: string | null }) {
   const { kind, change } = shown
   return (
     <details className="sc-how">
@@ -221,7 +230,7 @@ function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: boolea
       </p>
       <p>
         {t(
-          'A change is the trend at the end against the trend at the start. It is named only when it is larger than your weigh-ins scatter anyway, and doesn’t hang on a single one of them.'
+          'A change is the trend at the end against the trend at the start. It is named only when it is larger than your weigh-ins scatter anyway, and doesn’t hang on a single one at the start or the end.'
         )}
         {change && change.beyond !== null && (
           <> {t('For {0} that is more than {1} now.', courseLabel(kind), sizeText(kind, change.limit, unit))}</>
@@ -230,7 +239,8 @@ function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: boolea
       {hub && (
         <p>
           {t(
-            'Values that came through Health Connect were worked out by another app or scale, with a formula ForkLift doesn’t know.'
+            'Values that came through {0} were worked out by another app or scale, with a formula ForkLift doesn’t know.',
+            hub
           )}
         </p>
       )}
@@ -255,9 +265,11 @@ export default function ScaleStats() {
   const from = range ? addDays(today, -range) : null
   const all = useMemo(() => shownIn(courses, from), [courses, from])
   const big = all.find(s => s.kind === picked) ?? all.find(s => s.kind !== 'weight') ?? all[0]
+  const hub = hubName(bodyComp)
   const pick = (kind: ShownKind) => {
     setPicked(kind)
-    top.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    top.current?.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' })
   }
   return (
     <div className="narrow">
@@ -275,7 +287,7 @@ export default function ScaleStats() {
               options={rangeOptions()}
             />
           </div>
-          <BigChart shown={big} unit={unit} />
+          <BigChart shown={big} unit={unit} hub={hub} />
           <section className="sect" aria-label={t('All values')}>
             <div className="sect-b">
               {all.map(s => (
@@ -283,7 +295,7 @@ export default function ScaleStats() {
                   key={s.kind}
                   shown={s}
                   unit={unit}
-                  kg={courses.weight?.at(-1)?.trend}
+                  kg={courses.weight?.findLast(p => p.d <= s.last.d)?.trend}
                   picked={s === big}
                   onPick={() => pick(s.kind)}
                 />
@@ -291,7 +303,7 @@ export default function ScaleStats() {
             </div>
           </section>
           <Makeup courses={courses} from={from} unit={unit} />
-          <How shown={big} unit={unit} hub={all.some(s => s.course.some(p => !p.ours))} />
+          <How shown={big} unit={unit} hub={all.some(s => s.course.some(p => !p.ours)) ? hub : null} />
         </>
       )}
     </div>

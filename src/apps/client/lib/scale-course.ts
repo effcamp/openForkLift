@@ -71,15 +71,23 @@ export function chartPoints(kind: CourseKind, course: readonly CoursePoint[], un
       const q = at(p, p.v)
       return { ...q, y: rounded(kind, q.y) }
     }),
-    trend: course.map(p => at(p, p.trend))
+    trend: course.map(p => ({ ...at(p, p.trend), part: p.ours ? 1 : 0 }))
   }
 }
 
-/** The first day that came with a weigh-in here after values of another device; null when all are from one. */
-export function changeOver(course: readonly CoursePoint[]): ISODate | null {
-  const i = course.findIndex(p => p.ours)
-  return i > 0 ? (course[i]?.d ?? null) : null
+/**
+ * Whether these days are of two sources, whose formulas differ: which one the latest is from, and the day from which all are
+ * of that one, where one took over from the other for good (null where they take turns).
+ */
+export function twoSources(course: readonly CoursePoint[]): { ours: boolean; since: ISODate | null } | null {
+  const ours = course.at(-1)?.ours
+  if (ours === undefined || course.every(p => p.ours === ours)) return null
+  const at = course.findIndex(p => p.ours === ours)
+  return { ours, since: course.slice(at).every(p => p.ours === ours) ? (course[at]?.d ?? null) : null }
 }
+/** What the health hub is called on the phone its values came from. */
+export const hubName = (bodyComp: WeighInLog['bodyComp']): string =>
+  Object.values(bodyComp ?? {}).some(v => v?.src === 'ah') ? 'Apple Health' : 'Health Connect'
 
 /** What the row in Stats says of it, or null when there is no scale: "Body fat 21.3 %, muscle 43.1 %". */
 export function scaleGlance(log: WeighInLog): string | null {

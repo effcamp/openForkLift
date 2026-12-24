@@ -739,6 +739,14 @@ describe('a log from a scale', () => {
     expect(call('get_measurements').scale.change.fat).toMatchObject({ beyond_error: true, from: { date: day(0) }, to: { date: day(89) } })
   })
 
+  test('names the days that came from another source, and leaves them out of the change', () => {
+    S.bodyweight = many(40).slice(20)
+    S.bodyComp = Object.fromEntries(many(20).map((b, i) => ['b' + i, { k: 'fat', v: 30, t: 500 + i, d: b.d }]))
+    const { scale } = call('get_measurements')
+    expect(scale.other_source).toEqual({ fat: { days: 20, from: day(0), to: day(19) } })
+    expect(scale.change.fat).toMatchObject({ from: { date: day(20) }, beyond_error: false })
+  })
+
   test('says so when the weigh-ins may not be seen', () => {
     delete S.bodyweight
     S.bodyComp = {}

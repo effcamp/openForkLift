@@ -13,6 +13,9 @@ export const FAT_CLAMP = 0.15
 
 /** The same for one some days after the last: a gap of n days counts as n steps. */
 const pullAfter = (days: number): number => 1 - Math.pow(1 - ALPHA, Math.max(1, days))
+/** The clamp after some days: as much again for each week off. In a day only water moves, in months a body does, and with the
+    clamp of a day the trend would be kilos off for weeks after a long break (#587). */
+const clampAfter = (days: number, clamp: number): number => clamp * (1 + (Math.max(1, days) - 1) / 7)
 
 /**
  * The trend on each of some consecutive days; `null` before the first reading. 10 % a day: a gap of
@@ -26,7 +29,8 @@ export function trendOf(days: readonly (number | null | undefined)[], clamp: num
     if (v !== undefined && v !== null) {
       if (trend === null) trend = v
       else {
-        trend += pullAfter(i - last) * Math.max(-clamp * trend, Math.min(clamp * trend, v - trend))
+        const most = clampAfter(i - last, clamp) * trend
+        trend += pullAfter(i - last) * Math.max(-most, Math.min(most, v - trend))
       }
       last = i
     }

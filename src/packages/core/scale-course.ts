@@ -3,18 +3,17 @@
 //
 // A change is trend against trend, never one morning against another, and it is one only when it is
 //   - larger than the person's own weigh-ins scatter, and
-//   - still that large without any one weigh-in, so that no odd morning decides.
+//   - still that large without the one weigh-in that counts most at either end, so that no odd morning decides.
 // Where the numbers come from: docs/design/SCALE.md, "Is it a change?"
 import { bodyDaysOf, type WeighInLog } from './scale-log.ts'
 import { RATE_MIN_SPAN_DAYS, RATE_MIN_WEIGHINS } from './bodyweight.ts'
 import { FAT_CLAMP, heaviest, trendAlong, WEIGHT_CLAMP } from './weight-trend.ts'
-import { daysBetween } from './time.ts'
+import { daysBetween, isDay } from './time.ts'
 import { LB_PER_KG } from './units.ts'
 import type { BodyKind } from './body-values.ts'
 import type { ISODate } from './model.ts'
 
-/** What has a course: what a scale says, the weight itself, and what follows from both. `fatKg` is the weight without the
-    lean mass. */
+/** What has a course: what a scale says, the weight itself, and what follows from both. `fatKg` is the body fat in kg. */
 export type CourseKind = BodyKind | 'weight' | 'bmi' | 'fatKg'
 
 interface Rule {
@@ -60,6 +59,11 @@ function withTrend(days: readonly DayValue[], clamp: number): CoursePoint[] {
   }
   return [...own(false), ...own(true)].sort((a, b) => (a.d < b.d ? -1 : 1))
 }
+/** The days of the latest one's source, which are the ones to compare. */
+export function latestSource(course: readonly CoursePoint[]): CoursePoint[] {
+  const last = course.at(-1)
+  return course.filter(p => p.ours === last?.ours)
+}
 function coursesOf(values: Partial<Record<CourseKind, DayValue[]>>): Courses {
   const out: Courses = {}
   for (const [k, days] of Object.entries(values) as [CourseKind, DayValue[]][])
@@ -89,7 +93,7 @@ export function allCourses(log: WeighInLog, heightCm?: number | null): Courses {
   if (!Object.keys(days).length) return {}
   const perKg = log.unit === 'lb' ? LB_PER_KG : 1
   const weight: DayValue[] = (log.bodyweight ?? []).flatMap(b =>
-    b?.d && Number(b.w) > 0 ? [{ d: b.d, v: Number(b.w) / perKg, ours: true }] : []
+    b && isDay(b.d) && Number(b.w) > 0 ? [{ d: b.d, v: Number(b.w) / perKg, ours: true }] : []
   )
   const kgOn = new Map(weight.map(x => [x.d, x.v]))
   const lean = new Map((days.lean ?? []).map(x => [x.d, x]))
@@ -98,14 +102,17 @@ export function allCourses(log: WeighInLog, heightCm?: number | null): Courses {
     if (kg !== undefined && !lean.has(f.d)) lean.set(f.d, { ...f, v: kg * (1 - f.v / 100) })
   }
   const byDay = [...lean.values()].sort((a, b) => (a.d < b.d ? -1 : 1))
+  const fatOn = new Map((days.fat ?? []).map(x => [x.d, x.v]))
   const metres = Number(heightCm) / 100
   return coursesOf({
     ...days,
     weight,
     lean: byDay,
+    // By the body fat, and so of the weight the scale saw: the day's may be corrected since, or another weigh-in's.
     fatKg: byDay.flatMap(x => {
-      const fat = (kgOn.get(x.d) ?? 0) - x.v
-      return fat > 0 ? [{ ...x, v: fat }] : []
+      const pct = fatOn.get(x.d)
+      const kg = pct === undefined ? (kgOn.get(x.d) ?? 0) - x.v : (x.v * pct) / (100 - pct)
+      return kg > 0 ? [{ ...x, v: kg }] : []
     }),
     bmi: metres > 0 ? weight.map(x => ({ ...x, v: x.v / metres ** 2 })) : []
   })
@@ -115,7 +122,7 @@ export function allCourses(log: WeighInLog, heightCm?: number | null): Courses {
 
 /** So many of the latest weigh-ins say how far somebody's own scatter. */
 const LATEST = 60
-/** A trend that moved less than this many scatters may not have moved at all: with it about one steady weight in 20 is
+/** A trend that moved less than this many scatters may not have moved at all: with it one steady weight in 12 at most is
     called changed (test/scale-course.test.ts). */
 const SURE = 1.5
 
@@ -167,7 +174,7 @@ export function changeSince(
 ): CourseChange | null {
   const upTo = (course ?? []).filter(p => !to || p.d <= to)
   const last = upTo.at(-1)
-  const own = upTo.filter(p => p.ours === last?.ours)
+  const own = latestSource(upTo)
   const start = own.findIndex(p => !from || p.d >= from)
   const first = own[start]
   if (!first || !last || first === last) return null

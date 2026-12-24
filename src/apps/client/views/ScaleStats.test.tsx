@@ -92,10 +92,23 @@ it('marks the day from which the values are of our scale, in pounds too', () => 
     bodyweight: days(40, ago => morning(ago, 176, ago < 20 ? { fat: 20, lean: 64 } : undefined))
   })
   expect(chart()).toContain('Your scale')
-  expect(chart()).toContain('came through Health Connect')
+  expect(chart()).toContain('The fainter line is from: Health Connect')
+  // Neither the small line nor what is read aloud joins the two.
+  expect(host.querySelector('[aria-label="Trend from 20 % to 20 %"]')).not.toBeNull()
+  expect(host.querySelector('.sc-chart [role=img]')?.getAttribute('aria-label')).toContain('Trend 20 % to 20 %')
+  expect(host.querySelector('[aria-label^="Fat from"]')?.getAttribute('aria-label')).toContain('35.3 lb to 35.3 lb')
   // Ten points less from one formula to the next is no change.
   expect(chart()).toMatch(/^Body fat20 %About the same since /)
   expect(rows().find(r => r.startsWith('Lean'))).toMatch(/^Lean mass \| About the same since .* \| 141\.1 lb$/)
+})
+
+it('goes by the weight of its own day for a value from long ago', () => {
+  const old = days(20, ago => morning(ago + 400, 100, { fat: 30, muscle: 40 }))
+  show({ bodyweight: [...old, ...days(20, ago => morning(ago, 80))] })
+  press('All')
+  expect(rows().find(r => r.startsWith('Muscle'))).toMatch(/40 %40 kg$/)
+  press('3M')
+  expect(host.querySelector('.slegend:last-of-type')?.textContent).toMatch(/Fat30 kg · \w+,? \d+/)
 })
 
 it('without a scale there is nothing on it', () => {

@@ -144,9 +144,10 @@ about two thirds fat. The page says so once, and gives no verdict such as fat lo
 
 - **A day's value** follows the profile's daily value (first, average, last), like the weight.
 - **Lean mass** is worked out from weight and body fat on days without one of its own. BMI is worked out from weight and height.
-  *Fat* is the weight without the lean mass.
-- **Another source**: what came through Health Connect was worked out by a formula we don't know. Its trend is kept apart from
-  that of our weigh-ins, the first day of ours is marked, and only days of the latest source are compared.
+  *Fat* in kg goes by the body fat, so by the weight the scale saw, also when that was corrected since.
+- **Another source**: what came through Health Connect was worked out by a formula we don't know. It has a line of its own, the
+  earlier one of the two fainter, with a mark where one took over from the other. The small lines, what the weight is made of
+  and every change go by the latest source alone.
 
 ### Is it a change?
 
@@ -154,7 +155,7 @@ Trend against trend (`core/weight-trend.ts`), from the first day of the range to
 
 | | When |
 |---|---|
-| "−0.8 points" | The trend moved by more than the limit, and would have without any one of the weigh-ins |
+| "−0.8 points" | The trend moved by more than the limit, and would have without the weigh-in that counts most at either end |
 | "About the same" | It did not |
 | "Not enough to tell" | Fewer than 6 weigh-ins, less than 10 days from the first to the last, or it all hangs on one weigh-in before or after a long break |
 
@@ -164,8 +165,8 @@ standard deviation. A steady loss is so no scatter, and one odd morning doesn't 
 and next-door neighbours would look calmer than they are. There is also a least limit for each value (0.2 kg of weight, 0.5
 points of body fat, as in *Food and weight*, ...), however steady somebody is.
 
-**Without any one weigh-in** is tried for the two that count most: the heaviest one in the trend at the start and in the trend
-at the end. The very first weigh-in, and the first one after a break, is nearly all of its trend; without this an odd one
+**Without the one that counts most**: the change is worked out again without the weigh-in that makes up most of the trend at the
+start, and without the one that does at the end. The very first weigh-in, and the first one after a break, is nearly all of its trend; without this an odd one
 would be a change for weeks.
 
 What it answers, for made-up people whose mornings differ by 0.5 kg (one standard deviation), without and with water that is half carried over
@@ -175,13 +176,18 @@ to the next day:
 |---|---|---|---|
 | Two weeks, steady | 1 to 5 % | 95 to 99 % | |
 | The same, the first morning 2 kg up | 3 to 6 % | 94 to 97 % | |
-| A steady month or year | 0 to 2 % | 98 to 100 % | |
-| 2 kg lost in two months, daily | 91 to 97 % | 3 to 9 % | |
-| The same, weighed once a week | 80 to 82 % | 18 to 20 % | |
-| Back after a month, 2 kg lighter, first weigh-in | 0 to 1 % | 1 to 2 % | 98 % |
+| A steady month or year, with weigh-ins before it | 0 to 2 % | 98 to 100 % | |
+| A steady month or year from the very first weigh-in on | 2 to 8 % | 92 to 98 % | |
+| 2 kg lost in two months, daily | 90 to 97 % | 3 to 10 % | |
+| The same, weighed once a week | 80 to 81 % | 19 to 20 % | |
+| Back after a month, 2 kg lighter, first weigh-in | 0 to 2 % | 0 to 1 % | 98 to 99 % |
 | The same after a week of weigh-ins | 100 % | | |
 
-`packages/core/test/scale-course.test.ts` checks this. The trend lags a loss by about nine days, so the number shown is somewhat less than what was lost.
+`packages/core/test/scale-course.test.ts` checks this. The trend lags a steady loss by about nine days, so the number shown is somewhat less than what was lost.
+
+One weigh-in moves the trend no further than if it were 2.5 % off (15 % for fat, its kilos, the visceral fat and the resistance), so that a wild one counts only so far.
+For each week without a weigh-in that is as much again: after months off a body can really be ten kilos lighter, and with the limit of a
+single day the trend would have been kilos off for weeks. The weight charts and the check-in go by the same trend.
 
 ## The unit on the scale's own display
 
