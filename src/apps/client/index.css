@@ -341,9 +341,6 @@ h4.sec{
 }
 .row{display:flex;align-items:center;gap:12px}
 .row.between{justify-content:space-between}
-/* The body-weight card header (Home and Stats): title on the left, Goal + Log on the right. In
-   German the title and the two buttons ("Ziel", "+ Eintragen") outgrow a 320px card by about
-   55px, so the button pair may drop to a second line — still flush right, hence the auto margin. */
 /* One card header for Home (components/CardHead.tsx, redesign 1.4.5 P2): icon, a small line, a
    17/600 title, an optional subtitle, at most one trailing control. */
 .card-head{display:flex;align-items:center;gap:8px;min-width:0}
@@ -360,8 +357,6 @@ h4.sec{
 .card-head>.chev{flex:none}
 .card-head+*{margin-top:10px}
 .card-head-indent{padding-inline-start:39px}
-.bw-head{flex-wrap:wrap;row-gap:8px}
-.bw-head>.row{margin-inline-start:auto}
 .bw-rate{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;width:100%;margin-top:6px;padding:6px 2px;background:none;border:0;color:var(--label-2);font:inherit;font-size:var(--fs-subhead);line-height:1.3;text-align:start;cursor:pointer}
 /* font:inherit above undid the .small on the button, so the trend line came out at the card's 17px
    and, on a 320px phone, broke into icon / two lines / a lone chevron (design review 1.4.5). */
@@ -3383,7 +3378,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card h2 .dim{text-transform:none;letter-spacing:0}
 .stats-list-h{margin-bottom:10px}
 .stats-links{margin-bottom:12px}
-/* the way to everything the scale says, at the foot of the body weight card */
+/* the body weight card (components/BodyWeightCard.tsx): the latest values, and at its foot the way to all the scale says */
+.bw-now{gap:8px;align-items:baseline;flex-wrap:wrap}
+.bw-dated{margin-inline-start:auto}
+.bw-fat{gap:7px;margin-top:4px;color:var(--label-2)}
+.bw-fat>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--fat-line)}
+.bw-range{margin-top:12px}
+.bw-none{margin:12px 0}
 .bw-scale{margin:6px -16px -10px;padding-inline:16px;width:calc(100% + 32px)}
 .effort-card h4.sec{margin:16px 0 6px;padding:0}
 /* A phone under 360px: three cells of about 90px; the figure a step smaller so "-1.6 kg" stays on

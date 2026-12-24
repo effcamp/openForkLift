@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { bodyFatBeside, dateBodyComp } from './body-fat.ts'
+import { bodyFatDays, dateBodyComp, withinDaysOf } from './body-fat.ts'
 import { instantAt } from '@forklift/core/time'
 
 const at = (d, clock = '07:30') => instantAt(d, clock)
 const weighIn = (d, clock) => ({ t: at(d, clock), d, y: 80 })
 const scale = (...rs) => Object.fromEntries(rs.map(([d, clock, v, k = 'fat'], i) => ['b' + i, { k, t: at(d, clock), v }]))
+/** As the chart of these weigh-ins has it. */
+const bodyFatBeside = (log, ...rest) => withinDaysOf(log, bodyFatDays(log, ...rest))
 const days = [weighIn('2026-03-01'), weighIn('2026-03-05'), weighIn('2026-03-10')]
 
-describe('bodyFatBeside', () => {
+describe('body fat beside the weigh-ins', () => {
   it('keeps to the days of the weigh-ins, both ends included', () => {
     const comp = scale(['2026-02-28', '23:50', 22], ['2026-03-01', '00:10', 21], ['2026-03-10', '23:50', 19], ['2026-03-11', '00:10', 18])
     expect(bodyFatBeside(days, [], comp).map(p => [p.d, p.y])).toEqual([['2026-03-01', 21], ['2026-03-10', 19]])
+  })
+
+  it('has the latest value also when it is later than the last weigh-in', () => {
+    const comp = scale(['2026-03-10', '07:30', 19], ['2026-03-11', '08:00', 18])
+    expect(bodyFatDays(days, [], comp).at(-1)).toEqual({ t: at('2026-03-11', '08:00'), d: '2026-03-11', y: 18 })
+    expect(bodyFatDays(days, [{ d: '2026-03-12', bodyFat: 17 }], comp).at(-1)).toMatchObject({ d: '2026-03-12', y: 17 })
   })
 
   it('puts a reading at the moment of the weigh-in of its day', () => {
