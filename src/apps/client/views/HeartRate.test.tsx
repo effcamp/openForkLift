@@ -7,7 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { HeartDay as Day } from '@forklift/core/heart-zones'
 import type { State } from '@forklift/core/model'
-import { instantAt } from '@forklift/core/time'
+import { addDays, instantAt } from '@forklift/core/time'
 import type * as Api from '../lib/api.ts'
 import HeartDay from './HeartDay.tsx'
 import HeartRate from './HeartRate.tsx'
@@ -44,7 +44,19 @@ const DAYS = [
 ]
 const about = { first: '2026-05-18', last: '2026-06-10', resting: 58, lastUpload: instantAt('2026-06-10', '10:00') }
 const days = (i: Input) => DAYS.filter(d => d.day >= i.from && d.day <= i.to)
+/** From the first of May on, the beats of each day; null is a day without. */
+const resting = (bpm: (number | null)[], app: number[] = [], from = '2026-05-01') => {
+  const all = bpm.flatMap((b, i) => (b === null ? [] : [{ day: addDays(from, i), bpm: b, app: app[i] ?? 0 }]))
+  return {
+    apps: [...new Set(all.map(d => d.app))].map(n => 'com.example.' + n),
+    day: all.map(d => d.day),
+    bpm: all.map(d => d.bpm),
+    app: all.map(d => d.app)
+  }
+}
+const RESTING = resting(Array.from({ length: 41 }, (_, i) => (i >= 12 && i < 24 ? null : i < 12 ? 60 : 56)))
 const server = (path: string, input: Input) => {
+  if (path === 'health.heartResting') return RESTING
   if (path === 'health.heart') return about
   if (path === 'health.heartDays') return days(input)
   throw Object.assign(new Error('no such call: ' + path), { status: 404 })
@@ -166,7 +178,8 @@ it('asks again for the months more was sent of', async () => {
   expect(asked.map(([p, i]) => p + ' ' + (i?.from ?? ''))).toEqual([
     'health.heart ',
     'health.heartDays 2026-06-01',
-    'health.heartDays 2026-05-01'
+    'health.heartDays 2026-05-01',
+    'health.heartResting '
   ])
 })
 
@@ -215,10 +228,110 @@ it('without an age it asks, and counts nothing', async () => {
   expect(text()).toContain('The same ones count for every week')
 })
 
+const card = () => [...host.querySelectorAll('.card')].find(c => plain(c).startsWith('Resting heart rate'))
+const lines = () =>
+  [...(card()?.querySelectorAll('polyline') ?? [])].map(l => l.getAttribute('points')?.split(' ').length)
+
+it('the resting heart rate: its latest average, where it was, and no line over the days without', async () => {
+  await show('/stats/heart')
+  expect(plain(card())).toContain(
+    'Resting heart rate56 bpmAverage of the days measured in the week up to Wed 10 Jun. The line below lies between 56 and 60 bpm.'
+  )
+  // From the third day of each stretch on: the second begins twelve days after the first.
+  expect(lines()).toEqual([10, 15])
+  expect(plain(card())).not.toContain('another app')
+  expect(card()?.querySelector('svg')?.getAttribute('aria-label')).toBe(
+    'Resting heart rate: Fri 1 May 60 bpm to Wed 10 Jun 56 bpm, Trend 60 bpm to 56 bpm'
+  )
+})
+
+it('is there without zones too, and says when there is none, or none lately', async () => {
+  answer = (path, input) => (path === 'food.me.get' ? { user: { settings: { profile: null } } } : server(path, input))
+  await show('/stats/heart', { heartZones: null })
+  expect(card()).toBeDefined()
+  act(() => root?.unmount())
+  queryClient.clear()
+  answer = (path, input) => (path === 'health.heartResting' ? resting([]) : server(path, input))
+  await show('/stats/heart')
+  expect(plain(card())).toBe(
+    'Resting heart rateThere is none on your server. Your watch app has to save it to Health Connect.'
+  )
+  act(() => root?.unmount())
+  queryClient.clear()
+  // Two days, two weeks apart, and long ago.
+  const old = resting([60, ...Array.from({ length: 13 }, () => null), 63], [], '2025-11-01')
+  answer = (path, input) => (path === 'health.heartResting' ? old : server(path, input))
+  await show('/stats/heart')
+  expect(plain(card())).toContain('63 bpmMeasured on Sat, 15 Nov 2025.')
+  // Dots, and nothing between them.
+  expect(lines()).toEqual([1, 1])
+  await press(/3M$/)
+  expect(plain(card())).toContain('Nothing was measured in the time picked here.')
+  expect(card()?.querySelector('svg')).toBeNull()
+})
+
+it('two apps have a line each, and it says so', async () => {
+  // The last day is a third one's, which has no average yet.
+  const two = resting([60, 60, 60, 60, 70, 70, 70, 70, 90], [0, 0, 0, 0, 1, 1, 1, 1, 2])
+  answer = (path, input) => (path === 'health.heartResting' ? two : server(path, input))
+  await show('/stats/heart')
+  expect(lines()).toEqual([2, 2])
+  expect(plain(card())).toContain('70 bpm')
+  expect(plain(card())).toContain('The line below lies at 70 bpm.')
+  expect(plain(card())).toContain('The fainter line comes from another app')
+})
+
+it('an average of long ago is not today’s, and two apps’ days say so without a line too', async () => {
+  // Every day in November, every fourth since May.
+  const few = resting([58, null, null, null, 59, null, null, null, 60], [1, 0, 0, 0, 1, 0, 0, 0, 0])
+  const old = resting([70, 70, 70, 70], [], '2025-11-01')
+  const both = {
+    apps: [...new Set([...old.apps, ...few.apps])],
+    day: [...old.day, ...few.day],
+    bpm: [...old.bpm, ...few.bpm],
+    app: [...old.app, ...few.app]
+  }
+  answer = (path, input) => (path === 'health.heartResting' ? both : server(path, input))
+  await show('/stats/heart')
+  expect(plain(card())).toContain('60 bpmMeasured on Sat 9 May. The line below lies at 70 bpm.')
+  await press(/3M$/)
+  expect(plain(card())).not.toContain('70 bpm')
+  expect(plain(card())).toContain('Some of these days come from another app')
+})
+
+it('resting days that did not come say so, and those from before stay', async () => {
+  const down = (path: string, input: Input) => {
+    if (path === 'health.heartResting') throw Object.assign(new Error('Too busy'), { status: 400 })
+    return server(path, input)
+  }
+  answer = down
+  await show('/stats/heart')
+  expect(plain(card())).toContain('Too busy')
+  expect(parts()[0]).toContain('Lifting35 min')
+  act(() => root?.unmount())
+  queryClient.clear()
+  answer = (path, input) => (path === 'health.heartResting' ? new Promise(() => {}) : server(path, input))
+  await show('/stats/heart')
+  expect(plain(card())).toBe('Resting heart rateLoading…')
+  act(() => root?.unmount())
+  queryClient.clear()
+  answer = server
+  await show('/stats/heart')
+  answer = down
+  await act(async () => {
+    await queryClient.invalidateQueries({ queryKey: trpc.health.heartResting.queryKey() })
+  })
+  await settled()
+  expect(plain(card())).toContain('56 bpm')
+  expect(plain(card())).toContain('Your server did not answer. This was read')
+})
+
 it('without heart rate on the server it says what to switch on, and Stats has no card', async () => {
-  answer = () => ({ first: null, last: null, resting: null, lastUpload: null })
+  answer = path =>
+    path === 'health.heartResting' ? resting([]) : { first: null, last: null, resting: null, lastUpload: null }
   await show('/stats/heart')
   expect(text()).toContain('Send all Health Connect data to my server')
+  expect(card()).toBeUndefined()
   act(() => root?.unmount())
   await show('/stats')
   expect(text()).toBe('')

@@ -101,7 +101,8 @@ estimates: good for trends, not as exact amounts.
 
 Stats has a card with the minutes in each heart rate zone, and a page behind it: twelve weeks or months, their days,
 and the heart rate of one day as a graph. The app gets it with `health.heart` (the resting heart rate, and since when
-there are readings), `health.heartDays` (the minutes of each day) and `health.heartDay` (one day by the minute).
+there are readings), `health.heartDays` (the minutes of each day), `health.heartDay` (one day by the minute) and
+`health.heartResting` (the resting heart rate of every day, for the line on the same page).
 A finished workout has a graph of its own, from the phone or with `health.heartLine`.
 **Only the owner's own session can call these**: no token and no assistant, not even one with Health data, which has the
 calls above.
@@ -130,7 +131,11 @@ calls above.
   anything is sent and without a connection, and nothing of it is kept or sent. Where the phone has nothing, as for a
   workout from before it was new, and in a browser, the server's readings are used. Of two apps the phone takes the one with
   more readings, the server the one that goes first for a day.
-- **Without a connection** the phone shows what it read last, with its date: the last year of days, the last few graphs and the
+- **The resting heart rate over months** has a dot for each day and a line, the average of the days measured in
+  the week up to it, from three of them on. A day without one is left out, and after more than three in a row without one the line begins anew. Two
+  apps work it out in ways of their own, so none of their days are averaged together: each has its own line, the one
+  before the last fainter. The scale shows twelve beats at least, so that one or two are no cliff.
+- **Without a connection** the phone shows what it read last, with its date: the resting heart rate, the last year of days, the last few graphs and the
   workouts looked at last, as far as they came from the server, are kept in a file of the app (`forklift-heart.json`, which Android's backups leave out), for this account, until it signs out. A
   browser keeps nothing, and the web server's access log has no query strings, where the limits would be. Only the typed limits or
   highest heart rate are in the profile, where no token reads them.

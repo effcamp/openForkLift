@@ -6,6 +6,7 @@ import { fmtDate, fmtNum, MONTHS_LONG } from '@forklift/core/format'
 import {
   heartPeriods,
   noMinutes,
+  restingLine,
   zonesFor,
   type HeartPart,
   type HeartPeriod,
@@ -27,14 +28,17 @@ import {
   keepBirthYear,
   keepGraph,
   keepMonth,
+  keepResting,
   keptAbout,
   keptBirthYear,
   keptGraph,
   keptMonth,
+  keptResting,
   useHeartRead,
   type HeartAbout,
   type HeartDayGraph,
   type HeartDays,
+  type HeartResting,
   type Kept
 } from './heart-kept.ts'
 import { queryClient, trpc } from './query.ts'
@@ -83,6 +87,7 @@ function moreSince(user: string, was: HeartAbout, now: HeartAbout): void {
   })
   void queryClient.invalidateQueries({ queryKey: heart.heartDay.pathKey() })
   void queryClient.invalidateQueries({ queryKey: heart.heartLine.pathKey() })
+  void queryClient.invalidateQueries({ queryKey: heart.heartResting.pathKey() })
 }
 const aboutQuery = (user: string): UseQueryOptions<HeartAbout> => ({
   queryKey: heart.heart.queryKey(),
@@ -124,6 +129,17 @@ const dayQuery = (user: string, date: string): UseQueryOptions<HeartDayGraph> =>
   },
   staleTime: MINUTE,
   ...fromKept(keptGraph(user, date))
+})
+
+const restingQuery = (user: string): UseQueryOptions<HeartResting> => ({
+  queryKey: heart.heartResting.queryKey(),
+  queryFn: async () => {
+    const data = await trpcClient.health.heartResting.query(undefined, CALL)
+    if (here(user)) keepResting(user, data)
+    return data
+  },
+  staleTime: MINUTE,
+  ...fromKept(keptResting(user))
 })
 
 /** Asks again for everything that is on screen, after an error. */
@@ -211,6 +227,23 @@ export function useHeartGraph(date: string) {
   const user = useStore(s => s.user?.id ?? '')
   const read = useHeartRead()
   return useQuery({ ...dayQuery(user, date), enabled: read && !!user })
+}
+
+/** The resting heart rate of every day there is one, with the line through them. */
+export function useResting() {
+  const user = useStore(s => s.user?.id ?? '')
+  const read = useHeartRead()
+  const { data, error, dataUpdatedAt } = useQuery({ ...restingQuery(user), enabled: read && !!user })
+  const points = useMemo(
+    () =>
+      data &&
+      restingLine(
+        data.day.map((day, i) => ({ day, bpm: data.bpm[i] ?? 0, app: data.app[i] ?? 0 })).filter(d => d.bpm > 0)
+      ),
+    [data]
+  )
+  /** `from`: when what is shown was read, if the server did not answer this time. */
+  return { points, error, from: error && data ? dataUpdatedAt : null }
 }
 
 /* ------------------------------------------------------------------------------------ words ---- */

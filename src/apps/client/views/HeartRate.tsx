@@ -10,6 +10,7 @@ import { addDays } from '@forklift/core/time'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { ChartLegend } from '../components/StatBars.tsx'
 import { Button, Row, Section, Segmented } from '../components/ui.tsx'
+import RestingCard from '../components/RestingCard.tsx'
 import ZoneBars, { isThin, topOf } from '../components/ZoneBars.tsx'
 import {
   askHeartAgain,
@@ -209,9 +210,12 @@ export default function HeartRate() {
   const { data, error } = about
   return (
     <div className="narrow">
-      <PageHeader back="/stats" from={t('Stats')} title={t('Heart rate zones')} />
+      <PageHeader back="/stats" from={t('Stats')} title={t('Heart rate')} />
       {!signedIn || (data && !data.first) ? (
-        <Nothing signedIn={signedIn} />
+        <>
+          <Nothing signedIn={signedIn} />
+          {signedIn && <RestingCard alone />}
+        </>
       ) : !data || finding ? (
         error ? (
           <LoadError error={error} retry={askHeartAgain} />
@@ -255,6 +259,7 @@ export default function HeartRate() {
               />
             </Section>
           )}
+          <RestingCard />
           <How />
           {data.lastUpload !== null && (
             <p className="muted small hz-note">{t('Last sent from your phone: {0}', fmtAgo(data.lastUpload))}</p>

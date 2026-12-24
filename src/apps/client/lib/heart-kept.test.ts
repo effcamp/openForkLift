@@ -17,11 +17,13 @@ import {
   keepGraph,
   keepLine,
   keepMonth,
+  keepResting,
   keptAbout,
   keptBirthYear,
   keptGraph,
   keptLine,
   keptMonth,
+  keptResting,
   loadHeart
 } from './heart-kept.ts'
 
@@ -97,6 +99,16 @@ it('keeps the workouts looked at last, and reads a file from before there were a
   await restart()
   expect(keptLine('ana', 'w22')?.data).toEqual(line)
   expect([keptLine('ana', 'w2'), keptLine('bea', 'w22')]).toEqual([undefined, undefined])
+})
+
+it('keeps the resting heart rate, and a broken one is not read', async () => {
+  const resting = { apps: ['x'], day: ['2026-06-08'], bpm: [58], app: [0] }
+  keepResting('ana', resting)
+  await restart()
+  expect([keptResting('ana')?.data, keptResting('bea')]).toEqual([resting, undefined])
+  keepResting('ana', { ...resting, bpm: null } as never)
+  await restart()
+  expect(keptResting('ana')).toBeUndefined()
 })
 
 it('goes with the account, also when it is still being read, and a broken one is none', async () => {
