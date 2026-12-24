@@ -27,15 +27,16 @@ vi.mock('../store/useStore.ts', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../sheets.tsx', () => ({
-  dayAssignSheet: vi.fn(), menuSheet: vi.fn(), menuPopover: vi.fn(), confirmSheet: vi.fn(),
+  dayAssignSheet: vi.fn(), dayOverrideSheet: vi.fn(), menuSheet: vi.fn(), menuPopover: vi.fn(), confirmSheet: vi.fn(),
 }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
 vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.tsx'
-import { menuSheet, menuPopover, confirmSheet } from '../sheets.tsx'
+import { dayOverrideSheet, menuSheet, menuPopover, confirmSheet } from '../sheets.tsx'
 import { todayISO, isoOf, fmtDate } from '@forklift/core/format'
+import { addDays } from '@forklift/core/time'
 
 const routines = [
   { id: 'a', name: 'A', emoji: null, ex: [{ id: '0025' }] },
@@ -59,11 +60,12 @@ const mount = over => { mocks.S = baseS(over); act(() => root.render(<Plan />)) 
 const remount = () => act(() => root.render(<Plan key={Math.random()} />))
 const rows = () => [...host.querySelectorAll('.rotation-row')]
 const names = () => rows().map(r => r.querySelector('.tt').textContent)
-const click = el => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const click = el => { act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) }) }
 const byLabel = label => [...host.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === label || b.textContent.trim() === label)
 const liftMenu = () => { click(byLabel('Lift options')); return menuPopover.mock.calls.at(-1)[2].filter(Boolean) }
 const loopMenu = () => { click(byLabel('Loop options')); return menuPopover.mock.calls.at(-1)[2] }
 const pickLoop = label => act(() => { loopMenu().find(i => i.label === label).onClick() })
+const editLoop = () => click(byLabel('Edit the loop'))
 const SWITCH = { 'Fixed week': 'Switch to a fixed week', Rotation: 'Switch to a rotation' }
 const modeItem = label => liftMenu().find(i => i.label === SWITCH[label])
 const pickMode = label => act(() => { modeItem(label).onClick() })
@@ -185,13 +187,13 @@ describe('Plan — the loop', () => {
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'c'])
   })
 
-  it('one ⋯ menu adds and edits, and Done closes the editing', () => {
+  it('Edit is in sight, the ⋯ menu adds and starts over, and Done closes the editing (#586)', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     expect(byLabel('Add routine to the rotation')).toBeUndefined()
-    expect(byLabel('Edit')).toBeUndefined()
-    expect(loopMenu().map(i => i.label)).toEqual(['Add', 'Edit', 'Start the loop over'])
-    pickLoop('Edit')
+    expect(loopMenu().map(i => i.label)).toEqual(['Add', 'Start the loop over'])
+    editLoop()
     expect(byLabel('Loop options')).toBeUndefined()
+    expect(byLabel('Add a routine or a rest day')).toBeTruthy()   // adding is an edit too
     expect(host.querySelectorAll('.plan-minus').length).toBe(2)
     click(byLabel('Done'))
     expect(host.querySelectorAll('.plan-minus').length).toBe(0)
@@ -202,7 +204,7 @@ describe('Plan — the loop', () => {
     const since = Date.now() - 86400000
     mount({ queue: live({ since, rotationId: 'r1' }), rotation: saved })
     expect(host.querySelector('[data-reorder-handle]')).toBe(null)
-    pickLoop('Edit')
+    editLoop()
     const handle = rows()[0].querySelector('[data-reorder-handle]')
     act(() => { handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
     expect(mocks.S.queue.ids).toEqual(['b', 'a'])
@@ -211,7 +213,7 @@ describe('Plan — the loop', () => {
 
   it('a drag on the handle reorders the loop too', () => {
     mount({ queue: live({ ids: ['a', 'b', 'c'], rotationId: 'r1' }), rotation: { ...saved, sequence: ['a', 'b', 'c'] } })
-    pickLoop('Edit')
+    editLoop()
     rows().forEach((row, i) => { row.getBoundingClientRect = () => ({ top: i * 68, bottom: i * 68 + 60, height: 60, left: 0, right: 300, width: 300 }) })
     const h = rows()[2].querySelector('[data-reorder-handle]')
     const fire = (type, y) => act(() => { h.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientY: y })) })
@@ -223,7 +225,7 @@ describe('Plan — the loop', () => {
 
   it('removing the last routine keeps Rotation with an empty loop, ready for another routine', () => {
     mount({ queue: live({ ids: ['a'], rotationId: 'r1' }), rotation: { id: 'r1', sequence: ['a'], label: 'My split' } })
-    pickLoop('Edit')
+    editLoop()
     const minus = rows()[0].querySelector('.plan-minus')
     expect(minus.getAttribute('aria-label')).toBe('Remove ' + routines.find(r => r.id === 'a').name)   // named for its routine
     expect(host.textContent).toContain('Drag to reorder. Tap the minus to take one out.')
@@ -271,16 +273,64 @@ describe('Plan — the loop', () => {
     const d = new Date(); d.setDate(d.getDate() + 1)
     const tomorrow = isoOf(d)
     mount({ queue: live({ startsOn: tomorrow, rotationId: 'r1' }), rotation: saved })
-    expect(host.querySelector('.rotation .sect-f').textContent).toBe('Next round starts ' + fmtDate(tomorrow, true) + '. Training out of order? Tap + and pick another workout.')
+    expect(host.querySelector('.plan-loop + .sect-f').textContent).toBe('Next round starts ' + fmtDate(tomorrow, true) + '. Training out of order? Tap + and pick another workout.')
   })
 
   it('a saved loop with no round running offers Start the loop', () => {
     mount({ rotation: saved, scheduleMode: 'rotation' })
     expect(names()).toEqual(['A', 'B'])
-    expect(loopMenu().filter(Boolean).map(i => i.label)).toEqual(['Add', 'Edit'])   // no round to throw away
+    expect(loopMenu().filter(Boolean).map(i => i.label)).toEqual(['Add'])   // no round to throw away
     click(byLabel('Start the loop'))
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
     expect(mocks.S.queue.rotationId).toBe('r1')
+  })
+})
+
+describe('Plan — the next 7 days of a loop (#586)', () => {
+  const day = n => addDays(todayISO(), n)
+  const lines = () => [...host.querySelectorAll('.coming-day')].map(b => [b.querySelector('.coming-t'), b.querySelector('.coming-s')].map(x => x?.textContent ?? '').join(' | '))
+  const mine = over => mount({ week: {}, queue: live({ rotationId: 'r1' }), rotation: saved, ...over })
+
+  it('shows what is set and what is open, and only the first open day says what is next', () => {
+    mine({ dayPlan: { [day(1)]: 'rest', [day(3)]: 'b', [day(4)]: 'c' } })
+    expect(lines()).toEqual(['Open | Next: A', 'Rest day | Set', 'Open | ', 'B | Set', 'C | Set', 'Open | ', 'Open | '])
+    expect(host.querySelector('.rotation').textContent).toContain('Whenever you train, the next one not done comes up, whatever the day.')
+  })
+
+  it('a tap opens the day sheet of that day', () => {
+    mine()
+    click(host.querySelectorAll('.coming-day')[2])
+    expect(dayOverrideSheet).toHaveBeenCalledWith(day(2))
+  })
+
+  it('what was trained today is done', () => {
+    mine({ workouts: [{ id: 'w1', d: todayISO(), start: Date.now() - 1000, routineIds: ['a'], name: 'A', entries: [] }] })
+    expect(lines().slice(0, 2)).toEqual(['A | Done', 'Open | Next: B'])
+  })
+
+  it('only for a loop of your own with something in it: not on fixed weekdays, an empty loop or a coach’s week', () => {
+    mount()
+    expect(lines()).toEqual([])
+    mount({ scheduleMode: 'rotation' })
+    expect(lines()).toEqual([])
+    mount({ queue: live(), scheduleMode: 'rotation' })
+    expect(lines()).toEqual([])
+  })
+
+  it('a routine of a later part that was trained already has its tick there', () => {
+    mount({
+      week: {}, queue: live({ rotationId: 'r1' }), rotation: { id: 'r1', sequence: ['a', 'b', 'rest', 'c'], label: '', at: 0 },
+      workouts: [{ id: 'w1', d: todayISO(), start: Date.now() - 1000, routineIds: ['c'], name: 'C', entries: [] }],
+    })
+    expect(rows().map(r => r.querySelector('.ss').textContent)).toEqual(['Up next', 'Later', 'A day off before the next one', 'Done'])
+  })
+
+  it('taking out the last routine of a loop with a rest day in it empties the loop', () => {
+    mount({ week: {}, queue: live({ ids: ['a'], rotationId: 'r1' }), rotation: { id: 'r1', sequence: ['a', 'rest'], label: '', at: 0 } })
+    editLoop()
+    click(rows()[0].querySelector('.plan-minus'))
+    expect(mocks.S.rotation.sequence).toEqual([])
+    expect(mocks.S.queue).toBe(null)
   })
 })
 
@@ -420,7 +470,7 @@ describe('Plan — rest days and repeats in the loop (#536)', () => {
 
   it('taking out one of two places takes out only that one', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: { ...saved, sequence: ['a', 'b', 'a', 'rest'], at: 0 } })
-    pickLoop('Edit')
+    editLoop()
     // A routine that is in the loop twice says its place, so the two buttons differ (P4).
     expect([...host.querySelectorAll('button.plan-minus')].map(b => b.getAttribute('aria-label'))).toEqual(['Remove 1. A', 'Remove B', 'Remove 3. A', 'Remove Rest day'])
     click(host.querySelector('button.plan-minus[aria-label="Remove 1. A"]'))   // the first one

@@ -340,6 +340,8 @@ export interface State {
   weekApart?: Record<string, unknown>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
+  /** From when a workout counts for the day its routine was planned for, by '<iso>:<routine id>' (day-plans.ts). */
+  planSince?: Record<string, Millis>
   /** The running session, if any. */
   active?: Workout | null
   /** Water tracking on Food and Home (Settings → Food); false hides it, the drinks stay. */
@@ -685,6 +687,9 @@ export interface Queue {
   label?: string
   strict?: boolean
   rotationId?: string
+  /** For a loop that runs in parts: since when (ms) a workout counts for each of its routines, also those of a later part
+      (rotation.ts, "TRAINED AHEAD"). A routine that is not in it counts since `since`. */
+  from?: Record<string, number>
   [key: string]: unknown
 }
 

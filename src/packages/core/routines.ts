@@ -4,7 +4,14 @@ import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { queueDone, queueOf, queueRemaining } from './queue.ts'
-import { passAfterRemoval, placesBefore, refillIfComplete, startWith } from './rotation.ts'
+import {
+  passAfterRemoval,
+  passWithRestored,
+  placesBefore,
+  refillIfComplete,
+  settlePlace,
+  startWith
+} from './rotation.ts'
 import { ownExerciseRest } from './supersetFlow.ts'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows, hasFixedRows } from './warmup-ramp.ts'
 import { isRungRow } from './warmup-snap.ts'
@@ -21,6 +28,8 @@ export interface RoutineSnapshot {
   queueAt: number
   /** The round of the loop as it stood, for when the removal starts the next one. */
   queue?: State['queue']
+  /** The workouts that were there, by id: one that is not was trained after the removal. */
+  logged: string[]
   /** Where the running part of the loop started. */
   at?: number | undefined
 }
@@ -68,6 +77,7 @@ export function copyRoutine<R extends Pick<Routine, 'id' | 'name'>>(routine: R, 
  */
 export function deleteRoutine(s: State, id: string, today: string = todayISO()): Record<string, string> {
   const round = queueRemaining(s, today).length > 0 ? queueOf(s) : null
+  settlePlace(s)
   const before = placesBefore(s, id)
   s.routines = s.routines.filter(r => r.id !== id)
   const week = s.week || {}
@@ -128,6 +138,7 @@ export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
     seqAt,
     queueAt,
     at: S.rotation?.at,
+    logged: (S.workouts || []).map(w => w.id),
     ...round
   }
 }
@@ -174,11 +185,14 @@ function restoreRound(s: State, snap: RoutineSnapshot): void {
   const q = queueOfState(s)
   if (!q) return
   const was = queueOfState({ queue: snap.queue })
-  // The removal started the next round, and nothing is trained in it yet: back to the round it ended.
-  if (was?.rotationId && q.rotationId === was.rotationId && q.since !== was.since && !queueDone(s).length) {
+  // The removal started the next round, and nothing is trained in it since: back to the round it ended. What is done in it
+  // already was trained ahead, before the removal.
+  const known = new Set(snap.logged)
+  const since = { ...s, workouts: (s.workouts ?? []).filter(w => !known.has(w.id)) }
+  if (was?.rotationId && q.rotationId === was.rotationId && q.since !== was.since && !queueDone(since).length) {
     s.queue = structuredClone(snap.queue)
     if (s.rotation && snap.at != null) s.rotation = { ...s.rotation, at: snap.at }
-  } else if (snap.queueAt >= 0) s.queue = { ...q, ids: putBack(q.ids, snap.queueAt, snap.routine.id) }
+  } else passWithRestored(s, q, snap.routine.id, snap.queueAt)
 }
 
 /**

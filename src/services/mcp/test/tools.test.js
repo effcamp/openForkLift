@@ -337,6 +337,21 @@ describe('get_week_plan — coach week and pins', () => {
     expect(r.today_routine_names).toEqual(['Push Day'])
   })
 
+  test('in the user\'s own loop a day with nothing set is open, not a rest day (#586)', () => {
+    S.week = {}
+    S.scheduleMode = 'rotation'
+    S.rotation = { id: 'r1', sequence: [rid('Push Day'), 'rest', rid('Pull Day'), rid('Leg Day')], label: '', at: 0 }
+    S.queue = { ids: [rid('Push Day')], since: SINCE(), startsOn: FAKE_TODAY_ISO, label: '', rotationId: 'r1' }
+    S.dayPlan = { '2026-07-29': 'rest', '2026-08-01': rid('Leg Day') }
+    const r = call('get_week_plan')
+    expect(r.days.map(d => d.planned_by)).toEqual(['coach', 'open', 'rest_override', 'open', 'open', 'override', 'open'])
+    expect(r.days[5].routine_names).toEqual(['Leg Day'])
+    // The rest day the loop is in now is one.
+    S.queue = { ...S.queue, ids: [rid('Pull Day'), rid('Leg Day')], startsOn: '2026-07-28' }
+    S.rotation.at = 2
+    expect(call('get_week_plan').days.slice(0, 3).map(d => d.planned_by)).toEqual(['rest', 'coach', 'rest_override'])
+  })
+
   test('a weekday holding several routines (combine routines) lists them all; the singular fields keep the first', () => {
     S.week[2] = [rid('Pull Day'), rid('Leg Day')]
     const r = call('get_week_plan')

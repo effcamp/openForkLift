@@ -64,7 +64,8 @@ test('join puts the document back as it was, lists in their order', () => {
     bodyComp: {},
     weighInsGone: {},
     measureRounds: {},
-    measureSpots: {}
+    measureSpots: {},
+    planSince: {}
   })
 })
 

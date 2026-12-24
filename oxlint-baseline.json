@@ -1025,8 +1025,7 @@
    "typescript(no-non-null-assertion)": 5
   },
   "src/apps/client/sheets/DayOverrideSheet.tsx": {
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-non-null-assertion)": 3,
+   "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1,
    "typescript(require-array-sort-compare)": 1
@@ -1510,7 +1509,7 @@
    "typescript(no-floating-promises)": 4
   },
   "src/apps/client/views/Plan.rotation.test.jsx": {
-   "typescript(no-floating-promises)": 24
+   "typescript(no-floating-promises)": 7
   },
   "src/apps/client/views/Plan.routine-count.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -1525,8 +1524,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 5,
-   "typescript(prefer-nullish-coalescing)": 2,
-   "unicorn(no-useless-fallback-in-spread)": 1
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/Programmes.test.jsx": {
    "typescript(no-floating-promises)": 18
@@ -1945,9 +1943,6 @@
   "src/packages/core/progression.ts": {
    "typescript(prefer-nullish-coalescing)": 2,
    "typescript(prefer-optional-chain)": 2
-  },
-  "src/packages/core/rotation.ts": {
-   "typescript(no-dynamic-delete)": 1
   },
   "src/packages/core/routine-write.ts": {
    "eslint(no-control-regex)": 1,
