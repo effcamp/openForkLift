@@ -208,9 +208,6 @@
   "src/apps/client/components/PasswordAuth.tsx": {
    "typescript(switch-exhaustiveness-check)": 1
   },
-  "src/apps/client/components/QueueRow.tsx": {
-   "typescript(no-unnecessary-type-assertion)": 1
-  },
   "src/apps/client/components/QuickEntrySheet.tsx": {
    "typescript(no-misused-promises)": 1
   },
@@ -1425,7 +1422,7 @@
    "typescript(consistent-return)": 1
   },
   "src/apps/client/views/Home.queue.test.jsx": {
-   "typescript(no-floating-promises)": 33
+   "typescript(no-floating-promises)": 20
   },
   "src/apps/client/views/Home.startdoor.test.jsx": {
    "typescript(no-floating-promises)": 6
@@ -1433,7 +1430,7 @@
   "src/apps/client/views/Home.tsx": {
    "react(purity)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 6,
+   "typescript(no-misused-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/Home.week-left.test.jsx": {

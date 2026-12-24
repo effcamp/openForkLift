@@ -7,7 +7,7 @@
 //     ids:      string[]      routine ids in slot order = the week's sessions
 //     since:    number        ms epoch of the apply; a workout STARTED at/after it is this week's
 //     startsOn: 'YYYY-MM-DD'  local date the queue becomes active (the planner's calendar-week rule)
-//     label:    string        progress-row title, e.g. 'US W1'
+//     label:    string        the week's name, e.g. 'US W1'
 //     strict?:  true        only a workout STARTED at/after `since` counts; the dated name clause of
 //                           the DONE RULE is off. Plan's "Start new pass" sets it: the new pass
 //                           starts at that moment, and a session logged earlier the same day was
@@ -74,14 +74,14 @@ export type QueueState = Pick<
 > & {
   queue?: unknown
 }
-/** One session of the progress row (queueView). */
+/** One session of the pass (queueView). */
 export interface QueueItem {
   id: string
   name: string
   state: 'done' | 'next' | 'pinned' | 'later'
   on?: string
 }
-/** Everything Home's progress row shows (queueView). */
+/** Where the pass stands (queueView). */
 export interface QueueRow {
   label: string
   items: QueueItem[]
@@ -244,7 +244,7 @@ export function pinState(
 }
 
 /**
- * Everything Home's progress row shows, derived once. `items` keep slot order; `state` is
+ * Where the pass stands, for Lift's loop and the MCP's week plan, derived once. `items` keep slot order; `state` is
  * 'done', 'next' (the session for the day the queue answers on — pinned there, or the first
  * undone one not pinned to another day — whether or not the queue is active yet), 'pinned'
  * (given another day, carried as `on`; the earliest such day when there are several) or
