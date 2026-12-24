@@ -61,6 +61,10 @@ describe('LineChart holes', () => {
     expect(sizes('polygon')).toEqual([5, 5])
     act(() => root.render(<LineChart points={days} trend={days} axes={false} />))
     expect(sizes('polyline')).toEqual([6])
+    // A fainter line has its holes too, and a point alone is a dot: twice the same.
+    const two = days.map((p, i) => ({ ...p, part: i < 5 ? 0 : 1, hole: i === 3 || i === 4 }))
+    act(() => root.render(<LineChart points={days} trend={two} axes={false} />))
+    expect(sizes('polyline')).toEqual([3, 2, 2, 2])
   })
 })
 

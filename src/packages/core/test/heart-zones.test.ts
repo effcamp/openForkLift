@@ -148,14 +148,28 @@ describe('the resting heart rate over months', () => {
     expect(lines(days(1, [130, 60, 60, 60, 60, 60, 60, 60])).at(-1)).toBe(60)
     expect(restingLine(days(1, [60, 62, 58]).reverse()).map(p => p.day.slice(-2))).toEqual(['01', '02', '03'])
   })
-  it('begins anew after a week without any, and fills nothing in', () => {
+  it('begins anew after more than three days without any, and fills nothing in', () => {
     const got = restingLine([...days(1, [60, 60, 60]), ...days(12, [50, 50, 50])])
     expect(got.map(p => p.line)).toEqual([null, null, 60, null, null, 50])
     expect(got.map(p => p.hole)).toEqual([false, false, false, false, false, true])
-    // A few days without the watch are still in the week it is the average of.
-    expect(restingLine([...days(1, [60, 60, 60]), ...days(7, [56])]).at(-1)).toMatchObject({ line: 59, hole: false })
+    const next = (...more: Parameters<typeof restingLine>[0][]) =>
+      restingLine([...days(1, [60, 60, 60]), ...more.flat()]).at(-1)
+    expect(next(days(7, [56]))).toMatchObject({ line: 59, hole: false })
+    expect(next(days(8, [54]))).toMatchObject({ line: 58, hole: true })
+    // Few days, but none of the holes between them is a long one.
+    expect(next(days(7, [60]), days(11, [60]), days(15, [60, 60]))).toMatchObject({ line: 60, hole: false })
     expect(lines([...days(1, [60]), ...days(8, [60]), ...days(15, [60])])).toEqual([null, null, null])
     expect(lines([])).toEqual([])
+  })
+  it('has the holes of each app, also where the other one measured', () => {
+    const got = restingLine([...days(1, [60, 60, 60]), ...days(4, [70, 70, 70, 70, 70], 1), ...days(9, [60, 60, 60])])
+    expect(got.filter(p => p.line !== null).map(p => [p.day.slice(-2), p.app, p.hole])).toEqual([
+      ['03', 0, false],
+      ['06', 1, false],
+      ['07', 1, false],
+      ['08', 1, false],
+      ['11', 0, true]
+    ])
   })
   it('never averages two apps together', () => {
     const got = restingLine([...days(1, [60, 60, 60]), ...days(4, [70, 70, 70], 1), ...days(7, [60])])

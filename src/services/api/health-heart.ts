@@ -13,20 +13,19 @@ export function pickApp<T extends { origin: string; day: number }>(rows: readonl
   return [...Map.groupBy(rows, r => r.day).values()].map(list => list.reduce((a, b) => (rank(b) < rank(a) ? b : a)))
 }
 
+/** An app's zero is no heart rate, and must not hide what another one measured that day. */
+const real = (rows: readonly HealthDayValue[]) => rows.filter(r => r.value > 0)
 /** The middle one of the days' resting heart rates, or null without any. */
 export function restingOf(rows: readonly HealthDayValue[], order: readonly string[]): number | null {
-  const values = pickApp(rows, order)
+  const values = pickApp(real(rows), order)
     .map(r => r.value)
-    .filter(v => v > 0)
     .sort((a, b) => a - b)
   return values.length ? round(values[values.length >> 1] as number) : null
 }
 
 /** Each day's resting heart rate, the oldest first, and which app said so. Lists beside each other: it is years of them. */
 export function restingDays(rows: readonly HealthDayValue[], order: readonly string[]) {
-  const days = pickApp(rows, order)
-    .filter(r => r.value > 0)
-    .sort((a, b) => a.day - b.day)
+  const days = pickApp(real(rows), order).sort((a, b) => a.day - b.day)
   const apps = [...new Set(days.map(r => r.origin))]
   return {
     apps,

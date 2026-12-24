@@ -235,7 +235,7 @@ const lines = () =>
 it('the resting heart rate: its latest average, where it was, and no line over the days without', async () => {
   await show('/stats/heart')
   expect(plain(card())).toContain(
-    'Resting heart rate56 bpmAverage of the 7 days up to Wed 10 Jun. In this time it was between 56 and 60 bpm.'
+    'Resting heart rate56 bpmAverage of the days measured in the week up to Wed 10 Jun. The line below lies between 56 and 60 bpm.'
   )
   // From the third day of each stretch on: the second begins twelve days after the first.
   expect(lines()).toEqual([10, 15])
@@ -277,8 +277,26 @@ it('two apps have a line each, and it says so', async () => {
   await show('/stats/heart')
   expect(lines()).toEqual([2, 2])
   expect(plain(card())).toContain('70 bpm')
-  expect(plain(card())).toContain('It stayed at 70 bpm in this time.')
-  expect(plain(card())).toContain('What is fainter comes from another app')
+  expect(plain(card())).toContain('The line below lies at 70 bpm.')
+  expect(plain(card())).toContain('The fainter line comes from another app')
+})
+
+it('an average of long ago is not today’s, and two apps’ days say so without a line too', async () => {
+  // Every day in November, every fourth since May.
+  const few = resting([58, null, null, null, 59, null, null, null, 60], [1, 0, 0, 0, 1, 0, 0, 0, 0])
+  const old = resting([70, 70, 70, 70], [], '2025-11-01')
+  const both = {
+    apps: [...new Set([...old.apps, ...few.apps])],
+    day: [...old.day, ...few.day],
+    bpm: [...old.bpm, ...few.bpm],
+    app: [...old.app, ...few.app]
+  }
+  answer = (path, input) => (path === 'health.heartResting' ? both : server(path, input))
+  await show('/stats/heart')
+  expect(plain(card())).toContain('60 bpmMeasured on Sat 9 May. The line below lies at 70 bpm.')
+  await press(/3M$/)
+  expect(plain(card())).not.toContain('70 bpm')
+  expect(plain(card())).toContain('Some of these days come from another app')
 })
 
 it('resting days that did not come say so, and those from before stay', async () => {
@@ -288,8 +306,13 @@ it('resting days that did not come say so, and those from before stay', async ()
   }
   answer = down
   await show('/stats/heart')
-  expect(text()).toContain('Too busy')
+  expect(plain(card())).toContain('Too busy')
   expect(parts()[0]).toContain('Lifting35 min')
+  act(() => root?.unmount())
+  queryClient.clear()
+  answer = (path, input) => (path === 'health.heartResting' ? new Promise(() => {}) : server(path, input))
+  await show('/stats/heart')
+  expect(plain(card())).toBe('Resting heart rateLoading…')
   act(() => root?.unmount())
   queryClient.clear()
   answer = server

@@ -604,7 +604,12 @@ function MainLine({
   const { pts, smooth, X, Y, H, P } = g
   const lines = smooth ? partsOf(smooth) : [pts]
   const line = lines.at(-1) ?? pts
-  const drawn = (ps: ChartPoint[]) => ps.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  // A trend's point alone between two holes is a dot; a line of one point would paint nothing.
+  const dotted = (ps: ChartPoint[]) => (smooth && ps.length === 1 ? [...ps, ...ps] : ps)
+  const drawn = (ps: ChartPoint[]) =>
+    dotted(ps)
+      .map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1))
+      .join(' ')
   const end = line[line.length - 1] ?? pts[pts.length - 1] ?? first
   const marked = points.some(p => p.m != null)
   const banded = points.some(p => p.e != null)

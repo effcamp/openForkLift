@@ -2,7 +2,7 @@
 // average of a week as the line, broken where nothing was measured. It says what was measured, not whether it is good.
 import { useMemo, useState } from 'react'
 import { fmtAgo, fmtDate, fmtNum } from '@forklift/core/format'
-import type { RestingPoint } from '@forklift/core/heart-zones'
+import { RESTING_WEEK, type RestingPoint } from '@forklift/core/heart-zones'
 import { t } from '@forklift/core/i18n'
 import { addDays, noonOf } from '@forklift/core/time'
 import { askHeartAgain, useResting } from '../lib/heart-zones.ts'
@@ -17,28 +17,31 @@ import { Segmented } from './ui.tsx'
 const LEAST_SPAN = 12
 const bpm = (v: number) => t('{0} bpm', fmtNum(Math.round(v)))
 
-/** The latest average, and where its line was in the days shown. Until there is one, the latest day. */
+/** The latest average, or the latest day when there is none of these days; and where the line below lies. */
 function Said({ all, shown, today }: { all: RestingPoint[]; shown: RestingPoint[]; today: string }) {
-  const last = all.findLast(p => p.line !== null) ?? all.at(-1)
+  const last = all.at(-1)
   if (!last) return null
+  const average = all.findLast(p => p.line !== null && p.day > addDays(last.day, -RESTING_WEEK))
   const day = (d: string) => fmtDate(d, true, d.slice(0, 4) !== today.slice(0, 4))
-  const own = shown.flatMap(p => (p.app === last.app && p.line !== null ? [Math.round(p.line)] : []))
+  const lined = shown.filter(p => p.line !== null)
+  const own = lined.flatMap(p => (p.app === lined.at(-1)?.app ? [Math.round(p.line ?? 0)] : []))
   const [low, high] = [Math.min(...own), Math.max(...own)]
-  const now = last.line
   return (
     <>
       <div className="hz-head">
         <h2>{t('Resting heart rate')}</h2>
-        <b>{bpm(now ?? last.bpm)}</b>
+        <b>{bpm(average?.line ?? last.bpm)}</b>
       </div>
       <p className="muted small">
-        {now === null ? t('Measured on {0}.', day(last.day)) : t('Average of the 7 days up to {0}.', day(last.day))}{' '}
+        {average
+          ? t('Average of the days measured in the week up to {0}.', day(average.day))
+          : t('Measured on {0}.', day(last.day))}{' '}
         {!shown.length
           ? t('Nothing was measured in the time picked here.')
           : own.length > 1 &&
             (low === high
-              ? t('It stayed at {0} in this time.', bpm(low))
-              : t('In this time it was between {0} and {1}.', fmtNum(low), bpm(high)))}
+              ? t('The line below lies at {0}.', bpm(low))
+              : t('The line below lies between {0} and {1}.', fmtNum(low), bpm(high)))}
       </p>
     </>
   )
@@ -62,7 +65,14 @@ export default function RestingCard({ alone = false }: { alone?: boolean }) {
       )
     }
   }, [shown])
-  if (!all) return error && !alone ? <LoadError error={error} retry={askHeartAgain} /> : null
+  if (!all && !error && alone) return null
+  if (!all)
+    return (
+      <div className="card">
+        <h2>{t('Resting heart rate')}</h2>
+        {error ? <LoadError error={error} retry={askHeartAgain} /> : <p className="muted small">{t('Loading…')}</p>}
+      </div>
+    )
   if (!all.length)
     return alone ? null : (
       <div className="card">
@@ -98,16 +108,20 @@ export default function RestingCard({ alone = false }: { alone?: boolean }) {
           <ChartLegend
             items={[
               { mark: 'dot', color: 'var(--heart)', opacity: 0.45, label: t('One day') },
-              ...(line.length > 1 ? [{ color: 'var(--heart)', label: t('Trend, the average of 7 days') }] : [])
+              ...(line.length > 1 ? [{ color: 'var(--heart)', label: t('Trend, the average of a week') }] : [])
             ]}
           />
         </>
       )}
-      {new Set(line.map(p => p.part)).size > 1 && (
+      {new Set(shown.map(p => p.app)).size > 1 && (
         <p className="muted small hz-rest-note">
-          {t(
-            'What is fainter comes from another app, which works it out in its own way. So a step between the two is not your heart, and the numbers above are only of the brighter line.'
-          )}
+          {new Set(line.map(p => p.part)).size > 1
+            ? t(
+                'The fainter line comes from another app, which works it out in its own way. So a step between the two is not your heart, and the numbers above are of the brighter line.'
+              )
+            : t(
+                'Some of these days come from another app, which works it out in its own way. Days of two apps are never averaged together.'
+              )}
         </p>
       )}
       {from && (

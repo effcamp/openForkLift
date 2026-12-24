@@ -131,8 +131,8 @@ calls above.
   anything is sent and without a connection, and nothing of it is kept or sent. Where the phone has nothing, as for a
   workout from before it was new, and in a browser, the server's readings are used. Of two apps the phone takes the one with
   more readings, the server the one that goes first for a day.
-- **The resting heart rate over months** has a dot for each day and a line, the average of the seven days up to each day,
-  from three of them on. A day without one is left out, and after more than a week without the line begins anew. Two
+- **The resting heart rate over months** has a dot for each day and a line, the average of the days measured in
+  the week up to it, from three of them on. A day without one is left out, and after more than three in a row without one the line begins anew. Two
   apps work it out in ways of their own, so none of their days are averaged together: each has its own line, the one
   before the last fainter. The scale shows twelve beats at least, so that one or two are no cliff.
 - **Without a connection** the phone shows what it read last, with its date: the resting heart rate, the last year of days, the last few graphs and the

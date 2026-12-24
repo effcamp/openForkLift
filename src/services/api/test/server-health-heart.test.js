@@ -167,13 +167,15 @@ test('the resting heart rate day by day: one app for each, by where it was, and 
     rec('RestingHeartRate', at(10, 23, 30), null, { bpm: 60 }), rec('RestingHeartRate', Date.UTC(2026, 5, 11, 20), null, { bpm: 62 }, { zoneOffset: 32400 }),
     // Years ago.
     rec('RestingHeartRate', Date.UTC(2023, 0, 5, 12), null, { bpm: 66 }, { zoneOffset: 0 }),
-    rec('RestingHeartRate', at(14, 7), null, { bpm: 0 }), rec('RestingHeartRate', at(13, 7), null, {}),
+    rec('RestingHeartRate', at(14, 7), null, { bpm: 0 }),
+    // A zero does not hide the other app's.
+    rec('RestingHeartRate', at(15, 7), null, { bpm: 0 }), rec('RestingHeartRate', at(15, 8), null, { bpm: 72 }, { origin: BAND }), rec('RestingHeartRate', at(13, 7), null, {}),
   ]);
   const got = (await h.ask('heartResting')).body;
   assert.deepEqual(got, {
     apps: [WATCH, BAND],
-    day: ['2023-01-05', '2026-06-04', '2026-06-05', '2026-06-07', '2026-06-09', '2026-06-10', '2026-06-12'],
-    bpm: [66, 54, 55, 71, 59, 60, 62], app: [0, 0, 0, 1, 0, 0, 0],
+    day: ['2023-01-05', '2026-06-04', '2026-06-05', '2026-06-07', '2026-06-09', '2026-06-10', '2026-06-12', '2026-06-15'],
+    bpm: [66, 54, 55, 71, 59, 60, 62, 72], app: [0, 0, 0, 1, 0, 0, 0, 1],
   });
 });
 
