@@ -12,7 +12,7 @@ import java.util.UUID;
  * after 10 to 45 seconds. No Android in it, like ScaleSession, and beside it rather than in it: that one is
  * built around one weigh-in of a person, this one around a button that is pressed every few seconds.
  *
- * It holds the scale back only while it runs (store/useScale.ts), so it ends by itself: after five minutes in which
+ * It holds the scale back only while it runs (store/useScale.ts), so it ends by itself: after three minutes in which
  * the tape said nothing new, and when the app was away for more than two.
  */
 final class TapeSession implements ScaleRadio.Listener {
@@ -21,9 +21,9 @@ final class TapeSession implements ScaleRadio.Listener {
     /** What the maker's data of these tapes begins with. The scales have another number after the maker's. */
     private static final String MAKER = "maker 1a10: 00 08";
 
-    /** One less than the scale may: when a round ends, the scale can look at once. */
-    static final int SCANS = ScanStarts.MOST - 1;
-    static final long IDLE_MS = 5 * 60_000;
+    /** Two less than the scale may: when a round ends, the scale can look at once, and once more. */
+    static final int SCANS = ScanStarts.MOST - 2;
+    static final long IDLE_MS = 3 * 60_000;
     static final long AWAY_MS = 2 * 60_000;
     static final long BEFORE_CONNECT_MS = 200;
     static final long LINK_MS = 10_000;
@@ -71,7 +71,10 @@ final class TapeSession implements ScaleRadio.Listener {
     /** While connecting and connected. */
     private boolean busy;
     private boolean linked;
+    /** The tape that was found last. */
     private String address;
+    /** It was called once without looking for it first. */
+    private boolean called;
     private TapeReader reader;
     private int understood;
     private int strange;
@@ -91,6 +94,8 @@ final class TapeSession implements ScaleRadio.Listener {
         quit();
         trace.line("the tape is on");
         wanted = true;
+        where = "off";
+        address = null;
         inVain = 0;
         trouble = "";
         others.clear();
@@ -165,7 +170,7 @@ final class TapeSession implements ScaleRadio.Listener {
     private void watchIdle() {
         cancelIdle = clock.later(Math.max(1, newAt + IDLE_MS - clock.now()), () -> {
             cancelIdle = null;
-            if (clock.now() - newAt >= IDLE_MS) giveUp("nothing new for five minutes");
+            if (clock.now() - newAt >= IDLE_MS) giveUp("nothing new for three minutes");
             else watchIdle();
         });
     }
@@ -177,16 +182,36 @@ final class TapeSession implements ScaleRadio.Listener {
     }
 
     private void scan() {
-        at("looking");
         long wait = starts.wait(SCANS);
-        if (wait > 0) {
-            next(wait, this::scan);
-            return;
+        if (wait > 0) next(wait, this::scan);
+        else {
+            starts.add();
+            scanning = true;
+            trace.line("looking");
+            radio.scan(null, true);
         }
-        starts.add();
-        scanning = true;
-        trace.line("looking");
-        radio.scan(null, true);
+        at("looking");
+    }
+
+    /**
+     * Calls the tape we know, without looking first: that costs none of Android's few starts, and when it is asleep it
+     * answers as soon as it wakes. If it doesn't in time, it is looked for.
+     */
+    private void call() {
+        called = true;
+        trace.line("calling it");
+        connect(0);
+        at("looking");
+    }
+
+    private void connect(long in) {
+        busy = true;
+        linked = false;
+        understood = strange = 0;
+        reader = new TapeReader(clock, heard);
+        end(in + LINK_MS, "no connection in time");
+        String to = address;
+        next(in, () -> radio.connect(to));
     }
 
     private void stopScan() {
@@ -228,15 +253,12 @@ final class TapeSession implements ScaleRadio.Listener {
         if (others.contains(found.address)) return;
         dropTimers();
         stopScan();
-        trace.line("found " + described(found, 4));
-        busy = true;
-        linked = false;
         address = found.address;
-        understood = strange = 0;
-        reader = new TapeReader(clock, heard);
+        called = false;
+        connect(BEFORE_CONNECT_MS);
+        trace.connection();
+        trace.line("found " + described(found, 4));
         at("connecting");
-        end(BEFORE_CONNECT_MS + LINK_MS, "no connection in time");
-        next(BEFORE_CONNECT_MS, () -> radio.connect(found.address));
     }
 
     @Override
@@ -253,6 +275,7 @@ final class TapeSession implements ScaleRadio.Listener {
         if (!link.has(SERVICE, NOTIFY)) {
             trace.line("connected, but it is no tape we know: let go");
             others.add(address);
+            address = null;
             trouble = "other";
             over();
             again();
@@ -262,8 +285,8 @@ final class TapeSession implements ScaleRadio.Listener {
         linked = true;
         trace.line("connected");
         quietFrom();
-        at("connected");
         link.listen(SERVICE, NOTIFY);
+        at("connected");
     }
 
     @Override
@@ -285,10 +308,10 @@ final class TapeSession implements ScaleRadio.Listener {
         endAndGoOn();
     }
 
-    /** What the radio does. An error may name the device: its address stays out. */
+    /** What the radio does. An error may name the device: any address stays out. */
     @Override
     public void note(String line) {
-        trace.line(address == null ? line : line.replace(address, "(address)"));
+        trace.line(line.replaceAll("(?i)(?:[0-9a-f]{2}:){5}[0-9a-f]{2}", "(address)"));
     }
 
     private final TapeReader.Callbacks heard = new TapeReader.Callbacks() {
@@ -314,7 +337,6 @@ final class TapeSession implements ScaleRadio.Listener {
 
         @Override
         public void unknown(String what) {
-            trace.line("not understood: " + what);
             if (understood > 0 || ++strange < STRANGE || !trouble.isEmpty()) return;
             trouble = "unknown";
             page.changed();
@@ -339,7 +361,10 @@ final class TapeSession implements ScaleRadio.Listener {
     }
 
     private void endAndGoOn() {
-        if (understood > 0) inVain = 0;
+        if (understood > 0) {
+            inVain = 0;
+            called = false;
+        }
         over();
         again();
     }
@@ -354,8 +379,8 @@ final class TapeSession implements ScaleRadio.Listener {
     private void again() {
         long wait = AGAIN_MS[Math.min(inVain, AGAIN_MS.length - 1)];
         inVain++;
+        next(wait, address == null || called ? this::scan : this::call);
         at("looking");
-        next(wait, this::scan);
     }
 
     /* ---- small things ---- */

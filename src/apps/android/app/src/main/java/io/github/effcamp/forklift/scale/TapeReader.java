@@ -120,6 +120,10 @@ final class TapeReader {
         boolean same = pressing && now - pressedAt <= PRESS_MS;
         pressing = true;
         pressedAt = now;
-        if (!same) tell.press(cm, around, heard);
+        if (same) return;
+        boolean sure = heard;
+        // Asked about once: a tape that says nothing else while it lies still can be pressed again.
+        heard = true;
+        tell.press(cm, around, sure);
     }
 }

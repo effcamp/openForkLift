@@ -80,8 +80,10 @@ public class TapeSessionTest {
         clock.pass(1_000);
         for (int i = 0; i < 5; i++) {
             radio.sleep();
-            clock.pass(15_000);
+            // Now and then it sleeps longer than it is called for, and is looked for instead.
+            clock.pass(i % 2 == 0 ? 5_000 : 15_000);
             assertEquals("looking", session.where());
+            assertEquals(i % 2 == 1, radio.scanning);
             radio.pull(90 + i);
             clock.pass(1_500);
             assertEquals("connected", session.where());
@@ -90,6 +92,55 @@ public class TapeSessionTest {
         }
         assertEquals(Arrays.asList("84.2 around", "90.0 around", "91.0 around", "92.0 around", "93.0 around", "94.0 around"), presses);
         assertFalse(heard.contains("over"));
+        assertEquals("the first time, and after the two long ones", 3, scans());
+    }
+
+    @Test
+    public void startedAgainItSaysAgainWhereItIs() {
+        open();
+        session.start();
+        session.start();
+        assertEquals(Arrays.asList("looking", "looking"), heard);
+        session.stop();
+        assertQuiet();
+    }
+
+    /** The page may be gone at any word, and then the tape is stopped from inside it. */
+    @Test
+    public void stoppedFromInsideAnyOfItsWordsNothingIsLeft() {
+        for (String at : new String[] { "looking", "connecting", "connected", "live", "press" }) {
+            FakeTapeRadio r = new FakeTapeRadio(clock);
+            TapeSession[] s = new TapeSession[1];
+            java.util.function.Consumer<String> stop = now -> { if (now.equals(at)) s[0].stop(); };
+            s[0] = new TapeSession(r, clock, new ScanStarts(clock), new TapeSession.Listener() {
+                @Override public void changed() { stop.accept(s[0].where()); }
+                @Override public void live(double cm, boolean around) { stop.accept("live"); }
+                @Override public void press(double cm, boolean around, boolean sure) { stop.accept("press"); }
+                @Override public void over() { }
+            });
+            s[0].allowed(true);
+            s[0].visible(true);
+            s[0].start();
+            r.pull(80);
+            clock.pass(1_500);
+            r.press();
+            clock.pass(40_000);
+            assertEquals(at, "off", s[0].where());
+            assertFalse(at, r.scanning || r.connected);
+            assertEquals(at + ": nothing is left to happen", 0, clock.waiting());
+        }
+    }
+
+    @Test
+    public void howItBeganStaysWhateverFollows() {
+        on(80);
+        for (int i = 0; i < 2_000; i++) radio.say("odd " + i % 7 + "\n");
+        String text = session.trace.text();
+        assertTrue(text, text.startsWith("== How the last connection began =="));
+        assertTrue(text, text.contains("found \"ES-Tape\""));
+        assertTrue(text, text.contains("service 0783b03e"));
+        assertTrue(text, text.contains("< odd 6\\n"));
+        assertTrue(text.split("\n").length < 700);
     }
 
     @Test
@@ -171,11 +222,19 @@ public class TapeSessionTest {
         session.seen(found("Renpho-Thing", "maker 1a10: 00 04 ff ee dd cc bb aa 01"));
         radio.sleep();
         session.seen(found("Renpho-Thing", ""));
-        clock.pass(400);
+        // Called in vain, and looked for after that.
+        clock.pass(TapeSession.LINK_MS + 2_000);
         session.seen(found("Renpho-Thing", "maker 1a10: 00 04 ff ee dd cc bb aa 01"));
         session.seen(found("Somebody's TV", ""));
         radio.pull(50);
         clock.pass(2_000);
+        session.linked(new ScaleDriver.Link() {
+            @Override public boolean has(java.util.UUID service, java.util.UUID c) { return false; }
+            @Override public void listen(java.util.UUID service, java.util.UUID c) { }
+            @Override public void read(java.util.UUID service, java.util.UUID c) { }
+            @Override public void write(java.util.UUID service, java.util.UUID c, byte[] data) { }
+        });
+        session.note("closed " + FakeTapeRadio.ADDRESS);
         String text = session.trace.text();
         assertTrue(text, text.contains("found \"ES-Tape\", signal -52, services none, maker 1a10: 00 08 00 0a .."));
         assertTrue(text, text.contains("  < *08420;00000;0001SM\\n  x3 until "));
@@ -260,11 +319,17 @@ public class TapeSessionTest {
         assertEquals("looking", session.where());
         clock.pass(1_000);
         assertTrue(radio.scanning);
-        session.seen(found("ES-Tape", ""));
-        clock.pass(TapeSession.LINK_MS + 300);
+        radio.silent = true;
+        radio.awakeMs = TapeSession.IDLE_MS;
+        radio.pull(80);
+        clock.pass(TapeSession.LINK_MS + 3_000);
         assertTrue(session.trace.text().contains("no connection in time"));
-        clock.pass(ScanStarts.IN_MS);
-        assertTrue(radio.scanning);
+        assertTrue("called once more without a search", session.trace.text().contains("calling it"));
+        clock.pass(60_000);
+        assertEquals("looking and calling by turns", "looking", session.where().replace("connecting", "looking"));
+        radio.silent = false;
+        clock.pass(ScanStarts.IN_MS + 2 * TapeSession.LINK_MS);
+        assertEquals("connected", session.where());
     }
 
     /** Android's five starts are for the whole app: a tape that keeps going away leaves one for the scale. */
@@ -278,7 +343,7 @@ public class TapeSessionTest {
             radio.sleep();
             clock.pass(300);
         }
-        assertEquals(TapeSession.SCANS, scans());
+        assertTrue(scans() <= TapeSession.SCANS);
         session.stop();
         FakeScaleRadio scaleRadio = new FakeScaleRadio(clock);
         List<Float> weights = new ArrayList<>();

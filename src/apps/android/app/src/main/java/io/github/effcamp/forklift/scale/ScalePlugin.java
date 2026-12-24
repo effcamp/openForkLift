@@ -48,8 +48,11 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     private TapeSession tape;
     /** Which start of the tape the page is told about: what an earlier one still had to say is not for the next. */
     private int tapeRound;
-    private final ScaleClock clock = new PhoneClock();
-    private final ScanStarts starts = new ScanStarts(clock);
+    /** The scale's switch, as far as the page has said. */
+    private boolean scaleOn;
+    private static final ScaleClock clock = new PhoneClock();
+    /** For the whole app, as Android counts: also when it is closed and opened again. */
+    private static final ScanStarts starts = new ScanStarts(clock);
     private BroadcastReceiver receiver;
     private boolean visible;
 
@@ -65,6 +68,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     public void state(PluginCall call) {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
+            scaleOn = on;
             if (on) watchBluetooth();
             // Back from the phone's settings, the permission may be there now.
             if (session != null) session.allowed(granted());
@@ -148,7 +152,8 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
             if (session != null) session.stop();
-            if (!on && (tape == null || !tape.wanted())) unwatchBluetooth();
+            scaleOn = on;
+            letGoOfBluetooth();
             call.resolve(stateNow());
         });
     }
@@ -215,6 +220,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
 
     private void endTape() {
         if (tape != null) tape.stop();
+        letGoOfBluetooth();
     }
 
     /** One event for all of it, so that everything comes in the order it happened. */
@@ -263,6 +269,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
 
         @Override
         public void over() {
+            letGoOfBluetooth();
             tell("over", new JSObject());
         }
 
@@ -358,6 +365,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     }
 
     private ScaleSession session() {
+        scaleOn = true;
         if (session == null) {
             session = new ScaleSession(radio(), clock, this, starts);
             session.visible(visible);
@@ -376,6 +384,11 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
             }
         };
         ContextCompat.registerReceiver(getContext(), receiver, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    /** Nobody wants to know any more whether it is on. */
+    private void letGoOfBluetooth() {
+        if (!scaleOn && (tape == null || !tape.wanted())) unwatchBluetooth();
     }
 
     private void unwatchBluetooth() {

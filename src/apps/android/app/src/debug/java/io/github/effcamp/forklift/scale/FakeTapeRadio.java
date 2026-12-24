@@ -33,6 +33,9 @@ final class FakeTapeRadio implements ScaleRadio {
     /** It falls asleep this long after it was last touched. */
     long awakeMs = 20_000;
 
+    /** It is there, but no connection comes to be. */
+    boolean silent;
+
     private boolean awake;
     private Runnable cancelSleep;
     private double cm;
@@ -105,6 +108,7 @@ final class FakeTapeRadio implements ScaleRadio {
         if (cancelSleep != null) cancelSleep.run();
         cancelSleep = clock.later(awakeMs, this::sleep);
         advertise();
+        if (connecting) answer(link);
     }
 
     /* ---- Bluetooth ---- */
@@ -150,8 +154,13 @@ final class FakeTapeRadio implements ScaleRadio {
         asked.add("connect");
         int mine = ++link;
         connecting = true;
+        answer(mine);
+    }
+
+    /** At once when it is awake, else as soon as it wakes. */
+    private void answer(int mine) {
         clock.later(300, () -> {
-            if (mine != link || !awake) return;
+            if (mine != link || !connecting || !awake || silent) return;
             connecting = false;
             connected = true;
             listener.note("service " + (tape ? TapeSession.SERVICE : "180f"));

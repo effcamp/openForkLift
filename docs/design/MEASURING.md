@@ -209,7 +209,8 @@ Nobody looks at the phone while pressing, so a press that may not be meant is no
 | Press | Why not | Way on |
 |---|---|---|
 | The tape has not moved by 2 cm since the last value | A second press on the same place, or for the spot before when the round has gone on | Take it off, or tap *Take 84.2 cm* |
-| At 0 | The button was held: that sets the tape to zero | If it was pulled out then, its numbers are too small from there on: let it in and zero it again |
+| At 0, or at the 2.2 cm of the hook | The button was held: that sets the tape to zero | |
+| Any, after the tape was set to zero while pulled out | Every number is too small from there on | Let it in all the way and zero it again, or tap *Its numbers are right* |
 | It measures straight | A length, not around you: without the hook's 2.2 cm | Hold M |
 | The very first thing heard on a connection | It may be an old press told again | Press again, or tap *Take* |
 | Under 10 or over 250 cm | As for a typed number | |
@@ -217,20 +218,22 @@ Nobody looks at the phone while pressing, so a press that may not be meant is no
 
 - **A value taken by mistake** goes back with the cross on it. When it was the last one of its spot, the next screen has *Undo*, which
   leads back to that spot with the tries before.
-- **Connected again within 5 seconds** of a value the tape still counts as not moved. After that it may have been off.
-- 2 cm and 5 seconds are guesses to start from.
+- **Gone for less than 5 seconds**, the tape still counts as not moved when it is connected again. After that it may have been off.
+- **Set to zero while pulled out** is seen by the length going from more than 5 cm to 0 less than 1.5 seconds before the tape says it was
+  set. Let in by hand, it is at 0 for longer than that before the button was held long enough. It is remembered while the app is open.
+- 2 cm, 5 seconds and 1.5 seconds are guesses to start from.
 
 ### When it looks, and when it stops
 
 - Only after the button on a spot, for this round. Nothing remembers the tape. A device is taken for one by its name (`ES-Tape`) or its maker's data, and let go,
   for the rest of the round, when it doesn't have the tape's service.
 - **Asleep is normal**: the tape ends the connection after 10 to 45 seconds. The screen says so, and it is connected again as soon as it is
-  switched on. Tries are saved when they are taken, so nothing hangs on the connection.
+  switched on. For the first ten seconds the phone calls it without searching, which costs none of Android's few searches. Tries are saved when they are taken, so nothing hangs on the connection.
 - **The scale waits while the tape is on** and is listened to again when the last spot is done, the round is left, *Without the tape* is tapped, or the app was
   closed: nothing of the tape is kept anywhere. A round that is typed leaves the scale as it is.
-- **It ends by itself** after five minutes in which the length did not change, and when the app was away for more than two. So a round left
+- **It ends by itself** after three minutes in which the length did not change, and when the app was away for more than two. So a round left
   open does not keep the scale waiting the next morning.
-- Android allows an app five searches started in half a minute. The scale and the tape are counted together, and the tape uses one less, so the
+- Android allows an app five searches started in half a minute. The scale and the tape are counted together, and the tape uses two fewer, so the
   scale can start at once.
 
 ### The tape's messages

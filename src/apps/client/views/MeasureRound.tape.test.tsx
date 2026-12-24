@@ -228,6 +228,61 @@ it('a value taken by mistake goes back with one tap, also the last one of the ro
   expect([title(next), tries('waist'), useTape.getState().on]).toEqual(['Waist', [84], true])
 })
 
+it('undone after “Measure again”, the value of before is still there', async () => {
+  const host = await round()
+  await press(38)
+  await measure(38.2)
+  await click(host, 'Back')
+  await click(host, 'Measure again')
+  await measure(45)
+  await measure(45.2)
+  expect([title(host), today('neck')]).toEqual(['Chest', 45.1])
+  await click(host, 'Undo')
+  expect([title(host), tries('neck')]).toEqual(['Neck', [45]])
+  await act(async () => host.querySelector<HTMLElement>('.mround-tries button')?.click())
+  expect([title(host), today('neck'), tries('neck')]).toEqual(['Neck', 38.1, [38, 38.2]])
+  await measure(38.4) // and the next try is the first of a new one
+  expect([title(host), tries('neck')]).toEqual(['Neck', [38.4]])
+})
+
+it('set to zero while pulled out, it gives no value until that is put right', async () => {
+  const host = await round()
+  let now = Date.now()
+  const time = vi.spyOn(Date, 'now').mockImplementation(() => now)
+  await shows(40)
+  now += 3000
+  await shows(0) // the button is held, 40 cm of tape hanging out
+  now += 100
+  await says({ is: 'press', cm: 0, around: true, sure: true })
+  expect(host.textContent).toContain('while it was pulled out')
+  await press(44.2)
+  await press(47)
+  expect([title(host), tries('neck')]).toEqual(['Neck', undefined])
+  // looked for anew, it is still wrong
+  await click(host, 'Without the tape')
+  await click(host, 'Use a Bluetooth tape')
+  await connected()
+  await press(44.2)
+  expect(tries('neck')).toBeUndefined()
+  // let in, then held
+  await shows(0)
+  now += 3000
+  await says({ is: 'press', cm: 0, around: true, sure: true })
+  expect(host.textContent).not.toContain('while it was pulled out')
+  expect(host.textContent).toContain('set to zero')
+  await press(38)
+  expect(tries('neck')).toEqual([38])
+  // or it was right all the time, and somebody says so
+  await shows(0)
+  await says({ is: 'press', cm: 0, around: true, sure: true })
+  await press(38.4)
+  expect(tries('neck')).toEqual([38])
+  await click(host, 'Its numbers are right')
+  await press(38.4)
+  expect(tries('neck')).toEqual([38, 38.4])
+  time.mockRestore()
+})
+
 it('says what is wrong instead of taking it: zero, straight, the first thing heard, and a spot that is done', async () => {
   const host = await round()
   await says({ is: 'press', cm: 38, around: true, sure: false })
