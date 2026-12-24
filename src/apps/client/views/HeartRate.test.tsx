@@ -228,7 +228,7 @@ it('without an age it asks, and counts nothing', async () => {
   expect(text()).toContain('The same ones count for every week')
 })
 
-const card = () => [...host.querySelectorAll('.card')].find(c => /^Resting heart rate/.test(plain(c)))
+const card = () => [...host.querySelectorAll('.card')].find(c => plain(c).startsWith('Resting heart rate'))
 const lines = () =>
   [...(card()?.querySelectorAll('polyline') ?? [])].map(l => l.getAttribute('points')?.split(' ').length)
 
