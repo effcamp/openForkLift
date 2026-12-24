@@ -5,7 +5,9 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cancelGlideCheck } from '../lib/scroll-top.ts'
+import { QueryClientProvider } from '@tanstack/react-query'
 import App from '../App.tsx'
+import { queryClient } from '../lib/query.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { putSave } from './utils/saved.ts'
@@ -34,7 +36,7 @@ const appear = async find => {
 const start = async (hash, S = JSON.parse(JSON.stringify(DEF))) => {
   useStore.setState({ S })
   window.location.hash = hash
-  await act(async () => { root.render(<App />) })
+  await act(async () => { root.render(<QueryClientProvider client={queryClient}><App /></QueryClientProvider>) })
 }
 
 beforeEach(() => {
