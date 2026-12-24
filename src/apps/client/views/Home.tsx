@@ -411,7 +411,7 @@ function TodayActions({
   due: string[] | null
   trained: boolean
 }) {
-  const canRest = canRestOn(S, todayISO())
+  const canRest = !!todayName && canRestOn(S, todayISO())
   const behindRest = plannedWithoutRest(S, todayISO())
   return (
     <div className="today-acts">

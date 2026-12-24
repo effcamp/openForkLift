@@ -90,6 +90,26 @@ describe('next up in a loop', () => {
     expect(next(resting)).toBe(`b ${FRI}`)
   })
 
+  it('that day set to rest or its session planned elsewhere: goes on looking', () => {
+    const seq = ['a', 'rest', 'b']
+    const waits = (dayPlan: Record<string, string>) =>
+      loop(
+        {
+          rotation: { id: 'r1', sequence: seq, label: '', at: 2 },
+          queue: { ids: ['b'], since: at('2026-09-09', 20), startsOn: FRI, label: '', rotationId: 'r1' },
+          workouts: [logged('a', '2026-09-09')],
+          dayPlan
+        },
+        seq
+      )
+    expect(next(waits({ [FRI]: 'rest' }))).toBe('b')
+    expect(next(waits({ [SAT]: 'b' }))).toBe(`b ${SAT}`)
+  })
+
+  it('a fixed weekday of its own comes first while the loop waits', () => {
+    expect(next(loop({ week: { 5: ['own'] } }, ['a', 'rest', 'rest', 'b']))).toBe(`own ${FRI}`)
+  })
+
   it('leaves the profile as it was', () => {
     const s = loop({}, ['a', 'rest', 'b'])
     const was = structuredClone(s)
@@ -118,6 +138,21 @@ describe('today in a loop', () => {
     expect(todaysRoutineIds(loop({ workouts: [logged('a', TODAY)], queue: again }), TODAY)).toEqual(['a'])
   })
 
+  it('leaves out the loop’s own routines on the weekdays from before it', () => {
+    const week = { 4: ['b'], 5: ['b'] }
+    const closed = loop({
+      week,
+      workouts: [logged('a', '2026-09-08'), logged('b', TODAY)],
+      queue: { ids: ['a', 'b'], since: at(TODAY, 19), startsOn: FRI, label: '', rotationId: 'r1' }
+    })
+    expect(todaysRoutineIds(closed, TODAY)).toEqual([])
+    expect(next(closed)).toBe('a')
+    expect(next(loop({ week, workouts: [logged('a', '2026-09-08')], active: running('b') }))).toBe('a')
+    const queue = { ids: ['b'], since: NOW, startsOn: SAT, label: '', rotationId: 'r1' }
+    expect(todaysRoutineIds(loop({ week, queue }, ['a', 'rest', 'b']), TODAY)).toEqual([])
+    expect(next(loop({ week, queue }, ['a', 'rest', 'b']))).toBe(`b ${SAT}`)
+  })
+
   it('is trained too with a later part of the loop', () => {
     expect(todaysRoutineIds(loop({ workouts: [logged('c', TODAY)] }, ['a', 'b', 'rest', 'c']), TODAY)).toEqual([])
   })
@@ -130,6 +165,13 @@ describe('next up in a coach’s week', () => {
     const queue = { ids: ['a', 'b'], since: NOW, startsOn: '2026-09-14', label: 'W2' }
     expect(next(coach({ queue }))).toBe('a 2026-09-14')
     expect(next(coach({ queue: { ...queue, startsOn: '2026-09-21' } }))).toBe('a 2026-09-21')
+    expect(next(coach({ queue, week: { 6: ['own'] } }))).toBe(`own ${SAT}`)
+    expect(next(coach({ queue, dayPlan: { '2026-09-14': 'rest' } }))).toBe('a')
+  })
+
+  it('its last session done today is done, also with that routine on today’s weekday', () => {
+    const workouts = [logged('a', '2026-09-08'), logged('b', TODAY)]
+    expect(todaysRoutineIds(coach({ workouts, week: { 4: ['b'] } }), TODAY)).toEqual([])
   })
 
   it('has only your own days once the week is done', () => {
@@ -158,6 +200,11 @@ describe('next up while a workout runs', () => {
   it('is what comes after that one', () => {
     expect(next(loop({ active: running('a') }))).toBe('b')
     expect(next(profile({ week: { 4: ['a'], 6: ['b'] }, active: running('a') }))).toBe(`b ${SAT}`)
+  })
+
+  it('counts from its own start: a plan made while it runs is still to come', () => {
+    const over = { dayPlan: { [SAT]: 'a' }, planSince: { [`${SAT}:a`]: at(TODAY, 19) } }
+    expect(next(loop({ ...over, active: running('a', { d: TODAY, start: at(TODAY, 18) }) }))).toBe(`a ${SAT}`)
   })
 
   it('is what is left of today first', () => {

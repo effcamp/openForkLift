@@ -391,7 +391,7 @@ function loopOf(S: State) {
   const looped = ownLoop && fullSeq.length > 0 && !isSimpleSequence(fullSeq)
   const seq = looped ? fullSeq : (liveQ?.ids ?? rotationIds(S))
   const seg = looped && liveQ ? segmentAt(fullSeq, placeOfPass(S)) : null
-  // A loop the app makes has no name of its own: Home shows it as 'Rotation'.
+  // A loop the app makes has no name of its own; a coach's week has.
   const seqLabel = liveQ?.label || S.rotation?.label || ''
   // Ownership, not presence: a planner's queue has no rotationId, or one that does not match the
   // saved rotation here — that's what makes it someone else's to write, not this app's.
@@ -644,7 +644,7 @@ function LoopView({ S, L, routines, editLoop, setEditLoop, setSeq, reorder, upda
       {seq.length > 0 && !external && <ComingDays S={S} />}
       <div className="row between plan-sec-h">
         <h4 className="sec">
-          {t('The loop')}
+          {(external && L.seqLabel) || t('The loop')}
           {external && (
             <span className="tag" style={{ marginInlineStart: 8 }}>
               {t('Externally managed')}
@@ -881,7 +881,7 @@ function loopFootText({ qv, looped, external }: Loop, editing: boolean) {
           : t('Next round starts {0}.', fmtDate(qv.startsOn, true))
         : t('{0} of {1} done this round.', qv.items.filter(i => i.state === 'done').length, qv.items.length)) + ' '
     : ''
-  if (external) return round
+  if (external) return qv?.complete ? t('Week complete, ask the coach') : round
   return (
     round +
     (editing
