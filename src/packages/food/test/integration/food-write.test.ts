@@ -1,6 +1,7 @@
 // A food written by a token (ops 'foods.write'): shown first, saved only as it was shown, only this person's to
 // change, and never with a value nobody gave.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { eq, sql } from 'drizzle-orm'
 import type { FoodOp } from '@forklift/contract/food/ops'
 import type { WrittenFood } from '@forklift/contract/food/types'
 import { foods } from '@/db/schema'
@@ -75,6 +76,9 @@ describe('a new food', () => {
     expect(await refused(values({ energy: 1880 }))).toEqual([422, 'implausible']) // kJ
     expect(await refused(values({ energy: 800, carbohydrate: 90, protein: 30, fat: 20 }))).toEqual([422, 'implausible']) // a whole pack
     expect(await refused(granola({ values: per(30, { energy: 450 }) }))).toEqual([422, 'implausible']) // per 100 g, said to be per 30 g
+    expect(await refused(granola({ values: per(1, { energy: 4, sodium: 100000 }) }))).toEqual([422, 'implausible'])
+    expect(await refused(values({ energy: 400, sugars: 300 }))).toEqual([422, 'implausible'])
+    expect(await refused(granola({ values: per(10, { energy: 40, sodium: 100000 }, 'ml') }))).toEqual([422, 'implausible'])
     const checks = async (nutrients: object, unit?: string) => (await shown(values(nutrients, unit))).checks
     expect(await checks({ energy: 264, protein: 11, carbohydrate: 4, fat: 0.2 })).toEqual(['energy_looks_like_kj'])
     expect(await checks({ energy: 50, protein: 20, carbohydrate: 50, fat: 10 })).toEqual(['energy_inconsistent'])
@@ -102,7 +106,7 @@ describe('a correction', () => {
     expect(w.before).toMatchObject({ id: beans, copyOf: null })
     expect(w.food).toMatchObject({ name: 'Black beans', copyOf: beans, packageQuantity: 400, servings: [{ label: 'can', quantity: 240 }] })
     expect(w.food.nutrients).toEqual({ energy: 120, protein: 7, fibre: 8, vitamin_c: 3 })
-    expect(w.used.map((u) => [u.kind, u.name, u.before.energy, u.after.energy])).toEqual([['recipe', 'Chili', 100, 120], ['savedMeal', 'Beans', 200, 240]])
+    expect(w.used.map((u) => [u.kind, u.name, u.before.nutrients.energy, u.after.nutrients.energy])).toEqual([['recipe', 'Chili', 100, 120], ['savedMeal', 'Beans', 200, 240]])
     const energy = async () => (await ask('recipes.get', { id: recipe.id })).recipe.nutrition.perServing.energy
     expect(await energy()).toBe(100)
 
@@ -125,6 +129,40 @@ describe('a correction', () => {
     const second = await shown(input)
     await ask('foods.create', { name: 'Mine', basisUnit: 'g', nutrients: { energy: 90 }, servings: [], copyOf: beans })
     expect((await write({ ...input, digest: second.digest })).status).toBe(409)
+  })
+
+  it('that changes nothing is refused, and makes no version', async () => {
+    expect(await refused({ what: 'food', id: beans })).toEqual([422, 'no_change'])
+    expect(await refused({ what: 'food', id: beans, name: 'Black beans', values: per(50, { energy: 50 }) })).toEqual([422, 'no_change'])
+    expect((await ask('foods.get', { id: beans })).food.copyOf).toBeNull()
+  })
+
+  it('goes by the food as it is once it is held, not as it was a moment before', async () => {
+    const { food } = await saved(granola({ name: 'Raced' }))
+    const input = { what: 'food', id: food.id, brand: 'Mill' }
+    const { digest } = await shown(input)
+    // the app's edit lands just before the row is held (on the same connection: PGlite has one)
+    const { PgSelectBase } = await import('drizzle-orm/pg-core')
+    const held = vi.spyOn(PgSelectBase.prototype, 'for').mockImplementationOnce(async function (this: { session: { execute: (q: unknown) => Promise<unknown> } }) {
+      await this.session.execute(sql`update nutrition.foods set nutrients = '{"energy": 222}', updated_at = now() + interval '1 second' where id = ${food.id}`)
+      return this
+    } as never)
+    expect((await write({ ...input, digest })).status).toBe(409)
+    expect(held).toHaveBeenCalled()
+    held.mockRestore()
+  })
+
+  it('says when a sum in a recipe is only a lower bound after it', async () => {
+    const other = (await saved(granola({ name: 'Iron oats', values: per(100, { energy: 350, iron: 0.3 }) }))).food
+    await ask('recipes.create', { name: 'Mix', servings: 1, ingredients: [beans, other.id].map((foodId) => ({ foodId, amount: 100, unit: 'g' })) })
+    const [use] = (await shown({ what: 'food', id: beans, values: per(100, { iron: null }) })).used
+    expect([use.before.flags.iron, use.after.flags.iron]).toEqual(['calculated', 'partial'])
+  })
+
+  it('keeps every portion of the food', async () => {
+    const servings = Array.from({ length: 13 }, (_, i) => ({ id: `m${i}`, label: `size ${i}`, quantity: 10 + i, unit: 'g' as const }))
+    await h.db.update(foods).set({ servings }).where(eq(foods.id, beans))
+    expect((await shown({ what: 'food', id: beans, brand: 'Can Co' })).food.servings).toEqual(servings)
   })
 
   it('from g to ml keeps only the values that are given', async () => {
@@ -168,13 +206,20 @@ describe('a portion and a weight', () => {
     expect(await refused(scoop(30, 'ml'))).toEqual([400, 'unit_mismatch'])
   })
 
+  it('a portion there already can get another size when there are ten', async () => {
+    for (let i = 0; i < 10; i++) await ask('servings.add', { foodId: beans, label: `p${i}`, quantity: 10, unit: 'g' })
+    const again = (label: string) => ({ what: 'portion', foodId: beans, label, quantity: 20, unit: 'g' })
+    expect((await shown(again('p3'))).portion?.before?.quantity).toBe(10)
+    expect(await refused(again('p10'))).toEqual([409, 'too_many'])
+  })
+
   it('a weight makes ml work, and shows what it does to a recipe that counts in cups', async () => {
     const cup = (grams: number) => ({ what: 'volume', foodId: beans, amount: 1, unit: 'cup', grams })
     expect((await saved(cup(172))).volume).toMatchObject({ before: null, nutrients: { energy: 172 } })
     await ask('recipes.create', { name: 'Chili', servings: 1, ingredients: [{ foodId: beans, amount: 1, unit: 'cup' }] })
     const w = await shown(cup(200))
     expect(w.volume?.before).toBeCloseTo(172 / 236.588)
-    expect([w.used[0]?.before.energy, w.used[0]?.after.energy].map((e) => Math.round(e ?? 0))).toEqual([172, 200])
+    expect([w.used[0]?.before.nutrients.energy, w.used[0]?.after.nutrients.energy].map((e) => Math.round(e ?? 0))).toEqual([172, 200])
     expect(await refused(cup(2000))).toEqual([422, 'implausible_weight'])
     expect((await ask('volumeWeights.list')).items).toMatchObject([{ grams: 172 }])
     expect((await ask('volumeWeights.list', {}, ben)).items).toEqual([])

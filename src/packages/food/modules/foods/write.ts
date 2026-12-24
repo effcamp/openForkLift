@@ -12,7 +12,7 @@ import type { FoodCheck } from '@forklift/contract/food/types'
 import type { Db } from '@/db'
 import { foods } from '@/db/schema'
 import { energyLooksInconsistent, implausible, nutrientsFor, scaleNutrients } from '@/lib/nutrients/calc'
-import { isNutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
+import { isNutrientCode, NUTRIENT_BY_CODE, type NutrientCode, type NutrientFlags, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError } from '@/server/http'
 import { digestOf, inOrder, savedOrShown } from '@/server/preview'
 import type { User } from '@/server/user'
@@ -27,14 +27,18 @@ import { setVolumeWeight, volumeWeightOf } from './volume'
 type Input = z.infer<typeof writeFoodInput>
 type Of<W extends Input['what']> = Extract<Input, { what: W }>
 type Values = Of<'food'>['values']
-interface Use { kind: 'recipe' | 'savedMeal'; id: string; name: string; nutrients: NutrientMap }
+interface Sum { nutrients: NutrientMap; flags: NutrientFlags }
+interface Use extends Sum { kind: 'recipe' | 'savedMeal'; id: string; name: string }
 
 /** The food an id is about for this person, held until the save is done so that nobody edits it in between. */
 async function heldFood(tx: Db, userId: string, id: string): Promise<Food> {
+  await getFood(tx, userId, id) // 404 unless this person can see it
+  const hold = (one: string) => tx.select({ id: foods.id }).from(foods).where(eq(foods.id, one)).for('update')
+  // held first and read after, so that what is read is what the save goes by
+  await hold(id)
   const own = await standsFor(tx, userId, id)
-  const food = await getFood(tx, userId, own) // 404 unless this person can see it
-  await tx.select({ id: foods.id }).from(foods).where(eq(foods.id, own)).for('update')
-  return food
+  if (own !== id) await hold(own)
+  return getFood(tx, userId, own)
 }
 
 /** This person's recipes (a serving) and saved meals (whole) that have one of these foods in them. */
@@ -44,8 +48,8 @@ async function usesOf(tx: Db, userId: string, ids: readonly (string | null)[]): 
   const recipes = (await listRecipes(tx, userId)).filter((r) => has(r.ingredients))
   const meals = (await listSavedMeals(tx, userId)).filter((m) => has(m.items))
   return [
-    ...recipes.map((r) => ({ kind: 'recipe' as const, id: r.id, name: r.name, nutrients: r.nutrition.perServing })),
-    ...meals.map((m) => ({ kind: 'savedMeal' as const, id: m.id, name: m.name, nutrients: m.totals.totals })),
+    ...recipes.map((r) => ({ kind: 'recipe' as const, id: r.id, name: r.name, nutrients: r.nutrition.perServing, flags: r.nutrition.flags })),
+    ...meals.map((m) => ({ kind: 'savedMeal' as const, id: m.id, name: m.name, nutrients: m.totals.totals, flags: m.totals.flags })),
   ]
 }
 
@@ -59,14 +63,19 @@ function nutrientsOf(values: NonNullable<Values>, had: NutrientMap): NutrientMap
   return { ...Object.fromEntries(kept), ...scaleNutrients(Object.fromEntries(known), 100 / values.amount) }
 }
 
+const IN_G = { g: 1, mg: 1e-3, µg: 1e-6, kcal: 0 }
+/** Whether one nutrient alone weighs more than this: 100 000 mg of sodium. */
+const oneOver = (n: NutrientMap, grams: number) =>
+  Object.entries(n).some(([code, v]) => v * IN_G[NUTRIENT_BY_CODE[code as NutrientCode].unit] > grams)
+
 /** Refuses what no food has in 100 g: kJ given as kcal, or the values of a whole pack. */
 function refuseImpossible(n: NutrientMap, unit: 'g' | 'ml') {
   const energy = n.energy ?? 0
   if (energy > 900)
     throw new HttpError(422, 'implausible', `Nothing was saved: that is ${Math.round(energy)} kcal in 100 ${unit}, and no food has more than 900. Is it in kJ, or for more than the amount given?`)
-  // 100 ml can weigh more than 100 g: honey
-  if (unit === 'g' && (implausible(n) || heavierThan(n, 100)))
-    throw new HttpError(422, 'implausible', 'Nothing was saved: that is more than 100 g of fat, carbohydrate and protein in 100 g. Are the values for a larger amount, such as the whole pack?')
+  // 100 ml can weigh more than 100 g, as honey does, but nothing edible weighs three times that (core/food-volume.ts)
+  if (unit === 'g' ? oneOver(n, 100) || heavierThan(n, 100) : oneOver(n, 300))
+    throw new HttpError(422, 'implausible', `Nothing was saved: that is more in 100 ${unit} than 100 ${unit} of food weighs. Are the values for a larger amount, such as the whole pack, or is one in mg and not in g?`)
 }
 
 function checksOf(n: NutrientMap): FoodCheck[] {
@@ -91,9 +100,9 @@ function unitOf({ values }: Of<'food'>, before: Food | null): 'g' | 'ml' {
   return unit
 }
 
-/** The portions a food has, as they are sent: at most ten, of a size in g or ml. */
+/** The portions a food has, as they are sent: those of a size in g or ml. */
 const portionsIn = (food: Food | null) =>
-  (food?.servings ?? []).flatMap((s) => (s.unit === 'serving' ? [] : { label: s.label.slice(0, 80), quantity: s.quantity, unit: s.unit })).slice(0, 10)
+  (food?.servings ?? []).flatMap((s) => (s.unit === 'serving' ? [] : { label: s.label, quantity: s.quantity, unit: s.unit }))
 
 /** The whole food as the app sends one: what is given, and the rest as it was. */
 function bodyOf(input: Of<'food'>, before: Food | null) {
@@ -116,6 +125,10 @@ function bodyOf(input: Of<'food'>, before: Food | null) {
   }
 }
 
+/** Everything of a food that a correction can change. */
+const values = (f: Omit<Food, 'searchText' | 'sameAs' | 'popularity' | 'importRunId'>) =>
+  [f.name, f.brand, f.barcode, f.basisUnit, inOrder(f.nutrients), f.servings.map((s) => [s.label, s.quantity, s.unit]), f.packageQuantity, f.packageUnit]
+
 const nothingElse = { checks: [] as FoodCheck[], alike: [] as Food[], portion: null, volume: null }
 
 async function writeOne(tx: Db, user: User, input: Of<'food'>, before: Food | null) {
@@ -126,6 +139,8 @@ async function writeOne(tx: Db, user: User, input: Of<'food'>, before: Food | nu
   const food = before?.source === 'user'
     ? await updateContribution(tx, user, before.id, body)
     : await contributeFood(tx, user, { ...body, copyOf: before?.id })
+  // a version that corrects nothing would only stop following the catalogue
+  if (before && digestOf(values(before)) === digestOf(values(food))) throw new HttpError(422, 'no_change', 'Nothing to change: that is what this food says already')
   return { ...nothingElse, food, checks: checksOf(food.nutrients), alike: before ? [] : await findDuplicates(tx, user.id, food.id) }
 }
 
@@ -156,13 +171,12 @@ async function write(tx: Db, user: User, input: Input) {
   else if (!measured) throw new HttpError(400, 'invalid_input', 'Say which food')
   else done = input.what === 'portion' ? await writePortion(tx, user, input, measured) : await writeVolume(tx, user, input, measured)
 
-  const now = new Map((was.length ? await usesOf(tx, user.id, [...ids, done.food.id]) : []).map((u) => [u.id, u.nutrients]))
-  const used = was.map(({ nutrients, ...u }) => ({ ...u, before: nutrients, after: now.get(u.id) ?? nutrients }))
+  const now = new Map((was.length ? await usesOf(tx, user.id, [...ids, done.food.id]) : []).map(({ id: of, nutrients, flags }) => [of, { nutrients, flags }]))
+  const used = was.map(({ nutrients, flags, ...u }) => ({ ...u, before: { nutrients, flags }, after: now.get(u.id) ?? { nutrients, flags } }))
   return { ...done, food: foodDto(done.food), before: stored && foodDto(stored), alike: done.alike.map(foodDto), used }
 }
 
 type Done = Awaited<ReturnType<typeof write>>
-const values = (f: Done['food']) => [f.name, f.brand, f.barcode, f.basisUnit, inOrder(f.nutrients), f.servings.map((s) => [s.label, s.quantity, s.unit]), f.packageQuantity, f.packageUnit]
 /** What a person sees before they agree, and the food it is a change of: one edited since gives another. */
 const shown = ({ food, before, checks, alike, portion, volume, used }: Done) =>
   digestOf([
@@ -173,7 +187,7 @@ const shown = ({ food, before, checks, alike, portion, volume, used }: Done) =>
     portion && [portion.now, portion.before].map((s) => s && [s.label, s.quantity, s.unit]),
     portion && inOrder(portion.nutrients),
     volume && [volume.density, volume.before, inOrder(volume.nutrients)],
-    used.map((u) => [u.id, u.name, inOrder(u.before), inOrder(u.after)]),
+    used.map((u) => [u.id, u.name, ...[u.before, u.after].flatMap((s) => [inOrder(s.nutrients), inOrder(s.flags)])]),
   ])
 
 /** A dry run answers what a save would store and change; a save needs that dry run's digest. */

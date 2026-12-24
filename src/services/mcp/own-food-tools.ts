@@ -7,7 +7,7 @@ import { kcalTyped } from '@forklift/core/food-prefs'
 import { VOLUME_UNITS } from '@forklift/core/water'
 import { defineTool } from './tool.ts'
 import type { FoodAnswers } from './api-client.ts'
-import { MACROS, call, named } from './food-tools.ts'
+import { MACROS, call, named, total } from './food-tools.ts'
 import { asPreviewed, digestIn, fail, saveKeyArg, saveKeyOf } from './preview.ts'
 
 type Written = FoodAnswers['writeFood']
@@ -136,22 +136,27 @@ const CHECKS: Record<Written['checks'][number], string> = {
   energy_inconsistent:
     'The energy is not what the fat, carbohydrate and protein come to. Compare all four with the label.',
   energy_looks_like_kj: 'The energy looks like kJ given as kcal: give it as energy_kj if the label says kJ.',
-  implausible: 'More than 100 g of fat, carbohydrate or protein in 100 ml. Is it for a larger amount?',
+  implausible:
+    'Over 900 kcal, or over 100 g of fat, carbohydrate or protein, in 100 g or ml. Only something as heavy as honey has that much in 100 ml: compare it with the label.',
   parts_over:
     'More saturated fat than fat, or more sugars and fibre than carbohydrate. That is right only on a label that lists fibre apart from carbohydrate.'
 }
 
 const MOST_USES = 20
-/** What a change does to the user's recipes and saved meals: each with what it was and becomes. */
+/** What a change does to the user's recipes and saved meals: each with what it was and becomes, and which sums miss a food's value then. */
 function usesView(used: Written['used']) {
   if (!used.length) return {}
   const shown = used.slice(0, MOST_USES).map(u => {
-    const change = changesOf(named(u.before, SAID), named(u.after, SAID))
+    const change = changesOf(named(u.before.nutrients, SAID), named(u.after.nutrients, SAID))
+    // a sum that misses a food's value is a lower bound, and may look like less of it
+    const [was, is] = [u.before, u.after].map(s => total(s, SAID).incomplete ?? []) as [string[], string[]]
+    const newly = is.filter(n => n in change || !was.includes(n))
     return {
       [u.kind === 'recipe' ? 'recipe' : 'saved_meal']: u.name,
       ...(Object.keys(change).length
         ? { [u.kind === 'recipe' ? 'per_serving' : 'whole_meal']: change }
-        : { stays: 'the same' })
+        : { stays: 'the same' }),
+      ...(newly.length ? { incomplete_after: newly } : {})
     }
   })
   return {
@@ -275,7 +280,7 @@ export const createFood = defineTool({
 
 export const correctFood = defineTool({
   name: 'correct_food',
-  description: `Put right the name, brand, values or pack size of a food. Of a catalogue food this makes the user's own version, which only they see and which takes its place for them in search, the pantry, favourites, recipes and saved meals; a food the user added themselves is changed for every account on the server; one that another account added can't be changed. What you leave out stays. ${HOW} \`changes\` has each value before and after, and \`recipes_and_saved_meals\` what it does to those. ${DAYS_KEEP} When the values were for g and are for ml now, or the other way round, the ones you do not give become unknown. Only for a change the user asked for. To add a portion use add_food_portion.`,
+  description: `Put right the name, brand, values or pack size of a food. Of a catalogue food this makes the user's own version, which only they see and which takes its place for them in search, the pantry, favourites, recipes and saved meals; a food the user added themselves is changed for every account on the server; one that another account added can't be changed. What you leave out stays. ${HOW} \`changes\` has each value before and after, and \`recipes_and_saved_meals\` what it does to those (\`incomplete_after\` names sums that are only a lower bound then, not less of it). ${DAYS_KEEP} When the food had values for g and you give them for ml, or the other way round, or it had them for a serving of unknown size, those you do not give become unknown, vitamins too, and so does a pack size in the other unit: \`changes\` lists each. Only for a change the user asked for. To add a portion use add_food_portion.`,
   schema: {
     food_id: foodArg(),
     name: nameArg().optional().describe('Its right name.'),

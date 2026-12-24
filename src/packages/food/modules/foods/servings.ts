@@ -2,7 +2,7 @@
 // so editing one never changes the food for anybody else. In a diary entry they travel inside the
 // snapshot like any other serving (id "u-<uuid>"), so old entries keep working after a delete.
 import { weighed } from '@forklift/core/food-volume'
-import { and, asc, count, eq } from 'drizzle-orm'
+import { and, asc, count, eq, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { userServings } from '@/db/schema'
@@ -31,7 +31,7 @@ export async function addMyServing(db: Db, userId: string, input: z.infer<typeof
   const food = weighed(await getFood(db, userId, input.foodId), await volumeWeightOf(db, userId, input.foodId))
   if (input.unit === 'ml' && food.basisUnit === 'g' && !food.density) throw new HttpError(400, 'unit_mismatch', 'This food is measured by weight')
   if (input.unit === 'g' && food.basisUnit === 'ml' && !food.density) throw new HttpError(400, 'unit_mismatch', 'This food is measured by volume')
-  const [{ n }] = await db.select({ n: count() }).from(userServings).where(and(eq(userServings.userId, userId), eq(userServings.foodId, input.foodId)))
+  const [{ n }] = await db.select({ n: count() }).from(userServings).where(and(eq(userServings.userId, userId), eq(userServings.foodId, input.foodId), ne(userServings.label, input.label)))
   if (n >= MAX_PER_FOOD) throw new HttpError(409, 'too_many', `At most ${MAX_PER_FOOD} portions per food`)
   // the same name again replaces the old size: "my bowl" got bigger
   const [row] = await db

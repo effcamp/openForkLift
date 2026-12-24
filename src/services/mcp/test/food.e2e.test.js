@@ -385,6 +385,12 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(Object.keys(next.changes)).toHaveLength(4)
     await food('recipes.update', { id: recipe.id, name: 'Crunch bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: saved.food_id, amount: 100, unit: 'g' }] })
     expect((await call(c, 'correct_food', { ...fix, save_key: next.save_key })).error).toMatch(/has changed since the preview, so nothing was saved: call correct_food/)
+    const salty = await food('foods.create', { name: 'Fibre flakes', brand: null, category: null, barcode: null, basisUnit: 'g', packageQuantity: null, nutrients: { energy: 300, protein: 9, fat: 1, carbohydrate: 50 }, servings: [] })
+    const mix = (await food('recipes.create', { name: 'Mix', servings: 1, cookedWeightG: null, ingredients: [saved.food_id, salty.food.id].map(foodId => ({ foodId, amount: 100, unit: 'g' })) })).recipe
+    const lower = (await call(c, 'correct_food', fix)).recipes_and_saved_meals.find(r => r.recipe === 'Mix')
+    expect(lower).toMatchObject({ per_serving: { protein_g: { before: 19, after: 9 } }, incomplete_after: expect.arrayContaining(['protein_g', 'fibre_g']) })
+    await food('recipes.remove', { id: mix.id })
+    expect((await call(c, 'correct_food', { food_id: saved.food_id, name: 'Oat crunch' })).error).toMatch(/Nothing to change/)
     const again = await call(c, 'correct_food', fix)
     expect(await call(c, 'correct_food', { ...fix, save_key: again.save_key })).toMatchObject({ saved: true, food_id: saved.food_id })
 

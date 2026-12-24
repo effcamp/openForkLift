@@ -133,7 +133,7 @@ export type FoodCheck =
   | 'energy_inconsistent'
   /** that, and it would be if it were kJ */
   | 'energy_looks_like_kj'
-  /** more than 100 g of one of them in 100 ml */
+  /** over 900 kcal in 100 g or ml, or over 100 g of fat, carbohydrate or protein: kept in a food that had it, or in 100 ml */
   | 'implausible'
   /** more saturated than fat, or more sugars and fibre than carbohydrate */
   | 'parts_over'
@@ -149,8 +149,14 @@ export interface WrittenFood {
   portion: { now: Serving; before: Serving | null; nutrients: NutrientMap } | null
   /** g per ml by the person's answer, and what it was before; and what is in the volume they weighed */
   volume: { density: number; before: number | null; nutrients: NutrientMap } | null
-  /** this person's recipes (a serving) and saved meals (whole) with the food, before and after */
-  used: { kind: 'recipe' | 'savedMeal'; id: string; name: string; before: NutrientMap; after: NutrientMap }[]
+  /** this person's recipes (a serving) and saved meals (whole) with the food, before and after; a `partial` flag is a lower bound */
+  used: {
+    kind: 'recipe' | 'savedMeal'
+    id: string
+    name: string
+    before: { nutrients: NutrientMap; flags: NutrientFlags }
+    after: { nutrients: NutrientMap; flags: NutrientFlags }
+  }[]
   /** for the save */
   digest: string
 }

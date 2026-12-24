@@ -112,8 +112,8 @@ page is fetched from the internet: send the ingredients.
 - `volume`: `foodId`, `amount`, `unit` and the `grams` that weighs.
 
 The answer has the food `before` the change, `used` (your recipes and saved meals with that food, before and after) and
-`checks` (values that don't add up, such as an energy that looks like kJ). Values no food has, more than 900 kcal or more
-than 100 g of fat, carbohydrate and protein in 100 g, are a `422 implausible`. Days that were logged keep their numbers.
+`checks` (values that don't add up, such as an energy that looks like kJ). Values no food has, such as more than 900 kcal in 100 g or more of something than the food weighs, are a `422 implausible`,
+and a correction that changes nothing a `422 no_change`. Days that were logged keep their numbers.
 
 Without a tRPC client they are plain HTTP. The answer is in `result.data`; a refusal has its message
 in `error.message` and its code in `error.data.appCode`:
