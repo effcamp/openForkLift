@@ -88,6 +88,11 @@ describe('LiftCalendar', () => {
       expect(host.querySelector('.lift-cal-key')?.textContent).toContain('Squat A2 days ago')
     })
 
+    it('says when the last one was, whatever a wrong date claims', () => {
+      mount([squat], { a: walk, b: { ...walk, d: '2026-12-19' }, c: { ...walk, d: '2027-13-45' } })
+      expect(line()?.textContent).toBe('Walks and activitiesyesterday')
+    })
+
     it('a tap opens the day, or the workout with it when there was one', () => {
       mount([squat], { a: walk, b: { ...walk, d: '2026-12-15' } })
       act(() => rings()[1]?.click())

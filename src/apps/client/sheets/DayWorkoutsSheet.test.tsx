@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Workout } from '@forklift/core/model'
 
-const detail = vi.hoisted(() => vi.fn())
+const detail = vi.hoisted(() => vi.fn<(w: Workout) => void>())
 vi.mock('./WorkoutDetailSheet.tsx', () => ({ workoutDetailSheet: detail }))
 
 import { DEF, useStore } from '../store/useStore.ts'
@@ -15,7 +15,7 @@ import { dayWorkoutsSheet } from './DayWorkoutsSheet.tsx'
 const DAY = '2026-12-15'
 const squat = { id: 'w1', d: DAY, start: 1, end: 2, routineIds: ['a'], name: 'Squat A', entries: [] } as Workout
 const having = (activities: object) =>
-  useStore.setState({ S: { ...structuredClone(DEF), workouts: [squat], activities } as typeof DEF })
+  useStore.setState({ S: { ...structuredClone(DEF), workouts: [squat], activities } })
 const opened = () => {
   const host = document.createElement('div')
   const root = createRoot(host)
@@ -37,7 +37,7 @@ it('lists the walk of the day under its one workout, where it is asked for', () 
   having({ a: { d: DAY, sport: 'walk', min: 40 }, b: { d: '2026-12-16', sport: 'run', min: 30 } })
   dayWorkoutsSheet(DAY, [squat], true)
   expect(detail).not.toHaveBeenCalled()
-  expect(opened()).toMatch(/Squat A.*Walk40 min$/)
+  expect(opened()).toMatch(/Squat A[^R]*Walk40 min$/)
   dayWorkoutsSheet(DAY, [squat])
   expect(detail).toHaveBeenCalledWith(squat)
 })

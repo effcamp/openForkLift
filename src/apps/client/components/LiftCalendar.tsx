@@ -16,7 +16,7 @@ import {
   weekStartOf
 } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
-import { weekdayOf } from '@forklift/core/time'
+import { isDay, weekdayOf } from '@forklift/core/time'
 import { dayOverrideSheet, dayWorkoutsSheet } from '../sheets.tsx'
 import { activitiesOf, activityName } from '../lib/activities.ts'
 import {
@@ -53,6 +53,7 @@ export default function LiftCalendar() {
   const blanks = weekDayOffset(weekdayOf(days[0] ?? today), ws)
   const shown = days.flatMap(d => byDay.get(d) ?? [])
   const actsShown = acts.filter(a => days.includes(a.d))
+  const lastAct = acts.find(a => a.d <= today && isDay(a.d))
   const dots = routineDots(S)
   const key = keyRoutines(S, dots, shown)
   const title = month ? `${t(MONTHS_LONG[Number(month.slice(5)) - 1] ?? '')} ${month.slice(0, 4)}` : t('Last two weeks')
@@ -150,7 +151,7 @@ export default function LiftCalendar() {
           <li className="wide">
             <i className="ring" aria-hidden="true" />
             <span className="lift-cal-n">{t('Walks and activities')}</span>
-            <span className="dim">{fmtDaysAgo(acts[0]?.d ?? today)}</span>
+            {lastAct && <span className="dim">{fmtDaysAgo(lastAct.d)}</span>}
           </li>
         )}
       </ul>
