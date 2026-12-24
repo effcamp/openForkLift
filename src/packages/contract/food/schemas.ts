@@ -394,6 +394,24 @@ export const volumeWeightInput = z.object({
   grams: z.number().positive().max(100_000).nullable().describe('What that weighs, in g. Null forgets the answer.')
 })
 
+// the limits are core's (food-names.ts); the food package's own-names test holds the two together
+const foodName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
+  // the app shows them in one line with commas between; and a name is one line of text wherever it goes
+  .regex(/^[^,;\p{Cc}]+$/u, 'a name has no comma, semicolon or line break')
+  .regex(/[\p{L}\p{N}]/u, 'a name needs a letter or a digit')
+/** A person's own names for a food (@forklift/core/food-names says what a search finds by them). */
+export const foodNamesInput = z.object({
+  foodId: z.uuid().describe('The food.'),
+  names: z
+    .array(foodName)
+    .max(8)
+    .describe('All names of the person’s own for it, in place of the ones before. None takes them away.')
+})
+
 const written = {
   dryRun: z.boolean().default(false).describe('True to answer what would be saved without saving it.'),
   digest: z
@@ -403,7 +421,7 @@ const written = {
     .describe('The digest a dry run answered. A save needs it, and is refused when it would save something else.'),
   key: retryKey
 }
-/** What a token writes about a food: a food of the person's own, a portion of theirs, or what a volume of it weighs. */
+/** What a token writes about a food: a food of the person's own, a portion of theirs, what a volume of it weighs, or names of their own for it. */
 export const writeFoodInput = z
   .discriminatedUnion('what', [
     z.strictObject({
@@ -444,8 +462,16 @@ export const writeFoodInput = z
       ...volumeWeightInput.shape,
       grams: volumeWeightInput.shape.grams.unwrap().describe('What that weighs, in g.'),
       ...written
+    }),
+    z.strictObject({
+      what: z.literal('names').describe('Names of the person’s own for the food, which they find it by.'),
+      foodId: foodNamesInput.shape.foodId,
+      add: z.array(foodName).max(8).default([]).describe('Names to add.'),
+      remove: z.array(foodName).max(8).default([]).describe('Names to take away.'),
+      ...written
     })
   ])
+  .refine(w => w.what !== 'names' || w.add.length + w.remove.length > 0, 'give a name to add or to remove')
   .refine(w => w.what !== 'food' || w.id || (w.name && w.values), 'a new food needs a name and values')
   .refine(w => w.dryRun || w.digest, 'a save needs the digest of its dry run')
 

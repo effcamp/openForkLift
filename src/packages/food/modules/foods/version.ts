@@ -57,6 +57,7 @@ const ONCE_PER_FOOD = [
   ['pantry_items', null],
   ['food_notes', null],
   ['volume_weights', null],
+  ['food_names', null],
   ['food_pictures', 'hash'],
   ['user_servings', 'label'],
 ] as const

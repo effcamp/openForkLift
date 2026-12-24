@@ -7,6 +7,7 @@ import { diary } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { trpc } from '../lib/query.ts'
 import { useSave } from '../lib/use-save.ts'
+import { sameNameText } from '../lib/food-names.ts'
 import { energyNum, energyText, foodsCount } from '../lib/food-labels.ts'
 import { basisOf, unitName, unitOptions } from '../lib/food-amount.ts'
 import { describedItems, describedNutrients, describedTotal, type DescribedItem } from '../lib/food-shortcuts.ts'
@@ -91,7 +92,9 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
                   <Check checked={i.on} onChange={v => set(i.key, { on: v })} label={i.food.name} />
                   <span className="lrow-m">
                     <span className="lrow-t">{i.food.name}</span>
-                    <span className="lrow-s">“{i.line}”</span>
+                    <span className="lrow-s">
+                      {[`“${i.line}”`, sameNameText(i.sameName)].filter(Boolean).join(' · ')}
+                    </span>
                     <span className="food-describe-amt">
                       <NumberField
                         value={i.amount}

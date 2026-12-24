@@ -5,6 +5,7 @@
 // store/usePantry.ts.
 import * as z from 'zod/mini'
 import { canonicalBarcode } from './food-barcode.ts'
+import { calledLike, type Names } from './food-names.ts'
 import { foodOwner, loadList, saveList } from './food-waiting.ts'
 import type { Food, PantryItem } from '@forklift/contract/food/types'
 
@@ -114,16 +115,17 @@ export function placeOf(rows: readonly PantryRow[], what: PantryWhat): 'home' | 
 export const foodOf = (rows: readonly PantryRow[], what: PantryWhat): Food | null =>
   rows.find(i => isAbout(i, writeOf('put', what, '')))?.food ?? null
 
-/** What of it a search finds: by name and brand, every word somewhere in them. */
-export function inPantryLike(rows: readonly (PantryRow & { food: Food })[], q: string): Food[] {
+/** What of it a search finds: by this person's own names for it first, then by name and brand, every word somewhere in them. */
+export function inPantryLike(rows: readonly (PantryRow & { food: Food })[], q: string, names: Names): Food[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
-  return rows
-    .map(r => r.food)
-    .filter(f => {
-      const text = `${f.name} ${f.brand ?? ''}`.toLowerCase()
-      return words.every(w => text.includes(w))
-    })
+  const foods = rows.map(r => r.food)
+  const called = calledLike(foods, names, q)
+  const others = foods.filter(f => {
+    const text = `${f.name} ${f.brand ?? ''}`.toLowerCase()
+    return words.every(w => text.includes(w)) && !called.some(c => c.id === f.id)
+  })
+  return [...called, ...others]
 }
 
 const shape = z.looseObject({

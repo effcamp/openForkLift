@@ -37,7 +37,7 @@ Other assistants take the same `command`, `args` and `env`. Restart it, and the 
 
 ## Tools
 
-Twenty-nine read-only tools, and fourteen that write:
+Twenty-nine read-only tools, and fifteen that write:
 
 | Tool | What it answers |
 |---|---|
@@ -74,6 +74,7 @@ Twenty-nine read-only tools, and fourteen that write:
 | `correct_food` | *Writes.* "The fibre of this bread is wrong" → my own version of a catalogue food, with what that changes in recipes and saved meals. |
 | `add_food_portion` | *Writes.* "My scoop is 32 g" → a portion of my own to log by. |
 | `set_volume_weight` | *Writes.* "Half a cup of these beans is 87 g" → g, ml, cups and spoons all work for them. |
+| `name_food` | *Writes.* "I call this can chickpeas" → a name of my own, which the search and `match_meal` find it by. The food keeps its real name. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
 | `list_problem_reports` | What did I report from inside the app that is still open? |
 | `get_problem_report` | One report: the note, the device, what happened before it and the screenshot ([PROBLEM_REPORTS.md](../../../docs/PROBLEM_REPORTS.md)). |
@@ -101,7 +102,7 @@ line of text the server matches as the app's recipe import does. `guessed` names
 `estimated`, and `unplaced` every line without a food or an amount: with one of those there is no `save_key`, and the server
 refuses the save too. A recipe page is not fetched: the assistant passes on the ingredients. Nothing here deletes a recipe.
 
-The four tools that write foods (`own-food-tools.ts`) are two calls each too. `values_for` says how much food the numbers are
+The five tools that write foods (`own-food-tools.ts`) are two calls each too. `values_for` says how much food the numbers are
 for, and the server works out the values per 100. A preview lists what the label did not say (`unknown`), what does not add
 up (`check`), foods that look the same (`already_there`), who will see it (`who_sees_it`) and, for a food that is in use, the
 recipes and saved meals before and after. Values no food can have are refused. Nothing here deletes a food.
