@@ -3,21 +3,25 @@
 import { createHash } from 'node:crypto'
 import type { Db } from '@/db'
 
-/** Thrown to take a dry run's rows back out. */
-class DryRun extends Error {}
+/** Thrown to take a dry run's rows back out, with what they said. */
+class DryRun<T> extends Error {
+  constructor(public shown: T) {
+    super('dry run')
+  }
+}
 
 /** Runs `write` in a transaction, which a dry run leaves without a trace. */
 export async function savedOrShown<T>(db: Db, dryRun: boolean, write: (tx: Db) => Promise<T>): Promise<T> {
-  let out: { is: T } | undefined
   try {
-    await db.transaction(async (tx) => {
-      out = { is: await write(tx as unknown as Db) }
-      if (dryRun) throw new DryRun()
+    return await db.transaction(async (tx: Db) => {
+      const done = await write(tx)
+      if (dryRun) throw new DryRun(done)
+      return done
     })
   } catch (e) {
-    if (!(e instanceof DryRun)) throw e
+    if (e instanceof DryRun) return (e as DryRun<T>).shown
+    throw e
   }
-  return out!.is
 }
 
 /** A short digest of what a person was shown: a save that would store something else has another. */

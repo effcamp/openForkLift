@@ -43,14 +43,14 @@ const cookedArg = () => z.number().positive().max(100000)
 
 /** An ingredient as the api takes it, with a refusal that names it. */
 function ingredientFor(i: Ingredient, n: number) {
-  if (!i.food_id === !i.text) throw fail(`ingredient ${n + 1}: give one of food_id or text`)
-  if (i.text) {
+  if (i.text && !i.food_id) {
     if (i.amount !== undefined || i.unit || i.estimated !== undefined)
       throw fail(`ingredient ${n + 1}: a text has its amount in it, so give neither amount, unit nor estimated`)
     return { text: i.text }
   }
+  if (!i.food_id || i.text) throw fail(`ingredient ${n + 1}: give one of food_id or text`)
   if (i.amount === undefined || !i.unit) throw fail(`ingredient ${n + 1}: a food needs amount and unit`)
-  return { foodId: i.food_id!, amount: i.amount, unit: i.unit }
+  return { foodId: i.food_id, amount: i.amount, unit: i.unit }
 }
 
 const perServing = (r: Recipe) => total({ nutrients: r.perServing, flags: r.flags }, MACROS)

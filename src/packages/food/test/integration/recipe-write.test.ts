@@ -19,14 +19,16 @@ beforeAll(async () => {
 })
 afterAll(() => h.close())
 
+const added = async (who: typeof alice, input: object) => ((await run(who, 'foods.create', input)).json as { food: Food }).food
 const food = async (who: typeof alice, name: string, energy: number) =>
-  (await run(who, 'foods.create', { name, basisUnit: 'g', nutrients: { energy }, servings: [{ label: 'scoop', quantity: 30, unit: 'g' }] })).json.food.id as string
+  added(who, { name, basisUnit: 'g', nutrients: { energy }, servings: [{ label: 'scoop', quantity: 30, unit: 'g' }] }).then((f) => f.id)
 /** This person's own version of a food of the catalogue ("Correct it"). */
 const version = async (who: typeof alice, name: string) => {
   const [f] = await h.db.insert(foods).values({ source: 'usda', sourceId: name, name: 'Catalogue food', basisUnit: 'g', nutrients: { energy: 350 }, license: 'CC0-1.0', attribution: 'USDA', searchText: 'catalogue food' }).returning()
-  return (await run(who, 'foods.create', { name, basisUnit: 'g', nutrients: { energy: 300 }, servings: [], copyOf: f!.id })).json.food as Food
+  return added(who, { name, basisUnit: 'g', nutrients: { energy: 300 }, servings: [], copyOf: f.id })
 }
-const write = async (input: object, who = alice) => (await run(who, 'recipes.write', input)) as { status: number; json: WrittenRecipe & { error?: { code: string; message: string } } }
+interface Answer { status: number; json: WrittenRecipe & { error?: { code: string; message: string } } }
+const write = (input: object, who = alice): Promise<Answer> => run(who, 'recipes.write', input)
 const shown = async (input: object) => {
   const r = await write({ ...input, dryRun: true })
   expect(r.status).toBe(200)
@@ -36,9 +38,10 @@ const shown = async (input: object) => {
 const saved = async (input: object) => {
   const r = await write({ ...input, digest: (await shown(input)).digest })
   expect(r.status).toBe(200)
-  return r.json.recipe!
+  if (!r.json.recipe) throw new Error('no recipe')
+  return r.json.recipe
 }
-const mine = async (who = alice) => (await run(who, 'recipes.list')).json.items as Recipe[]
+const mine = async (who = alice) => ((await run(who, 'recipes.list')).json as { items: Recipe[] }).items
 const bowl = (over: object = {}) => ({ name: 'Bowl', servings: 2, ingredients: [{ foodId: oats, amount: 100, unit: 'g' }], ...over })
 
 it('a dry run answers the recipe and keeps none; the save is that one', async () => {
@@ -72,7 +75,8 @@ it('names each line without a food or an amount, and saves none of it', async ()
   expect(r.recipe?.nutrition.total.energy).toBeCloseTo(320)
   expect(r.digest).toBeNull()
   const refused = await write({ ...input, digest: 'any' })
-  expect(refused).toMatchObject({ status: 422, json: { error: { code: 'unplaced', message: expect.stringMatching(/ingredient 2 \(unicorn dust\).*ingredient 3.*ingredient 4/) } } })
+  expect(refused).toMatchObject({ status: 422, json: { error: { code: 'unplaced' } } })
+  expect(refused.json.error?.message).toMatch(/ingredient 2 \(unicorn dust\).*ingredient 3.*ingredient 4/)
   expect(await shown(bowl({ ingredients: [{ text: 'unicorn dust' }] }))).toMatchObject({ recipe: null, digest: null })
   expect(await mine()).toHaveLength(before)
 })
@@ -127,7 +131,7 @@ it('keeps an ingredient whose food was deleted', async () => {
 // A food somebody adds is everybody's on the server (foods/service.ts visibleTo); a version is its maker's.
 it('another person’s recipe and version of a food are refused, and not found by their words', async () => {
   const theirs = ((await run(bob, 'recipes.create', { name: 'Secret stew', servings: 1, ingredients: [{ foodId: (await version(bob, 'Bobbean')).id, amount: 10, unit: 'g' }] })).json as { recipe: Recipe }).recipe
-  const foodId = theirs.ingredients[0]!.foodId
+  const foodId = theirs.ingredients[0].foodId
   expect((await write({ id: theirs.id, name: 'Mine now', dryRun: true })).status).toBe(404)
   expect((await write({ id: theirs.id, name: 'Mine now', digest: 'any' })).status).toBe(404)
   expect(await write(bowl({ ingredients: [{ foodId: oats, amount: 1, unit: 'g' }, { foodId, amount: 1, unit: 'g' }], dryRun: true }))).toMatchObject({ status: 404, json: { error: { message: 'Ingredient 2: food not found' } } })

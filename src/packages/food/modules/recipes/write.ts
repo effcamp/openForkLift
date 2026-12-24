@@ -6,7 +6,7 @@ import type { Db } from '@/db'
 import { recipes, type FoodSnapshot } from '@/db/schema'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import { ConversionError } from '@/lib/nutrients/units'
-import { HttpError, limit, notFound, refusal } from '@/server/http'
+import { HttpError, limit, refusal } from '@/server/http'
 import { digestOf, inOrder, savedOrShown } from '@/server/preview'
 import { LIMITS } from '@/server/ratelimit'
 import { basisFromSnapshot } from '../diary/snapshot'
@@ -64,52 +64,69 @@ const shown = (before: Dto | null, r: Dto) =>
     inOrder(r.nutrition.perServing),
   ])
 
+/** The recipe before a change, held until the save is done, so nobody edits it between the look and the write. */
+async function lockedRecipe(tx: Db, userId: string, id: string): Promise<Dto> {
+  await tx.select({ id: recipes.id }).from(recipes).where(and(eq(recipes.id, id), eq(recipes.userId, userId))).for('update')
+  return read(tx, userId, id)
+}
+
+/** The lines of a recipe that is there, as the app sends them: a deleted food by the id it had. */
+const linesOf = (r: Dto): Line[] =>
+  r.ingredients.flatMap((i) => {
+    const foodId = i.foodId ?? i.snapshot.foodId
+    return foodId ? { foodId, amount: i.amount, unit: i.unit } : []
+  })
+
+async function placeLines(db: Db, userId: string, list: readonly Line[], before: Dto | null): Promise<RecipeLine[]> {
+  const held = before?.ingredients.map((i) => i.snapshot) ?? []
+  const mine = await listMyServings(db, userId)
+  const lines: RecipeLine[] = []
+  for (const [n, line] of list.entries()) {
+    try {
+      lines.push(await placeLine(db, userId, line, held, mine))
+    } catch (e) {
+      // which of them it was, for a caller that sent several
+      const r = refusal(e)
+      throw r ? new HttpError(r.status, r.code, `Ingredient ${n + 1}: ${r.message}`, r.details) : e
+    }
+  }
+  return lines
+}
+
+/** The recipe to store: what is given, and the rest as it was. */
+function bodyOf({ name, servings, cookedWeightG }: Input, before: Dto | null, ingredients: { foodId: string; amount: number; unit: string }[]) {
+  const [as, makes] = [name ?? before?.name, servings ?? before?.servings]
+  if (!as || !makes) throw new HttpError(400, 'invalid_input', 'A new recipe needs name, servings and ingredients')
+  return {
+    name: as,
+    servings: makes,
+    cookedWeightG: cookedWeightG === undefined ? before?.cookedWeightG : cookedWeightG,
+    // where it was read from; nothing here shows or changes it
+    notes: before?.notes,
+    ingredients,
+  }
+}
+
 /**
  * Creates a recipe or changes one. A dry run answers what a save would store, and which lines have no place
  * yet; a save needs that dry run's digest, and one with such a line is refused.
  */
-export async function writeRecipe(db: Db, userId: string, { id, name, servings, cookedWeightG, ingredients, dryRun, digest: agreed }: Input) {
+export async function writeRecipe(db: Db, userId: string, input: Input) {
+  const { id, ingredients, dryRun } = input
   if (ingredients?.some((i) => 'text' in i)) limit('recipe-lines', userId, LIMITS.externalLookup)
   return savedOrShown(db, dryRun, async (tx) => {
-    if (id) {
-      // held until the save is done, so nobody changes it between the look and the write
-      const [there] = await tx.select({ id: recipes.id }).from(recipes).where(and(eq(recipes.id, id), eq(recipes.userId, userId))).for('update')
-      if (!there) throw notFound('recipe')
-    }
-    const before = id ? await read(tx, userId, id) : null
-    const list: Line[] = ingredients ?? before!.ingredients.flatMap((i) => {
-      const foodId = i.foodId ?? i.snapshot.foodId
-      return foodId ? { foodId, amount: i.amount, unit: i.unit } : []
-    })
-    const held = before?.ingredients.map((i) => i.snapshot) ?? []
-    const mine = await listMyServings(tx, userId)
-    const lines: RecipeLine[] = []
-    for (const [n, line] of list.entries()) {
-      try {
-        lines.push(await placeLine(tx, userId, line, held, mine))
-      } catch (e) {
-        // which of them it was, for a caller that sent several
-        const r = refusal(e)
-        throw r ? new HttpError(r.status, r.code, `Ingredient ${n + 1}: ${r.message}`, r.details) : e
-      }
-    }
+    const before = id ? await lockedRecipe(tx, userId, id) : null
+    const lines = await placeLines(tx, userId, ingredients ?? (before ? linesOf(before) : []), before)
     const open = lines.flatMap((l, n) => (l.problem ? `ingredient ${n + 1} (${l.text ?? l.food?.name}): ${l.problem}` : []))
     if (open.length && !dryRun) throw new HttpError(422, 'unplaced', `Nothing was saved: ${open.join('; ')}`)
 
     const placed = lines.flatMap(({ food, amount, unit }) => (food && amount !== null && unit !== null ? { foodId: food.id, amount, unit } : []))
     if (!placed.length) return { lines, recipe: null, before, digest: null }
-    const body = {
-      name: name ?? before!.name,
-      servings: servings ?? before!.servings,
-      cookedWeightG: cookedWeightG === undefined ? before?.cookedWeightG : cookedWeightG,
-      // where it was read from; nothing here shows or changes it
-      notes: before?.notes,
-      ingredients: placed,
-    }
+    const body = bodyOf(input, before, placed)
     const saved = before ? await updateRecipe(tx, userId, before.id, body) : await createRecipe(tx, userId, body)
     const recipe = await read(tx, userId, saved.id)
     const digest = shown(before, recipe)
-    if (!dryRun && agreed !== digest) throw new HttpError(409, 'changed', 'This recipe, or a food in it, has changed since')
+    if (!dryRun && input.digest !== digest) throw new HttpError(409, 'changed', 'This recipe, or a food in it, has changed since')
     return { lines, recipe, before, digest: open.length ? null : digest }
   })
 }
