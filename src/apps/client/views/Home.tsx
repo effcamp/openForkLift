@@ -43,6 +43,7 @@ import { isOn } from '@forklift/core/modules'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import DailyCheckinCard from '../components/DailyCheckinCard.tsx'
 import DailyFormCard from '../components/DailyFormCard.tsx'
+import WalkCard from '../components/WalkCard.tsx'
 import UpdateCard from '../components/UpdateCard.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
 import { weightTrendPoints } from '../lib/weight-trend.ts'
@@ -108,6 +109,8 @@ export default function Home() {
           { id: 'howtoday', node: <DailyCheckinCard S={S} /> },
           // What has rested and what is still recovering, kindly (lib/recovery-hint.ts).
           { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
+          // A walk another app saved, to add or to refuse (lib/walks.ts).
+          { id: 'walks', node: on('health') && <WalkCard S={S} /> },
           // A deload week now or next, or a lighter week suggested (core/deload-cycle.ts).
           { id: 'deload', node: <DeloadCard S={S} /> },
           // Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on

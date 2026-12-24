@@ -18,6 +18,7 @@
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.ts'
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
+import { waitingWalks, walksFromHealth, WALK_WAIT_MS, type Walk, type WalkNumbers } from './walks.ts'
 import { MOBILE, isAndroid, readJsonFile, saveJsonFile } from './mobile.ts'
 import { healthRecords, planSync, writtenIds, goneIds, deletedIn, type Deleted } from './health-connect.ts'
 import { isOn } from '@forklift/core/modules'
@@ -62,6 +63,11 @@ export interface HealthFile {
   vitals: Partial<VitalsStore>
   readSport: boolean
   sCursor: number
+  /** Last week's walks as they are in Health Connect, to ask about on Home (lib/walks.ts). */
+  walks: Walk[]
+  /** Whether a walk's calories may be read, and whether that was asked for. */
+  walkNumbers: boolean
+  walkAsked: boolean
   /** The last records the store refused or skipped, for a bug report. */
   refused?: string[]
   [key: string]: unknown
@@ -96,6 +102,7 @@ export interface HealthPlugin {
   readBody(o: { since: number }): Promise<{ records?: unknown } | null>
   readVitals(o: { from: string }): Promise<VitalsRead | null>
   readWorkouts(o: { since: number }): Promise<{ records?: unknown } | null>
+  readWalk(o: { from: number; to: number; origin: string }): Promise<(WalkNumbers & { allowed?: boolean }) | null>
   // Everything, for the server (lib/health-upload.ts), a record type at a time.
   exportTypes(): Promise<{ types: string[]; history: boolean; historyKnown: boolean }>
   exportToken(o: { type: string }): Promise<{ token: string }>
@@ -153,7 +160,10 @@ const OFF: HealthFile = {
   readVitals: false,
   vitals: {},
   readSport: false,
-  sCursor: 0
+  sCursor: 0,
+  walks: [],
+  walkNumbers: false,
+  walkAsked: false
 }
 
 // Wrapped in an object, as in rest-alert.ts: a Capacitor plugin proxy answers `then`, so a
@@ -184,7 +194,8 @@ export async function loadHealth(): Promise<HealthFile> {
           seen: map(f.seen),
           hrTried: map(f.hrTried),
           body: map(f.body),
-          vitals: map(f.vitals)
+          vitals: map(f.vitals),
+          walks: Array.isArray(f.walks) ? f.walks : []
         }
       : { ...OFF }
   return cached
@@ -470,6 +481,8 @@ export const VITAL_READS = ['sleep', 'restingHeartRate', 'hrv', 'steps']
 // Sport (v1.4.5, gm-hooks, lib/activities.ts): other apps' workouts (a run from Strava or the watch,
 // a padel match) as activities. One permission: the store's exercise sessions / workouts.
 export const SPORT_READS = ['exercise']
+// What a watch measured of a walk (lib/walks.ts), asked for on the walk's card and not before.
+const WALK_READS = ['totalCalories', 'activeCalories', 'distance']
 const readKey = (kind: string) =>
   kind === 'hr'
     ? 'readHr'
@@ -521,11 +534,28 @@ export async function enableRead(
   return { ok: true, reason: null, health: cached }
 }
 
+/**
+ * Asks for the calories and the distance of walks, once, and reads them for the walks that wait. A walk
+ * can be added without; refused, the card doesn't offer it again.
+ */
+export async function askWalkNumbers(getState: GetState): Promise<void> {
+  const p = await plugin()
+  if (!p) return
+  await p.HC.requestPermissions({ read: WALK_READS, write: [] })
+  if (readRunning) await readRunning.catch(() => {})
+  const h = { ...(await loadHealth()), walkAsked: true }
+  await saveHealth(h)
+  told(h)
+  lastSportRead = 0
+  await readHealth(getState, { force: true })
+}
+
 /** Turns a read off. What it already brought in stays in the log, as the user's data. */
 export async function disableRead(kind: string): Promise<HealthFile> {
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
   const out: HealthFile = kind === 'hr' ? { ...h, readHr: false, hrTried: {} } : { ...h, [readKey(kind)]: false }
+  if (kind === 'sport') out.walks = []
   if (!anyRead(out)) out.readError = null
   await saveHealth(out)
   told(out)
@@ -755,12 +785,14 @@ async function readVitalsDays(r: ReadPass) {
 
 // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
 // the last 30 days the first time. Into the log as activities (lib/activities.ts), so they sync,
-// count for the streak when asked and show in the calendar; ForkLift's own are skipped there.
+// count for the streak when asked and show in the calendar; ForkLift's own are skipped there. Walks only
+// wait on Home for an answer (lib/walks.ts): the whole last week is read each time, so that one the watch app
+// changed or deleted since is not asked about as it was.
 async function readSport(r: ReadPass) {
   const { h, now, p } = r
   try {
     const since = h.sCursor > 0 ? Math.max(h.sCursor - WEIGHT_MARGIN_MS, now - WEIGHT_FIRST_MS) : now - WEIGHT_FIRST_MS
-    const res = await p.HC.readWorkouts({ since })
+    const res = await p.HC.readWorkouts({ since: Math.min(since, now - WALK_WAIT_MS) })
     lastSportRead = now
     const records: unknown[] = Array.isArray(res?.records) ? res.records : []
     if (records.length)
@@ -772,7 +804,29 @@ async function readSport(r: ReadPass) {
       )
     const newest = newestOf(records, 'start')
     if (newest > h.sCursor) h.sCursor = newest
+    h.walks = await withNumbers(r, walksFromHealth(records, now))
   } catch (e) {
     if (!r.error) r.fail(e)
   }
+}
+
+// The walks with what the watch measured of those that still wait. Calories are only given once they are there for the
+// whole walk, so they are final then and not read again.
+async function withNumbers(r: ReadPass, walks: Walk[]): Promise<Walk[]> {
+  const { h, p } = r
+  const waiting = new Set(waitingWalks(r.getState() ?? {}, walks, r.now))
+  const out: Walk[] = []
+  for (const w of walks) {
+    const had = h.walks.find(x => x.start === w.start && x.end === w.end && x.origin === w.origin)
+    if (!waiting.has(w)) out.push(w)
+    else if (had?.kcal || had?.kcalWithRest) out.push({ ...had, ...w })
+    else {
+      // A walk works without them.
+      const { allowed, ...numbers } =
+        (await p.HC.readWalk({ from: w.start, to: w.end, origin: w.origin }).catch(() => null)) ?? {}
+      if (allowed !== undefined) h.walkNumbers = allowed
+      out.push({ ...w, ...numbers })
+    }
+  }
+  return out
 }

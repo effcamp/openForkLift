@@ -126,6 +126,7 @@ export function kindOfEntry(e: Pick<Entry, 'id'> | null | undefined, S: Profile)
 // "other" are not counted at all.
 const SPORT_KIND: Record<string, string> = {
   run: 'run',
+  walk: 'walk',
   ride: 'ride',
   swim: 'swim',
   hike: 'hike',

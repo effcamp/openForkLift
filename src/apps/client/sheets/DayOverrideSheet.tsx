@@ -116,7 +116,7 @@ function DayActivities({
           </span>
           <div className="grow">
             <div className="tt">{t('Log an activity')}</div>
-            <div className="ss">{t('A run, a ride, a match')}</div>
+            <div className="ss">{t('A walk, a run, a match')}</div>
           </div>
           <Icon name="plus" className="chev" />
         </div>

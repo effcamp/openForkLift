@@ -13,7 +13,8 @@ import {
   ACTIVITY_MIN_MAX,
   activitiesOf,
   withActivity,
-  activityName
+  activityName,
+  kcalText
 } from '../lib/activities.ts'
 import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
@@ -34,6 +35,8 @@ export interface Activity {
   at?: number
   title?: string
   note?: string
+  kcal?: number
+  kcalWithRest?: number
   src: string
 }
 
@@ -53,6 +56,35 @@ export const distText = (S: State | null | undefined, km: number) =>
   S?.unit === 'lb'
     ? t('{0} mi', fmtNum(Math.round((km / MI) * 10) / 10))
     : t('{0} km', fmtNum(Math.round(km * 10) / 10))
+
+// Where it came from, what logging it does, and what the watch says of it.
+function About({ had, sport }: { had?: Activity | null | undefined; sport: string }) {
+  const kcal = kcalText(had, t)
+  return (
+    <>
+      {had && SOURCE_LINE[had.src] ? t(SOURCE_LINE[had.src] ?? '') + '. ' : ''}
+      {sport === 'walk'
+        ? t('A walk shows in your history and calendar and counts as cardio. It adds no sets and tires no muscles.')
+        : t(
+            'Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.'
+          )}
+      {kcal && ' ' + t('Your watch estimates {0}.', kcal)}
+    </>
+  )
+}
+
+// What saving says.
+const savedText = (had: unknown, sport: string): string => {
+  if (had) return t('Saved')
+  return sport === 'walk' ? t('Walk logged') : t('{0} logged. Your legs have opinions.', t(LABEL[sport] ?? ''))
+}
+
+// The watch's calories are of its own minutes: with other minutes nobody knows them.
+function keptOf(had: Activity | null | undefined, min: number): Partial<Activity> {
+  if (!had || had.min === min) return had ?? {}
+  const { kcal: _k, kcalWithRest: _r, ...rest } = had
+  return rest
+}
 
 interface ActivityLogProps {
   id?: string | null
@@ -77,7 +109,7 @@ function ActivityLog({ id = null, day = null, close }: ActivityLogProps) {
     if (!(min >= 1) || d > todayISO()) return
     update((s: State) => {
       s.activities = withActivity(s.activities, id || 'm' + uid(), {
-        ...had,
+        ...keptOf(had, min),
         d,
         sport,
         min,
@@ -86,7 +118,7 @@ function ActivityLog({ id = null, day = null, close }: ActivityLogProps) {
       })
     })
     close()
-    toast(had ? t('Saved') : t('{0} logged. Your legs have opinions.', t(LABEL[sport] ?? '')))
+    toast(savedText(had, sport))
   }
   const remove = () => {
     update((s: State) => {
@@ -99,10 +131,7 @@ function ActivityLog({ id = null, day = null, close }: ActivityLogProps) {
     <>
       <h3>{had ? t('Edit activity') : t('Log an activity')}</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {had && SOURCE_LINE[had.src] ? t(SOURCE_LINE[had.src] ?? '') + '. ' : ''}
-        {t(
-          'Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.'
-        )}
+        <About had={had} sport={sport} />
       </div>
       <div
         className="chips rec-kinds"
@@ -199,7 +228,13 @@ export function ActivityRow({ a, showDate = true }: { a: Activity; showDate?: bo
       <div className="grow">
         <div className="tt">{activityName(a, t)}</div>
         <div className="ss">
-          {[showDate ? fmtDate(a.d, true) : null, t('{0} min', a.min), a.km ? distText(S, a.km) : null, a.note]
+          {[
+            showDate ? fmtDate(a.d, true) : null,
+            t('{0} min', a.min),
+            a.km ? distText(S, a.km) : null,
+            kcalText(a, t),
+            a.note
+          ]
             .filter(Boolean)
             .join(' · ')}
         </div>
