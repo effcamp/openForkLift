@@ -3,6 +3,8 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '../lib/query.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bwSheet, weighInsSheet } from '../sheets.tsx'
@@ -18,7 +20,8 @@ function mountTopSheet() {
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push(root)
-  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  const close = () => useUI.getState().closeSheet(sheet.id)
+  act(() => root.render(<QueryClientProvider client={queryClient}>{sheet.render(close)}</QueryClientProvider>))
   return host
 }
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
@@ -100,6 +103,28 @@ describe('weigh-ins sheet', () => {
     act(() => { log.querySelector('button[aria-label^="Delete weigh-in, "]').click() })
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(useStore.getState().S.bodyweight).toHaveLength(4)
+  })
+
+  // #587: one from a scale opens to all it said, and the button to edit it is in there.
+  it('opens a weigh-in from the scale to all it said, each of a day by itself', () => {
+    const one = (id, at, w, fat) => ({ id, d: '2026-09-13', at, w, t: 6, src: 'scale', seen: { t: 6, kg: w }, body: { fat, ohm: 500 } })
+    const ins = [one('sa', '07:00', 80, 25), one('sb', '21:00', 81, 20)]
+    install({ heightCm: 200, bodyweight: [...clone(LOG).slice(0, 4), { d: '2026-09-13', w: 80, t: 6, ins }] })
+    weighInsSheet()
+    const host = mountTopSheet()
+    const opens = [...host.querySelectorAll('button[aria-expanded]')]
+    expect(opens).toHaveLength(2)
+    expect(host.querySelector('.bw-said')).toBeNull()
+    act(() => { opens[0].click() })
+    act(() => { opens[1].click() })
+    const lines = [...host.querySelectorAll('.bw-said')].map(p => [...p.querySelectorAll('dl > div')].map(l => l.textContent))
+    expect(lines).toEqual([['Body fat20 kg25 %', 'BMI20', 'Resistance500 Ω'], ['Body fat16.2 kg20 %', 'BMI20.3', 'Resistance500 Ω']])
+    act(() => { button(host, 'Edit weigh-in').click() })
+    expect(useUI.getState().sheets).toHaveLength(2)
+    act(() => { opens[0].click() })
+    expect(host.querySelectorAll('.bw-said')).toHaveLength(1)
+    // One that was typed opens to be edited, as before.
+    expect(host.querySelectorAll('button[aria-label^="Edit weigh-in, "]')).toHaveLength(4)
   })
 
   it('has an empty state', () => {

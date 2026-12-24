@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isDeleted,
+  saidWith,
   scaleValues,
   takeIn,
   undoTaken,
@@ -552,5 +553,38 @@ it('leaves the other weigh-ins of the day as they are, also one from before ther
     ...before,
     seen: { t: at('06:00') + 20_000, kg: 81.1 },
     body: { fat: 21 }
+  })
+})
+
+describe('what was said with each weigh-in', () => {
+  it('is on the one it came with, two on a day apart', () => {
+    const log: WeighInLog = {}
+    takeIn(log, [scale(at('07:00'), 80, { fat: 20, ohm: 500 }), scale(at('21:00'), 81, { fat: 21 })])
+    const [morning, evening] = allReadings(log.bodyweight)
+    const said = saidWith(log)
+    expect(said.get(morning?.id ?? '')).toEqual({ values: { fat: 20, ohm: 500 }, hub: false })
+    expect(said.get(evening?.id ?? '')).toEqual({ values: { fat: 21 }, hub: false })
+  })
+  it("a value of the health hub goes to the day's nearest one, which keeps its own", () => {
+    const log = hub({}, at('07:00'), 80, { fat: 24, lean: 60 })
+    addWeighIn(log, { d: DAY, at: '21:00', w: 81, id: 'typed' })
+    log.bodyComp = {
+      ...log.bodyComp,
+      late: { k: 'fat', t: at('20:00'), v: 26, d: DAY, src: 'hc' },
+      later: { k: 'fat', t: at('20:50'), v: 25, d: DAY, src: 'hc' },
+      other: { k: 'fat', t: at('07:00', '2026-03-12'), v: 30, d: '2026-03-12', src: 'hc' }
+    }
+    const said = saidWith(log)
+    expect(said.size).toBe(2)
+    expect(said.get(hubId(at('07:00')))).toEqual({ values: { fat: 24, lean: 60 }, hub: true })
+    expect(said.get('typed')).toEqual({ values: { fat: 25 }, hub: true })
+    const own: WeighInLog = {}
+    takeIn(own, [scale(at('07:00'), 80, { fat: 20 })])
+    own.bodyComp = { a: { k: 'fat', t: at('09:00'), v: 24, d: DAY, src: 'hc' } }
+    expect([...saidWith(own).values()]).toEqual([{ values: { fat: 20 }, hub: false }])
+  })
+  it('is nothing for a weight alone, or for what is broken', () => {
+    expect(saidWith({}).size).toBe(0)
+    expect(saidWith({ bodyweight: [{ d: DAY, w: 80 }], bodyComp: { a: undefined } }).size).toBe(0)
   })
 })

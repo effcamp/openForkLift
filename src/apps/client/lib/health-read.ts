@@ -32,7 +32,7 @@ import {
 import { BODY_KINDS as KINDS, bodyValue, isBodyKind } from '@forklift/core/body-values'
 import { KG_MAX, KG_MIN, valuesHere, weighInsHere } from '@forklift/core/scale-log'
 import type { BodyCompRecord, State, Workout } from '@forklift/core/model'
-import { DAY_MS, addDays } from '@forklift/core/time'
+import { addDays } from '@forklift/core/time'
 
 /** A record read from the health hub, before it is checked (HealthRead.java). */
 export interface HubRecord {
@@ -261,7 +261,7 @@ const bodyOn = ({ d, ins }: { d: string; ins?: unknown }) =>
     return t > 0 ? Object.entries(r?.body ?? {}).map(([kind, v]) => ({ kind, t, v, d })) : []
   })
 
-/** S.bodyComp as bodyCompSummary takes it: { fat: [{ t, v }], ... }, oldest first per kind. With what the weigh-ins of these
+/** S.bodyComp as one list per kind: { fat: [{ t, v }], ... }, oldest first per kind. With what the weigh-ins of these
     days have (`body`), which a scale measured in one step with the weight. */
 export function bodyCompLists(
   map: unknown,
@@ -288,34 +288,6 @@ export function bodyCompRecords(store: Partial<BodyStore> | null | undefined): H
     const xs = store?.[k]
     for (const x of (Array.isArray(xs) ? xs : []) as (BodyPoint | null)[])
       out.push({ kind: k, t: x?.t, v: x?.v, id: x?.id })
-  }
-  return out
-}
-
-/**
- * What the Body measurements screen shows of it: per kind with any reading, the latest one and the
- * change since the reading closest to 30 days before it (null without one at least a week older).
- */
-export interface BodySummary {
-  kind: string
-  t: number
-  v: number
-  change: number | null
-}
-export function bodyCompSummary(store: Partial<BodyStore> | null | undefined): BodySummary[] {
-  const out: BodySummary[] = []
-  for (const kind of BODY_KINDS) {
-    const had = store?.[kind]
-    const list = Array.isArray(had) ? had : []
-    const latest = list.at(-1)
-    if (!latest) continue
-    const want = latest.t - 30 * DAY_MS
-    const older = list.filter(x => x.t <= latest.t - 7 * DAY_MS)
-    const base = older.reduce<BodyPoint | null>(
-      (best, x) => (!best || Math.abs(x.t - want) < Math.abs(best.t - want) ? x : best),
-      null
-    )
-    out.push({ kind, t: latest.t, v: latest.v, change: base ? Math.round((latest.v - base.v) * 10) / 10 : null })
   }
   return out
 }

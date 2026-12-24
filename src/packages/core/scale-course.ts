@@ -7,7 +7,7 @@
 // Where the numbers come from: docs/design/SCALE.md, "Is it a change?"
 import { bodyDaysOf, type WeighInLog } from './scale-log.ts'
 import { RATE_MIN_SPAN_DAYS, RATE_MIN_WEIGHINS } from './bodyweight.ts'
-import { FAT_CLAMP, heaviest, trendAlong, WEIGHT_CLAMP } from './weight-trend.ts'
+import { FAT_CLAMP, heaviest, median, trendAlong, WEIGHT_CLAMP } from './weight-trend.ts'
 import { daysBetween, isDay } from './time.ts'
 import { LB_PER_KG } from './units.ts'
 import type { BodyKind } from './body-values.ts'
@@ -125,12 +125,6 @@ const LATEST = 60
 /** A trend that moved less than this many scatters may not have moved at all: with it one steady weight in 12 at most is
     called changed (test/scale-course.test.ts). */
 const SURE = 1.5
-
-function median(xs: readonly number[]): number {
-  const s = [...xs].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2
-}
 
 /**
  * How far the readings scatter, as a standard deviation: how far each lies from the straight line between the one two before

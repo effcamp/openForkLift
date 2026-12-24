@@ -148,6 +148,16 @@ about two thirds fat. The page says so once, and gives no verdict such as fat lo
 - **Another source**: what came through Health Connect was worked out by a formula we don't know. It has a line of its own, the
   earlier one of the two fainter, with a mark where one took over from the other. The small lines, what the weight is made of
   and every change go by the latest source alone.
+- **The line begins in the middle of the first week's weigh-ins** (`trendAlong`), as on Home and in Stats. From the very first one, an odd
+  morning kept it under or over all the dots for weeks: a climb in the picture, beside the words "About the same".
+  The food check-in keeps its own beginning, the first weigh-in (`trendOf`), so its numbers are as they were. The two differ by what is left of
+  the first weigh-in's distance from that middle: of 1 kg, about 0.2 kg after two weeks and less than 0.05 kg after a month.
+- **What the weight is made of** is a graph each for fat and for everything else. Both span the same number of kilos, at least 3, so
+  a kilo is seen, and is as high in one as in the other.
+
+**One weigh-in** opens in *All weigh-ins* to all the scale said with it (`saidWith` in `core/scale-log.ts`), the button to edit it included.
+Of several on a day each has its own. A value from Health Connect or Apple Health has only its moment, so it is shown with that day's
+nearest weigh-in, and never in place of a value that one has itself. A weigh-in without such values opens to be edited, as before.
 
 ### Is it a change?
 
@@ -166,7 +176,7 @@ and next-door neighbours would look calmer than they are. There is also a least 
 points of body fat, as in *Food and weight*, ...), however steady somebody is.
 
 **Without the one that counts most**: the change is worked out again without the weigh-in that makes up most of the trend at the
-start, and without the one that does at the end. The very first weigh-in, and the first one after a break, is nearly all of its trend; without this an odd one
+start, and without the one that does at the end. The first weigh-in after a break is nearly all of its trend, and the very first one much of it when that week has few; without this an odd one
 would be a change for weeks.
 
 What it answers, for made-up people whose mornings differ by 0.5 kg (one standard deviation), without and with water that is half carried over
@@ -174,13 +184,13 @@ to the next day:
 
 | | A change | About the same | Not enough |
 |---|---|---|---|
-| Two weeks, steady | 1 to 5 % | 95 to 99 % | |
-| The same, the first morning 2 kg up | 3 to 6 % | 94 to 97 % | |
+| Two weeks, steady | 0 to 2 % | 98 to 100 % | |
+| The same, the first or the last morning 2 kg up | 0 to 3 % | 97 to 100 % | |
 | A steady month or year, with weigh-ins before it | 0 to 2 % | 98 to 100 % | |
-| A steady month or year from the very first weigh-in on | 2 to 8 % | 92 to 98 % | |
-| 2 kg lost in two months, daily | 90 to 97 % | 3 to 10 % | |
-| The same, weighed once a week | 80 to 81 % | 19 to 20 % | |
-| Back after a month, 2 kg lighter, first weigh-in | 0 to 2 % | 0 to 1 % | 98 to 99 % |
+| A steady month or year from the very first weigh-in on | 0 to 8 % | 92 to 100 % | |
+| 2 kg lost in two months, daily | 99 % | 1 % | |
+| The same, weighed once a week | 79 to 83 % | 17 to 21 % | |
+| Back after a month, 2 kg lighter, first weigh-in | 0 to 1 % | 1 to 2 % | 98 % |
 | The same after a week of weigh-ins | 100 % | | |
 
 `packages/core/test/scale-course.test.ts` checks this. The trend lags a steady loss by about nine days, so the number shown is somewhat less than what was lost.

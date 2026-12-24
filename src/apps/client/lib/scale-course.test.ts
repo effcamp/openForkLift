@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { hubName, scaleGlance, twoSources } from './scale-course.ts'
+import { hubName, saidLines, scaleGlance, twoSources } from './scale-course.ts'
 
 const day = (body?: Record<string, number>) => ({
   bodyweight: [
@@ -30,4 +30,18 @@ it('two sources: which one the latest is from, and from when on', () => {
   expect(twoSources(course('shsh'))).toEqual({ ours: false, since: null })
   expect(hubName({ a: { k: 'fat', v: 20, t: 1, src: 'ah' } })).toBe('Apple Health')
   expect(hubName(undefined)).toBe('Health Connect')
+})
+
+it('all a scale said with a weigh-in, by the weight it saw', () => {
+  const said = { values: { fat: 25, water: 44, muscle: 40, ohm: 500 }, hub: false }
+  expect(saidLines({ w: 79, seen: { t: 1, kg: 80 } }, said, 'kg', 200)).toEqual([
+    { kind: 'fat', value: '25 %', beside: '20 kg' },
+    { kind: 'muscle', value: '40 %', beside: '32 kg' },
+    { kind: 'water', value: '44 kg', beside: '55 %' },
+    { kind: 'bmi', value: '20' },
+    { kind: 'ohm', value: '500 Ω' }
+  ])
+  expect(saidLines({ w: 176.4 }, { values: { fat: 25 }, hub: true }, 'lb', undefined)).toEqual([
+    { kind: 'fat', value: '25 %', beside: '44.1 lb' }
+  ])
 })

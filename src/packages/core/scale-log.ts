@@ -17,6 +17,7 @@ import {
   dailyModeOf,
   measured,
   putDays,
+  readingAt,
   readingRecords,
   SAME_MS,
   sameWeighIn,
@@ -441,6 +442,45 @@ export function bodyDaysOf(log: WeighInLog): BodyDay[] {
       return out
     })
     .sort((a, b) => (a.d < b.d ? -1 : 1))
+}
+
+/** What a scale said with one weigh-in. `hub`: some of it came through the health hub. */
+export interface SaidWith {
+  values: BodyValues
+  hub: boolean
+}
+/** The values that came through the health hub, each with that day's weigh-in nearest to its moment, the nearest first. */
+function hubValues(log: WeighInLog): { id: string; k: BodyKind; v: number }[] {
+  const days = new Map<ISODate, { id: string; t: Millis }[]>()
+  for (const r of allReadings(log.bodyweight))
+    if (isDay(r.d)) days.set(r.d, [...(days.get(r.d) ?? []), { id: r.id, t: r.seen?.t ?? readingAt(r.d, r.at) }])
+  return Object.values(log.bodyComp ?? {})
+    .flatMap(c => {
+      if (!c?.d || !isBodyKind(c.k) || !isInstant(c.t)) return []
+      const { k, t } = c
+      const v = bodyValue(k, c.v)
+      const near = (days.get(c.d) ?? [])
+        .map(x => ({ id: x.id, off: Math.abs(x.t - t) }))
+        .sort((a, b) => a.off - b.off)[0]
+      return near && v !== null ? [{ ...near, k, v }] : []
+    })
+    .sort((a, b) => a.off - b.off)
+}
+/**
+ * What a scale said with each weigh-in, by the reading's id. A value that came through the health hub has only its moment, so
+ * it goes to that day's weigh-in nearest to it, unless that one has a value of its own.
+ */
+export function saidWith(log: WeighInLog): Map<string, SaidWith> {
+  const out = new Map<string, SaidWith>()
+  for (const r of allReadings(log.bodyweight)) {
+    const values = cleaned(r.body ?? {})
+    if (Object.keys(values).length) out.set(r.id, { values, hub: false })
+  }
+  for (const { id, k, v } of hubValues(log)) {
+    const values = out.get(id)?.values ?? {}
+    if (values[k] === undefined) out.set(id, { values: { ...values, [k]: v }, hub: true })
+  }
+  return out
 }
 
 /* ---- the health hub, coming after us ---- */
