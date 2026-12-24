@@ -7,6 +7,7 @@ import { novaOf, nutriScoreOf } from '../lib/food-barcode.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import { diary } from '../store/useFood.ts'
+import { basisNow } from '../store/useFoodWeights.ts'
 import { useUI } from '../store/useUI.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
 import { DetailsRow } from './FoodPictures.tsx'
@@ -111,7 +112,7 @@ export function logProduct(
   ctx: { date: string; meal: string; meals: { id: string; name: string }[]; done: () => void }
 ): void {
   const b = basisOf(f)
-  const start = defaultAmount(b)
+  const start = defaultAmount(basisNow(f))
   foodAmountSheet({
     name: f.name,
     brand: f.brand,
@@ -140,7 +141,7 @@ export function logProduct(
               attribution: f.attribution ?? null
             }
           }
-      await diary.add(entry, f.name, b)
+      await diary.add(entry, f.name, f.id ? c.basis : b)
       const m = ctx.meals.find(x => x.id === c.meal)
       const used = usedUpAction(f)
       useUI

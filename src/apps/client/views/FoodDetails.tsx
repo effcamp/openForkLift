@@ -11,13 +11,15 @@ import { FoodPictures } from '../components/FoodPictures.tsx'
 import { Per100, sourceLabel } from '../components/FoodProductCard.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { PantryButton } from '../components/PantryActions.tsx'
-import { Button, Section, TextArea } from '../components/ui.tsx'
+import { VolumeWeightForm, saidText } from '../components/VolumeWeight.tsx'
+import { Button, Row, Section, TextArea } from '../components/ui.tsx'
 import { cameFrom, correctPath } from '../lib/food-tabs.ts'
-import { portionLabel } from '../lib/food-amount.ts'
+import { basisOf, portionLabel } from '../lib/food-amount.ts'
 import { foodQuery } from '../lib/food-queries.ts'
 import { keptNote } from '../lib/label-scan.ts'
 import { leave, useUnsaved } from '../lib/unsaved.ts'
 import { foodDetails, useFoodDetails } from '../store/useFoodDetails.ts'
+import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { useUI } from '../store/useUI.ts'
 import type { Food } from '@forklift/contract/food/types'
 import './food.css'
@@ -84,6 +86,39 @@ function Package({ f }: { f: Food }) {
           <span className="lrow-t">{t('Ingredients')}</span>
           <span>{f.ingredientsText}</span>
         </div>
+      )}
+    </Section>
+  )
+}
+
+/** What a volume of it weighs, for this person: said here or where it was needed, and changed here. */
+function VolumeLine({ f }: { f: Food }) {
+  const { weights, served } = useFoodWeights()
+  const [asking, setAsking] = useState(false)
+  const said = weights.get(f.id)
+  if (!served || f.basisUnit === 'serving') return null
+  // the catalogue knows it, or the label says both
+  if (!said && f.density) return null
+  return (
+    <Section title={t('Volume and weight')}>
+      {asking ? (
+        <div className="lrow">
+          <span className="lrow-m">
+            <VolumeWeightForm
+              foodId={f.id}
+              name={f.name}
+              basis={basisOf(f)}
+              said={said}
+              done={() => setAsking(false)}
+            />
+          </span>
+        </div>
+      ) : (
+        <Row
+          title={said ? saidText(said) : t('What does a cup weigh?')}
+          subtitle={said ? t('Your own answer. Tap to change it.') : t('Say it once, and grams, ml and cups all work.')}
+          onClick={() => setAsking(true)}
+        />
       )}
     </Section>
   )
@@ -156,6 +191,7 @@ export default function FoodDetails() {
       {f && (
         <>
           <Package f={f} />
+          <VolumeLine f={f} />
           <Per100 food={f} />
           <More f={f} from={from} />
         </>

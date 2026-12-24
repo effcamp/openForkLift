@@ -5,6 +5,7 @@
 // words of a recipe line that found no food, it searches them, so a tap or two places it.
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { usePantry } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
@@ -13,6 +14,7 @@ import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-a
 import { energyNum } from '../lib/food-labels.ts'
 import { listNames } from '../lib/food-name.ts'
 import { inPantryLike } from '../lib/food-pantry.ts'
+import { measuredBy } from '../lib/food-weights.ts'
 import { useFavourites, useFoodPages } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { useSettled } from '../lib/use-settled.ts'
@@ -50,10 +52,11 @@ const VIEW_NAME: Record<View, () => string> = {
 
 function FoodRows({ items, pick }: { items: Food[]; pick: (f: Food) => void }) {
   const names = listNames(items)
+  const { weights } = useFoodWeights()
   return (
     <div className="sect-b food-picker-list">
       {items.map((f, i) => {
-        const b = basisOf(f)
+        const b = measuredBy(basisOf(f), weights.get(f.id))
         const s = defaultAmount(b)
         const kcal = nutrientsFor(b, s.amount, s.unit)?.energy
         return (

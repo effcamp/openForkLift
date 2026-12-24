@@ -2,7 +2,7 @@
 // lib/client/suggest.ts and lib/weekBalance.ts. Pure, with tests beside them; the screen is
 // views/Food.tsx.
 import { basisOf, nutrientsFor } from './food-amount.ts'
-import type { Food } from '@forklift/contract/food/types'
+import type { Food, NutritionBasis } from '@forklift/contract/food/types'
 import { startOfWeek } from '@forklift/core/time'
 
 // ------------------------------------------------------------------ what fits now --
@@ -82,11 +82,14 @@ export function remaining(
   }
 }
 
-/** Recent foods as candidates, at the portion logged last time; one without a last portion is left out. */
-export function candidatesOf(foods: Food[]): (Candidate & { food: Food })[] {
+/** Recent foods as candidates, at the portion logged last time, each as `measure` has it; one without a last portion is left out. */
+export function candidatesOf(
+  foods: Food[],
+  measure: (f: Food) => NutritionBasis = basisOf
+): (Candidate & { food: Food })[] {
   return foods.flatMap(f => {
     if (!f.last) return []
-    const n = nutrientsFor(basisOf(f), f.last.amount, f.last.unit)
+    const n = nutrientsFor(measure(f), f.last.amount, f.last.unit)
     if (!n) return []
     return [{ id: f.id, name: f.name, energy: n.energy, protein: n.protein, food: f }]
   })

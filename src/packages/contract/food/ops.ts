@@ -24,6 +24,7 @@ import type {
   HistoryDay,
   Intake,
   MealGap,
+  FoodVolumeWeight,
   MyServing,
   NutrientMap,
   NutrientReport,
@@ -133,6 +134,10 @@ export interface FoodOps {
   'servings.list': Op<undefined, { items: MyServing[] }>
   'servings.add': Op<Parsed<'userServingSchema'>, { serving: MyServing }>
   'servings.remove': Op<Parsed<'servingIdInput'>, Ok>
+  /** What volumes of foods weigh, as the person said. It goes before the catalogue's density wherever they log. */
+  'volumeWeights.list': Op<undefined, { items: FoodVolumeWeight[] }>
+  /** `density`: grams per ml by it; null once it is forgotten. */
+  'volumeWeights.set': Op<Parsed<'volumeWeightInput'>, { density: number | null }>
 
   'recipes.list': Op<undefined, { items: Recipe[] }>
   'recipes.get': Op<Parsed<'recipeIdInput'>, { recipe: Recipe }>

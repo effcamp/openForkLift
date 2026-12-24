@@ -7,9 +7,11 @@ import { z } from 'zod'
 import type { Db } from '@/db'
 import { foods, savedMeals } from '@/db/schema'
 import type { Serving } from '@/lib/nutrients/calc'
+import { weighed } from '@forklift/core/food-volume'
 import { withFood } from '../recipes/ingredients'
 import type { Food } from './service'
 import { searchKey } from './text'
+import { volumeWeightOf } from './volume'
 
 /** The catalogue foods this person has a version of their own of. */
 export async function corrected(db: Db, userId: string): Promise<string[]> {
@@ -40,11 +42,12 @@ export const foundLike = (original: Food, { name, brand }: { name: string; brand
 
 /** Saved meals count with a version as it is now, as recipes do; one that is deleted leaves them the numbers it had. */
 export async function mealsWith(tx: Db, userId: string, food: Food, as = food.id) {
+  const said = await volumeWeightOf(tx, userId, food.id, food.copyOf)
   for (const m of await tx.select().from(savedMeals).where(eq(savedMeals.userId, userId)))
     if (m.items.some((i) => i.foodId === food.id || i.foodId === food.copyOf))
       await tx
         .update(savedMeals)
-        .set({ items: m.items.map((i) => (i.foodId === food.id || i.foodId === food.copyOf ? { ...withFood(i, food), name: food.names.en ?? food.name, foodId: as } : i)) })
+        .set({ items: m.items.map((i) => (i.foodId === food.id || i.foodId === food.copyOf ? { ...withFood(i, weighed(food, said)), name: food.names.en ?? food.name, foodId: as } : i)) })
         .where(eq(savedMeals.id, m.id))
 }
 
@@ -53,6 +56,7 @@ const ONCE_PER_FOOD = [
   ['favourite_foods', null],
   ['pantry_items', null],
   ['food_notes', null],
+  ['volume_weights', null],
   ['food_pictures', 'hash'],
   ['user_servings', 'label'],
 ] as const

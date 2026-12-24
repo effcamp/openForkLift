@@ -22,6 +22,7 @@ import type {
   Recipe,
   RecipeBody
 } from '@forklift/contract/food/types'
+import { weightsSent } from '../store/useFoodWeights.ts'
 
 const food = trpc.food
 
@@ -257,6 +258,7 @@ const placesChanged = () =>
   void now(
     food.foods.details.pathFilter(),
     food.servings.pathFilter(),
+    food.volumeWeights.pathFilter(),
     food.savedMeals.pathFilter(),
     food.diary.day.pathFilter(),
     food.recipes.get.pathFilter()
@@ -276,14 +278,19 @@ export async function deleteFood({ id, copyOf }: Food): Promise<void> {
 /** Marks a food as a copy of another (it leaves search and lists), or clears that with null. */
 export const markDuplicate = (id: string, duplicateOf: string | null) =>
   changing(trpcClient.food.foods.markDuplicate.mutate({ id, duplicateOf }))
+/** Its amounts may be in cups of a food whose answer still waits on this phone: that goes first. */
+const measured = async <T>(write: () => Promise<T>): Promise<T> => {
+  await weightsSent()
+  return changing(write())
+}
 export const createRecipe = async (body: RecipeBody): Promise<Recipe> =>
-  (await changing(trpcClient.food.recipes.create.mutate(body))).recipe
+  (await measured(() => trpcClient.food.recipes.create.mutate(body))).recipe
 /** A new recipe, one portion of which takes the place of `entryIds` in a meal: the server does both at once, or neither. */
 export async function createRecipeInMeal(
   body: RecipeBody,
   replace: { date: string; mealSlot: string; entryIds: string[] }
 ): Promise<Recipe> {
-  const { recipe } = await changing(trpcClient.food.recipes.create.mutate({ ...body, replace }))
+  const { recipe } = await measured(() => trpcClient.food.recipes.create.mutate({ ...body, replace }))
   await diaryChanged(replace.date)
   return recipe
 }
@@ -291,13 +298,14 @@ export async function createRecipeInMeal(
 export const readRecipe = (source: AppRouterInputs['food']['recipes']['import']) =>
   trpcClient.food.recipes.import.mutate(source, ALONE)
 export const updateRecipe = async (id: string, body: RecipeBody): Promise<Recipe> =>
-  (await changing(trpcClient.food.recipes.update.mutate({ ...body, id }))).recipe
+  (await measured(() => trpcClient.food.recipes.update.mutate({ ...body, id }))).recipe
 export const deleteRecipe = (id: string) => changing(trpcClient.food.recipes.remove.mutate({ id }))
 
 // ------------------------------------------------------- portions and favourites --
 
 /** Names an amount of a food as a portion; the same name again replaces its size. */
 export async function addServing(s: AppRouterInputs['food']['servings']['add']) {
+  await weightsSent() // "my mug" in ml of a food in grams
   const { serving } = await trpcClient.food.servings.add.mutate(s)
   const key = food.servings.list.queryKey()
   if (queryClient.getQueryData(key))

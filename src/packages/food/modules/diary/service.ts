@@ -10,16 +10,18 @@ import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import type { Db } from '@/db'
 import { body } from '@/modules/body/source'
 import { diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, users, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
-import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
+import { canMeasure, nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients } from '@/lib/nutrients/registry'
 import { HttpError, notFound, refusal } from '@/server/http'
 import { digestOf, inOrder, savedOrShown } from '@/server/preview'
 import type { User } from '@/server/user'
-import { foodDto, getFood } from '../foods/service'
+import { foodDto, getFood, type Food } from '../foods/service'
 import { standsFor } from '../foods/version'
+import { volumeWeightOf, volumeWeightsOf } from '../foods/volume'
 import { getOwnRecipe, snapshotFromMade, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
 import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema, updateSavedMealSchema } from '@forklift/contract/food/schemas'
+import { weighed } from '@forklift/core/food-volume'
 import { addDays } from '@forklift/core/time'
 import { DRINKS_SLOT, volumeMl, waterMl } from '@forklift/core/water'
 
@@ -48,10 +50,15 @@ function quickSnapshot({ name, nutrients, weightG }: QuickEntry): FoodSnapshot {
 const quickPortion = (amount: number, unit: string, q: QuickEntry | null | undefined) =>
   q?.weightG && unit === 'serving' ? { amount: amount * q.weightG, unit: 'g' } : { amount, unit }
 
+/** The food with this person's own portions, and what they said a cup of it weighs. */
+async function asMeasuredBy(db: Db, userId: string, food: FoodSnapshot, foodId: string): Promise<FoodSnapshot> {
+  return weighed(withMyServings(food, await listMyServings(db, userId, foodId)), await volumeWeightOf(db, userId, foodId))
+}
+
 async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promise<FoodSnapshot> {
   if (input.foodId) {
     const food = await getFood(db, user.id, input.foodId)
-    const snap = withMyServings(snapshotFromFood(food), await listMyServings(db, user.id, input.foodId))
+    const snap = await asMeasuredBy(db, user.id, snapshotFromFood(food), input.foodId)
     // the diary shows the food's English name when the source has one
     return food.names.en ? { ...snap, name: food.names.en } : snap
   }
@@ -64,7 +71,7 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
     const s = input.snapshot
     return {
       foodId: null, recipeId: null, source: s.source, sourceId: s.sourceId ?? null, name: s.name, brand: s.brand ?? null,
-      basisUnit: s.basisUnit, nutrients: cleanNutrients(s.nutrients), flags: {}, density: null, servings: s.servings,
+      basisUnit: s.basisUnit, nutrients: cleanNutrients(s.nutrients), flags: {}, density: s.density ?? null, servings: s.servings,
       defaultServingId: s.defaultServingId ?? null, packageQuantity: null, license: s.license ?? null, attribution: s.attribution ?? null, capturedFrom: null,
     }
   }
@@ -129,6 +136,9 @@ function checkEditable(e: DiaryEntry, input: z.infer<typeof updateEntrySchema>) 
 async function updatedSnapshot(db: Db, user: User, e: DiaryEntry, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry['snapshot']> {
   if (input.custom) return quickSnapshot(input.custom)
   if (input.recipe) return snapshotFromMade(db, user.id, { name: e.name, recipeId: e.recipeId, made: e.snapshot.made }, input.recipe)
+  const portion = { amount: input.amount ?? e.amount, unit: input.unit ?? e.unit }
+  // a cup of it, or a portion, that nobody could work out yet when it was logged
+  if (e.foodId && input.unit && !canMeasure(basisFromSnapshot(e.snapshot), portion)) return asMeasuredBy(db, user.id, e.snapshot, e.foodId)
   return e.snapshot
 }
 
@@ -282,6 +292,16 @@ export async function getDay(db: Db, user: User, date: string) {
 /** How far back "Most often" and the usual meals count. */
 export const FREQUENT_DAYS = 90
 
+/** The portion logged last, where it can still be worked out: its food, or a portion of one's own, may have changed since. */
+async function stillFits(db: Db, userId: string, ids: string[]) {
+  const mine = await listMyServings(db, userId)
+  const said = await volumeWeightsOf(db, userId, ids)
+  return <P extends { amount: number; unit: string }>(f: Food, last: P | null): P | null => {
+    const food = weighed(withMyServings(snapshotFromFood(f), mine.filter((s) => s.foodId === f.id)), said.get(f.id))
+    return last && canMeasure(basisFromSnapshot(food), last) ? last : null
+  }
+}
+
 /** How often each of these foods was logged lately, meal by meal: the app puts a meal's usual ones first (#456). */
 async function mealsOf(db: Db, userId: string, ids: string[]) {
   const rows = await db
@@ -334,23 +354,27 @@ export async function recentFoods(db: Db, userId: string, limit = 20) {
   const rows = await db.select().from(foods).where(inArray(foods.id, ids))
   const byId = new Map(rows.map((f) => [f.id, f]))
   const meals = await mealsOf(db, userId, ids)
+  const fitting = await stillFits(db, userId, ids)
   return recent.flatMap((r) => {
     const f = byId.get(r.food_id)
     if (!f) return []
     const last = r.unit === null ? null : { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }
-    return [{ ...foodDto(f), last, meals: meals.get(f.id) ?? {} }]
+    return [{ ...foodDto(f), last: fitting(f, last), meals: meals.get(f.id) ?? {} }]
   })
 }
 
 /** The portion each of these foods was logged at last, as `recentFoods` says it: for those a search found. */
-export async function lastPortions(db: Db, userId: string, ids: string[]): Promise<Map<string, { amount: number; unit: string; mealSlot: string }>> {
+export async function lastPortions(db: Db, userId: string, found: Food[]): Promise<Map<string, { amount: number; unit: string; mealSlot: string } | null>> {
+  const ids = found.map((f) => f.id)
   if (!ids.length) return new Map()
   const rows = await db
     .selectDistinctOn([diaryEntries.foodId], { foodId: diaryEntries.foodId, amount: diaryEntries.amount, unit: diaryEntries.unit, mealSlot: diaryEntries.mealSlot })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.foodId, ids)))
     .orderBy(diaryEntries.foodId, desc(diaryEntries.createdAt))
-  return new Map(rows.flatMap(({ foodId, ...last }) => (foodId ? [[foodId, last] as const] : [])))
+  const fitting = await stillFits(db, userId, ids)
+  const by = new Map(rows.map(({ foodId, ...last }) => [foodId, last]))
+  return new Map(found.map((f) => [f.id, fitting(f, by.get(f.id) ?? null)]))
 }
 
 /**
@@ -383,9 +407,10 @@ export async function frequentFoods(db: Db, userId: string, opts: { today: strin
   const rows = await db.select().from(foods).where(inArray(foods.id, ids))
   const byId = new Map(rows.map((f) => [f.id, f]))
   const meals = await mealsOf(db, userId, ids)
+  const fitting = await stillFits(db, userId, ids)
   return top.flatMap((r) => {
     const f = byId.get(r.food_id)
-    return f ? [{ ...foodDto(f), times: Number(r.times), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }, meals: meals.get(f.id) ?? {} }] : []
+    return f ? [{ ...foodDto(f), times: Number(r.times), last: fitting(f, { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }), meals: meals.get(f.id) ?? {} }] : []
   })
 }
 interface FrequentRow extends LastRow {
@@ -445,7 +470,8 @@ export async function updateSavedMeal(db: Db, userId: string, id: string, input:
   for (const { at, foodId, amount, unit } of input.items) {
     const kept = at === undefined ? undefined : m.items[at]
     if (!kept && !foodId) throw notFound('food of the saved meal')
-    const snapshot = kept?.snapshot ?? snapshotFromFood(await getFood(db, userId, foodId ?? ''))
+    const known = kept && (canMeasure(basisFromSnapshot(kept.snapshot), { amount, unit }) || !kept.foodId ? kept.snapshot : await asMeasuredBy(db, userId, kept.snapshot, kept.foodId))
+    const snapshot = known ?? await asMeasuredBy(db, userId, snapshotFromFood(await getFood(db, userId, foodId ?? '')), foodId ?? '')
     // refuses a unit this food does not have (422)
     computeEntry(snapshot, amount, unit)
     items.push({ foodId: kept ? kept.foodId : snapshot.foodId, recipeId: kept?.recipeId ?? null, name: kept?.name ?? snapshot.name, snapshot, amount, unit })

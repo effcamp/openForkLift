@@ -324,6 +324,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] Retire the openNutrition Next.js pages; food runs in the one API (#110)
 - [x] The pantry: shopping put away with a scanner that stays open, then logged or cooked from (docs/design/PANTRY.md)
 - [x] A food's own page with a note and pictures, and "Correct it" for a catalogue food (docs/design/FOOD_DETAILS.md)
+- [x] A serving in ml stays ml, and a person says once what a cup of a food weighs (#575, docs/FOOD_DATA.md, docs/design/FOOD_DETAILS.md)
 
 ### Phase 6: Health Connect
 - [ ] One merged native plugin: read (changes token) and write (workouts, nutrition)
