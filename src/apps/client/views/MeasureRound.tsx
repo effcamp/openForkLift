@@ -35,6 +35,7 @@ import { PageHeader } from '../components/PageHeader.tsx'
 import TapeSpot from '../components/TapeSpot.tsx'
 import { Button, NumberField, Row, Section, Switch } from '../components/ui.tsx'
 import { nameIn } from '../lib/a11y-name.ts'
+import { revealAboveKeyboard } from '../lib/native-keyboard.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useStore } from '../store/useStore.ts'
@@ -244,6 +245,11 @@ function Spot({
   const [kept, setKept] = useState(tries.length > 0)
   const [typed, setTyped] = useState<number | null>(null)
   const field = useRef<HTMLDivElement>(null)
+  // The words that come with the first try push the field down, behind the phone's keyboard.
+  const entering = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (entering.current?.contains(document.activeElement)) revealAboveKeyboard(entering.current)
+  }, [tries.length])
 
   const name = t(spotLabel(spot))
   const how = howOf(spot)
@@ -323,39 +329,41 @@ function Spot({
                 ? t('These two are {0} apart. Measure once more: the middle one counts.', withUnit(S, spread(tries)))
                 : ''}
           </output>
-          <form
-            className="mround-in"
-            onSubmit={e => {
-              e.preventDefault()
-              take(fromMeasurementDisplay(typed, unit, null))
-              // The keyboard stays for the second try of the same spot.
-              field.current?.querySelector('input')?.focus()
-            }}
-          >
-            <label>
-              <div ref={field} style={{ display: 'contents' }}>
-                <NumberField
-                  nullable
-                  value={typed}
-                  onChange={setTyped}
-                  aria-label={nameIn(name, measurementUnit(unit, null))}
-                  enterKeyHint="next"
-                  autoComplete="off"
-                />
-              </div>
-              <i aria-hidden="true">{unit}</i>
-            </label>
-            <Button type="submit" variant="primary">
-              {t('Save')}
-            </Button>
-          </form>
-          {result != null && (
-            <div className="mround-acts">
-              <Button variant="tinted" onClick={() => done(result)}>
-                {tries.length === 1 ? t('Once is enough') : t('Keep the average, {0}', withUnit(S, result))}
+          <div ref={entering} className="mround-enter">
+            <form
+              className="mround-in"
+              onSubmit={e => {
+                e.preventDefault()
+                take(fromMeasurementDisplay(typed, unit, null))
+                // The keyboard stays for the second try of the same spot.
+                field.current?.querySelector('input')?.focus()
+              }}
+            >
+              <label>
+                <div ref={field} style={{ display: 'contents' }}>
+                  <NumberField
+                    nullable
+                    value={typed}
+                    onChange={setTyped}
+                    aria-label={nameIn(name, measurementUnit(unit, null))}
+                    enterKeyHint="next"
+                    autoComplete="off"
+                  />
+                </div>
+                <i aria-hidden="true">{unit}</i>
+              </label>
+              <Button type="submit" variant="primary">
+                {t('Save')}
               </Button>
-            </div>
-          )}
+            </form>
+            {result != null && (
+              <div className="mround-acts">
+                <Button variant="tinted" onClick={() => done(result)}>
+                  {tries.length === 1 ? t('Once is enough') : t('Keep the average, {0}', withUnit(S, result))}
+                </Button>
+              </div>
+            )}
+          </div>
         </>
       )}
       <div className="mround-acts">

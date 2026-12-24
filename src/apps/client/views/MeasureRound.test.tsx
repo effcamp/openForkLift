@@ -92,6 +92,18 @@ it('the first round shows no last value, takes two tries, and a third when they 
   expect([title(host), today('chest')]).toEqual(['Waist', 100.4])
 })
 
+it('brings the field back above the keyboard for the second try', () => {
+  const host = render(<MeasureRound />)
+  click(host, 'Start')
+  host.querySelector('input')?.focus()
+  vi.mocked(window.scrollTo).mockClear()
+  const below = { top: innerHeight, bottom: innerHeight + 100 } as DOMRect
+  const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(below)
+  type(host, '38')
+  rect.mockRestore()
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 116)
+})
+
 it('once is enough, a spot can be skipped, and a slip of the finger is not taken', () => {
   const host = render(<MeasureRound />)
   click(host, 'Start')
