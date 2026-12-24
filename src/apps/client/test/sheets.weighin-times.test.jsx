@@ -5,6 +5,8 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '../lib/query.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bwSheet, weighInsSheet } from '../sheets.tsx'
@@ -19,7 +21,8 @@ function mountTopSheet() {
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push(root)
-  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  const close = () => useUI.getState().closeSheet(sheet.id)
+  act(() => root.render(<QueryClientProvider client={queryClient}>{sheet.render(close)}</QueryClientProvider>))
   return host
 }
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)

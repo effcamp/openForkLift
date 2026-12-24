@@ -1,4 +1,13 @@
-import { useLayoutEffect, useRef, useState, type JSX, type MouseEvent, type RefObject, type TouchEvent } from 'react'
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+  type MouseEvent,
+  type RefObject,
+  type TouchEvent
+} from 'react'
 import { fmtNum, fmtDate, MONTHS, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { addMonths, dayOf, isInstant, startOfDay } from '@forklift/core/time'
@@ -196,7 +205,7 @@ function geometry(o: {
 }
 
 // The month ticks along the bottom: a month each, or start, middle and end on a short span.
-export function timeTicks(t0: number, t1: number, single: boolean): Tick[] {
+function timeTicks(t0: number, t1: number, single: boolean): Tick[] {
   const ticks: Tick[] = []
   if (!isInstant(t0) || !isInstant(t1)) return ticks
   const monthOf = (day: string) => t(MONTHS[+day.slice(5, 7) - 1] ?? '')
@@ -751,6 +760,8 @@ function chartDefaults({
 export default function LineChart(props: LineChartProps) {
   const { points, h, unit, color, axes, goal, invert, series, right, trend, yHint, tickPrefix, ariaLabel, least, cut } =
     chartDefaults(props)
+  // Its own for each chart: two of the same days would share one fill, and so the colour of the first.
+  const gid = useId()
   const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
@@ -768,7 +779,6 @@ export default function LineChart(props: LineChartProps) {
   const g = geometry({ points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix, least })
   const { H, multi } = g
   const gridlines = axes ? gridLines(g, right, tickPrefix) : []
-  const gid = 'g' + Math.round(g.t0 % 1e7) + '_' + H
   const { hoverSource, hoverPts, showYear } = hoverPoints(g, points, first)
   const aria = spokenChart({ g, first, unit, showYear, right, goal, ariaLabel })
 

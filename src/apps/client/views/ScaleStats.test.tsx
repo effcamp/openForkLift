@@ -45,6 +45,7 @@ const rows = () =>
   )
 const press = (text: string) =>
   act(() => [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith(text))?.click())
+const parts = () => [...host.querySelectorAll('.sc-part')].map(p => p.querySelector('.sc-head')?.textContent)
 const chart = () => host.querySelector('.sc-chart')?.textContent ?? ''
 
 it('shows every value with its trend and change, and a tap puts one in the big chart', () => {
@@ -65,7 +66,14 @@ it('shows every value with its trend and change, and a tap puts one in the big c
   expect(chart()).toMatch(/^Resistance50\d Ω/)
   expect(host.querySelector('.sc-row[aria-pressed=true]')?.textContent).toContain('Resistance')
   expect(host.textContent).toContain('A scale measures two things')
-  expect(host.querySelector('[aria-label^="Fat from"]')).not.toBeNull()
+  expect(parts()).toEqual([expect.stringMatching(/^Fat−\d.* kg/), expect.stringMatching(/^Everything else.* kg/)])
+  expect(host.querySelectorAll('.sc-part [role=img]')).toHaveLength(2)
+})
+
+it('two weeks that begin with an odd morning: a level line, and "About the same"', () => {
+  show({ bodyweight: days(14, ago => morning(ago, 80, { fat: ago === 13 ? 23.5 : 25 + (ago % 3) * 0.2 })) })
+  expect(chart()).toMatch(/^Body fat25\.\d %About the same since /)
+  expect(host.querySelector('.sc-chart [role=img]')?.getAttribute('aria-label')).toMatch(/Trend 25\.2 % to 25\.\d %$/)
 })
 
 it('claims nothing after a single weigh-in, or after three', () => {
@@ -96,7 +104,9 @@ it('marks the day from which the values are of our scale, in pounds too', () => 
   // Neither the small line nor what is read aloud joins the two.
   expect(host.querySelector('[aria-label="Trend from 20 % to 20 %"]')).not.toBeNull()
   expect(host.querySelector('.sc-chart [role=img]')?.getAttribute('aria-label')).toContain('Trend 20 % to 20 %')
-  expect(host.querySelector('[aria-label^="Fat from"]')?.getAttribute('aria-label')).toContain('35.3 lb to 35.3 lb')
+  expect(host.querySelector('.sc-part [role=img]')?.getAttribute('aria-label')).toMatch(
+    /^Fat: .* 35\.3 lb to .* 35\.3 lb$/
+  )
   // Ten points less from one formula to the next is no change.
   expect(chart()).toMatch(/^Body fat20 %About the same since /)
   expect(rows().find(r => r.startsWith('Lean'))).toMatch(/^Lean mass \| About the same since .* \| 141\.1 lb$/)
@@ -108,7 +118,7 @@ it('goes by the weight of its own day for a value from long ago', () => {
   press('All')
   expect(rows().find(r => r.startsWith('Muscle'))).toMatch(/40 %40 kg$/)
   press('3M')
-  expect(host.querySelector('.slegend:last-of-type')?.textContent).toMatch(/Fat30 kg · \w+,? \d+/)
+  expect(parts()[0]).toMatch(/^Fat\w+,? \d.*30 kg$/)
 })
 
 it('without a scale there is nothing on it', () => {

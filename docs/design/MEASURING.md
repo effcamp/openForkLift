@@ -148,8 +148,8 @@ arm, and with a steady hand of one's own the upper end is. That is what a tape c
 
 Body fat, the pulse and one's own fields: the app names the value before and nothing else, and the chart has no band. Blood pressure
 has only its latest reading. What a scale works out has a rule of its own, from how far the weigh-ins scatter
-([SCALE.md](SCALE.md#is-it-a-change)): in Stats, and in `scale` of `get_measurements`. *From your scale* under *Body measurements* still shows a plain
-difference over a month (#587 changes that next).
+([SCALE.md](SCALE.md#is-it-a-change)): in Stats, and in `scale` of `get_measurements`. *From your scale* under *Body measurements* is a row
+that leads to that page, so these numbers are in one place.
 
 ### Where a change can appear
 

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isDeleted,
+  saidWith,
   scaleValues,
   takeIn,
   undoTaken,
@@ -552,5 +553,60 @@ it('leaves the other weigh-ins of the day as they are, also one from before ther
     ...before,
     seen: { t: at('06:00') + 20_000, kg: 81.1 },
     body: { fat: 21 }
+  })
+})
+
+describe('what was said with each weigh-in', () => {
+  it('is on the one it came with, two on a day apart', () => {
+    const log: WeighInLog = {}
+    takeIn(log, [scale(at('07:00'), 80, { fat: 20, ohm: 500 }), scale(at('21:00'), 81, { fat: 21 })])
+    const [morning, evening] = allReadings(log.bodyweight)
+    const said = saidWith(log)
+    expect(said.get(morning?.id ?? '')).toEqual({ values: { fat: 20, ohm: 500 }, hub: [] })
+    expect(said.get(evening?.id ?? '')).toEqual({ values: { fat: 21 }, hub: [] })
+  })
+  it("a value of the health hub goes to the day's nearest one, which keeps its own", () => {
+    const log = hub({}, at('07:00'), 80, { fat: 24, lean: 60 })
+    addWeighIn(log, { d: DAY, at: '21:00', w: 81, id: 'typed' })
+    log.bodyComp = {
+      ...log.bodyComp,
+      late: { k: 'fat', t: at('20:00'), v: 26, d: DAY, src: 'hc' },
+      later: { k: 'fat', t: at('20:50'), v: 25, d: DAY, src: 'hc' },
+      other: { k: 'fat', t: at('07:00', '2026-03-12'), v: 30, d: '2026-03-12', src: 'hc' }
+    }
+    const said = saidWith(log)
+    expect(said.size).toBe(2)
+    expect(said.get(hubId(at('07:00')))).toEqual({ values: { fat: 24, lean: 60 }, hub: ['fat', 'lean'] })
+    expect(said.get('typed')).toEqual({ values: { fat: 25 }, hub: ['fat'] })
+    const own: WeighInLog = {}
+    takeIn(own, [scale(at('07:00'), 80, { fat: 20 })])
+    own.bodyComp = { a: { k: 'fat', t: at('09:00'), v: 24, d: DAY, src: 'hc' } }
+    expect([...saidWith(own).values()]).toEqual([{ values: { fat: 20 }, hub: [] }])
+    own.bodyComp = { a: { k: 'lean', t: at('09:00'), v: 60, d: DAY, src: 'hc' } }
+    expect([...saidWith(own).values()]).toEqual([{ values: { fat: 20, lean: 60 }, hub: ['lean'] }])
+  })
+  it('goes by the moment, also when the clock on the phone has changed since', () => {
+    // Written in a zone five hours ahead: the clock times are of there, the moments are what they are.
+    const log: WeighInLog = {}
+    for (const [clock, there, fat] of [
+      ['07:00', '12:00', 20],
+      ['18:00', '23:00', 24]
+    ] as const) {
+      const t = at(clock)
+      addWeighIn(log, { d: DAY, at: there, w: 80, t, id: clock, src: 'hc' })
+      ;(log.bodyComp ??= {})[clock] = { k: 'fat', t, v: fat, d: DAY, src: 'hc' }
+    }
+    const said = saidWith(log)
+    expect(['07:00', '18:00'].map(id => said.get(id)?.values.fat)).toEqual([20, 24])
+  })
+  it('of a deleted weigh-in goes to no other', () => {
+    const log = hub({}, at('21:00'), 95, { fat: 34 })
+    addWeighIn(log, { d: DAY, at: '07:00', w: 80, id: 'typed' })
+    removeWeighIn(log, DAY, hubId(at('21:00')))
+    expect(saidWith(log).size).toBe(0)
+  })
+  it('is nothing for a weight alone, or for what is broken', () => {
+    expect(saidWith({}).size).toBe(0)
+    expect(saidWith({ bodyweight: [{ d: DAY, w: 80 }], bodyComp: { a: undefined } }).size).toBe(0)
   })
 })

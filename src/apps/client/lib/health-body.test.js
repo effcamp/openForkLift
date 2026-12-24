@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bodyCompSummary, addBodyComp, bodyCompLists, bodyCompKey } from './health-read.ts'
+import { addBodyComp, bodyCompLists, bodyCompKey } from './health-read.ts'
 import { splitProfile } from './profile-records.ts'
-import { bodyCompValue } from '../components/HealthBodyCard.tsx'
 
 // Body composition from the health hub (#197, #589): what a smart scale saved, kept on this phone.
 const DAY = 24 * 3600e3
@@ -18,28 +17,6 @@ describe('body water', () => {
     ], { src: 'hc', now: 1 })
     const got = bodyCompLists(S.bodyComp)
     expect(got.water).toEqual([{ t: T, v: 41.27 }])
-    expect(bodyCompSummary(got).map(r => r.kind)).toEqual(['water'])
-    expect(bodyCompValue('water', 41.27, 'lb')).toEqual({ v: 91, unit: 'lb' })
-  })
-})
-
-describe('bodyCompSummary', () => {
-  it('shows the latest per kind and the change over about a month', () => {
-    const s = bodyCompSummary({ fat: [{ t: T - 40 * DAY, v: 21 }, { t: T - 29 * DAY, v: 20 }, { t: T, v: 18.5 }], lean: [{ t: T, v: 60 }] })
-    expect(s).toEqual([
-      { kind: 'fat', t: T, v: 18.5, change: -1.5 },
-      { kind: 'lean', t: T, v: 60, change: null },
-    ])
-    expect(bodyCompSummary({})).toEqual([])
-  })
-})
-
-describe('bodyCompValue', () => {
-  it('shows masses in the profile unit, fat in percent and BMR in whole kcal', () => {
-    expect(bodyCompValue('lean', 60, 'lb')).toEqual({ v: 132.3, unit: 'lb' })
-    expect(bodyCompValue('bone', 3.24, 'kg')).toEqual({ v: 3.2, unit: 'kg' })
-    expect(bodyCompValue('fat', 18.26, 'kg')).toEqual({ v: 18.3, unit: '%' })
-    expect(bodyCompValue('bmr', 1780.4, 'kg')).toEqual({ v: 1780, unit: 'kcal' })
   })
 })
 
@@ -65,11 +42,10 @@ describe('S.bodyComp (synced)', () => {
     expect(bodyCompKey({ kind: 'fat', id: 'a' })).not.toBe(bodyCompKey({ kind: 'lean', id: 'a' }))
   })
 
-  it('reads back as lists per kind for the summary', () => {
+  it('reads back as lists per kind', () => {
     const S = {}
     addBodyComp(S, [{ kind: 'fat', t: T, v: 18, id: 'b' }, { kind: 'fat', t: T - 1000, v: 19, id: 'a' }], { src: 'hc', now: 1 })
     expect(bodyCompLists(S.bodyComp).fat).toEqual([{ t: T - 1000, v: 19 }, { t: T, v: 18 }])
-    expect(bodyCompSummary(bodyCompLists(S.bodyComp))[0]).toMatchObject({ kind: 'fat', v: 18 })
     expect(bodyCompLists(undefined).fat).toEqual([])
   })
 

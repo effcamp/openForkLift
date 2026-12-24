@@ -1,10 +1,11 @@
 // The values of a scale as Stats shows them: their names and order, their numbers in the profile's unit, and what the app
 // says about a change (the rule itself: core/scale-course.ts).
 import { scaleCourses, type CourseChange, type CourseKind, type CoursePoint } from '@forklift/core/scale-course'
-import type { WeighInLog } from '@forklift/core/scale-log'
+import type { SaidWith, WeighInLog } from '@forklift/core/scale-log'
 import { fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { t, tn } from '@forklift/core/i18n'
 import type { ISODate, WeightUnit } from '@forklift/core/model'
+import type { Reading } from '@forklift/core/weigh-ins'
 import { noonOf } from '@forklift/core/time'
 import { LB_PER_KG } from '@forklift/core/units'
 
@@ -101,4 +102,39 @@ export function scaleGlance(log: WeighInLog): string | null {
   if (f) return t('Body fat {0}', f)
   if (m) return t('Muscle {0}', m)
   return Object.keys(scaleCourses(log)).length ? '' : null
+}
+
+/** One value of a weigh-in: "24.1 %", and the same in kg or lb or as a share of the weight, where it has one. */
+export interface SaidLine {
+  kind: ShownKind
+  value: string
+  beside?: string
+}
+/** All a scale said with one weigh-in, in the order of the page, and the BMI, which follows from the weight. */
+export function saidLines(
+  r: Pick<Reading, 'w' | 'seen'>,
+  { values }: SaidWith,
+  unit: WeightUnit,
+  heightCm: number | undefined
+): SaidLine[] {
+  const kg = r.seen?.kg ?? r.w / inUnit('weight', 1, unit)
+  const besides: { [K in ShownKind]?: (v: number) => string } = {
+    fat: v => courseText('fatKg', (kg * v) / 100, unit),
+    muscle: v => courseText('weight', (kg * v) / 100, unit),
+    water: v => courseText('fat', (v / kg) * 100, unit)
+  }
+  // Not the scale's, but ours: of the weight as it counts, also when that was corrected since.
+  const bmi = heightCm ? r.w / inUnit('weight', 1, unit) / (heightCm / 100) ** 2 : undefined
+  return SHOWN.flatMap(kind => {
+    const v = kind === 'weight' ? undefined : kind === 'bmi' ? bmi : values[kind]
+    if (v === undefined) return []
+    const beside = besides[kind]?.(v)
+    return [{ kind, value: courseText(kind, v, unit), ...(beside ? { beside } : {}) }]
+  })
+}
+/** Which of it came through the health hub, called `name`, in a sentence; null when none did. */
+export function saidBy({ values, hub }: SaidWith, name: string): string | null {
+  if (!hub.length) return null
+  if (hub.length === Object.keys(values).length) return t('Values from {0}.', name)
+  return t('From {0}: {1}.', name, hub.map(courseLabel).join(', '))
 }

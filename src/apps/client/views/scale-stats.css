@@ -3,6 +3,10 @@
 .sc-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
 .sc-head h2{margin:0}
 .sc-head b{font-size:var(--fs-title3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-part{margin:10px 0 4px}
+.sc-part .sc-head b{font-size:var(--fs-body)}
+.sc-part h3{margin:0;font-size:var(--fs-body);font-weight:500}
+.sc-part .sc-head>span{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:0 10px;margin-inline-start:auto}
 .sc-chart p{margin:2px 0 10px}
 .sc-chart .slegend+p{margin:10px 0 0}
 .spark{flex:none;width:64px;height:24px}
