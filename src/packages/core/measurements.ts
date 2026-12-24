@@ -196,11 +196,16 @@ export function customMeasurementUnits(
   return CUSTOM_MEASUREMENT_UNITS.filter(unit => kinds.every(kind => kind === unitKind(unit)))
 }
 
+// The empty rows of a day, one for each custom field. The app's own fields get theirs with the first reading: they turn up by
+// themselves, and a row in every old day would send all of those as edited, over what another device changed there.
+const rowsFor = (custom: readonly CustomMeasurement[]): OtherReading[] =>
+  custom.filter(c => !isOwnField(c.id)).map(c => ({ id: c.id, name: c.name, value: null, ...withUnit(c) }))
+
 export function emptyMeasurement(date: string, custom: readonly CustomMeasurement[] = []): MeasurementEntry {
   // `other` goes after the fields, where it always was: the state's JSON keeps its key order.
   const entry = { d: date, t: noonOn(date) } as MeasurementEntry
   for (const key of MEASUREMENT_KEYS) entry[key] = null
-  entry.other = custom.map(c => ({ id: c.id, name: c.name, value: null, ...withUnit(c) }))
+  entry.other = rowsFor(custom)
   return entry
 }
 
@@ -233,7 +238,7 @@ export function normalizeMeasurementEntry(raw: Obj = {}, custom: readonly Custom
       }
     })
     .filter(o => o !== null)
-  for (const c of custom) if (!seen.has(c.id)) entry.other.push({ id: c.id, name: c.name, value: null, ...withUnit(c) })
+  entry.other.push(...rowsFor(custom.filter(c => !seen.has(c.id))))
   return entry
 }
 
@@ -267,10 +272,11 @@ export function normalizeMeasurementsState<S extends MeasurementState>(state: S)
     })
     .filter(c => c !== null)
   // Once one of them has a reading the profile says what it is called, for the versions that know it as any custom field.
+  const shown = Array.isArray(state.measurementEnabled) ? state.measurementEnabled : null
   const others = Array.isArray(state.measurements) ? state.measurements.flatMap(e => e?.other ?? []) : []
   for (const [id, f] of FLEXED)
     if (!ids.has(id) && others.some(o => o?.id === id && o.value != null))
-      custom.push({ id, name: f.label, enabled: true })
+      custom.push({ id, name: f.label, enabled: isFieldOn({ measurementEnabled: shown }, f.key) })
   state.customMeasurements = custom
 
   const enabled: unknown[] = Array.isArray(state.measurementEnabled)
@@ -342,9 +348,12 @@ export function measurementSeries(
   // A range of days back from now, as instants: the series is drawn at noon of each day.
   const cutoff = range ? now - range * DAY_MS : -Infinity
   const unit = lengthUnitOf(state)
-  const field: UnitField & { id?: string } = key.startsWith('other:')
-    ? ((state.customMeasurements ?? []).find(c => c.id === key.slice(6)) ?? { key })
-    : { key }
+  // One of the app's own is a length, whatever unit a version that takes it for any custom field gave it.
+  const own = isOwnField(key.slice(6))
+  const field: UnitField & { id?: string } =
+    key.startsWith('other:') && !own
+      ? ((state.customMeasurements ?? []).find(c => c.id === key.slice(6)) ?? { key })
+      : { key }
   return (state.measurements ?? [])
     .map((entry): MeasurementPoint | null => {
       const raw = measurementValue(entry, key)
@@ -352,7 +361,7 @@ export function measurementSeries(
       if (raw == null || at < cutoff) return null
       const stored = key.startsWith('other:') ? entry.other?.find(o => o.id === key.slice(6)) : null
       // An incomplete backup may retain a reading without its custom definition.
-      const displayField = unitOf(field) ? field : { ...field, ...withUnit(stored) }
+      const displayField = own || unitOf(field) ? field : { ...field, ...withUnit(stored) }
       if (stored && unitKind(unitOf(stored) || unitOf(field)) !== unitKind(unitOf(displayField))) return null
       return { t: at, d: entry.d, y: toMeasurementDisplay(raw, unit, displayField) }
     })

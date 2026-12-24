@@ -125,28 +125,47 @@ export function lastBefore(S: RoundState, key: string, day: ISODate): { d: ISODa
   return last
 }
 
-/** The groups a round of `day` starts with: what is due by then and not switched off in the form. All of those when
-    nothing is due. */
-export function dueGroups(S: RoundState, day: ISODate): string[] {
+/** The spots of a group that the form asks for; all of them when it asks for none. */
+export function spotsOf(S: RoundState, g: SpotGroup): readonly string[] {
+  const on = g.keys.filter(k => isFieldOn(S, k))
+  return on.length ? on : g.keys
+}
+/** The spots a round of `day` starts with: what is due by then and not switched off in the form. All of those when nothing
+    is due. */
+export function dueSpots(S: RoundState, day: ISODate): string[] {
   const mine = SPOT_GROUPS.filter(g => g.keys.some(k => isFieldOn(S, k)))
   const due = mine.filter(g =>
-    g.keys.some(k => {
+    spotsOf(S, g).some(k => {
       const last = lastBefore(S, k, day)
       return !last || daysBetween(last.d, day) >= g.every - EARLY
     })
   )
-  return (due.length ? due : mine).map(g => g.id)
+  return (due.length ? due : mine).flatMap(g => spotsOf(S, g))
 }
+
+/** How long after its last value a round left open is still that round on the next day. */
+const PAUSE_MS = 3 * 3_600_000
+/** Whether a round of `day` is over: it goes on past midnight, not the next morning. */
+export const isRoundOver = (S: RoundState, day: ISODate, today: ISODate, now: Millis): boolean =>
+  day !== today && now - (roundOf(S, day)?._ts ?? 0) >= PAUSE_MS
 
 // ---------------------------------------------------------------- the edits --
 // Each changes the profile it is given, and leaves its measurements one entry a day.
 
 type Rounds = Record<string, MeasureRound | undefined>
-const editRound = (S: RoundState, day: ISODate, now: Millis, edit: (r: MeasureRound) => MeasureRound): void => {
+const editRound = (
+  S: RoundState,
+  day: ISODate,
+  now: Millis,
+  edit: (r: MeasureRound) => Pick<MeasureRound, 'picked' | 'spots'>
+): void => {
   const rounds: Rounds = (S.measureRounds ??= {})
   const r = rounds[day]
   rounds[day] = { ...edit({ picked: r?.picked ?? [], spots: r?.spots ?? {}, _ts: now }), _ts: now }
 }
+// A spot that is measured or skipped is in the round, also when another device has deleted the round meanwhile.
+const withSpot = (picked: readonly string[], key: string): string[] =>
+  SPOT_KEYS.filter(k => k === key || picked.includes(k))
 
 /** Starts the day's round with these spots, or puts them in place of the ones it had. What was measured stays. */
 export function pickSpots(S: RoundState, day: ISODate, keys: readonly string[], now: Millis): void {
@@ -186,7 +205,7 @@ export function saveTries(
   if (!measurementEntryHasValues(entry) && !entry.note) S.measurements = list.filter(e => e.d !== day)
   editRound(S, day, now, r => {
     const { [key]: _was, ...spots } = r.spots
-    return { ...r, spots: tries.length ? { ...spots, [key]: { tries: [...tries] } } : spots }
+    return { picked: withSpot(r.picked, key), spots: tries.length ? { ...spots, [key]: { tries: [...tries] } } : spots }
   })
   normalizeMeasurementsState(S)
 }
@@ -194,7 +213,7 @@ export function saveTries(
 /** Leaves a spot out today. One that has a value keeps it. */
 export function skipSpot(S: RoundState, day: ISODate, key: string, now: Millis): void {
   if (measurementValue(entryOf(S, day), key) != null) return
-  editRound(S, day, now, r => ({ ...r, spots: { ...r.spots, [key]: { skipped: true } } }))
+  editRound(S, day, now, r => ({ picked: withSpot(r.picked, key), spots: { ...r.spots, [key]: { skipped: true } } }))
 }
 
 /** A day's measurements were deleted, or put on another day: its round goes along. */

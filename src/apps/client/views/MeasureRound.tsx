@@ -9,8 +9,9 @@ import {
   toMeasurementDisplay
 } from '@forklift/core/measurements'
 import {
-  dueGroups,
+  dueSpots,
   inTapeRange,
+  isRoundOver,
   isScheduled,
   lastBefore,
   nextOpen,
@@ -22,20 +23,23 @@ import {
   SPOT_GROUPS,
   SPOT_KEYS,
   spotLabel,
+  spotsOf,
   spread,
   triesOf,
   wantsMore,
   withSchedule,
   type RoundSpotView
 } from '@forklift/core/measure-round'
+import { checkinNames, reminderOf } from '@forklift/core/checkin-reminder'
 import { newReadingId } from '@forklift/core/weigh-ins'
 import type { State } from '@forklift/core/model'
-import { saveCheckinReminder } from '../components/CheckinReminder.tsx'
+import { everyLabel, saveCheckinReminder } from '../components/CheckinReminder.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import TapeSpot from '../components/TapeSpot.tsx'
 import { Button, NumberField, Row, Section, Switch } from '../components/ui.tsx'
 import { nameIn } from '../lib/a11y-name.ts'
 import { revealAboveKeyboard } from '../lib/native-keyboard.ts'
+import { useToday } from '../lib/today.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useStore } from '../store/useStore.ts'
@@ -75,8 +79,9 @@ type Step = { at: 'pick' } | { at: 'done' } | { at: 'spot'; key: string }
 
 export default function MeasureRound() {
   const S = useStore(s => s.S)
-  // The day it was opened on, also when midnight comes in between.
-  const [day] = useState(todayISO)
+  const today = useToday()
+  // A round keeps the day it was started on, also when midnight comes in between.
+  const [day, setDay] = useState(today)
   const spots = roundSpots(S, day)
   const [step, setStep] = useState<Step>(() => {
     const open = nextOpen(spots)
@@ -84,57 +89,77 @@ export default function MeasureRound() {
   })
   // What was just saved, said on the screen that comes after it.
   const [said, setSaid] = useState('')
+  // Left open and looked at again the next morning: that is another round.
+  useEffect(() => {
+    const look = () => {
+      if (!document.hidden && isRoundOver(useStore.getState().S, day, todayISO(), Date.now())) setStep({ at: 'pick' })
+    }
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [day])
   useWakeLock(step.at === 'spot' && S.keepAwake !== false)
 
   const goOn = (after: string | null) => {
     const key = nextOpen(roundSpots(useStore.getState().S, day), after)
     setStep(key ? { at: 'spot', key } : { at: 'done' })
   }
-  if (step.at === 'pick')
+  const screen = () => {
+    if (step.at === 'pick')
+      return (
+        <Pick
+          key={today}
+          S={S}
+          day={today}
+          start={keys => {
+            edit(s => pickSpots(s, today, keys, Date.now()))
+            setDay(today)
+            setSaid('')
+            const key = nextOpen(roundSpots(useStore.getState().S, today))
+            setStep(key ? { at: 'spot', key } : { at: 'done' })
+          }}
+        />
+      )
+    if (step.at === 'done')
+      return (
+        <Done
+          S={S}
+          day={day}
+          spots={spots}
+          said={said}
+          open={key => (setSaid(''), setStep({ at: 'spot', key }))}
+          more={() => (setSaid(''), setStep({ at: 'pick' }))}
+        />
+      )
+    const i = spots.findIndex(s => s.key === step.key)
+    const before = spots[i - 1]
     return (
-      <Pick
+      <Spot
+        key={step.key}
         S={S}
         day={day}
-        picked={spots.map(s => s.key)}
-        start={keys => {
-          edit(s => pickSpots(s, day, keys, Date.now()))
-          setSaid('')
-          goOn(null)
+        spot={step.key}
+        place={i + 1}
+        of={spots.length}
+        said={said}
+        back={before ? () => (setSaid(''), setStep({ at: 'spot', key: before.key })) : null}
+        skip={() => {
+          edit(s => skipSpot(s, day, step.key, Date.now()))
+          setSaid(t('{0}: skipped', t(spotLabel(step.key))))
+          goOn(step.key)
+        }}
+        done={cm => {
+          setSaid(cm == null ? '' : `${t(spotLabel(step.key))}: ${withUnit(useStore.getState().S, cm)}`)
+          goOn(step.key)
         }}
       />
     )
-  if (step.at === 'done')
-    return (
-      <Done
-        S={S}
-        day={day}
-        spots={spots}
-        open={key => setStep({ at: 'spot', key })}
-        more={() => setStep({ at: 'pick' })}
-      />
-    )
-  const i = spots.findIndex(s => s.key === step.key)
-  const before = spots[i - 1]
+  }
   return (
-    <Spot
-      key={step.key}
-      S={S}
-      day={day}
-      spot={step.key}
-      place={i + 1}
-      of={spots.length}
-      said={said}
-      back={before ? () => (setSaid(''), setStep({ at: 'spot', key: before.key })) : null}
-      skip={() => {
-        edit(s => skipSpot(s, day, step.key, Date.now()))
-        setSaid(t('{0}: skipped', t(spotLabel(step.key))))
-        goOn(step.key)
-      }}
-      done={cm => {
-        setSaid(cm == null ? '' : `${t(spotLabel(step.key))}: ${withUnit(useStore.getState().S, cm)}`)
-        goOn(step.key)
-      }}
-    />
+    <>
+      {/* Stays while the screens change, or a screen reader would not say what comes into it. */}
+      <output className="vh">{said}</output>
+      {screen()}
+    </>
   )
 }
 
@@ -154,34 +179,32 @@ function NewScreen({ children }: { children: ReactNode }) {
   return <div ref={box}>{children}</div>
 }
 
-/** What to measure today: what is due is on. */
-function Pick({
-  S,
-  day,
-  picked,
-  start
-}: {
-  S: State
-  day: string
-  picked: readonly string[]
-  start: (keys: readonly string[]) => void
-}) {
-  const [on, setOn] = useState<readonly string[]>(() =>
-    picked.length ? SPOT_GROUPS.filter(g => g.keys.some(k => picked.includes(k))).map(g => g.id) : dueGroups(S, day)
-  )
-  const keys = SPOT_GROUPS.filter(g => on.includes(g.id)).flatMap(g => g.keys)
+/** What to measure today: what is due is on, or what was picked before. */
+function Pick({ S, day, start }: { S: State; day: string; start: (keys: readonly string[]) => void }) {
+  const [on, setOn] = useState<readonly string[]>(() => {
+    const picked = roundSpots(S, day).map(s => s.key)
+    return picked.length ? picked : dueSpots(S, day)
+  })
+  const sides = (keys: readonly string[]) => {
+    if (keys.length < 2) return null
+    const mine = keys.filter(k => on.includes(k))
+    if (mine.length !== 1) return t('Left and right')
+    return sideOf(mine[0] ?? '') === 'left' ? t('Only the left') : t('Only the right')
+  }
   const lastOf = (group: readonly string[]) =>
     group.flatMap(k => lastBefore(S, k, day)?.d ?? []).sort((a, b) => b.localeCompare(a))[0]
   return (
     <div className="narrow mround">
-      <Head title={t('Measure step by step')} />
+      <NewScreen>
+        <Head title={t('Measure step by step')} />
+      </NewScreen>
       <ul className="mround-tips">
         <li>{t('Each time under the same conditions: in the morning, before eating, not after training.')}</li>
         <li>{t('The tape lies flat on the skin and does not press in.')}</li>
         <li>{t('Each spot is measured twice. You can stop at any time and go on later today.')}</li>
       </ul>
       <div className="mround-all">
-        <Button size="sm" variant="tinted" onClick={() => setOn(SPOT_GROUPS.map(g => g.id))}>
+        <Button size="sm" variant="tinted" onClick={() => setOn(SPOT_KEYS)}>
           {t('All {0} spots', SPOT_KEYS.length)}
         </Button>
         <Button size="sm" variant="tinted" onClick={() => setOn(['waist'])}>
@@ -196,21 +219,19 @@ function Pick({
               key={g.id}
               title={t(g.label)}
               subtitle={
-                [g.keys.length > 1 && t('Left and right'), last && t('last {0}', fmtDate(last, true))]
-                  .filter(Boolean)
-                  .join(' · ') || undefined
+                [sides(g.keys), last && t('last {0}', fmtDate(last, true))].filter(Boolean).join(' · ') || undefined
               }
             >
               <Switch
-                checked={on.includes(g.id)}
-                onChange={v => setOn(now => (v ? [...now, g.id] : now.filter(id => id !== g.id)))}
+                checked={g.keys.some(k => on.includes(k))}
+                onChange={v => setOn(now => (v ? [...now, ...spotsOf(S, g)] : now.filter(k => !g.keys.includes(k))))}
               />
             </Row>
           )
         })}
       </Section>
       <div style={{ height: 16 }} />
-      <Button variant="primary" disabled={!keys.length} onClick={() => start(keys)}>
+      <Button variant="primary" disabled={!on.length} onClick={() => start(on)}>
         {t('Start')}
       </Button>
     </div>
@@ -240,16 +261,31 @@ function Spot({
   /** Goes to the next spot, with what this one came to when it was measured just now. */
   done: (cm: number | null) => void
 }) {
-  const tries = triesOf(S, day, spot)
+  const saved = triesOf(S, day, spot)
   // Measured before this screen was opened: shown, until somebody measures again.
-  const [kept, setKept] = useState(tries.length > 0)
+  const [kept, setKept] = useState(saved.length > 0)
+  // Measuring again: what was there before stays the value until there is a new one.
+  const [again, setAgain] = useState(false)
+  const [before, setBefore] = useState<readonly number[]>([])
+  const tries = again ? [] : saved
   const [typed, setTyped] = useState<number | null>(null)
   const field = useRef<HTMLDivElement>(null)
+  const focusField = () => field.current?.querySelector('input')?.focus()
   // The words that come with the first try push the field down, behind the phone's keyboard.
   const entering = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (entering.current?.contains(document.activeElement)) revealAboveKeyboard(entering.current)
+    if (tries.length && entering.current?.contains(document.activeElement)) revealAboveKeyboard(entering.current)
   }, [tries.length])
+  // The button that was tapped is gone, and the field is there instead.
+  const opening = useRef(false)
+  useEffect(() => {
+    if (opening.current) focusField()
+    opening.current = false
+  })
+  const open = () => {
+    opening.current = true
+    setKept(false)
+  }
 
   const name = t(spotLabel(spot))
   const how = howOf(spot)
@@ -264,24 +300,29 @@ function Spot({
     }
     const next = [...tries, cm]
     keep(next)
+    setAgain(false)
     setTyped(null)
     if (!wantsMore(next)) done(resultOf(next))
   }
-  const again = () => {
-    keep([])
-    setKept(false)
+  const takeBack = (at: number) => {
+    const next = tries.filter((_, i) => i !== at)
+    keep(next.length ? next : before)
+    setAgain(!next.length && before.length > 0)
+    focusField()
   }
   const result = resultOf(tries)
 
   return (
     <div className="narrow mround">
       <NewScreen>
-        <Head title={name} sub={t('{0} of {1}', place, of)} />
+        <Head title={name} sub={place ? t('{0} of {1}', place, of) : undefined} />
       </NewScreen>
       <span className="pbar" aria-hidden="true">
         <i style={{ '--p': place / of } as CSSProperties} />
       </span>
-      <output className="mround-said">{said}</output>
+      <p className="mround-said" aria-hidden="true">
+        {said}
+      </p>
       {how && <TapeSpot spot={how.picture} side={sideOf(spot)} body={S.body} />}
       <p className="mround-where">{how?.where()}</p>
       {last && (
@@ -295,9 +336,22 @@ function Spot({
           </p>
           {tries.length > 1 && <p className="mround-last">{madeOf(S, tries)}</p>}
           <div className="mround-acts">
-            <Button variant="tinted" onClick={again}>
-              {t('Measure again')}
-            </Button>
+            {wantsMore(tries) ? (
+              <Button variant="tinted" onClick={open}>
+                {t('Measure once more')}
+              </Button>
+            ) : (
+              <Button
+                variant="tinted"
+                onClick={() => {
+                  setBefore(saved)
+                  setAgain(true)
+                  open()
+                }}
+              >
+                {t('Measure again')}
+              </Button>
+            )}
             <Button variant="primary" onClick={() => done(null)}>
               {t('Next')}
             </Button>
@@ -313,7 +367,7 @@ function Spot({
                     size="sm"
                     variant="tinted"
                     trailingIcon="xmark"
-                    onClick={() => keep(tries.filter((_, at) => at !== i))}
+                    onClick={() => takeBack(i)}
                     aria-label={nameIn(withUnit(S, cm), t('Take back'))}
                   >
                     {withUnit(S, cm)}
@@ -336,7 +390,7 @@ function Spot({
                 e.preventDefault()
                 take(fromMeasurementDisplay(typed, unit, null))
                 // The keyboard stays for the second try of the same spot.
-                field.current?.querySelector('input')?.focus()
+                focusField()
               }}
             >
               <label>
@@ -372,10 +426,16 @@ function Spot({
             {t('Back')}
           </Button>
         )}
-        {result == null && (
-          <Button variant="ghost" className="dim" onClick={skip}>
-            {t('Skip')}
+        {again ? (
+          <Button variant="ghost" className="dim" onClick={() => done(null)}>
+            {t('Keep {0}', withUnit(S, resultOf(before) ?? 0))}
           </Button>
+        ) : (
+          result == null && (
+            <Button variant="ghost" className="dim" onClick={skip}>
+              {t('Skip')}
+            </Button>
+          )
         )}
       </div>
     </div>
@@ -392,12 +452,14 @@ function Done({
   S,
   day,
   spots,
+  said,
   open,
   more
 }: {
   S: State
   day: string
   spots: readonly RoundSpotView[]
+  said: string
   open: (key: string) => void
   more: () => void
 }) {
@@ -408,6 +470,9 @@ function Done({
       <NewScreen>
         <Head title={t('Measured')} sub={fmtDate(day, true)} />
       </NewScreen>
+      <p className="mround-said" aria-hidden="true">
+        {said}
+      </p>
       <Section>
         {spots.map(s => (
           <Row
@@ -435,30 +500,43 @@ function Done({
 
 /** Offers to be reminded of the next round, and says so once it is on. Nothing is switched on without the button. */
 function Schedule({ S, keys }: { S: State; keys: readonly string[] }) {
-  const [now, setNow] = useState(false)
+  const [set, setSet] = useState<'no' | 'yes' | 'refused'>('no')
   const on = isScheduled(S, keys)
-  if (!keys.length || (on && !now)) return null
+  if (!keys.length || (on && set === 'no')) return null
+  const items = withSchedule(S, keys, todayISO())
+  const names = (of: readonly string[]) => checkinNames(S, of, t)
+  const remind = async () => {
+    setSet('yes')
+    if (!(await saveCheckinReminder({ on: true, items }))) setSet('refused')
+  }
+  // What was set up before the reminders were switched off comes on with them.
+  const others = reminderOf(S).on ? '' : names(Object.keys(items).filter(k => !keys.includes(k)))
   return (
     <div className="card mround-plan">
       <b>{t('Reminders')}</b>
       <div className="small muted">
-        {on
-          ? t('You will be reminded. Change it under Check-in reminders.')
-          : keys.length > 1
-            ? t('The waist every 2 weeks, the rest every 4.')
-            : keys[0] === 'waist'
-              ? t('The waist every 2 weeks.')
-              : t('Every 4 weeks.')}
+        {on ? (
+          t('The reminders are set. Change them under Check-in reminders.')
+        ) : (
+          <>
+            {[...new Set(keys.map(k => items[k]?.every ?? 0))]
+              .sort((a, b) => a - b)
+              .map(every => (
+                <div key={every}>
+                  {t('{0}: {1}', everyLabel(every), names(keys.filter(k => items[k]?.every === every)))}
+                </div>
+              ))}
+            {others && <div>{t('Set up before, and on again with them: {0}', others)}</div>}
+          </>
+        )}
       </div>
+      {on && set === 'refused' && (
+        <div className="small">
+          {t('Notifications are off for ForkLift in the phone’s settings, so none will show.')}
+        </div>
+      )}
       {!on && (
-        <Button
-          variant="tinted"
-          icon="bell"
-          onClick={() => {
-            saveCheckinReminder({ on: true, items: withSchedule(S, keys, todayISO()) })
-            setNow(true)
-          }}
-        >
+        <Button variant="tinted" icon="bell" onClick={() => void remind()}>
           {t('Remind me')}
         </Button>
       )}

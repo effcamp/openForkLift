@@ -2,7 +2,8 @@
 // that is not updated yet loses nothing of it.
 import { describe, expect, it } from 'vitest'
 import {
-  dueGroups,
+  dueSpots,
+  isRoundOver,
   isScheduled,
   lastBefore,
   moveRound,
@@ -148,23 +149,53 @@ describe('a round', () => {
   })
 })
 
+describe('a round and the clock', () => {
+  const HOUR = 3_600_000
+  it('goes on past midnight, and is over the next morning', () => {
+    const S: RoundState = {}
+    pickSpots(S, DAY, ['waist'], 1000)
+    expect(isRoundOver(S, DAY, DAY, 1000 + 9 * HOUR)).toBe(false)
+    expect(isRoundOver(S, DAY, '2026-12-25', 1000 + HOUR)).toBe(false)
+    expect(isRoundOver(S, DAY, '2026-12-25', 1000 + 3 * HOUR)).toBe(true)
+  })
+  it('that was deleted on another device meanwhile still holds what is measured then', () => {
+    const S: RoundState = {}
+    pickSpots(S, DAY, ['neck', 'waist'], 1)
+    moveRound(S, DAY, null)
+    save(S, 'waist', [84])
+    skipSpot(S, DAY, 'neck', 3)
+    expect(roundSpots(S, DAY).map(s => [s.key, s.state])).toEqual([
+      ['neck', 'skipped'],
+      ['waist', 'done']
+    ])
+  })
+})
+
 describe('what is due', () => {
   it('is all of it the first time, and there is no last value then', () => {
-    expect(dueGroups({}, DAY)).toHaveLength(9)
+    expect(dueSpots({}, DAY)).toEqual(SPOT_KEYS)
     expect(lastBefore({}, 'waist', DAY)).toBeNull()
   })
   it('is the waist after two weeks and the rest after four, a few days early included', () => {
     const all = Object.fromEntries(SPOT_KEYS.filter(k => !k.startsWith('other:')).map(k => [k, 40]))
     const other = FLEXED_ARM_FIELDS.map(f => ({ id: f.key.slice(6), name: f.label, value: 38 }))
     const S: RoundState = { measurements: [day('2026-12-01', { ...all, other })] }
-    expect(dueGroups(S, '2026-12-12')).toEqual(['waist'])
-    expect(dueGroups(S, '2026-12-15')).toEqual(['waist'])
-    expect(dueGroups(S, '2026-12-26')).toHaveLength(9)
+    expect(dueSpots(S, '2026-12-12')).toEqual(['waist'])
+    expect(dueSpots(S, '2026-12-15')).toEqual(['waist'])
+    expect(dueSpots(S, '2026-12-26')).toHaveLength(14)
     // nothing is due: whoever starts one anyway gets all of it
-    expect(dueGroups(S, '2026-12-03')).toHaveLength(9)
+    expect(dueSpots(S, '2026-12-03')).toHaveLength(14)
   })
   it('leaves out what is switched off in the form', () => {
-    expect(dueGroups({ measurementEnabled: ['waist', 'hips'] }, DAY)).toEqual(['waist', 'hips'])
+    expect(dueSpots({ measurementEnabled: ['waist', 'hips'] }, DAY)).toEqual(['waist', 'hips'])
+  })
+  it('leaves out one side that is switched off, also when the other is due', () => {
+    const S: RoundState = {
+      measurementEnabled: ['waist', 'forearmLeft'],
+      measurements: [day('2026-12-20', { forearmLeft: 29 })]
+    }
+    expect(dueSpots(S, DAY)).toEqual(['waist'])
+    expect(dueSpots(S, '2027-01-20')).toEqual(['waist', 'forearmLeft'])
   })
   it('the last value is the one before the day of the round, not its own', () => {
     const S: RoundState = { measurements: [day('2026-12-01', { waist: 85 }), day(DAY, { waist: 84 })] }
@@ -197,7 +228,25 @@ describe('the flexed upper arms', () => {
     const on = [{ id: FLEXED.slice(6), name: 'x', enabled: true }]
     expect(keys({ measurementEnabled: ['waist'], customMeasurements: on })).toEqual(['waist', FLEXED])
   })
-  it('are charted in the unit for lengths', () => {
+  it('leave the other days as they are with their first reading', () => {
+    const S: RoundState = { measurements: [day('2026-12-01', { waist: 85 }), day('2026-11-01', { waist: 86 })] }
+    normalizeMeasurementsState(S)
+    const before = structuredClone(S.measurements)
+    save(S, FLEXED, [38])
+    save(S, FLEXED.replace('Left', 'Right'), [38.4])
+    expect(S.measurements?.slice(0, 2)).toEqual(before)
+  })
+  it('are not switched on by being measured', () => {
+    const S: RoundState = { measurementEnabled: ['waist'] }
+    save(S, FLEXED, [38])
+    expect(enabledMeasurementFields(S).map(f => f.key)).toEqual(['waist'])
+  })
+  it('are charted in the unit for lengths, whatever unit an older app gave them', () => {
+    const inches: RoundState = {
+      customMeasurements: [{ id: FLEXED.slice(6), name: 'x', enabled: true, unit: 'in' }],
+      measurements: [day(DAY, { other: [{ id: FLEXED.slice(6), name: 'x', value: 38.1, unit: 'in' }] })]
+    }
+    expect(measurementSeries(inches, FLEXED).map(p => p.y)).toEqual([38.1])
     const S: RoundState = { measureUnit: 'in' }
     save(S, FLEXED, [38.1])
     expect(measurementSeries(S, FLEXED).map(p => p.y)).toEqual([15])

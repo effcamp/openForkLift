@@ -6,7 +6,7 @@
 
 .mround .pbar{margin-bottom:14px}
 .mround .pbar i{background:var(--acc)}
-.mround output{display:block}
+.mround-ask{display:block}
 .mround-said{min-height:1.4em;margin:-6px 2px 8px;color:var(--label-2);font-size:var(--fs-subhead);line-height:1.4}
 .mround h1:focus{outline:none}
 .tape-spot{position:relative;border-radius:var(--r-card);background:var(--surface);--bm-base:color-mix(in srgb,var(--label) 26%,var(--surface))}

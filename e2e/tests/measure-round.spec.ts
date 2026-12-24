@@ -12,6 +12,16 @@ test('a round is left, gone on with and synced', async ({ browser, request, base
     await page.getByRole('textbox').fill(value)
     await page.keyboard.press('Enter')
   }
+  // A round of today that a run before this one left would be gone on with.
+  const left = (await exchange(page, baseURL)).filter(
+    r => !r.deleted && (r.kind === 'measurement' || r.id.startsWith('measureRounds:'))
+  )
+  if (left.length)
+    await exchange(
+      page,
+      baseURL,
+      left.map(({ kind, id }) => ({ kind, id, at: Date.now(), deleted: true }))
+    )
   // Both screens are code of their own, which the dev server can't send without a connection.
   await page.goto('/#/measurements/round')
   await expect(heading('Measure step by step')).toBeVisible()

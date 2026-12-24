@@ -157,7 +157,7 @@ it('shows the last value, and what it came to at the end; nothing is reminded of
     on: true,
     items: { waist: { every: 14, since: todayISO() } }
   })
-  expect(host.textContent).toContain('You will be reminded')
+  expect(host.textContent).toContain('The reminders are set')
 })
 
 it('a wrong try can be taken back, and a spot measured again', () => {
@@ -170,9 +170,81 @@ it('a wrong try can be taken back, and a spot measured again', () => {
   type(host, '38')
   click(host, 'Back')
   click(host, 'Measure again')
+  expect(document.activeElement).toBe(host.querySelector('input'))
   type(host, '39')
   type(host, '39')
   expect(today('neck')).toBe(39)
+})
+
+it('measuring again keeps the value until there is a new one', () => {
+  const host = render(<MeasureRound />)
+  click(host, 'Start')
+  type(host, '38')
+  type(host, '38.4')
+  click(host, 'Back')
+  click(host, 'Measure again')
+  expect(today('neck')).toBe(38.2) // whoever leaves now has lost nothing
+  type(host, '39')
+  expect(today('neck')).toBe(39)
+  act(() => host.querySelector<HTMLButtonElement>('button[aria-label="39 cm: Take back"]')?.click())
+  expect(today('neck')).toBe(38.2)
+  click(host, 'Keep 38.2 cm')
+  expect([title(host), today('neck')]).toEqual(['Chest', 38.2])
+})
+
+it('left after the first try, the second can still be made', () => {
+  let host = render(<MeasureRound />)
+  click(host, 'Start')
+  type(host, '38')
+  leave()
+  host = render(<MeasureRound />)
+  expect(title(host)).toBe('Chest')
+  click(host, 'Back')
+  click(host, 'Measure once more')
+  type(host, '38.4')
+  expect([title(host), today('neck')]).toEqual(['Chest', 38.2])
+})
+
+it('one that is started, or looked at again, the next morning is a round of that day', () => {
+  vi.useFakeTimers({ now: new Date('2026-12-23T22:00:00') })
+  try {
+    const host = render(<MeasureRound />)
+    act(() => vi.setSystemTime(new Date('2026-12-24T07:00:00')))
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    click(host, 'Start')
+    type(host, '38')
+    const days = () => useStore.getState().S.measurements?.map(e => e.d)
+    expect(days()).toEqual(['2026-12-24'])
+    // past midnight it is still the same round
+    act(() => vi.setSystemTime(new Date('2026-12-24T23:50:00')))
+    type(host, '38')
+    act(() => vi.setSystemTime(new Date('2026-12-25T00:10:00')))
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(title(host)).toBe('Chest')
+    type(host, '100')
+    expect(days()).toEqual(['2026-12-24'])
+    act(() => vi.setSystemTime(new Date('2026-12-25T07:00:00')))
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(title(host)).toBe('Measure step by step')
+  } finally {
+    leave()
+    vi.useRealTimers()
+  }
+})
+
+it('the reminder card says what it will switch on, and only that', () => {
+  seed({
+    measurementEnabled: ['neck', 'hips'],
+    checkinReminder: { on: false, items: { photos: { every: 28 }, neck: { every: 7 } } }
+  })
+  const host = render(<MeasureRound />)
+  click(host, 'Start')
+  for (const v of ['38', '38', '95', '95']) type(host, v)
+  const card = host.querySelector('.mround-plan')?.textContent
+  expect(card).toContain('Every week: Neck.')
+  expect(card).toContain('Every 4 weeks: Hips.')
+  expect(card).toContain('on again with them: Progress photo.')
+  expect(card).not.toContain('Waist')
 })
 
 it('in inches it shows and takes inches, and keeps centimetres', () => {

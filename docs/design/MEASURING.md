@@ -24,15 +24,20 @@ The pictures are ours: a piece of the app's body map with a tape drawn on it, an
 ## A round
 
 - **What is due is picked**: the waist after 2 weeks, the rest after 4, each up to three days early; what was never measured is
-  due. A field that is switched off in *Choose measurements* is not picked. With nothing due it is all of them.
+  due. A field that is switched off in *Choose measurements* is not picked, also when it is one side of a pair. With nothing due it
+  is all of them.
 - **Twice each**, with the tape taken off in between. Two within 1 cm: the average counts. Further apart: a third, and the middle
   one of the three counts. *Once is enough* and *Keep the average* go on without. 1 cm is a guess to start from.
 - **Every try is saved as it is typed**, so a round is left at any time and goes on later the same day, at the first spot that is
-  neither measured nor skipped. The day is the one it was opened on, also past midnight. No connection is needed.
+  neither measured nor skipped. One that was left after its first try counts as measured, and offers *Measure once more*. No
+  connection is needed.
+- **Measuring again** leaves the value as it is until there is a new one.
+- **The day** is the one on which *Start* was tapped, also past midnight. Three hours after the last value the next day is another
+  round, so an app left open in the evening does not put the morning's numbers under the day before.
 - A number under 10 or over 250 cm is a slip of the finger, and is asked for again.
 - The first round has no last value and doesn't mention one.
-- At its end it offers to remind of the next one ([check-in reminders](../../src/packages/core/checkin-reminder.ts)). Nothing is
-  switched on without that button, and a schedule somebody set already stays.
+- At its end it offers to remind of the next one ([check-in reminders](../../src/packages/core/checkin-reminder.ts)), and lists what
+  would come how often. Nothing is switched on without that button, and a schedule somebody set already stays.
 
 It says nothing about a number: no praise, no warning, no colour.
 
@@ -50,6 +55,8 @@ newer data to show it). Therefore:
 - The tries are in a map of their own, which such an app leaves alone.
 - The flexed arms are kept as *custom* fields with fixed ids (`other:upperArmFlexedLeft`, `...Right`), which it keeps, shows and
   can be reminded of. This app shows them as built-in ones. The relaxed arm keeps its key, `upperArmLeft`.
+- A custom field has an empty row in every day; these two get theirs with a reading. They turn up by themselves, and the rows would
+  mark every old day as edited, over what another device corrected there.
 - A value that was corrected in the form no longer fits its tries. Then the value counts and the tries don't (`triesOf`).
 
 **A number from somewhere else**, such as a tape with Bluetooth, goes in where the field's does: `take(cm)` in `MeasureRound.tsx`.
