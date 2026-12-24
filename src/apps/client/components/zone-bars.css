@@ -1,0 +1,12 @@
+/* Minutes in the heart rate zones (components/ZoneBars.tsx) */
+.zbars{position:relative;display:flex;gap:3px;height:76px;border-bottom:1px solid var(--sep)}
+.zbars:not(.still){padding-inline-end:36px}
+.zbars.still{height:30px;flex:0 0 96px;gap:2px}
+.zbars-line{position:absolute;inset-inline:0;bottom:calc(var(--h) * 100%);border-top:1px solid var(--sep-op);pointer-events:none}
+.zbars-line i{position:absolute;inset-inline-end:0;bottom:1px;white-space:nowrap;font-style:normal;font-size:var(--fs-caption2);line-height:1.2;color:var(--label-2);font-variant-numeric:tabular-nums}
+.zbar-slot{position:relative;flex:1 1 0;min-width:0;height:100%;padding:0;border:0;border-radius:4px 4px 0 0;background:none;display:flex;align-items:flex-end;justify-content:center}
+.zbar-slot[aria-pressed=true]{background:var(--fill)}
+.zbar{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:18px;height:100%}
+.zbar i{display:block;flex:none;height:max(2px,calc(var(--h) * 100% - 2px))}
+.zbar i:last-child{border-radius:3px 3px 0 0}
+.zbar.thin{opacity:.45}

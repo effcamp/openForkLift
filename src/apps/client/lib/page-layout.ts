@@ -66,6 +66,8 @@ export const PAGES: Record<Page, PageCard[]> = {
     { id: 'totals', label: 'Totals', group: 'overview' },
     { id: 'dailyform', label: 'Daily form', group: 'overview', needs: 'health' },
     { id: 'cardio', label: 'Cardio', group: 'overview' },
+    // Minutes in the heart rate zones, once the server has readings (views/stats/HeartZonesCard.tsx).
+    { id: 'heartzones', label: 'Heart rate zones', group: 'overview', needs: 'health' },
     { id: 'activity', label: 'Activity', group: 'overview' },
     { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'foodweight', label: 'Food and weight', group: 'body', needs: 'body' },

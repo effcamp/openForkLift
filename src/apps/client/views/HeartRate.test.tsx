@@ -1,0 +1,248 @@
+// @vitest-environment happy-dom
+// Heart rate zones (#603): the card, the page, a day and the sheet, with the server's answers made up.
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { HeartDay as Day } from '@forklift/core/heart-zones'
+import type { State } from '@forklift/core/model'
+import { instantAt } from '@forklift/core/time'
+import type * as Api from '../lib/api.ts'
+import HeartDay from './HeartDay.tsx'
+import HeartRate from './HeartRate.tsx'
+import { HeartZonesCard } from './stats/HeartZonesCard.tsx'
+import { queryClient } from '../lib/query.ts'
+import { heartZonesSheet } from '../sheets.tsx'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { answered } from '../test/utils/trpc.ts'
+
+type Input = { from: string; to: string; limits: number[]; date: string }
+let answer: (path: string, input: Input) => unknown
+const asked: [string, Input][] = []
+vi.mock('../lib/api.ts', async original => ({
+  ...(await original<typeof Api>()),
+  trpcFetch: (await import('../test/utils/trpc.ts')).fakeTrpcFetch((path, input) => {
+    asked.push([path, input as Input])
+    return answer(path, input as Input)
+  })
+}))
+
+const LIMITS = [110, 130, 160] as [number, number, number]
+const day = (d: string, over: Partial<Day['minutes']> = {}, measured = 1000): Day => ({
+  day: d,
+  measured,
+  minutes: { lifting: [0, 0, 0], activity: [0, 0, 0], rest: [0, 0, 0], ...over }
+})
+const DAYS = [
+  day('2026-05-20', { activity: [10, 5, 0] }),
+  day('2026-06-02', { rest: [7, 0, 0] }, 300),
+  day('2026-06-08', { lifting: [20, 12, 0] }),
+  day('2026-06-09', { activity: [30, 40, 5], lifting: [3, 0, 0] }),
+  day('2026-06-10')
+]
+const about = { first: '2026-05-18', last: '2026-06-10', resting: 58, lastUpload: Date.parse('2026-06-10T10:00:00Z') }
+const server = (path: string, input: Input): unknown => {
+  if (path === 'health.heart') return about
+  if (path === 'health.heartDays') return DAYS.filter(d => d.day >= input.from && d.day <= input.to)
+  throw Object.assign(new Error('no such call: ' + path), { status: 404 })
+}
+
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+
+let root: Root | undefined
+let host: HTMLElement
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: instantAt('2026-06-10', '12:00') })
+  answer = server
+  asked.length = 0
+  queryClient.clear()
+  useStore.setState({ user: { id: 'u1', name: 'Lifter' } })
+})
+afterEach(() => {
+  act(() => root?.unmount())
+  root = undefined
+  vi.useRealTimers()
+})
+const S = (over: Partial<State>) =>
+  useStore.setState({ S: { ...useStore.getState().S, birthYear: undefined, heartZones: { limits: LIMITS }, ...over } })
+
+/** An answer asks for the next one: whether there is anything, then the months. */
+const settled = async () => {
+  for (let i = 0; i < 3; i++) await act(answered)
+}
+
+async function show(at: string, over: Partial<State> = {}) {
+  S(over)
+  host = document.createElement('div')
+  await act(async () => {
+    root = createRoot(host)
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[at]}>
+          <Routes>
+            <Route path="/stats" element={<HeartZonesCard />} />
+            <Route path="/stats/heart" element={<HeartRate />} />
+            <Route path="/stats/heart/:day" element={<HeartDay />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+  })
+  await settled()
+}
+const plain = (el: Element | null | undefined) => (el?.textContent ?? '').replaceAll('\u00a0', ' ')
+const text = () => plain(host)
+const press = async (label: RegExp) => {
+  const b = [...host.querySelectorAll('button')].find(x =>
+    label.test((x.getAttribute('aria-label') ?? plain(x)).replaceAll('\u00a0', ' '))
+  )
+  if (!b) throw new Error('no button ' + String(label))
+  act(() => b.click())
+  await settled()
+}
+const parts = () =>
+  [...host.querySelectorAll('.hz-big')].map(
+    p => plain(p.querySelector('.hz-head')) + ' | ' + plain(p.querySelector('p'))
+  )
+
+it('adds up this week, lifting apart from the rest, and says how much was measured', async () => {
+  await show('/stats/heart')
+  expect(parts()).toEqual([
+    'Lifting35 min | Moderate 23 min · Vigorous 12 min',
+    'Other activities1 h 15 min | Moderate 30 min · Vigorous 40 min · Peak 5 min',
+    'Rest of the day0 min |  '
+  ])
+  // 3000 of the 3600 minutes since Monday, midnight
+  expect(text()).toContain('Measured 83 % of the time')
+  expect(text()).toContain('Tue 9 JunLifting 3 min · Other activities 1 h 15 min')
+  expect(text()).toContain('Wed 10 JunNo minute in a zone')
+  expect(text()).not.toMatch(/light/i)
+  // The newest month first, and none from before there was anything.
+  expect(asked.filter(([p]) => p === 'health.heartDays').map(([, i]) => i.from)).toEqual(['2026-06-01', '2026-05-01'])
+})
+
+it('a tap opens another week, and months are the sum of the same days', async () => {
+  await show('/stats/heart')
+  await press(/^1 Jun to 7 Jun: Moderate 7 min/)
+  expect(parts()[2]).toBe('Rest of the day7 min | Moderate 7 min')
+  expect(text()).toContain('Sun 7 JunNothing measured')
+  await press(/Months$/)
+  expect(parts()).toEqual([
+    'Lifting35 min | Moderate 23 min · Vigorous 12 min',
+    'Other activities1 h 15 min | Moderate 30 min · Vigorous 40 min · Peak 5 min',
+    'Rest of the day7 min | Moderate 7 min'
+  ])
+  await press(/^May 2026: Moderate 10 min/)
+  expect(parts()[1]).toBe('Other activities15 min | Moderate 10 min · Vigorous 5 min')
+})
+
+it('a month that did not come is not one without minutes', async () => {
+  answer = (path, input) => {
+    if (path === 'health.heartDays' && input.from === '2026-05-01')
+      throw Object.assign(new Error('Too busy'), { status: 400 })
+    return server(path, input)
+  }
+  await show('/stats/heart')
+  expect(text()).toContain('Too busy')
+  expect(parts()[0]).toContain('Lifting35 min')
+  // Monday 25 May to Sunday 31 May lies in it.
+  await press(/^25 May to 31 May: Not read yet$/)
+  expect(text()).toContain('Not read yet')
+  expect(text()).not.toContain('Nothing measured')
+  expect(parts()[0]).toContain('Lifting–')
+})
+
+it('without an age it asks, and counts nothing', async () => {
+  const user = (path: string, input: Input) =>
+    path === 'food.user' ? { settings: { profile: null } } : server(path, input)
+  answer = user
+  await show('/stats/heart', { heartZones: null })
+  expect(text()).toContain('Tell ForkLift your year of birth')
+  expect(asked.some(([p]) => p === 'health.heartDays')).toBe(false)
+  act(() => root?.unmount())
+  await show('/stats', { heartZones: null })
+  expect(text()).toContain('Set your zones')
+  act(() => root?.unmount())
+  // 220 - 40 = 180, and 58 at rest: 40, 60 and 85 % of the way.
+  await show('/stats/heart', { heartZones: null, birthYear: 1986 })
+  expect(text()).toContain('107 · 131 · 162 bpm')
+  expect(text()).toContain('The same ones count for every week')
+})
+
+it('without heart rate on the server it says what to switch on, and Stats has no card', async () => {
+  answer = () => ({ first: null, last: null, resting: null, lastUpload: null })
+  await show('/stats/heart')
+  expect(text()).toContain('Send all Health Connect data to my server')
+  act(() => root?.unmount())
+  await show('/stats')
+  expect(text()).toBe('')
+})
+
+it('the card has this week, with its bars said in words', async () => {
+  await show('/stats')
+  expect(text()).toContain('This weekMeasured 83 % of the time')
+  expect(text()).toContain('Lifting35 minModerate 23 min · Vigorous 12 min')
+  const said = plain({ textContent: host.querySelectorAll('.zbars')[1]?.getAttribute('aria-label') } as Element)
+  expect(said).toBe('Other activities, week by week: 15 min, Nothing measured, 0 min, 1 h 15 min')
+})
+
+it('a day has its line, a gap in it, its minutes and what was done', async () => {
+  const start = instantAt('2026-06-09', '00:00')
+  const at = (hhmm: string) => instantAt('2026-06-09', hhmm)
+  const minutes = [...Array(60).keys()].map(i => at('10:00') / 60_000 + (i < 30 ? i : i + 60))
+  answer = (path, input) =>
+    path === 'health.heartDay'
+      ? {
+          date: input.date,
+          start,
+          end: start + 86_400_000,
+          zones: [{ from: start, offset: 0 }],
+          minutes,
+          bpm: minutes.map((_, i) => (i < 30 ? 120 : 90)),
+          measured: 60,
+          lowest: 90,
+          highest: 120,
+          spans: [{ part: 'lifting', start: at('10:00'), end: at('10:20') }],
+          marks: [{ part: 'lifting', start: at('10:00'), end: at('10:20'), name: 'Push day' }]
+        }
+      : server(path, input)
+  await show('/stats/heart/2026-06-09')
+  expect(text()).toContain('Lowest 90, highest 120')
+  expect(text()).toContain('LiftingModerate 20 min20 min')
+  expect(text()).toContain('Rest of the dayModerate 10 min10 min')
+  expect(text()).toContain('Push day')
+  // Two lines: nothing is drawn through the hour without readings.
+  expect(host.querySelector('.hgraph svg > path')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
+})
+
+it('the sheet keeps typed limits only when they go up', async () => {
+  await show('/stats/heart', { heartZones: null, birthYear: 1986 })
+  act(() => void heartZonesSheet())
+  const sheet = useUI.getState().sheets.at(-1)
+  if (!sheet) throw new Error('no sheet')
+  act(() => root?.unmount())
+  const close = vi.fn<() => void>()
+  await act(async () => {
+    root = createRoot(host)
+    root.render(<QueryClientProvider client={queryClient}>{sheet.render(close)}</QueryClientProvider>)
+  })
+  await settled()
+  expect(text()).toContain('from 107 · 131 · 162')
+  await press(/^Type them in$/)
+  const first = host.querySelector('input')
+  const type = (v: string) =>
+    act(() => {
+      if (!first) return
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(first, v)
+      first.dispatchEvent(new Event('input', { bubbles: true }))
+      first.dispatchEvent(new Event('focusout', { bubbles: true }))
+    })
+  type('140')
+  expect(text()).toContain('Each one has to be higher than the one before.')
+  type('112')
+  await press(/^Save$/)
+  expect(close).toHaveBeenCalled()
+  expect(useStore.getState().S.heartZones).toEqual({ limits: [112, 131, 162] })
+})

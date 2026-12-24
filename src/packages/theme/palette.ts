@@ -115,6 +115,12 @@ export const soft: Hues = {
   grey: '#9a9a9a'
 }
 
+/** The heart rate zones, one hue from the lowest up: an order, and no praise or warning in it. */
+export const zones = {
+  dark: { moderate: '#4d80c4', vigorous: '#8abfff', peak: '#e6f1ff' },
+  light: { moderate: '#5f9ee8', vigorous: '#1f66c0', peak: '#08305f' }
+} as const
+
 /** Apple's system colours, as iOS draws them in each appearance and with Increase Contrast. */
 export const system: Record<'light' | 'darkMore' | 'lightMore', Hues> = {
   light: {

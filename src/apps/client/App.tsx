@@ -139,6 +139,8 @@ const FoodNutrients = lazyView(() => import('./views/FoodNutrients.tsx'))
 const FoodSources = lazyView(() => import('./views/FoodSources.tsx'))
 const FoodWeight = lazyView(() => import('./views/FoodWeight.tsx'))
 const ScaleStats = lazyView(() => import('./views/ScaleStats.tsx'))
+const HeartRate = lazyView(() => import('./views/HeartRate.tsx'))
+const HeartDay = lazyView(() => import('./views/HeartDay.tsx'))
 const FoodHow = lazyView(() => import('./views/FoodHow.tsx'))
 const FoodShopping = lazyView(() => import('./views/FoodShopping.tsx'))
 const FoodMealPlan = lazyView(() => import('./views/FoodMealPlan.tsx'))
@@ -462,6 +464,8 @@ function Shell() {
         <Route path="/stats" element={<Stats />} />
         <Route path="/stats/food-weight" element={<FoodWeight />} />
         <Route path="/stats/scale" element={<ScaleStats />} />
+        <Route path="/stats/heart" element={<HeartRate />} />
+        <Route path="/stats/heart/:day" element={<HeartDay />} />
         <Route path="/history" element={<History />} />
         <Route path="/library" element={<LibraryRoute />} />
         <Route path="/muscles" element={<Muscles />} />
