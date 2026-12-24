@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import {
@@ -30,17 +30,22 @@ import {
   withSchedule,
   type RoundSpotView
 } from '@forklift/core/measure-round'
+import { keptPlace } from '@forklift/core/measure-place'
 import { checkinNames, reminderOf } from '@forklift/core/checkin-reminder'
 import { newReadingId } from '@forklift/core/weigh-ins'
 import type { State } from '@forklift/core/model'
 import { everyLabel, saveCheckinReminder } from '../components/CheckinReminder.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { useKeepsPlaces, useSpotPhoto } from '../components/spot-photo.ts'
+import { SpotPhoto } from '../components/SpotPlace.tsx'
 import TapeSpot from '../components/TapeSpot.tsx'
 import { Button, NumberField, Row, Section, Switch } from '../components/ui.tsx'
 import { nameIn } from '../lib/a11y-name.ts'
+import { forgetScan, keptScan } from '../lib/label-scan.ts'
 import { revealAboveKeyboard } from '../lib/native-keyboard.ts'
 import { useToday } from '../lib/today.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
+import { spotPlaceSheet } from '../sheets.tsx'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -83,10 +88,26 @@ export default function MeasureRound() {
   // A round keeps the day it was started on, also when midnight comes in between.
   const [day, setDay] = useState(today)
   const spots = roundSpots(S, day)
+  // Taken while Android had closed the app behind its camera: the round goes on at the spot it was for.
+  const [asked] = useSearchParams()
+  const [back] = useState(() => {
+    const { photo } = keptScan()
+    const spot = SPOT_KEYS.find(k => k === asked.get('spot'))
+    const typed = Number(asked.get('typed'))
+    return keptScan().to !== null && spot ? { spot, photo, typed: typed > 0 ? typed : null } : null
+  })
+  const taken = useSpotPhoto()
   const [step, setStep] = useState<Step>(() => {
-    const open = nextOpen(spots)
+    const at = back?.spot
+    const open = spots.find(s => s.key === at)?.key ?? nextOpen(spots)
     return open ? { at: 'spot', key: open } : { at: spots.length ? 'done' : 'pick' }
   })
+  const pickUp = useEffectEvent(() => {
+    if (!back) return
+    forgetScan()
+    if (back.photo) void taken.keep(back.spot, back.photo)
+  })
+  useEffect(() => pickUp(), [])
   // What was just saved, said on the screen that comes after it.
   const [said, setSaid] = useState('')
   // Left open and looked at again the next morning: that is another round.
@@ -141,6 +162,7 @@ export default function MeasureRound() {
         place={i + 1}
         of={spots.length}
         said={said}
+        left={back?.spot === step.key ? back.typed : null}
         back={before ? () => (setSaid(''), setStep({ at: 'spot', key: before.key })) : null}
         skip={() => {
           edit(s => skipSpot(s, day, step.key, Date.now()))
@@ -238,6 +260,35 @@ function Pick({ S, day, start }: { S: State; day: string; start: (keys: readonly
   )
 }
 
+/** Where the tape goes: the drawing and the words, and what somebody kept of the exact place. */
+function Where({ S, spot, typed }: { S: State; spot: string; typed: number | null }) {
+  const how = howOf(spot)
+  const { photo, note } = keptPlace(S, spot)
+  const kept = !!photo || !!note
+  const offered = useKeepsPlaces()
+  return (
+    <>
+      <div className="mround-pics">
+        {how && <TapeSpot spot={how.picture} side={sideOf(spot)} body={S.body} />}
+        {photo && <SpotPhoto spot={spot} photo={photo} />}
+      </div>
+      <p className="mround-where">{how?.where()}</p>
+      {note && <p className="mround-note own-place">{note}</p>}
+      {offered && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mround-place"
+          icon={kept ? 'pencil' : 'camera'}
+          onClick={() => spotPlaceSheet(spot, typed)}
+        >
+          {kept ? t('Change picture or note') : t('Remember the exact place')}
+        </Button>
+      )}
+    </>
+  )
+}
+
 /** One spot: where the tape goes, the last value when there is one, and the tries. */
 function Spot({
   S,
@@ -246,6 +297,7 @@ function Spot({
   place,
   of,
   said,
+  left,
   back,
   skip,
   done
@@ -256,6 +308,8 @@ function Spot({
   place: number
   of: number
   said: string
+  /** Typed before Android closed the app, and not saved. */
+  left: number | null
   back: (() => void) | null
   skip: () => void
   /** Goes to the next spot, with what this one came to when it was measured just now. */
@@ -268,7 +322,7 @@ function Spot({
   const [again, setAgain] = useState(false)
   const [before, setBefore] = useState<readonly number[]>([])
   const tries = again ? [] : saved
-  const [typed, setTyped] = useState<number | null>(null)
+  const [typed, setTyped] = useState(left)
   const field = useRef<HTMLDivElement>(null)
   const focusField = () => field.current?.querySelector('input')?.focus()
   // The words that come with the first try push the field down, behind the phone's keyboard.
@@ -288,7 +342,6 @@ function Spot({
   }
 
   const name = t(spotLabel(spot))
-  const how = howOf(spot)
   const unit = lengthUnitOf(S)
   const last = lastBefore(S, spot, day)
   const keep = (next: readonly number[]) =>
@@ -323,8 +376,7 @@ function Spot({
       <p className="mround-said" aria-hidden="true">
         {said}
       </p>
-      {how && <TapeSpot spot={how.picture} side={sideOf(spot)} body={S.body} />}
-      <p className="mround-where">{how?.where()}</p>
+      <Where S={S} spot={spot} typed={typed} />
       {last && (
         <p className="mround-last">{t('Last time {0}, on {1}', withUnit(S, last.value), fmtDate(last.d, true))}</p>
       )}

@@ -145,6 +145,8 @@ export const mediaLimits = (c: MediaConfig): MediaLimits => ({
 // `avatar: true`: it keeps the profile picture (state.avatar.m, v1.4.5). Served like every other
 // file, from the caller's own folder only, so nobody else (an admin included) can fetch it. An
 // older server would sweep it, so there the picture stays on the device that set it.
+// `spots: true`: it keeps the pictures of where the tape was (state.measureSpots, #552). An older
+// server would sweep them, so there the app offers the note alone.
 export const mediaConfig = (l: MediaLimits) => ({
   imageMB: l.imageMB,
   gifMB: l.gifMB,
@@ -158,7 +160,8 @@ export const mediaConfig = (l: MediaLimits) => ({
   sounds: true,
   avatar: true,
   builtin: true,
-  food: true
+  food: true,
+  spots: true
 })
 
 /* ---------------------------------------------------------------- errors */
@@ -465,8 +468,8 @@ function workoutHashes(workouts: unknown, ref: (m: Obj) => void) {
   }
 }
 
-/** The `m` of every entry of a list or map of older data. */
-function olderHashes(entries: unknown[], ref: (m: Obj) => void) {
+/** The `m` of every entry of a list or map. */
+function heldHashes(entries: unknown[], ref: (m: Obj) => void) {
   for (const e of entries) if (isObj(e) && isObj(e.m)) ref(e.m)
 }
 
@@ -487,14 +490,16 @@ export function referencedHashes(input: unknown): Set<string> {
   workoutHashes(state.workouts, ref)
   // Progress photos filed under a day rather than a workout (older data only):
   // dayPhotos[<hash>] = { d, m, _ts }, a cleared one only { _ts }.
-  if (isObj(state.dayPhotos)) olderHashes(Object.values(state.dayPhotos), ref)
+  if (isObj(state.dayPhotos)) heldHashes(Object.values(state.dayPhotos), ref)
   // Sounds of one's own (older data only): sounds[] = { id, name, m, _ts }.
-  olderHashes(listOf(state.sounds), ref)
+  heldHashes(listOf(state.sounds), ref)
   // Your own photo or video on a built-in exercise (older data only):
   // exMedia[<exercise id>] = { m, show, _ts }, a removed one only { _ts }.
-  if (isObj(state.exMedia)) olderHashes(Object.values(state.exMedia), ref)
+  if (isObj(state.exMedia)) heldHashes(Object.values(state.exMedia), ref)
   // The profile picture (frontend lib/avatar.ts): avatar = { m }, a 256 px square.
   if (isObj(state.avatar) && isObj(state.avatar.m)) ref(state.avatar.m)
+  // Where the tape was at a spot (core measure-place.ts): measureSpots[<spot>] = { m, note, _ts }.
+  if (isObj(state.measureSpots)) heldHashes(Object.values(state.measureSpots), ref)
   return out
 }
 

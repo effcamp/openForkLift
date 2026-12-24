@@ -213,6 +213,7 @@ const MAP_VALUES: Record<string, Schema> = {
   balanceOverrides: z.union([z.string(), stamped]),
   // A bare weight in some old backups; the readers pass over it.
   exWeights: z.union([z.number(), z.nullable(z.looseObject({ w: num }))]),
+  measureSpots: z.nullable(z.looseObject({ _ts: num, note: text })),
   measureRounds: z.nullable(
     z.looseObject({
       _ts: num,

@@ -37,7 +37,7 @@ the check-in only with Body weight, the lifts beside it only with Workouts. Your
 Settings such as units, the week start and progression defaults ride along with any token that
 sees anything (they are needed to read the rest the way the app does) and are never writable. All weights in
 one read are in its `unit`. You can switch that in the app: the revision moves, so a write from before gets the 409.
-Never in any token's read: progress photos, the profile picture, your gym check-in cards, the
+Never in any token's read: progress photos, the pictures and notes of where the tape goes, the profile picture, your gym check-in cards, the
 workout in progress and the server's sync bookkeeping. Workouts may name a photo or video by its hash; the file itself needs a signed-in
 session.
 

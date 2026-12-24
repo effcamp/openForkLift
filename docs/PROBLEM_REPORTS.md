@@ -29,7 +29,8 @@ two parts that can show personal data.** *What else is sent* in the sheet shows 
 
 The server checks the text once more before it publishes it: tokens, its own addresses, other servers,
 IPs and long ids are taken out (`cleaner` in `src/services/api/report-filing.ts`). The note keeps the
-links somebody wrote. No picture is taken by itself while a new API token is on the screen. **The
+links somebody wrote. No picture is taken while a new API token, or somebody's own picture or note of where the
+tape goes, is on the screen. **The
 picture itself is not masked** (#283): look at it before sending, above all on screens that show your
 server's address.
 

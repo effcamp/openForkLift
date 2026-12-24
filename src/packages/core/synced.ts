@@ -89,6 +89,8 @@ export const PROFILE = {
   customMeasurements: { setting: [], token: 'measurements', join: 'missing' },
   // The guided rounds by day (#552, measure-round.ts): the single tries behind a day's values, and what was skipped.
   measureRounds: { map: true, token: 'measurements' },
+  // Where the tape was at a spot (#552, measure-place.ts): a picture and a note. For the owner alone: no token reads it.
+  measureSpots: { map: true, token: 'none' },
   // Lengths in 'cm' or 'in' (#932), whatever the weight unit; null goes with it (lb → in).
   measureUnit: { setting: null },
   queue: { setting: null, token: 'plans', join: 'schedule' }, // a planner's floating week (queue.ts) — via the API, or by this rotation feature (below)

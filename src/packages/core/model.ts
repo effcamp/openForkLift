@@ -482,6 +482,8 @@ export interface State {
   customMeasurements?: CustomMeasurement[]
   /** The guided rounds by day: what was picked, the single tries, what was skipped (measure-round.ts). */
   measureRounds?: Record<ISODate, MeasureRound | undefined>
+  /** Where the tape was, by spot: a picture and a note (measure-place.ts). */
+  measureSpots?: Record<string, MeasureSpot | undefined>
   /** The measurement fields shown in the form, by key; absent means the defaults. */
   measurementEnabled?: string[] | null
   /** The length unit for measurements, when it differs from the weight unit's. */
@@ -656,6 +658,12 @@ export interface RoundSpot {
 export interface MeasureRound {
   picked: string[]
   spots: Record<string, RoundSpot>
+  _ts: Millis
+}
+/** Where the tape was at one spot (S.measureSpots): the picture's MediaRef `m`, and a note. */
+export interface MeasureSpot {
+  m?: unknown
+  note?: string
   _ts: Millis
 }
 /** One day's measurements (S.measurements), built-in fields by key. */

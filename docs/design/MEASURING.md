@@ -41,18 +41,43 @@ The pictures are ours: a piece of the app's body map with a tape drawn on it, an
 
 It says nothing about a number: no praise, no warning, no colour.
 
+## The exact place
+
+The words say roughly where; an arm or a thigh has no mark on it. So a spot can have a picture with the tape on and a short note
+("15 cm above the kneecap"), and the round shows both each time (`packages/core/measure-place.ts`, `components/SpotPlace.tsx`,
+`sheets/SpotPlaceSheet.tsx`).
+
+- **One picture per spot, the first one.** Compared with the last one, the place would move a little each time and nobody would
+  see it. It can be replaced, after a tap that says so, and removed in the full view.
+- **This is not progress photos** (cut, FEATURES.md §7). There is one per spot, of the place, with no series, no comparison and no
+  look at the body. Nothing in the app lists them elsewhere.
+- **Made small on the phone first** (`lib/media-ingest.ts`, 1600 px), which also leaves out where it was taken. Then it is sent like
+  every photo, and waits on the phone while there is no connection. Another device
+  fetches the pictures ahead, on a connection that is not metered, so that a round shows them offline.
+- **For the owner alone.** The file needs a signed-in session, and no API token reads the picture, its hash or the note: the
+  whole map is `token: 'none'` in `synced.ts` (`services/api/test/server-spot-photos.test.js`).
+- **Without the camera** the round goes on as before. Saying no to it only says how to allow it.
+  What was typed, in the note and in the round's field, is there again when Android closed the app behind the camera.
+- **No problem report shows it.** Reports can be published, so none takes a picture of the screen while one's own picture or note is
+  on it (class `own-place`, `lib/problem-report.ts`).
+- **An older server** would throw away a file that only a spot names, and would show the note to API tokens as it does a setting.
+  With one of those neither is offered: the app goes by `media.spots`. Without a connection at the start the app can't know, and
+  offers both.
+
 ## How it is kept
 
 | What | Where |
 |---|---|
 | The value that counts | The day's entry in `measurements`, as if it was typed in the form |
 | The single tries, what was picked and skipped | `measureRounds`, by day |
+| The picture's reference and the note | `measureSpots`, by spot; the later edit of a spot wins |
+| The picture itself | With all photos, by its hash (`core/media-refs.ts`); the sweep keeps it while a spot names it |
 
 **An app that is not updated yet** builds every day anew from the fields it knows, each time it saves on this screen, and the
 later edit wins. A new field in an entry would so be gone from all days (`test/measure-round.test.ts` runs the code of v1.6.1 over
 newer data to show it). Therefore:
 
-- The tries are in a map of their own, which such an app leaves alone.
+- The tries are in a map of their own, and so are the pictures and notes. Such an app leaves both alone.
 - The flexed arms are kept as *custom* fields with fixed ids (`other:upperArmFlexedLeft`, `...Right`), which it keeps, shows and
   can be reminded of. This app shows them as built-in ones. The relaxed arm keeps its key, `upperArmLeft`.
 - A custom field has an empty row in every day; these two get theirs with a reading. They turn up by themselves, and the rows would
