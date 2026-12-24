@@ -46,7 +46,7 @@ function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
           <p className="small muted">
             {place.photo
               ? t('The new picture takes the place of this one.')
-              : t('A picture with the tape on. You see it here each time, to find the same place again.')}
+              : t('A picture with the tape on. The round shows it each time, so that you find the same place again.')}
           </p>
         )}
         {busy ? (
@@ -79,7 +79,7 @@ function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
           rows={2}
           maxLength={PLACE_NOTE_MAX}
           value={note}
-          placeholder={t('15 cm above the kneecap')}
+          placeholder={spot.startsWith('thigh') ? t('15 cm above the kneecap') : t('What you find the place by')}
           onFocus={onFocus}
           onChange={e => setNote(e.target.value)}
         />

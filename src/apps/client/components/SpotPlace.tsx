@@ -15,7 +15,7 @@ import Icon from './Icon.tsx'
 import { MediaViewer } from './MediaViewer.tsx'
 
 /** The day a picture was taken, as it is said. */
-export const takenOn = (photo: MediaRef): string => (photo.at ? fmtDate(dayOf(photo.at), true, true) : '')
+export const takenOn = (photo: MediaRef): string => (photo.at ? fmtDate(dayOf(photo.at), false, true) : '')
 
 function Viewer({ spot, close }: { spot: string; close: () => void }) {
   const { photo } = keptPlace(

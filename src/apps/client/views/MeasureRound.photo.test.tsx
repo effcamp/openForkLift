@@ -201,16 +201,18 @@ it('is taken away in the full view, after a question, and leaves the note', asyn
   const viewer = await sheet()
   await click(viewer, 'Remove')
   expect(kept()?.waist).toHaveProperty('m')
-  const [sure] = [...viewer.querySelectorAll('.mviewer-ask button')].filter(b => b.textContent === 'Remove')
-  await act(async () => sure?.click())
+  const sure = [...viewer.querySelectorAll<HTMLButtonElement>('.mviewer-ask button')].find(
+    b => b.textContent === 'Remove'
+  )
+  act(() => sure?.click())
   expect(kept()?.waist).toMatchObject({ note: 'At the navel' })
   expect(kept()?.waist).not.toHaveProperty('m')
   expect(host.querySelector('.spot-photo')).toBeNull()
 })
 
 it('a server that would not keep the picture is not offered one; the note is', async () => {
-  const media = { imageMB: 2, avatar: true }
-  seed({}, { user: { id: 'u' }, config: { media } } as unknown as Partial<StoreState>)
+  const older = { user: { id: 'u' }, config: { media: { imageMB: 2, avatar: true } } }
+  seed({}, older)
   const host = await render(<MeasureRound />)
   await click(host, 'Start')
   await click(host, 'Remember the exact place')
