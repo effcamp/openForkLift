@@ -17,7 +17,7 @@ import {
 } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { isDay, weekdayOf } from '@forklift/core/time'
-import { dayOverrideSheet, dayWorkoutsSheet } from '../sheets.tsx'
+import { dayWorkoutsSheet } from '../sheets.tsx'
 import { activitiesOf, activityName } from '../lib/activities.ts'
 import {
   OTHER_DOT,
@@ -120,7 +120,7 @@ export default function LiftCalendar() {
                 ', '
               )}
               aria-current={day === today ? 'date' : undefined}
-              onClick={() => (list.length ? dayWorkoutsSheet(day, list, true) : dayOverrideSheet(day))}
+              onClick={() => dayWorkoutsSheet(day, list, true)}
             >
               <span>{Number(day.slice(8))}</span>
               <span className="cal-marks" aria-hidden="true">

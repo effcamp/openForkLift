@@ -4,8 +4,14 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Workout } from '@forklift/core/model'
+import type * as ActivitySheet from '../components/ActivitySheet.tsx'
 
 const detail = vi.hoisted(() => vi.fn<(w: Workout) => void>())
+const activity = vi.hoisted(() => vi.fn<(a: { id: string }) => void>())
+vi.mock('../components/ActivitySheet.tsx', async original => ({
+  ...(await original<typeof ActivitySheet>()),
+  activitySheet: activity
+}))
 vi.mock('./WorkoutDetailSheet.tsx', () => ({ workoutDetailSheet: detail }))
 
 import { DEF, useStore } from '../store/useStore.ts'
@@ -40,6 +46,19 @@ it('lists the walk of the day under its one workout, where it is asked for', () 
   expect(opened()).toMatch(/Squat A[^R]*Walk40 min$/)
   dayWorkoutsSheet(DAY, [squat])
   expect(detail).toHaveBeenCalledWith(squat)
+})
+
+it('a day without a workout: its one activity itself, or the list of several', () => {
+  const walk = { d: DAY, sport: 'walk', min: 40 }
+  having({ a: walk })
+  dayWorkoutsSheet(DAY, [], true)
+  expect(activity).toHaveBeenCalledWith({ id: 'a' })
+  expect(useUI.getState().sheets).toHaveLength(0)
+  having({ a: walk, b: { ...walk, sport: 'yoga', min: 30 } })
+  dayWorkoutsSheet(DAY, [], true)
+  expect(activity).toHaveBeenCalledTimes(1)
+  expect(opened()).toMatch(/Walk40 min/)
+  expect(opened()).toMatch(/Yoga & pilates30 min/)
 })
 
 it('opens the one workout of a day without any', () => {

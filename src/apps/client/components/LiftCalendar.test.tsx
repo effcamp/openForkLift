@@ -8,8 +8,7 @@ import type { State } from '@forklift/core/model'
 const mocks = vi.hoisted(() => ({
   S: null as unknown as State,
 
-  day: vi.fn<(iso: string, list: object[], withActivities?: boolean) => void>(),
-  plan: vi.fn<(iso: string) => void>()
+  day: vi.fn<(iso: string, list: object[], withActivities?: boolean) => void>()
 }))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: mocks.S })
@@ -18,7 +17,7 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 vi.mock('../store/gym-records.ts', () => ({ useWorkouts: () => mocks.S.workouts }))
-vi.mock('../sheets.tsx', () => ({ dayWorkoutsSheet: mocks.day, dayOverrideSheet: mocks.plan }))
+vi.mock('../sheets.tsx', () => ({ dayWorkoutsSheet: mocks.day }))
 
 import LiftCalendar from './LiftCalendar.tsx'
 
@@ -93,11 +92,10 @@ describe('LiftCalendar', () => {
       expect(line()?.textContent).toBe('Walks and activitiesyesterday')
     })
 
-    it('a tap opens the day, or the workout with it when there was one', () => {
+    it('a tap opens what was done that day, with a workout or without', () => {
       mount([squat], { a: walk, b: { ...walk, d: '2026-12-15' } })
       act(() => rings()[1]?.click())
-      expect(mocks.plan).toHaveBeenCalledWith('2026-12-16')
-      expect(mocks.day).not.toHaveBeenCalled()
+      expect(mocks.day).toHaveBeenCalledWith('2026-12-16', [], true)
       act(() => rings()[0]?.click())
       expect(mocks.day).toHaveBeenCalledWith('2026-12-15', [squat], true)
     })

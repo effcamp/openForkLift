@@ -1,7 +1,7 @@
 import { fmtDate } from '@forklift/core/format'
 import type { Workout } from '@forklift/core/model'
 import { useStore } from '../store/useStore.ts'
-import { ActivityRow } from '../components/ActivitySheet.tsx'
+import { ActivityRow, activitySheet } from '../components/ActivitySheet.tsx'
 import { activitiesOn } from '../lib/activities.ts'
 import { workoutDetailSheet } from './WorkoutDetailSheet.tsx'
 import { WorkoutRow } from './WorkoutRow.tsx'
@@ -14,14 +14,19 @@ function DayActivities({ iso }: { iso: string }) {
 
 /* ============================ calendar ============================ */
 /**
- * What was trained on a day: the workout, or the list to pick from when there were several. `withActivities`: the day's
- * walks and other activities are in the list too.
+ * What was done on a day: the workout, or the list to pick from when there were several. `withActivities`: the day's
+ * walks and other activities count too.
  */
 export function dayWorkoutsSheet(iso: string, list: Workout[], withActivities = false) {
   const [only, second] = list
-  const acts = withActivities && activitiesOn(useStore.getState().S, iso).length > 0
-  if (only && !second && !acts) {
+  const acts = withActivities ? activitiesOn(useStore.getState().S, iso) : []
+  const [act, another] = acts
+  if (only && !second && !act) {
     workoutDetailSheet(only)
+    return
+  }
+  if (act && !another && !only) {
+    activitySheet({ id: act.id })
     return
   }
   ui().openSheet(close => (
@@ -38,7 +43,7 @@ export function dayWorkoutsSheet(iso: string, list: Workout[], withActivities = 
             }}
           />
         ))}
-        {acts && <DayActivities iso={iso} />}
+        {act && <DayActivities iso={iso} />}
       </div>
     </>
   ))
