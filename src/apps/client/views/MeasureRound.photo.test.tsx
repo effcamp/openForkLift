@@ -29,8 +29,11 @@ vi.mock('../lib/label-scan.ts', async importOriginal => ({
   }
 }))
 const HASH: Record<string, string> = { first: 'a', second: 'b' }
+/** The pictures that are being made small, by name, until the test lets them go. */
+const held = new Map<string, Promise<void>>()
 vi.mock('../lib/media-ingest.ts', () => ({
   ingestMediaFile: async (file: File) => {
+    await held.get(file.name)
     if (file.type !== 'image/jpeg') throw Object.assign(new Error('type'), { code: 'type' })
     const hash = (HASH[file.name] ?? 'c').repeat(64)
     const media = { kind: 'image', hash, mime: 'image/webp', size: 3, width: 3, height: 4, at: Date.now() }
@@ -39,6 +42,23 @@ vi.mock('../lib/media-ingest.ts', () => ({
 }))
 const sent = vi.hoisted(() => vi.fn<(o: object) => Promise<void>>(async () => {}))
 vi.mock('../lib/media-sync.ts', async importOriginal => ({ ...(await importOriginal<object>()), syncMedia: sent }))
+// Every picture on its way, from the camera to the spot: how long that takes is the machine's business.
+const onTheWay = vi.hoisted(() => [] as Promise<void>[])
+vi.mock('../components/spot-photo.ts', async importOriginal => {
+  const real = await importOriginal<{ useSpotPhoto: () => { keep: (spot: string, photo: File) => Promise<void> } }>()
+  return {
+    ...real,
+    useSpotPhoto: () => {
+      const was = real.useSpotPhoto()
+      const keep = (spot: string, photo: File) => {
+        const kept = was.keep(spot, photo)
+        onTheWay.push(kept)
+        return kept
+      }
+      return { ...was, keep }
+    }
+  }
+})
 
 import { setPlaceNote } from '@forklift/core/measure-place'
 import type { State } from '@forklift/core/model'
@@ -64,10 +84,21 @@ const button = (host: HTMLElement, text: string) =>
 const click = async (host: HTMLElement, text: string) => {
   const b = button(host, text)
   if (!b) throw new Error(`no button “${text}” in: ${host.textContent}`)
-  await act(async () => {
-    b.click()
-    await new Promise(r => setTimeout(r, 20))
-  })
+  await act(async () => b.click())
+}
+/** Until every picture on its way is where it belongs, or was refused. */
+const landed = () => act(() => Promise.allSettled(onTheWay.splice(0)))
+/** The same, from the button that gets one. */
+const takes = async (host: HTMLElement, text: string) => {
+  await click(host, text)
+  expect(onTheWay).toHaveLength(1)
+  await landed()
+}
+/** Keeps the picture of this name from getting ready. Gives what lets it go. */
+const hold = (name: string) => {
+  let ready = () => {}
+  held.set(name, new Promise(resolve => (ready = resolve)))
+  return () => ready()
 }
 /** The sheet that was opened last. */
 const sheet = () => {
@@ -114,7 +145,10 @@ beforeEach(() => {
   _setMediaStore(createMediaStore({ ...memoryBackend(), persistent: true }))
   seed()
 })
-afterEach(() => {
+afterEach(async () => {
+  // One that is still on its way would arrive in the next test.
+  await landed()
+  held.clear()
   act(() => {
     for (const r of roots) r.unmount()
   })
@@ -132,7 +166,7 @@ it('a picture and a note are kept for the spot, and are there the next time', as
   const place = await sheet()
   typeNote(place, 'At the navel')
   camera.gives = photo('first')
-  await click(place, 'Take a picture')
+  await takes(place, 'Take a picture')
   expect(camera.asked).toEqual(['camera /measurements/round?spot=waist&typed=84.2'])
   expect(kept()?.waist).toMatchObject({ m: { hash: 'a'.repeat(64) }, note: 'At the navel' })
   // on this phone, still to be sent, and the sending is asked for
@@ -149,15 +183,66 @@ it('the first picture stays until somebody replaces it on purpose', async () => 
   await click(host, 'Remember the exact place')
   const place = await sheet()
   camera.gives = photo('first')
-  await click(place, 'From gallery')
+  await takes(place, 'From gallery')
   expect(button(place, 'Take a picture')).toBeUndefined()
   camera.gives = photo('second')
   await click(place, 'Replace the picture')
   expect(place.textContent).toContain('The new picture takes the place of this one.')
   expect(kept()?.waist?.m).toMatchObject({ hash: 'a'.repeat(64) })
-  await click(place, 'Take a picture')
+  await takes(place, 'Take a picture')
   expect(kept()?.waist?.m).toMatchObject({ hash: 'b'.repeat(64) })
   expect(button(place, 'Replace the picture')).toBeTruthy()
+})
+
+it('a picture that is ready after the sheet has gone is kept, with the note that was typed meanwhile', async () => {
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  const ready = hold('first')
+  camera.gives = photo('first')
+  await click(place, 'Take a picture')
+  typeNote(place, 'At the navel')
+  act(() => roots.pop()?.unmount()) // swiped away
+  expect(kept()?.waist).toMatchObject({ note: 'At the navel' })
+  ready()
+  await landed()
+  expect(kept()?.waist).toMatchObject({ m: { hash: 'a'.repeat(64) }, note: 'At the navel' })
+})
+
+it('of two pictures the one taken last stays, also when the other one is ready later', async () => {
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  const ready = hold('first')
+  camera.gives = photo('first')
+  await click(place, 'Take a picture')
+  const slow = onTheWay.splice(0)
+  act(() => roots.pop()?.unmount()) // swiped away, and opened again: there is no picture yet
+  const again = await sheet()
+  camera.gives = photo('second')
+  await takes(again, 'Take a picture')
+  expect(kept()?.waist?.m).toMatchObject({ hash: 'b'.repeat(64) })
+  ready()
+  await act(() => Promise.all(slow))
+  expect(kept()?.waist?.m).toMatchObject({ hash: 'b'.repeat(64) })
+})
+
+it('a picture does not go to another account that was signed in meanwhile', async () => {
+  const account = (id: string) => ({ user: { id }, config: { media: { imageMB: 2, spots: true } } })
+  seed({}, account('u'))
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  const ready = hold('first')
+  camera.gives = photo('first')
+  await click(place, 'Take a picture')
+  act(() => seed({}, account('somebody else')))
+  ready()
+  await landed()
+  expect(kept() ?? {}).toEqual({})
 })
 
 it('no to the camera changes nothing: the note is kept, and the round goes on', async () => {
@@ -185,7 +270,7 @@ it('a file that is no photo is refused, and the picture there was stays', async 
   await click(host, 'Remember the exact place')
   const place = await sheet()
   camera.gives = photo('notes', 'text/plain')
-  await click(place, 'From gallery')
+  await takes(place, 'From gallery')
   expect(useUI.getState().toastMsg).toContain('supported')
   expect(kept() ?? {}).toEqual({})
 })
@@ -198,7 +283,8 @@ it('a photo taken while Android had closed the app goes to the spot it was for, 
   const host = await render(<MeasureRound />, camera.to)
   expect(title(host)).toBe('Waist')
   expect(host.querySelector('input')?.value).toBe('84.2')
-  await act(() => new Promise(r => setTimeout(r, 20)))
+  expect(onTheWay).toHaveLength(1)
+  await landed()
   expect(Object.keys(kept() ?? {})).toEqual(['waist'])
   expect(camera.kept).toBeNull()
 })
