@@ -1,0 +1,223 @@
+// @vitest-environment happy-dom
+/* The picture and the note of where the tape was (#552), used the way a person uses them in the guided round. What the
+   camera gives, or doesn't, is stood in for here; which file is sent when is lib/media-sync.test.js. */
+import { act, type ReactElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+vi.mock('../lib/api.ts', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  api: vi.fn<() => Promise<never>>(() => Promise.reject(new Error('offline'))),
+  beacon: vi.fn<() => void>()
+}))
+const camera = vi.hoisted(() => ({ gives: null as File | null, kept: null as File | null, asked: [] as string[] }))
+vi.mock('../lib/label-scan.ts', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  askPhoto: async (from: string, to: string) => {
+    camera.asked.push(`${from} ${to}`)
+    return camera.gives
+  },
+  keptScan: () => ({ photo: camera.kept, form: null, to: null }),
+  forgetScan: () => {
+    camera.kept = null
+  }
+}))
+const HASH: Record<string, string> = { first: 'a', second: 'b' }
+vi.mock('../lib/media-ingest.ts', () => ({
+  ingestMediaFile: async (file: File) => {
+    if (file.type !== 'image/jpeg') throw Object.assign(new Error('type'), { code: 'type' })
+    const hash = (HASH[file.name] ?? 'c').repeat(64)
+    const media = { kind: 'image', hash, mime: 'image/webp', size: 3, width: 3, height: 4, at: Date.now() }
+    return { media, blobs: [{ hash, blob: new Blob(['pic']), mime: 'image/webp' }], warnings: [] }
+  }
+}))
+const sent = vi.hoisted(() => vi.fn<(o: object) => Promise<void>>(async () => {}))
+vi.mock('../lib/media-sync.ts', async importOriginal => ({ ...(await importOriginal<object>()), syncMedia: sent }))
+
+import type { State } from '@forklift/core/model'
+import { _setMediaStore, createMediaStore, mediaStore, memoryBackend } from '../lib/media-store.ts'
+import { DEF, useStore, type StoreState } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import MeasureRound from './MeasureRound.tsx'
+
+let roots: Root[] = []
+async function render(el: ReactElement, at = '/measurements/round'): Promise<HTMLElement> {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  roots.push(root)
+  await act(async () => root.render(<MemoryRouter initialEntries={[at]}>{el}</MemoryRouter>))
+  return host
+}
+const button = (host: HTMLElement, text: string) =>
+  [...host.querySelectorAll('button')].find(b =>
+    (b.getAttribute('aria-label') ?? b.textContent).trim().startsWith(text)
+  )
+const click = async (host: HTMLElement, text: string) => {
+  const b = button(host, text)
+  if (!b) throw new Error(`no button “${text}” in: ${host.textContent}`)
+  await act(async () => {
+    b.click()
+    await new Promise(r => setTimeout(r, 20))
+  })
+}
+/** The sheet that was opened last. */
+const sheet = () => {
+  const top = useUI.getState().sheets.at(-1)
+  if (!top) throw new Error('no sheet')
+  return render(<>{top.render(() => {})}</>)
+}
+const typeNote = (host: HTMLElement, v: string) => {
+  const field = host.querySelector('textarea')
+  if (!field) throw new Error('no note')
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(field, v)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+const photo = (name: string, type = 'image/jpeg') => new File(['x'], name, { type })
+const kept = () => useStore.getState().S.measureSpots
+const seed = (extra: Partial<State> = {}, rest: Partial<StoreState> = {}) =>
+  useStore.setState({
+    S: Object.assign(
+      structuredClone(DEF) as State,
+      { unit: 'kg', measurements: [], measurementEnabled: ['waist'] },
+      extra
+    ),
+    user: null,
+    config: null,
+    ...rest
+  })
+const title = (host: HTMLElement) => host.querySelector('h1')?.textContent
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('scrollTo', vi.fn())
+  localStorage.clear()
+  sent.mockClear()
+  Object.assign(camera, { gives: null, kept: null, asked: [] })
+  useUI.setState({ sheets: [], toastMsg: '' })
+  _setMediaStore(createMediaStore({ ...memoryBackend(), persistent: true }))
+  seed()
+})
+afterEach(() => {
+  act(() => {
+    for (const r of roots) r.unmount()
+  })
+  roots = []
+  document.body.innerHTML = ''
+  _setMediaStore(null)
+})
+
+it('a picture and a note are kept for the spot, and are there the next time', async () => {
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  expect(host.querySelector('.spot-photo')).toBeNull()
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  typeNote(place, 'At the navel')
+  camera.gives = photo('first')
+  await click(place, 'Take a picture')
+  expect(camera.asked).toEqual(['camera /measurements/round?spot=waist'])
+  expect(kept()?.waist).toMatchObject({ m: { hash: 'a'.repeat(64) }, note: 'At the navel' })
+  // on this phone, still to be sent, and the sending is asked for
+  expect(await mediaStore.get('a'.repeat(64))).toMatchObject({ mime: 'image/webp', pending: true })
+  expect(sent).toHaveBeenCalledWith({ force: true })
+  expect(host.querySelector('.spot-photo')).not.toBeNull()
+  expect(host.querySelector('.mround-note')?.textContent).toBe('At the navel')
+  expect(button(host, 'Change picture or note')).toBeTruthy()
+})
+
+it('the first picture stays until somebody replaces it on purpose', async () => {
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  camera.gives = photo('first')
+  await click(place, 'From gallery')
+  expect(button(place, 'Take a picture')).toBeUndefined()
+  camera.gives = photo('second')
+  await click(place, 'Replace the picture')
+  expect(place.textContent).toContain('The new picture takes the place of this one.')
+  expect(kept()?.waist?.m).toMatchObject({ hash: 'a'.repeat(64) })
+  await click(place, 'Take a picture')
+  expect(kept()?.waist?.m).toMatchObject({ hash: 'b'.repeat(64) })
+  expect(button(place, 'Replace the picture')).toBeTruthy()
+})
+
+it('no to the camera changes nothing: the note is kept, and the round goes on', async () => {
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  typeNote(place, 'At the navel')
+  await click(place, 'Take a picture')
+  expect(kept()?.waist).toMatchObject({ note: 'At the navel' })
+  expect(kept()?.waist).not.toHaveProperty('m')
+  expect(button(place, 'Take a picture')?.disabled).toBe(false)
+  await click(place, 'Done')
+  expect(title(host)).toBe('Waist')
+  const field = host.querySelector('input')
+  if (!field) throw new Error('no field')
+  for (const v of ['84', '84']) {
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, v)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    act(() => host.querySelector('form')?.requestSubmit())
+  }
+  expect(title(host)).toBe('Measured')
+})
+
+it('a file that is no photo is refused, and the picture there was stays', async () => {
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  camera.gives = photo('notes', 'text/plain')
+  await click(place, 'From gallery')
+  expect(useUI.getState().toastMsg).toContain('supported')
+  expect(kept() ?? {}).toEqual({})
+})
+
+it('a photo taken while Android had closed the app goes to the spot it was for, and the round is there', async () => {
+  seed({ measurementEnabled: ['neck', 'waist'] })
+  await click(await render(<MeasureRound />), 'Start')
+  camera.kept = photo('first')
+  const host = await render(<MeasureRound />, '/measurements/round?spot=waist')
+  expect(title(host)).toBe('Waist')
+  await act(() => new Promise(r => setTimeout(r, 20)))
+  expect(Object.keys(kept() ?? {})).toEqual(['waist'])
+  expect(camera.kept).toBeNull()
+})
+
+it('is taken away in the full view, after a question, and leaves the note', async () => {
+  const m = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/webp', size: 3, width: 3, height: 4, at: 1 }
+  seed({ measureSpots: { waist: { m, note: 'At the navel', _ts: 1 } } })
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Your picture of')
+  const viewer = await sheet()
+  await click(viewer, 'Remove')
+  expect(kept()?.waist).toHaveProperty('m')
+  const [sure] = [...viewer.querySelectorAll('.mviewer-ask button')].filter(b => b.textContent === 'Remove')
+  await act(async () => sure?.click())
+  expect(kept()?.waist).toMatchObject({ note: 'At the navel' })
+  expect(kept()?.waist).not.toHaveProperty('m')
+  expect(host.querySelector('.spot-photo')).toBeNull()
+})
+
+it('a server that would not keep the picture is not offered one; the note is', async () => {
+  const media = { imageMB: 2, avatar: true }
+  seed({}, { user: { id: 'u' }, config: { media } } as unknown as Partial<StoreState>)
+  const host = await render(<MeasureRound />)
+  await click(host, 'Start')
+  await click(host, 'Remember the exact place')
+  const place = await sheet()
+  expect(button(place, 'Take a picture')).toBeUndefined()
+  expect(place.textContent).toContain('Your server does not store photos and videos yet.')
+  typeNote(place, 'At the navel')
+  await click(place, 'Done')
+  expect(kept()?.waist).toMatchObject({ note: 'At the navel' })
+})

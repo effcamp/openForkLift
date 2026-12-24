@@ -197,8 +197,13 @@ export function stateMediaRefs(state: unknown): RawRef[] {
   out.push(...olderRefs(state))
   // The profile picture (lib/avatar.ts): avatar = { m } (a preset has no file).
   if (isObj(state.avatar) && isObj(state.avatar.m)) out.push(state.avatar.m)
+  out.push(...placeRefs(state))
   return out
 }
+
+// The pictures of where the tape was (measure-place.ts): measureSpots[<spot>] = { m, note, _ts }.
+const placeRefs = (state: Record<string, unknown>): RawRef[] =>
+  isObj(state.measureSpots) ? Object.values(state.measureSpots).flatMap(e => (isObj(e) && isObj(e.m) ? [e.m] : [])) : []
 
 // What older data still holds: progress photos filed under a day rather than a workout (#557),
 // sounds of one's own (sounds[] = { id, name, m, _ts }), your own photo or video on a built-in
@@ -301,7 +306,12 @@ export function referencedFiles(
  */
 export function uploadableFiles(
   state: unknown,
-  { sets = true, sounds = true, avatar = true }: { sets?: boolean; sounds?: boolean; avatar?: boolean } = {}
+  {
+    sets = true,
+    sounds = true,
+    avatar = true,
+    spots = true
+  }: { sets?: boolean; sounds?: boolean; avatar?: boolean; spots?: boolean } = {}
 ): MediaFile[] {
   const setRefs = new Set(
     isObjLike(state) && Array.isArray(state.workouts) ? (state.workouts as unknown[]).flatMap(setRefsOf) : []
@@ -311,13 +321,16 @@ export function uploadableFiles(
   // The profile picture likewise (media.avatar, v1.4.5): an older server's GC would sweep it, so
   // there it stays on the device that has it.
   const avatarRef = isObjLike(state) && isObj(state.avatar) ? state.avatar.m : null
+  // And the pictures of where the tape was (media.spots, #552).
+  const places = new Set(isObjLike(state) && !spots ? placeRefs(state) : [])
   const refs = stateMediaRefs(state).filter(
     m =>
       isObj(m) &&
       m.local !== true &&
       (sets || !setRefs.has(m)) &&
       (sounds || m.kind !== 'audio') &&
-      (avatar || m !== avatarRef)
+      (avatar || m !== avatarRef) &&
+      !places.has(m)
   )
   return referencedFiles(state, { refs })
 }

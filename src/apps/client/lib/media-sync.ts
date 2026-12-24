@@ -356,7 +356,8 @@ async function planRun(c: Ctx, tk: Ticket, { force = false, retryRejected = fals
   const files = uploadableFiles(st.S, {
     sets: !!cfg.media.sets,
     sounds: !!cfg.media.sounds,
-    avatar: !!cfg.media.avatar
+    avatar: !!cfg.media.avatar,
+    spots: !!cfg.media.spots
   })
   const refs = files.map(f => f.hash)
   // Nothing referenced (a reset, everything deleted) forgets the last run: the same files coming
@@ -537,7 +538,7 @@ async function gcLocked(c: Ctx, tk: Ticket) {
 /* ---------------------------------------------------------------- prefetch */
 
 // The files to have local ahead of time: the plan's and the session's custom media, and the
-// posters of the latest workouts with photos or videos.
+// posters of the latest workouts with photos or videos, and where the tape was at each spot.
 function prefetchWanted(st: StoreState): MediaFile[] {
   const S = st.S
   const ids = new Set<unknown>()
@@ -554,7 +555,9 @@ function prefetchWanted(st: StoreState): MediaFile[] {
     // Your own picture on a planned built-in exercise is what its card shows: fetched early too.
     exMedia: Object.fromEntries(
       Object.entries(S?.exMedia && typeof S.exMedia === 'object' ? S.exMedia : {}).filter(([id]) => ids.has(id))
-    )
+    ),
+    // Where the tape was: a round is measured without a connection too.
+    measureSpots: S?.measureSpots
   }
   const withMedia = (Array.isArray(S?.workouts) ? S.workouts : []).filter(
     w => (Array.isArray(w?.media) && w.media.length) || hasSetMedia(w)
@@ -574,6 +577,7 @@ const prefetchInputsSame = (a: StoreState['S'] | undefined, b: StoreState['S'] |
   a?.active === b?.active &&
   a?.customEx === b?.customEx &&
   a?.exMedia === b?.exMedia &&
+  a?.measureSpots === b?.measureSpots &&
   a?.workouts === b?.workouts
 
 /**

@@ -1,5 +1,5 @@
 {
-  "about": "Which blob hashes a state references. api/media.ts referencedHashes() and frontend/src/lib/media-refs.ts referencedHashes() must both give `expect` (compared as sorted lists) for every `state` here: the server keeps and the client keeps exactly this set. Each of customEx[].media.hash, customEx[].media.poster.hash the same two of every entry of workouts[].media, of every set's own workouts[].entries[].sets[].media (a form video, v1.4.4) of every dayPhotos entry's `m` of every sounds[] entry's `m` (a sound of one's own, v1.4.5) avatar.m (the profile picture, v1.4.5) and every exMedia entry's `m` with its poster (your own photo or video on a built-in exercise, v1.4.5) count on its own when it matches /^[0-9a-f]{64}$/ — deliberately looser than normalizeMediaRef, because this set decides what is kept.",
+  "about": "Which blob hashes a state references. api/media.ts referencedHashes() and frontend/src/lib/media-refs.ts referencedHashes() must both give `expect` (compared as sorted lists) for every `state` here: the server keeps and the client keeps exactly this set. Each of customEx[].media.hash, customEx[].media.poster.hash the same two of every entry of workouts[].media, of every set's own workouts[].entries[].sets[].media (a form video, v1.4.4) of every dayPhotos entry's `m` of every sounds[] entry's `m` (a sound of one's own, v1.4.5) avatar.m (the profile picture, v1.4.5) and every exMedia entry's `m` with its poster (your own photo or video on a built-in exercise, v1.4.5) and every measureSpots entry's `m` with its poster (where the tape was, #552) count on its own when it matches /^[0-9a-f]{64}$/ — deliberately looser than normalizeMediaRef, because this set decides what is kept.",
   "referencedHashes": [
     {
       "name": "no state at all",
@@ -1201,6 +1201,49 @@
       "expect": [
         "1111111111111111111111111111111111111111111111111111111111111111",
         "2222222222222222222222222222222222222222222222222222222222222222"
+      ]
+    },
+    {
+      "name": "pictures of where the tape was, a spot with only a note and malformed ones",
+      "state": {
+        "measureSpots": {
+          "thighLeft": {
+            "m": {
+              "kind": "image",
+              "hash": "3333333333333333333333333333333333333333333333333333333333333333",
+              "mime": "image/webp",
+              "size": 2000,
+              "width": 1200,
+              "height": 1600,
+              "poster": {
+                "hash": "4444444444444444444444444444444444444444444444444444444444444444",
+                "mime": "image/webp",
+                "size": 300,
+                "width": 360,
+                "height": 480
+              },
+              "at": 1
+            },
+            "note": "15 cm above the kneecap",
+            "_ts": 5
+          },
+          "waist": {
+            "note": "At the navel",
+            "_ts": 6
+          },
+          "neck": {
+            "m": {
+              "hash": "nope"
+            },
+            "_ts": 7
+          },
+          "hips": null,
+          "chest": "not an entry"
+        }
+      },
+      "expect": [
+        "3333333333333333333333333333333333333333333333333333333333333333",
+        "4444444444444444444444444444444444444444444444444444444444444444"
       ]
     }
   ]

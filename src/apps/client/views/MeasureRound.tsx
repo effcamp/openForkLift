@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import {
@@ -30,17 +30,22 @@ import {
   withSchedule,
   type RoundSpotView
 } from '@forklift/core/measure-round'
+import { keptPlace } from '@forklift/core/measure-place'
 import { checkinNames, reminderOf } from '@forklift/core/checkin-reminder'
 import { newReadingId } from '@forklift/core/weigh-ins'
 import type { State } from '@forklift/core/model'
 import { everyLabel, saveCheckinReminder } from '../components/CheckinReminder.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { useSpotPhoto } from '../components/spot-photo.ts'
+import { SpotPhoto } from '../components/SpotPlace.tsx'
 import TapeSpot from '../components/TapeSpot.tsx'
 import { Button, NumberField, Row, Section, Switch } from '../components/ui.tsx'
 import { nameIn } from '../lib/a11y-name.ts'
+import { forgetScan, keptScan } from '../lib/label-scan.ts'
 import { revealAboveKeyboard } from '../lib/native-keyboard.ts'
 import { useToday } from '../lib/today.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
+import { spotPlaceSheet } from '../sheets.tsx'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -83,10 +88,22 @@ export default function MeasureRound() {
   // A round keeps the day it was started on, also when midnight comes in between.
   const [day, setDay] = useState(today)
   const spots = roundSpots(S, day)
+  // Taken while Android had closed the app behind its camera: the round goes on at the spot it was for.
+  const [asked] = useSearchParams()
+  const taken = useSpotPhoto()
   const [step, setStep] = useState<Step>(() => {
-    const open = nextOpen(spots)
+    const at = keptScan().photo ? asked.get('spot') : null
+    const open = spots.find(s => s.key === at)?.key ?? nextOpen(spots)
     return open ? { at: 'spot', key: open } : { at: spots.length ? 'done' : 'pick' }
   })
+  const pickUp = useEffectEvent(() => {
+    const { photo } = keptScan()
+    const spot = SPOT_KEYS.find(k => k === asked.get('spot'))
+    if (!photo || !spot) return
+    forgetScan()
+    void taken.keep(spot, photo)
+  })
+  useEffect(() => pickUp(), [])
   // What was just saved, said on the screen that comes after it.
   const [said, setSaid] = useState('')
   // Left open and looked at again the next morning: that is another round.
@@ -238,6 +255,32 @@ function Pick({ S, day, start }: { S: State; day: string; start: (keys: readonly
   )
 }
 
+/** Where the tape goes: the drawing and the words, and what somebody kept of the exact place. */
+function Where({ S, spot }: { S: State; spot: string }) {
+  const how = howOf(spot)
+  const { photo, note } = keptPlace(S, spot)
+  const kept = !!photo || !!note
+  return (
+    <>
+      <div className="mround-pics">
+        {how && <TapeSpot spot={how.picture} side={sideOf(spot)} body={S.body} />}
+        {photo && <SpotPhoto spot={spot} photo={photo} />}
+      </div>
+      <p className="mround-where">{how?.where()}</p>
+      {note && <p className="mround-note">{note}</p>}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="mround-place"
+        icon={kept ? 'pencil' : 'camera'}
+        onClick={() => spotPlaceSheet(spot)}
+      >
+        {kept ? t('Change picture or note') : t('Remember the exact place')}
+      </Button>
+    </>
+  )
+}
+
 /** One spot: where the tape goes, the last value when there is one, and the tries. */
 function Spot({
   S,
@@ -288,7 +331,6 @@ function Spot({
   }
 
   const name = t(spotLabel(spot))
-  const how = howOf(spot)
   const unit = lengthUnitOf(S)
   const last = lastBefore(S, spot, day)
   const keep = (next: readonly number[]) =>
@@ -323,8 +365,7 @@ function Spot({
       <p className="mround-said" aria-hidden="true">
         {said}
       </p>
-      {how && <TapeSpot spot={how.picture} side={sideOf(spot)} body={S.body} />}
-      <p className="mround-where">{how?.where()}</p>
+      <Where S={S} spot={spot} />
       {last && (
         <p className="mround-last">{t('Last time {0}, on {1}', withUnit(S, last.value), fmtDate(last.d, true))}</p>
       )}

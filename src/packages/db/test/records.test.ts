@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { dataIn } from '../units.ts'
 import { withDayEdits } from '../sync.ts'
+import { SYNCED } from '@forklift/core/synced'
 import { splitProfile, joinProfile, liftColumns, patchProfile, placeList } from '../records.ts'
 import { SAMPLE } from './sample.ts'
 
@@ -62,7 +63,8 @@ test('join puts the document back as it was, lists in their order', () => {
     activities: {},
     bodyComp: {},
     weighInsGone: {},
-    measureRounds: {}
+    measureRounds: {},
+    measureSpots: {}
   })
 })
 
@@ -88,6 +90,38 @@ test('the guided rounds of measurements are a record a day, and come back whole'
     ]
   )
   assert.deepEqual(joinProfile(recs.reverse()).measureRounds, measureRounds)
+})
+
+test('where the tape was is a record a spot, and an app that does not know them keeps them', () => {
+  const measureSpots = {
+    thighLeft: {
+      m: { kind: 'image', hash: 'a'.repeat(64), mime: 'image/webp' },
+      note: '15 cm above the kneecap',
+      _ts: 5
+    },
+    'other:upperArmFlexedLeft': { note: 'Where the sleeve ends', _ts: 6 }
+  }
+  const recs = splitProfile({ ...SAMPLE, measureSpots })
+  const mine = recs.filter(r => r.id.startsWith('measureSpots:'))
+  assert.deepEqual(
+    mine.map(r => [r.kind, r.id]),
+    [
+      ['map_entry', 'measureSpots:thighLeft'],
+      ['map_entry', 'measureSpots:other:upperArmFlexedLeft']
+    ]
+  )
+  assert.deepEqual(joinProfile(recs.reverse()).measureSpots, measureSpots)
+  // To a version without the line in synced.ts it is a map like this one: read, and noted again as the same records.
+  const { measureSpots: declaration } = SYNCED
+  try {
+    delete SYNCED.measureSpots
+    const old = joinProfile(recs)
+    assert.deepEqual(old.measureSpots, measureSpots)
+    const again = splitProfile(old, new Set(['measureSpots'])).filter(r => r.id.startsWith('measureSpots'))
+    assert.deepEqual(again.map(r => r.id).sort(), mine.map(r => r.id).sort())
+  } finally {
+    if (declaration) SYNCED.measureSpots = declaration
+  }
 })
 
 test("lifted columns: a workout's day and exercises, a weigh-in's day and weight", () => {
