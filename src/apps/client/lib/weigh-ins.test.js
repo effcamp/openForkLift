@@ -4,7 +4,8 @@ import {
   addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn, readingAt, readingsOf,
   removeWeighIn, restoreWeighIn, settleAll, timeOf, wasRemoved,
 } from '@forklift/core/weigh-ins'
-import { weeklyWeights, weightRate, weighInAt } from '@forklift/core/bodyweight'
+import { weeklyWeights, weighInAt } from '@forklift/core/bodyweight'
+import { weightRate } from '@forklift/core/weight-rate'
 import { bodyCSV, csvCounts } from './export-csv.ts'
 import { convertStateUnit } from '@forklift/core/units'
 
@@ -180,14 +181,13 @@ describe('everything that reads one value per day', () => {
     }
     return s
   }
-  const now = new Date(2026, 9, 21, 22).getTime()
 
   it('weekly means and the trend go by the day\'s value, one point per day', () => {
     const first = S('first'), avg = S('avg'), last = S('last')
-    expect(weightRate(first.bodyweight, { now })).toMatchObject({ enough: true, n: 21 })
-    expect(weightRate(first.bodyweight, { now }).perWeek).toBeCloseTo(-0.7, 5)
-    expect(weightRate(avg.bodyweight, { now }).mean - weightRate(first.bodyweight, { now }).mean).toBeCloseTo(0.5, 5)
-    expect(weightRate(last.bodyweight, { now }).mean - weightRate(first.bodyweight, { now }).mean).toBeCloseTo(1, 5)
+    const [f, a, l] = [first, avg, last].map(s => weightRate(s, '2026-10-21'))
+    expect(f.weekly.perWeek).toBeCloseTo(-0.7, 5)
+    expect(a.change.to.trend - f.change.to.trend).toBeCloseTo(0.5, 5)
+    expect(l.change.to.trend - f.change.to.trend).toBeCloseTo(1, 5)
     expect(weeklyWeights(first.bodyweight, 1).reduce((n, w) => n + w.n, 0)).toBe(21)
   })
 

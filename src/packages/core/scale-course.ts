@@ -6,7 +6,6 @@
 //   - still that large without the one weigh-in that counts most at either end, so that no odd morning decides.
 // Where the numbers come from: docs/design/SCALE.md, "Is it a change?"
 import { bodyDaysOf, type WeighInLog } from './scale-log.ts'
-import { RATE_MIN_SPAN_DAYS, RATE_MIN_WEIGHINS } from './bodyweight.ts'
 import { FAT_CLAMP, firstWeek, heaviest, median, trendAlong, WEIGHT_CLAMP } from './weight-trend.ts'
 import { daysBetween, isDay } from './time.ts'
 import { LB_PER_KG } from './units.ts'
@@ -77,6 +76,15 @@ function scaleDays(log: WeighInLog): Partial<Record<CourseKind, DayValue[]>> {
       (out[k] ??= []).push({ d, v, ours: ours[k] === true })
   return out
 }
+function weightDays(log: WeighInLog): DayValue[] {
+  const perKg = log.unit === 'lb' ? LB_PER_KG : 1
+  return (log.bodyweight ?? []).flatMap(b =>
+    b && isDay(b.d) && Number(b.w) > 0 ? [{ d: b.d, v: Number(b.w) / perKg, ours: true }] : []
+  )
+}
+
+/** The course of the weight in kg, typed in or from a scale; the same one as in allCourses. */
+export const weightCourse = (log: WeighInLog): CoursePoint[] => withTrend(weightDays(log), COURSE_RULES.weight.clamp)
 
 /** The course of each value that a scale gave, oldest first, or of only these `kinds`. Empty without a scale. */
 export function scaleCourses(log: WeighInLog, kinds?: readonly BodyKind[]): Courses {
@@ -91,10 +99,7 @@ export function scaleCourses(log: WeighInLog, kinds?: readonly BodyKind[]): Cour
 export function allCourses(log: WeighInLog, heightCm?: number | null): Courses {
   const days = scaleDays(log)
   if (!Object.keys(days).length) return {}
-  const perKg = log.unit === 'lb' ? LB_PER_KG : 1
-  const weight: DayValue[] = (log.bodyweight ?? []).flatMap(b =>
-    b && isDay(b.d) && Number(b.w) > 0 ? [{ d: b.d, v: Number(b.w) / perKg, ours: true }] : []
-  )
+  const weight = weightDays(log)
   const kgOn = new Map(weight.map(x => [x.d, x.v]))
   const lean = new Map((days.lean ?? []).map(x => [x.d, x]))
   for (const f of days.fat ?? []) {
@@ -120,6 +125,9 @@ export function allCourses(log: WeighInLog, heightCm?: number | null): Courses {
 
 /* ---------- is it a change? ---------- */
 
+/** Fewer weigh-ins, or closer together, say nothing. */
+const MIN_WEIGHINS = 6
+const MIN_SPAN_DAYS = 10
 /** So many of the latest weigh-ins say how far somebody's own scatter. */
 const LATEST = 60
 /** A trend that moved less than this many scatters may not have moved at all: with it one steady weight in 10 at most is
@@ -191,12 +199,11 @@ export function changeSince(
     const other = (old ? last.trend : (trend.at(-1) ?? 0)) - (trend[at] ?? 0)
     if (Math.sign(other) === Math.sign(delta) && Math.abs(other) > limit) return true
     const [a, b] = [rest[at]?.d, rest.at(-1)?.d]
-    const near = (x: ISODate | undefined, y: ISODate) =>
-      x !== undefined && Math.abs(daysBetween(x, y)) <= RATE_MIN_SPAN_DAYS
+    const near = (x: ISODate | undefined, y: ISODate) => x !== undefined && Math.abs(daysBetween(x, y)) <= MIN_SPAN_DAYS
     return near(a, first.d) && near(b, last.d) ? false : null
   }
   const beyond = (): boolean | null => {
-    if (own.length < RATE_MIN_WEIGHINS || daysBetween(first.d, last.d) < RATE_MIN_SPAN_DAYS) return null
+    if (own.length < MIN_WEIGHINS || daysBetween(first.d, last.d) < MIN_SPAN_DAYS) return null
     if (Math.abs(delta) <= limit) return false
     // The line begins in the middle of the first week, so in a range from about then on each of that week's counts.
     const early = daysBetween(own[0]?.d ?? first.d, first.d) < BEGINNING_DAYS ? firstWeek(own).map((_, i) => i) : []

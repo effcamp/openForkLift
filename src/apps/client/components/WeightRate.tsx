@@ -1,24 +1,26 @@
-// The weekly rate under the body-weight chart (#759), on Home and in Stats: the trend through the
-// last three weeks of weigh-ins (core/bodyweight.ts weightRate), in the profile's unit and in
-// percent of body weight, and, with a corridor set, whether it is on pace. Tapping it sets the
-// corridor. Without one and without enough weigh-ins it stays out of the way.
+// The weekly rate under the body-weight chart (#759), on Home and in Stats: how fast the weight moves, in the profile's
+// unit and in percent of body weight, and, with a corridor set, whether it is on pace. Without a real change it says that
+// instead, in the words of the scale's page (core/weight-rate.ts, #592). Tapping it sets the corridor. Without one and
+// without enough weigh-ins it stays out of the way.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { useWeighIns } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, dateLocale } from '@forklift/core/i18n'
 import {
+  RATE_DAYS,
   weightRate,
   rateCorridor,
   rateStatus,
-  type BwEntry,
   type RateCorridor,
   type RateGoal,
   type WeightRate as Rate
-} from '@forklift/core/bodyweight'
+} from '@forklift/core/weight-rate'
+import { changeText } from '../lib/scale-course.ts'
+import { weightUnitOf } from '../lib/food-body.ts'
+import { useToday } from '../lib/today.ts'
 import Icon from './Icon.tsx'
 import { Button, NumberField, Segmented } from './ui.tsx'
-import type { State } from '@forklift/core/model'
+import type { State, WeightUnit } from '@forklift/core/model'
 
 // Two decimals, signed: a lean bulk is +0.2 kg a week, and one decimal would round half of it away.
 const signed = (v: number) =>
@@ -29,7 +31,6 @@ const size = (v: number) => new Intl.NumberFormat(dateLocale(), { maximumFractio
 
 type RateDir = RateCorridor['dir']
 const corridorOf = (goal: unknown) => rateCorridor(goal as RateGoal | null | undefined)
-const rateOf = (bodyweight: unknown) => weightRate(bodyweight as BwEntry[] | undefined)
 
 const STATUS: Record<string, { text: (dir?: RateDir) => string; color: string } | undefined> = {
   in: { text: () => t('On pace'), color: 'var(--acc-ink)' },
@@ -41,23 +42,30 @@ const STATUS: Record<string, { text: (dir?: RateDir) => string; color: string } 
   off: { text: () => t('Outside your range'), color: 'var(--gold-ink)' }
 }
 
-export const rateText = (rate: Extract<Rate, { enough: true }>, unit: string | undefined): string =>
-  t('Trend {0} a week ({1})', signed(rate.perWeek) + ' ' + unit, signed(rate.pct) + ' %')
+/** What the line says, and the sheet behind it. */
+function rateText({ change, weekly }: Rate, unit: WeightUnit): string {
+  if (weekly) return t('Trend {0} a week ({1})', signed(weekly.perWeek) + ' ' + unit, signed(weekly.pct) + ' %')
+  return typeof change?.beyond === 'boolean'
+    ? (changeText('weight', change, unit, true) ?? '')
+    : t('Not enough to tell yet. It takes a few more weigh-ins, spread over the next days.')
+}
+
+function useRate({ bodyweight, ...S }: State) {
+  const unit = weightUnitOf(S)
+  const today = useToday()
+  return { unit, rate: useMemo(() => weightRate({ bodyweight, unit }, today), [bodyweight, unit, today]) }
+}
 
 export default function WeightRate({ S }: { S: State }) {
-  const rate = useMemo(() => rateOf(S.bodyweight), [S.bodyweight])
+  const { rate, unit } = useRate(S)
   const corridor = corridorOf(S.rateGoal)
-  if (!rate.enough && !corridor) return null
+  if (typeof rate.change?.beyond !== 'boolean' && !corridor) return null
   const status = rateStatus(rate, S.rateGoal as RateGoal | undefined)
   const shown = status ? STATUS[status] : undefined
   return (
     <button type="button" className="bw-rate small" onClick={rateGoalSheet} aria-label={t('Weekly rate')}>
       <Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)' }} />
-      <span className="bw-rate-t">
-        {rate.enough
-          ? rateText(rate, S.unit)
-          : t('A few more weigh-ins, spread over the next days, and you get a weekly trend.')}
-      </span>
+      <span className="bw-rate-t">{rateText(rate, unit)}</span>
       {shown && <b style={{ color: shown.color }}>{shown.text(corridor?.dir)}</b>}
       <Icon name="chevronRight" className="dim" style={{ fontSize: 'var(--fs-caption2)', marginInlineStart: 'auto' }} />
     </button>
@@ -66,7 +74,7 @@ export default function WeightRate({ S }: { S: State }) {
 
 function RateGoalSheet({ close }: { close: () => void }) {
   const S: State = useStore(s => s.S)
-  const rate = rateOf(useWeighIns())
+  const { rate, unit: weightUnit } = useRate(S)
   const had = corridorOf(S.rateGoal)
   const [dir, setDir] = useState<RateDir>(had?.dir || 'lose')
   const [by, setBy] = useState<'%' | 'w'>(had?.by || '%')
@@ -89,14 +97,13 @@ function RateGoalSheet({ close }: { close: () => void }) {
       <h3>{t('Weekly rate')}</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
         {t(
-          'The trend through your weigh-ins of the last 3 weeks, so one salty dinner does not move it. Give it a range and the card tells you whether you are on pace.'
+          'The trend through your weigh-ins of the last {0} days, so one salty dinner does not move it. There is a weekly number only while your weight changes by more than your weigh-ins scatter anyway. Give it a range and the card tells you whether you are on pace.',
+          RATE_DAYS
         )}
       </div>
-      {rate.enough && (
-        <div className="small" style={{ marginBottom: 12 }}>
-          <b>{rateText(rate, S.unit)}</b>
-        </div>
-      )}
+      <div className="small" style={{ marginBottom: 12 }}>
+        <b>{rateText(rate, weightUnit)}</b>
+      </div>
       <Segmented
         value={dir}
         onChange={setDir}
