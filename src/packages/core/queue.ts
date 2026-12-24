@@ -15,6 +15,8 @@
 //     rotationId?: string   set only by the in-app rotation editor (rotation.ts): this pass
 //                           is managed here and refills itself when complete. A planner's queue
 //                           omits it and is never rewritten by the app.
+//     from?: {id: ms}       only on a part of such a loop: the clock of the DONE RULE per routine,
+//                           `since` for one it does not name (rotation.ts, "TRAINED AHEAD").
 //   }
 //
 // The app writes `S.queue` itself only for the in-app rotation feature (rotation.ts, marked
@@ -31,6 +33,8 @@
 // was picked for it, unless that routine was trained in the pin's own calendar week (the
 // profile's week start), on or before its day. Such a pin is not an active pin for the floating
 // rule (the pass has nothing left of it to skip); it is read through pinState with the pin's date.
+// In this app's own loop a finish takes the plan it fulfils early away (rotation.ts fulfilPlan), so
+// there a pin that is left stands until its own day has trained it, whatever else its week held.
 // Pins change which session is NEXT, never what counts as DONE, so weekTally, the reminders'
 // tally and whatever a planner reads back are untouched.
 //
@@ -62,7 +66,9 @@ export interface LiveQueue extends Queue {
   startsOn: string
 }
 /** What the queue reads of the profile. */
-export type QueueState = Pick<State, 'workouts' | 'routines' | 'week' | 'dayPlan' | 'weekStart'> & { queue?: unknown }
+export type QueueState = Pick<State, 'workouts' | 'routines' | 'week' | 'dayPlan' | 'weekStart' | 'rotation'> & {
+  queue?: unknown
+}
 /** One session of the progress row (queueView). */
 export interface QueueItem {
   id: string
@@ -123,10 +129,20 @@ export const queueOf = (S: QueueState | null | undefined): LiveQueue | null => {
   return { ...q, ids, startsOn }
 }
 
+/** Since when a workout counts for the routine `id` in this pass, by the clock. */
+export const countsSince = (q: Queue, id: string): number => {
+  const own = q.from?.[id]
+  return typeof own === 'number' && own > 0 ? own : (q.since ?? 0)
+}
+
+/** Whether the pass is one this app manages: a part of the profile's own loop (rotation.ts, OWNERSHIP). */
+export const isOwnPass = (S: { rotation?: State['rotation'] } | null | undefined, q: Queue | null): boolean =>
+  !!q?.rotationId && q.rotationId === S?.rotation?.id
+
 // The DONE RULE for one workout and one session, as of `today` — `isDone` asks it across the log.
 const countsFor = (S: QueueState, q: LiveQueue, w: QueueWorkout, id: string, today: string): boolean =>
   routineIdsOf(w).includes(id) &&
-  (((q.since ?? 0) > 0 && (w.start ?? 0) >= (q.since ?? 0)) ||
+  ((countsSince(q, id) > 0 && (w.start ?? 0) >= countsSince(q, id)) ||
     (q.strict !== true &&
       textOf(w.d || '') >= q.startsOn &&
       textOf(w.d || '') <= today &&
@@ -172,8 +188,15 @@ const activePins = (S: QueueState, remaining: readonly string[], today: string):
 const nextOn = (S: QueueState, remaining: readonly string[], on: string, today: string): string | null => {
   const pins = activePins(S, remaining, today)
   const here = pins.find(p => p.iso === on)
-  if (here) return here.id
-  return remaining.find(id => !pins.some(p => p.id === id)) ?? null
+  return here ? here.id : unpinned(remaining, pins)
+}
+const unpinned = (remaining: readonly string[], pins: readonly { id: string }[]): string | null =>
+  remaining.find(id => !pins.some(p => p.id === id)) ?? null
+
+/** The session that comes up on a day nothing is set for: the first undone one that has no day of its own. */
+export function floatingNext(S: QueueState, today: string): string | null {
+  const remaining = queueRemaining(S, today)
+  return unpinned(remaining, activePins(S, remaining, today))
 }
 
 /**
@@ -203,8 +226,9 @@ export function pinState(
   if (!q || !id || !q.ids.includes(id)) return null
   if (!isDone(S, q, id, today)) return 'open'
   if (!iso || iso < today) return 'done'
-  // Planned for today or later: fulfilled only by training it in that day's own week, up to the day.
-  const from = weekKey(iso, weekStartOf(S))
+  // Planned for today or later: fulfilled only by training it in that day's own week, up to the day. In this app's own
+  // loop a finish has already taken away the plan it fulfilled early, so there only the day itself counts.
+  const from = isOwnPass(S, q) ? iso : weekKey(iso, weekStartOf(S))
   return S.workouts.some(w => textOf(w.d || '') >= from && textOf(w.d || '') <= iso && routineIdsOf(w).includes(id))
     ? 'done'
     : 'open'

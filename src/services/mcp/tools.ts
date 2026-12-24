@@ -22,6 +22,7 @@ import {
   workoutAt
 } from '@forklift/core/history'
 import { queueView, queueNext, pinState } from '@forklift/core/queue'
+import { comingDays, daysOfLoop } from '@forklift/core/coming-days'
 import { exOr, withCustom, allExercises, searchScore, CATEGORIES } from '@forklift/core/exercises'
 import { hiddenIds } from '@forklift/core/exercise-hiding'
 import { isWarmupRow, isFailureSet } from '@forklift/core/workout-model'
@@ -358,6 +359,7 @@ export const getWeekPlan = defineTool({
       ([] as string[]).concat(week[d] ?? []).filter(id => routines.some(x => x.id === id))
     const todayIds = effectiveRoutineIds(S, isoToday, isoToday)
     const view = queueView(S, isoToday)
+    const open = new Set((daysOfLoop(S) ? comingDays(S, isoToday) : []).filter(d => d.kind === 'open').map(d => d.iso))
     // How a date's plan was decided — the same precedence as effectiveRoutineIds, named.
     const plannedBy = (iso: string, ids: string[]) => {
       const ov = S.dayPlan?.[iso]
@@ -366,7 +368,9 @@ export const getWeekPlan = defineTool({
       if (pin === 'open') return 'pinned'
       if (!pin && ov && routines.some(x => x.id === ov)) return 'override'
       if (ids.length && queueNext(S, iso, isoToday) === ids[0]) return 'coach'
-      return ids.length ? 'weekday' : 'rest'
+      if (ids.length) return 'weekday'
+      // A loop has no weekdays: a day with nothing set is open, not a rest day.
+      return open.has(iso) ? 'open' : 'rest'
     }
     const days = Array.from({ length: 7 }, (_, i) => {
       const iso = addDays(isoToday, i)

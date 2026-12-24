@@ -19,6 +19,7 @@ import { nameIn, said } from '../lib/a11y-name.ts'
 import { dayAssignSheet, confirmSheet, menuPopover, menuSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import LiftCalendar from '../components/LiftCalendar.tsx'
+import ComingDays from '../components/ComingDays.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button, Row, Section, Segmented } from '../components/ui.tsx'
 import SwipeRow from '../components/SwipeRow.tsx'
@@ -44,6 +45,7 @@ import {
   sequenceOf,
   isSimpleSequence,
   segmentAt,
+  trainedAhead,
   REST
 } from '@forklift/core/rotation'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
@@ -361,6 +363,17 @@ function newRoutine(nav: NavigateFunction) {
   nav('/plan/r/' + r.id)
 }
 
+/** The places after the running part of a loop whose routine was trained already: the next one of each (core/rotation.ts). */
+function aheadRows(S: State, seq: string[], seg: ReturnType<typeof segmentAt>): Set<number> {
+  if (!seg) return new Set()
+  return new Set(
+    trainedAhead(S).map(id => {
+      const later = seq.indexOf(id, seg.start + seg.ids.length)
+      return later < 0 ? seq.indexOf(id) : later
+    })
+  )
+}
+
 /** The loop the Schedule edits, the pass running through it, and who owns it. */
 function loopOf(S: State) {
   /* What it shows is the live pass when there is one, otherwise the saved sequence — S.rotation
@@ -381,7 +394,7 @@ function loopOf(S: State) {
   const external = !!liveQ && !managed
   const recovery = queueRecovery(S)
   const qv = liveQ ? queueView(S, todayISO()) : null
-  return { liveQ, looped, seq, seg, seqLabel, external, recovery, qv }
+  return { liveQ, looped, seq, seg, seqLabel, external, recovery, qv, ahead: aheadRows(S, seq, seg) }
 }
 type Loop = ReturnType<typeof loopOf>
 type Reorder = ReturnType<typeof useListReorder<HTMLDivElement>>
@@ -454,10 +467,10 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
 
   const setSeq = (ids: string[]) =>
     update(s => {
-      // Emptying the sequence stops the pass but stays on Rotation with an empty loop ('No rotation
+      // Emptying the sequence, or leaving only rest days in it, stops the pass but stays on Rotation with an empty loop ('No rotation
       // yet'), so taking out the last routine to swap it for another never throws you onto the
       // weekday grid. Leaving the rotation is the ⋯ menu's job.
-      if (ids.length) saveRotation(s, ids, seqLabel)
+      if (ids.some(id => id !== REST)) saveRotation(s, ids, seqLabel)
       else {
         stopPass(s)
         if (s.rotation) s.rotation = { ...s.rotation, sequence: [] }
@@ -606,13 +619,12 @@ function LoopView({ S, L, routines, editLoop, setEditLoop, setSeq, reorder, upda
   const { seq, external } = L
   const takeOut = (at: number) => takeOutOfLoop(at, setSeq, seq, L.seqLabel)
   const addToSeq = () => addToLoopSheet(seq, routines, setSeq)
-  // A loop rarely changes, so what changes it (adding, the order and taking one out, starting over)
-  // shares one menu, and its rows do nothing on a hold or a swipe until Edit.
+  // Edit is in sight (#586), and adding is in there too. The menu holds adding and starting over; the rows do
+  // nothing on a hold or a swipe until Edit.
   const firstName = routines.find(r => r.id === seq.find(id => id !== REST))?.name ?? ''
   const openLoopMenu = (e: MouseEvent<HTMLButtonElement>) =>
     menuPopover(e.currentTarget, t('Loop options'), [
       { icon: 'plus', label: t('Add'), disabled: !routines.length, onClick: addToSeq },
-      { icon: 'pencil', label: t('Edit'), onClick: () => setEditLoop(true) },
       !!L.liveQ && {
         icon: 'reset',
         label: t('Start the loop over'),
@@ -624,6 +636,7 @@ function LoopView({ S, L, routines, editLoop, setEditLoop, setSeq, reorder, upda
 
   return (
     <div className="rotation">
+      {seq.length > 0 && !external && <ComingDays S={S} />}
       <div className="row between plan-sec-h">
         <h4 className="sec">
           {t('The loop')}
@@ -646,6 +659,9 @@ function LoopView({ S, L, routines, editLoop, setEditLoop, setSeq, reorder, upda
           />
         )}
       </div>
+      {seq.length > 0 && !editing && (
+        <p className="sect-f loop-how">{t('Whenever you train, the next one not done comes up, whatever the day.')}</p>
+      )}
       {seq.length ? (
         <div className="list plan-loop" ref={reorder.listRef}>
           {seq.map((id, i) => (
@@ -728,28 +744,46 @@ function LoopActions({
           {t('Add')}
         </Button>
       ) : editLoop ? (
-        <button className="plan-textbtn" onClick={() => setEditLoop(false)}>
-          {t('Done')}
-        </button>
+        <>
+          <Button
+            size="sm"
+            variant="tinted"
+            icon="plus"
+            aria-label={t('Add a routine or a rest day')}
+            disabled={noRoutines}
+            onClick={addToSeq}
+          >
+            {t('Add')}
+          </Button>
+          <button className="plan-textbtn" onClick={() => setEditLoop(false)}>
+            {t('Done')}
+          </button>
+        </>
       ) : (
-        <button
-          className="iconbtn"
-          onClick={openLoopMenu}
-          aria-label={t('Loop options')}
-          aria-haspopup="dialog"
-          title={t('Loop options')}
-        >
-          <Icon name="more" />
-        </button>
+        <>
+          <button className="plan-textbtn" aria-label={t('Edit the loop')} onClick={() => setEditLoop(true)}>
+            {t('Edit')}
+          </button>
+          <button
+            className="iconbtn"
+            onClick={openLoopMenu}
+            aria-label={t('Loop options')}
+            aria-haspopup="dialog"
+            title={t('Loop options')}
+          >
+            <Icon name="more" />
+          </button>
+        </>
       )}
     </div>
   )
 }
 
 // In a loop with rests or repeats the pass is the running segment: only its rows have a state, the
-// rest of the loop is still ahead.
-function loopItemAt({ seg, qv }: Loop, i: number): QueueItem | null | undefined {
+// rest of the loop is still ahead, but for what was trained out of order.
+function loopItemAt({ seg, qv, ahead }: Loop, i: number): QueueItem | null | undefined {
   if (!seg) return qv?.items[i]
+  if (ahead.has(i)) return { state: 'done' }
   return i >= seg.start && i < seg.start + seg.ids.length ? qv?.items[i - seg.start] : null
 }
 

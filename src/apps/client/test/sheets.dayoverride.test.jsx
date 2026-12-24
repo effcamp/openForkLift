@@ -124,6 +124,47 @@ describe('Day sheet list in a coach week', () => {
     } finally { useStore.setState(s => ({ S: { ...s.S, rotation: null } })) }
   })
 
+  // #586: a loop has no weekly plan. A day of it is set, or open, and the next one of the loop is no plan.
+  describe('a day of your own loop', () => {
+    const mine = (over = {}) =>
+      setS({ queue: { ...queue, ids: ['d1'], rotationId: 'r1' }, rotation: { id: 'r1', sequence: ['d1', 'rest', 'd2'], label: '', at: 0 }, ...over })
+    const open = iso => { dayOverrideSheet(iso); return renderTop() }
+    const pick = (host, name) => { act(() => { rowOf(host, name).click() }) }
+    const checked = host => [...host.querySelectorAll('.item')].filter(i => i.querySelector('.accent')).map(i => i.querySelector('.tt').textContent)
+    afterEach(() => useStore.setState(s => ({ S: { ...s.S, rotation: null } })))
+
+    it('open: nothing is checked, not even a rest, and the whole loop can be picked', () => {
+      mine()
+      const host = open(daysFromToday(3))
+      expect(header(host)).toBe('Pick a rest or a routine for this day. Left open, you train what is next in the loop.')
+      expect(lists(host)).toEqual([['Rest day'], ['US W1 D1', 'US W1 D2'], ['Core']])
+      expect(checked(host)).toEqual([])
+      expect(rowOf(open(todayISO()), 'US W1 D1').querySelector('.ss').textContent).toBe('Next in the loop')
+    })
+
+    it('a rest set in advance is checked, and can be left open again', () => {
+      const day = daysFromToday(3)
+      mine()
+      pick(open(day), 'Rest day')
+      expect(useStore.getState().S.dayPlan).toEqual({ [day]: 'rest' })
+      const host = open(day)
+      expect(header(host)).toMatch(/^This day is set\./)
+      expect(checked(host)).toEqual(['Rest day'])
+      pick(host, 'Leave it open')
+      expect(useStore.getState().S.dayPlan).toEqual({})
+      expect(useUI.getState().toastMsg).toBe(fmtDate(day) + ' is open again')
+    })
+
+    it('a routine of a later part is set for its day, and the other days name that day', () => {
+      const day = daysFromToday(3)
+      mine()
+      pick(open(day), 'US W1 D2')
+      expect(useStore.getState().S.dayPlan).toEqual({ [day]: 'd2' })
+      expect(checked(open(day))).toEqual(['US W1 D2'])
+      expect(rowOf(open(todayISO()), 'US W1 D2').querySelector('.ss').textContent).toBe(fmtDate(day, true))
+    })
+  })
+
   it('picking a coach row pins that session to the day', () => {
     const friday = daysFromToday(2)
     setS()

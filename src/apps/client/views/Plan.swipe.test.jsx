@@ -56,10 +56,7 @@ function swipe(target, x0, x1) {
   click(target)
   act(() => vi.advanceTimersByTime(800))
 }
-const editLoop = () => {
-  click(host.querySelector('button[aria-label="Loop options"]'))
-  act(() => { menu.items.find(i => i.label === 'Edit').onClick() })
-}
+const editLoop = () => click(host.querySelector('button[aria-label="Edit the loop"]'))
 const takeOut = name => { editLoop(); click(host.querySelector(`button.plan-minus[aria-label="Remove ${name}"]`)) }
 const undo = () => act(() => useUI.getState().runToastAction())
 

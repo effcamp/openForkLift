@@ -15,7 +15,7 @@ import { isGymSplit, brandAt } from '@forklift/core/gym-split'
 import { exerciseMuscleSnapshot } from '@forklift/core/muscles'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from '@forklift/core/finish-workout'
 import { reopenRecord, saveReopen, readReopen, applyReopen } from '../lib/forgotten-workout.ts'
-import { refillAfter, restartOnRedo } from '@forklift/core/rotation'
+import { fulfilPlan, refillAfter, restartOnRedo } from '@forklift/core/rotation'
 import { routineAdditions } from '../lib/session-routines.ts'
 import { uid } from '@forklift/core/format'
 import { backfillEnd, completeBackfill } from '@forklift/core/backfill'
@@ -204,6 +204,9 @@ function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
     // A rotation pass this app manages starts its next pass the moment the last session lands
     // (core/rotation.ts). A planner's queue is left alone: it completes and waits for its writer.
     // A session redone first starts the pass over from it.
+    // A routine trained before the day it was planned for is done: that day is open again. Not for a correction of
+    // a workout that was logged before.
+    if (A.backfill?.replaceId == null) fulfilPlan(s, w)
     restartOnRedo(s, w)
     refillAfter(s, w)
   })

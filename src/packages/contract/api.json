@@ -169,7 +169,7 @@
 "progDefault": {"type":"string"},
 "programme": {"anyOf":[{"type":"null"},{"type":"object","properties":{"bump":{"type":"number"},"cycle":{"type":"number"},"id":{"type":"string"},"pausedOn":{"type":"string"},"saved":{"anyOf":[{"type":"null"},{"type":"object","properties":{"pass":{"type":"boolean"},"rotation":{"anyOf":[{"type":"null"},{"type":"object","properties":{"at":{"type":"number"},"id":{"type":"string"},"label":{"type":"string"},"sequence":{"type":"array","items":{"type":"string"}}},"required":["id","label","sequence"]}]},"scheduleMode":{"anyOf":[{"type":"null"},{"type":"string"}]},"week":{"type":"object","additionalProperties":{"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"string"},{"type":"undefined"}]}}}}]},"startedOn":{"type":"string"}}}]},
 "programmes": {"type":"object"},
-"queue": {"anyOf":[{"type":"null"},{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}},"label":{"type":"string"},"rotationId":{"type":"string"},"since":{"type":"number"},"startsOn":{"type":"string"},"strict":{"type":"boolean"}},"required":["ids"]}]},
+"queue": {"anyOf":[{"type":"null"},{"type":"object","properties":{"from":{"type":"object","additionalProperties":{"type":"number"}},"ids":{"type":"array","items":{"type":"string"}},"label":{"type":"string"},"rotationId":{"type":"string"},"since":{"type":"number"},"startsOn":{"type":"string"},"strict":{"type":"boolean"}},"required":["ids"]}]},
 "recap": {"type":"boolean"},
 "recapSeen": {"anyOf":[{"type":"null"},{"type":"string"}]},
 "recoveryHint": {"type":"boolean"},

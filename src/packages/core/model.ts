@@ -685,6 +685,9 @@ export interface Queue {
   label?: string
   strict?: boolean
   rotationId?: string
+  /** For a loop that runs in parts: since when (ms) a workout counts for each of its routines, also those of a later part
+      (rotation.ts, "TRAINED AHEAD"). A routine that is not in it counts since `since`. */
+  from?: Record<string, number>
   [key: string]: unknown
 }
 
