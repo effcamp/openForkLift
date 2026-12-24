@@ -21,7 +21,7 @@ Each category is **Off**, **See** or **Change directly**:
 | Body weight | weigh-ins, goal weight, weekly rate. What a scale measured with a weigh-in (body fat, water, muscle) comes with it only when Body measurements is allowed as well | Change directly |
 | Body measurements | check-ins, your own fields, and the single tries of a guided round | Change directly |
 | Notes | day notes, standing exercise notes | See |
-| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (the diary only) |
+| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (diary entries, and creating and changing recipes) |
 | Problem reports and app usage | what you reported from the app, screenshots included ([PROBLEM_REPORTS.md](PROBLEM_REPORTS.md)), and how often its screens and buttons are used ([USAGE_STATS.md](USAGE_STATS.md)) | Change directly (closing one) |
 | Health data | everything the phone sent from Health Connect ([HEALTH_DATA.md](HEALTH_DATA.md)) but cycle tracking, with its history: heart rate, sleep, steps, energy, workouts, weight and body measurements, blood pressure and glucose, food and notes from other apps | See |
 | Cycle tracking | what the phone sent about your cycle: periods, flow, ovulation tests, cervical mucus, basal temperature, sexual activity | See |
@@ -33,6 +33,11 @@ connection from before they existed does not have them.
 Nutrition is not in the profile document: it has its own procedures (below). What they answer keeps
 to the other categories too: the day's note comes only with Notes, the weight goal, pace and trend behind
 the check-in only with Body weight, the lifts beside it only with Workouts. Your sex, age and height are in none of these (a height that another app wrote is in Health data).
+
+**What Nutrition at Change directly covers.** It logs, changes and deletes diary entries, and creates and changes
+recipes. It never deletes a recipe and never touches foods, targets, check-ins or supplements: those stay in the app.
+Recipes came later than the diary (#576), and a token or connection that already had Change directly got them without being
+asked again. See stays read only. To take it back, end the token or connection in Settings and make one with See.
 
 Settings such as units, the week start and progression defaults ride along with any token that
 sees anything (they are needed to read the rest the way the app does) and are never writable. All weights in
@@ -66,10 +71,12 @@ Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
 | `tokenFood.nutrients` | vitamins and minerals over a range against the reference |
 | `tokenFood.search` | foods of the catalogue on your server; nothing goes online |
 | `tokenFood.library` | recent foods, saved meals and recipes |
+| `tokenFood.recipe` | one recipe: ingredients with amounts, nutrition of all of it and of a serving |
 | `tokenFood.match` | a meal in words as foods and amounts (a POST; it stores nothing) |
 | `tokenFood.log` | logs foods, recipes, saved meals and quick entries into one meal, all or nothing (Change directly) |
 | `tokenFood.update` | an entry's amount, or the meal or day it is in (Change directly) |
 | `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
+| `tokenFood.writeRecipe` | creates a recipe or, with its `id`, changes one (Change directly) |
 
 Health (`src/services/api/trpc/token-health.ts`), for a token that holds Health data or Cycle tracking: `tokenHealth.overview`,
 `.days`, `.day`, `.samples`, `.records`, and the file `GET /api/health-records/export`. What they take and answer, with
@@ -81,7 +88,16 @@ the usage counts with `tokenReports.usage` (`days`, 30 if left out).
 
 `tokenFood.log` with `dryRun` saves nothing and answers what it would log. With a `key`, a call sent
 again is done once. Each save counts as one write (below), however many foods it holds; a dry run
-is none. Targets, check-in decisions, foods, recipes and supplements are changed in the app only.
+is none. Targets, check-in decisions, foods and supplements are changed in the app only.
+
+`tokenFood.writeRecipe` always goes in two steps. With `dryRun` it saves nothing and answers the recipe it
+would save, its `lines` and a `digest`. The save is the same call with that `digest` instead of `dryRun`, and
+is a `409 changed` when the recipe or a food in it was edited since. Give it a `key` too, so that a save sent
+again is done once. An ingredient is a `foodId` with `amount` and `unit`, or a `text` such as "2 cups rolled
+oats", matched to a food by the server's search as in the app's recipe import. A line with no food or no
+amount has a `problem`, there is no `digest` then, and a save is a `422 unplaced`. When changing a recipe,
+what is left out stays, `ingredients` replaces the whole list, and days it was logged on keep their values. No
+page is fetched from the internet: send the ingredients.
 
 Without a tRPC client they are plain HTTP. The answer is in `result.data`; a refusal has its message
 in `error.message` and its code in `error.data.appCode`:

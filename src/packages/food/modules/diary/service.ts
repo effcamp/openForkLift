@@ -4,7 +4,6 @@
 // amount recomputes from that snapshot, so a catalogue update (or a re-import) never changes
 // what a past day shows.
 
-import { createHash } from 'node:crypto'
 import { and, asc, count, desc, eq, gte, inArray, lte, max, min, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
@@ -14,6 +13,7 @@ import { diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, use
 import { canMeasure, nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients } from '@/lib/nutrients/registry'
 import { HttpError, notFound, refusal } from '@/server/http'
+import { digestOf, inOrder, savedOrShown } from '@/server/preview'
 import type { User } from '@/server/user'
 import { foodDto, getFood, type Food } from '../foods/service'
 import { standsFor } from '../foods/version'
@@ -522,15 +522,9 @@ export async function logSavedMeal(db: Db, user: User, id: string, date: string,
 }
 
 type MealInput = z.infer<typeof logMealInput>
-/** Thrown to take a dry run's rows back out. */
-class DryRun extends Error {}
 
 /** What a person sees of the rows before they agree: a food or a recipe edited since gives another. */
-const digestOf = (rows: DiaryEntry[]) =>
-  createHash('sha256')
-    .update(JSON.stringify(rows.map((r) => [r.date, r.mealSlot, r.name, r.brand, r.amount, r.unit, Object.entries(r.nutrients).sort(([a], [b]) => (a < b ? -1 : 1))])))
-    .digest('base64url')
-    .slice(0, 16)
+const shownOf = (rows: DiaryEntry[]) => digestOf(rows.map((r) => [r.date, r.mealSlot, r.name, r.brand, r.amount, r.unit, inOrder(r.nutrients)]))
 
 /**
  * Logs several things into one meal, all or nothing. A dry run writes the same rows and takes them
@@ -538,32 +532,27 @@ const digestOf = (rows: DiaryEntry[]) =>
  * run's `digest` is refused when a food, recipe or saved meal has changed since.
  */
 export async function logMeal(db: Db, user: User, { date, mealSlot, items, dryRun, digest: agreed }: MealInput): Promise<{ rows: DiaryEntry[]; digest: string }> {
-  const out: DiaryEntry[] = []
-  try {
-    await db.transaction(async (txRaw) => {
-      const tx = txRaw as unknown as Db
-      for (const [n, i] of items.entries()) {
-        try {
-          if (i.savedMealId) {
-            const rows = await logSavedMeal(tx, user, i.savedMealId, date, mealSlot)
-            if (!rows.length) throw new HttpError(400, 'nothing_to_log', 'This saved meal is empty')
-            out.push(...rows)
-            continue
-          }
-          const sourceKind = i.recipeId ? 'recipe' : i.custom ? 'custom' : 'search'
-          const portion = i.custom ? { amount: 1, unit: 'serving' } : { amount: i.amount, unit: i.unit }
-          out.push(await addEntry(tx, user, { date, mealSlot, sourceKind, ...portion, foodId: i.foodId, recipeId: i.recipeId, custom: i.custom, estimated: i.estimated }))
-        } catch (e) {
-          // which of them it was, for a caller that sent several
-          const r = refusal(e)
-          throw r ? new HttpError(r.status, r.code, `Item ${n + 1}: ${r.message}`, r.details) : e
+  return savedOrShown(db, dryRun, async (tx) => {
+    const rows: DiaryEntry[] = []
+    for (const [n, i] of items.entries()) {
+      try {
+        if (i.savedMealId) {
+          const logged = await logSavedMeal(tx, user, i.savedMealId, date, mealSlot)
+          if (!logged.length) throw new HttpError(400, 'nothing_to_log', 'This saved meal is empty')
+          rows.push(...logged)
+          continue
         }
+        const sourceKind = i.recipeId ? 'recipe' : i.custom ? 'custom' : 'search'
+        const portion = i.custom ? { amount: 1, unit: 'serving' } : { amount: i.amount, unit: i.unit }
+        rows.push(await addEntry(tx, user, { date, mealSlot, sourceKind, ...portion, foodId: i.foodId, recipeId: i.recipeId, custom: i.custom, estimated: i.estimated }))
+      } catch (e) {
+        // which of them it was, for a caller that sent several
+        const r = refusal(e)
+        throw r ? new HttpError(r.status, r.code, `Item ${n + 1}: ${r.message}`, r.details) : e
       }
-      if (dryRun) throw new DryRun()
-      if (agreed && agreed !== digestOf(out)) throw new HttpError(409, 'changed', 'A food, recipe or saved meal in this meal has changed since')
-    })
-  } catch (e) {
-    if (!(e instanceof DryRun)) throw e
-  }
-  return { rows: out, digest: digestOf(out) }
+    }
+    const digest = shownOf(rows)
+    if (!dryRun && agreed && agreed !== digest) throw new HttpError(409, 'changed', 'A food, recipe or saved meal in this meal has changed since')
+    return { rows, digest }
+  })
 }

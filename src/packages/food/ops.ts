@@ -31,6 +31,7 @@ import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/s
 import { listVolumeWeights, setVolumeWeight } from '@/modules/foods/volume'
 import { recipeReplacingEntries } from '@/modules/recipes/fromMeal'
 import { createRecipe, deleteRecipe, getOwnRecipe, importRecipeFromText, importRecipeFromUrl, listRecipes, recipeDto, updateRecipe } from '@/modules/recipes/service'
+import { writeRecipe } from '@/modules/recipes/write'
 import { dsldLabel, dsldSearch } from '@/modules/sources/dsld'
 import { dataSources } from '@/modules/sources/list'
 import { ProviderError } from '@/modules/sources/types'
@@ -209,6 +210,7 @@ export const ops = {
     await updateRecipe(c.db, c.user.id, id, input)
     return fullRecipe(c, id)
   },
+  'recipes.write': async ({ db, user }: OpCtx, input: In<'recipes.write'>) => writeRecipe(db, user.id, input),
   'recipes.remove': async ({ db, user }: OpCtx, { id }: In<'recipes.remove'>) => {
     await deleteRecipe(db, user.id, id)
     return { ok: true }
@@ -301,6 +303,8 @@ const SCOPE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> 
   'savedMeals.duplicate': (i) => `savedMeals.duplicate/${i.id}`,
   'savedMeals.log': (i) => `POST /api/v1/saved-meals/${i.id}/log`,
   'recipes.create': () => 'POST /api/v1/recipes',
+  // never a route either: only a token's
+  'recipes.write': () => 'recipes.write',
 }
 
 /** Runs one operation, once per key when the input has one. */

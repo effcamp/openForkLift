@@ -152,7 +152,7 @@ export async function apiCall<K extends TokenCall>(
 type FoodInputs = AppRouterInputs['tokenFood']
 export type FoodAnswers = AppRouterOutputs['tokenFood']
 /** The POSTs: the writes, and `match`, because what somebody ate does not belong in an address. */
-const FOOD_POSTS = new Set<keyof FoodAnswers>(['match', 'log', 'update', 'remove'])
+const FOOD_POSTS = new Set<keyof FoodAnswers>(['match', 'log', 'update', 'remove', 'writeRecipe'])
 
 /**
  * One of the token's food calls (`tokenFood.*`): its answer. Throws what apiCall does, and EINVAL
@@ -169,7 +169,7 @@ export async function foodCall<K extends keyof FoodAnswers>(
     'tokenFood.' + name,
     FOOD_POSTS.has(name),
     input,
-    'this token may not do that with nutrition. Nothing was saved. Settings → API tokens makes a new one: See to read food, Change directly to log it',
+    'this token may not do that with nutrition. Nothing was saved. Settings → API tokens makes a new one: See to read food, Change directly to log it and to write recipes',
     opts
   )) as FoodAnswers[K]
 }

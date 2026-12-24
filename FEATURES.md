@@ -300,7 +300,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | MCP server, stdio + Streamable HTTP | Read tools over the gym data | `gym/mcp/src/index.js`, `http.js`, `docs/MCP_REMOTE.md` | rewrite | Keep the HTTP transport and scoped tokens; read from Postgres views instead of `DATA_DIR` |
 | Read tools | `list_workouts`, `get_workout`, `list_routines`, `get_routine`, `get_week_plan`, `get_programme`, `preview_session`, `search_exercises`, `muscle_balance`, `get_bodyweight`, `get_measurements` | `gym/mcp/src/tools.js` | keep | Good starting set; add nutrition and health tools (PLAN Claude §1) |
 | Write tools | `log_workout`, `create_routine`, `update_routine`, `delete_routine` | `gym/mcp/src/write-tools.js`, `routine-tools.js` | keep | Decided 2026-12-13: keep behind a write scope, off by default |
-| Nutrition in MCP | none upstream (docs only) | — | rewrite | New: diary, targets, check-in, foods, describe-a-meal |
+| Nutrition in MCP | none upstream (docs only) | — | rewrite | New: diary, targets, check-in, foods, describe-a-meal, writing recipes (#576) |
 
 ## 17. Integrations
 

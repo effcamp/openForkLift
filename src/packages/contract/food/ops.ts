@@ -37,7 +37,8 @@ import type {
   ShoppingItem,
   StackItem,
   Supplement,
-  TargetsInfo
+  TargetsInfo,
+  WrittenRecipe
 } from './types.ts'
 import type * as schemas from './schemas.ts'
 
@@ -142,6 +143,8 @@ export interface FoodOps {
   'recipes.get': Op<Parsed<'recipeIdInput'>, { recipe: Recipe }>
   'recipes.create': Op<Parsed<'createRecipeInput'>, { recipe: Recipe }>
   'recipes.update': Op<Parsed<'updateRecipeInput'>, { recipe: Recipe }>
+  /** Only a token's (trpc/token-food.ts): a preview, then the save of it. */
+  'recipes.write': Op<Parsed<'writeRecipeInput'>, WrittenRecipe>
   'recipes.remove': Op<Parsed<'recipeIdInput'>, Ok>
   'recipes.import': Op<Parsed<'importRecipeSchema'>, RecipeDraft>
 

@@ -1,20 +1,14 @@
 /* The tools that change the food diary: log_food, update_food_entry and delete_food_entry.
 
-   log_food saves only what was previewed. A first call answers what would be logged, with a
-   `save_key`; the same call with that key saves it. The key is `<random>.<day>.<mark>.<digest>`: the
-   day the preview was for, a mark of what was asked, and the server's digest of what it would log.
-   So a save that asks for something else is refused, and so is one whose food or recipe was edited
-   since. The whole key is the write's retry key on the server: a save sent twice (its answer lost on
-   the way) logs once. Two coffees are still two coffees: each has its own preview. */
-import crypto from 'node:crypto'
+   log_food saves only what was previewed (preview.ts), and its key holds the day the preview was for.
+   Two coffees are still two coffees: each has its own preview. */
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate } from './tools.ts'
 import { isDay } from '@forklift/core/time'
-import { McpError } from './api-client.ts'
 import { DAY_FIELDS, MACROS, call, entryView, settings, targetsView, total, type Entry } from './food-tools.ts'
+import { asPreviewed, digestIn, fail, saveKeyArg, saveKeyOf } from './preview.ts'
 
-const fail = (message: string) => new McpError('EINVAL', message)
 /** Where drinks go: beside the meals of the settings, always there. */
 const DRINKS = { id: 'drinks', name: 'Drinks' }
 
@@ -126,9 +120,6 @@ async function dayNow(date: string) {
   }
 }
 
-const markOf = (what: unknown) =>
-  crypto.createHash('sha256').update(JSON.stringify(what)).digest('base64url').slice(0, 16)
-
 export const logFood = defineTool({
   name: 'log_food',
   description:
@@ -137,32 +128,21 @@ export const logFood = defineTool({
     date: isoDate().optional().describe('The day it was eaten, YYYY-MM-DD. Today when left out.'),
     meal: mealArg(),
     items: z.array(itemSchema).min(1).max(30).describe('What was eaten.'),
-    save_key: z
-      .string()
-      .min(1)
-      .max(100)
-      .optional()
-      .describe('The key from the preview the user agreed to, with everything else as it was. Never make one up.')
+    save_key: saveKeyArg()
   },
   handler: async ({ date, meal, items, save_key }) => {
     const { now, mealSlots } = await settings()
-    const [, previewed, asked, digest] = save_key?.split('.') ?? []
+    const previewed = save_key?.split('.')[1]
     // A save is for the day its preview was, also when midnight has passed since.
     const on = date ?? (previewed && isDay(previewed) ? previewed : now)
     const slot = mealOf(meal, mealSlots)
     const what = { date: on, mealSlot: slot.id, items: items.map(itemFor) }
-    const mark = markOf(what)
-    if (save_key && (asked !== mark || !digest))
-      throw fail(
-        'this is not what that preview showed, so this call saved nothing: call log_food without save_key for a new preview'
-      )
-    const r = await call('log', save_key ? { ...what, key: save_key, digest } : { ...what, dryRun: true }).catch(
-      (e: unknown) => {
-        if (e instanceof McpError && e.status === 409 && /has changed since/.test(e.message))
-          throw fail(`${e.message} the preview, so nothing was saved: call log_food without save_key for a new one`)
-        throw e
-      }
-    )
+    const r = save_key
+      ? await asPreviewed(
+          'log_food',
+          call('log', { ...what, key: save_key, digest: digestIn(save_key, what, 'log_food') })
+        )
+      : await call('log', { ...what, dryRun: true })
     const { entries } = r
     const shown = {
       date: on,
@@ -176,7 +156,7 @@ export const logFood = defineTool({
     return {
       saved: false,
       ...shown,
-      save_key: [crypto.randomBytes(9).toString('base64url'), on, mark, r.digest].join('.'),
+      save_key: saveKeyOf(what, r.digest, on),
       next: 'Show this to the user. When they agree, send the same call with this save_key.'
     }
   }
