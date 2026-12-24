@@ -31,7 +31,8 @@ import { policyFor, profileRule } from '@forklift/core/progression'
 import { buildSessionEntries, startsFromLast, type SessionPlan as Plan } from '@forklift/core/session-start'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '@forklift/core/programmes'
 import { readingsOf, dailyModeOf } from '@forklift/core/weigh-ins'
-import { bodyByDay } from '@forklift/core/scale-log'
+import { bodyDaysOf } from '@forklift/core/scale-log'
+import { changeSince, scaleCourses } from '@forklift/core/scale-course'
 import { BODY_KINDS, BODY_VALUES, type BodyKind } from '@forklift/core/body-values'
 import {
   MEASUREMENT_FIELDS,
@@ -662,16 +663,12 @@ function dayReadings(
     knows it (core/measure-error.ts). */
 interface Judged {
   beyond_error?: boolean | null
-  error?: { smallest_change: number; from: 'own repeats' | 'general figure' }
+  error?: { smallest_change: number; from: 'own repeats' | 'general figure' | 'own weigh-ins' }
 }
 type Judge = (key: string, from: string, to: string) => Judged
 
 /** Each field's difference from its first reading to its last, when it has two. */
-function changesOf(
-  entries: { date: string; values: Record<string, number> }[],
-  keys: string[],
-  judge: Judge = () => ({})
-) {
+function changesOf(entries: { date: string; values: Record<string, number> }[], keys: string[], judge: Judge) {
   const change: Record<
     string,
     {
@@ -715,6 +712,25 @@ interface ScaleSection {
   cut?: string
   note?: string
 }
+/** Each scale value's change over the days shown, trend against trend (core/scale-course.ts). */
+function scaleChanges(S: ProfileState, kinds: readonly BodyKind[], from: string, to: string) {
+  const courses = scaleCourses(S, kinds)
+  const round2 = (n: number) => Math.round(n * 100) / 100
+  return Object.fromEntries(
+    kinds.flatMap(k => {
+      const c = changeSince(courses[k], k, from, to)
+      if (!c) return []
+      const change = {
+        from: { date: c.from.d, value: round2(c.from.trend) },
+        to: { date: c.to.d, value: round2(c.to.trend) },
+        delta: round2(c.delta),
+        beyond_error: c.beyond,
+        ...(c.beyond === null ? {} : { error: { smallest_change: round2(c.limit), from: 'own weigh-ins' as const } })
+      }
+      return [[k, change]]
+    })
+  )
+}
 /** What a scale measured with the weigh-ins, a line a day; nothing when none of it was asked for or there is none. */
 function scaleSection(
   S: ProfileState,
@@ -723,7 +739,7 @@ function scaleSection(
   wanted: (k: string, l: string) => boolean
 ): { scale?: ScaleSection } {
   const kinds = BODY_KINDS.filter(k => wanted(k, SCALE_LABEL[k]))
-  const all = bodyByDay(S).filter(
+  const all = bodyDaysOf(S).filter(
     x => (!from || x.d >= from) && x.d <= to && kinds.some(k => x.values[k] !== undefined)
   )
   // A weigh-in's own values are there only for a token that may see the weigh-ins.
@@ -734,10 +750,7 @@ function scaleSection(
   const scale = {
     units: Object.fromEntries(here.map(k => [k, BODY_VALUES[k].unit || null])),
     labels: Object.fromEntries(here.map(k => [k, SCALE_LABEL[k]])),
-    change: changesOf(
-      days.map(x => ({ date: x.d, values: x.values as Record<string, number> })),
-      here
-    ),
+    change: scaleChanges(S, here, days[0]?.d ?? to, days.at(-1)?.d ?? to),
     columns: ['day', ...here].join(','),
     rows: days.map(x => [x.d, ...here.map(k => x.values[k] ?? '')].join(',')),
     ...(cut ? { cut } : {}),
