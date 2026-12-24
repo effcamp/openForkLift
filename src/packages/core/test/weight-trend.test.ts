@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FAT_CLAMP, trendAlong, trendOf } from '../weight-trend.ts'
+import { FAT_CLAMP, trendAlong, trendOf, WEIGHT_CLAMP } from '../weight-trend.ts'
 
 describe('the trend behind jumpy readings', () => {
   it('starts at the first reading and keeps its value over days without one', () => {
@@ -12,6 +12,11 @@ describe('the trend behind jumpy readings', () => {
   it('lets one wild reading count only so far', () => {
     expect(trendOf([80, 95])[1]).toBeCloseTo(80.2, 5)
     expect(trendOf([20, 22], FAT_CLAMP)[1]).toBeCloseTo(20.2, 5)
+  })
+  it('follows a real change after months off, and still not all of a wild reading after two days', () => {
+    const back = trendOf([90, ...Array<null>(180).fill(null), 80, 80])
+    expect(back.at(-1)).toBeCloseTo(80, 5)
+    expect(trendOf([80, null, 95])[2]).toBeCloseTo(80 + 0.19 * 80 * WEIGHT_CLAMP * (8 / 7), 5)
   })
 })
 

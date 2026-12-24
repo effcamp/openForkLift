@@ -162,7 +162,7 @@ function BodyFat({ fat, text, unit }: { fat: FatTrend; text: string; unit: Weigh
     <Section
       title={t('Body fat')}
       footer={t(
-        'From your scale. It reads water more than fat, so the direction over weeks says something and a single reading does not.'
+        'From your scale. It measures weight and resistance and works out the rest, so the direction over weeks says something and a single reading does not.'
       )}
     >
       <Row title={text} />

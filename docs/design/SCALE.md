@@ -125,11 +125,69 @@ The screen shows how many are new, from when to when, and how many are here alre
 | Food's check-in and *food and weight* | The day's weight, and the day's first body fat, from the weigh-ins and `bodyComp` (`packages/db/body.ts`) |
 | `tokenHealth.days` and `.day` | The same, with lean mass, bone, water and resting energy. Where the log has no such day, Health Connect's records |
 | `get_bodyweight` | The weigh-ins, without the scale's values |
-| `get_measurements` | The scale's values, a line a day, beside what was measured by hand |
+| `get_measurements` | The scale's values, a line a day, beside what was measured by hand, and whether each changed ([below](#is-it-a-change)) |
 
 A token for body weight alone gets the weigh-ins without `body`, and one for body measurements alone nothing that is on a
 weigh-in: the values need both, since the weight follows from them. The one exception is the body fat in % in *food and
 weight*, which goes with body measurements as it always did; the masses there need both.
+
+## Over time
+
+*Stats → Body weight → Everything from your scale* (`/stats/scale`, `views/ScaleStats.tsx`): one value large with its trend, all
+of them as a list, and what the weight is made of, for 1M, 3M, 1Y or All. The row is there only when a scale, or another one
+through Health Connect, gave something besides the weight. The rules are `packages/core/scale-course.ts`; nothing is stored for it.
+
+**A scale measures two things: weight and resistance.** The rest is worked out from those and height, age and sex. For a
+made-up man of 175 cm, 75 kg, 35 years and 500 Ω, `TrisaBody` moves the body fat by −0.55 points for 1 kg less, and by +0.11
+points for 10 Ω more. So the other graphs mostly draw the weight again, and of any lost kilo, whatever it was, the formula calls
+about two thirds fat. The page says so once, and gives no verdict such as fat loss or recomposition.
+
+- **A day's value** follows the profile's daily value (first, average, last), like the weight.
+- **Lean mass** is worked out from weight and body fat on days without one of its own. BMI is worked out from weight and height.
+  *Fat* in kg goes by the body fat, so by the weight the scale saw, also when that was corrected since.
+- **Another source**: what came through Health Connect was worked out by a formula we don't know. It has a line of its own, the
+  earlier one of the two fainter, with a mark where one took over from the other. The small lines, what the weight is made of
+  and every change go by the latest source alone.
+
+### Is it a change?
+
+Trend against trend (`core/weight-trend.ts`), from the first day of the range to the last. There are three answers:
+
+| | When |
+|---|---|
+| "−0.8 points" | The trend moved by more than the limit, and would have without the weigh-in that counts most at either end |
+| "About the same" | It did not |
+| "Not enough to tell" | Fewer than 6 weigh-ins, less than 10 days from the first to the last, or it all hangs on one weigh-in before or after a long break |
+
+**The limit is 1.5 times the person's own scatter**, of the latest 60 weigh-ins of that source. The scatter is how far each lies
+from the straight line between the one two before and the one two after it, the middle one of all these distances, made a
+standard deviation. A steady loss is so no scatter, and one odd morning doesn't count. Two away, because water that is up today is partly up tomorrow too,
+and next-door neighbours would look calmer than they are. There is also a least limit for each value (0.2 kg of weight, 0.5
+points of body fat, as in *Food and weight*, ...), however steady somebody is.
+
+**Without the one that counts most**: the change is worked out again without the weigh-in that makes up most of the trend at the
+start, and without the one that does at the end. The very first weigh-in, and the first one after a break, is nearly all of its trend; without this an odd one
+would be a change for weeks.
+
+What it answers, for made-up people whose mornings differ by 0.5 kg (one standard deviation), without and with water that is half carried over
+to the next day:
+
+| | A change | About the same | Not enough |
+|---|---|---|---|
+| Two weeks, steady | 1 to 5 % | 95 to 99 % | |
+| The same, the first morning 2 kg up | 3 to 6 % | 94 to 97 % | |
+| A steady month or year, with weigh-ins before it | 0 to 2 % | 98 to 100 % | |
+| A steady month or year from the very first weigh-in on | 2 to 8 % | 92 to 98 % | |
+| 2 kg lost in two months, daily | 90 to 97 % | 3 to 10 % | |
+| The same, weighed once a week | 80 to 81 % | 19 to 20 % | |
+| Back after a month, 2 kg lighter, first weigh-in | 0 to 2 % | 0 to 1 % | 98 to 99 % |
+| The same after a week of weigh-ins | 100 % | | |
+
+`packages/core/test/scale-course.test.ts` checks this. The trend lags a steady loss by about nine days, so the number shown is somewhat less than what was lost.
+
+One weigh-in moves the trend no further than if it were 2.5 % off (15 % for fat, its kilos, the visceral fat and the resistance), so that a wild one counts only so far.
+For each week without a weigh-in that is as much again: after months off a body can really be ten kilos lighter, and with the limit of a
+single day the trend would have been kilos off for weeks. The weight charts and the check-in go by the same trend.
 
 ## The unit on the scale's own display
 

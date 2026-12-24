@@ -334,6 +334,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 - [x] The scale over Bluetooth, step 1: a try-out that shows a weigh-in and saves nothing
 - [x] The scale over Bluetooth, step 2: save the weigh-ins and take over openScale's history (#540)
+- [x] What the scale says over time, on a page of its own in Stats, with one rule for what counts as a change (#587)
 - [ ] The scale over Bluetooth, step 3: no more openScale
 
 ### Phase 7: Claude
