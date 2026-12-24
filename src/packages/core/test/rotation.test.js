@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { placeOfPass, trainedAhead, scheduleModeOf, queueRecovery, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
+import { placeAfterEdit, placeOfPass, trainedAhead, scheduleModeOf, queueRecovery, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
 import { queueNext, queueRemaining, queueView } from '../queue.ts'
 import { effectiveRoutineIds } from '../history.ts'
 import { planDay } from '../day-plans.ts'
@@ -48,6 +48,43 @@ describe('starting a pass from a saved rotation', () => {
     const s = S({ rotation: { id: 'r1', sequence: ['gone'], label: 'x' } })
     expect(startPass(s, TODAY, NOW)).toBe(false)
     expect(s.queue).toBe(null)
+  })
+})
+
+describe('the place of the running part after an edit behind it', () => {
+  it('two that are done and swapped leave the next one next, with no rest day before it either', () => {
+    const s = { routines: ['a', 'b', 'c', 'd'].map(id => ({ id, name: id, ex: [] })), workouts: [], week: {}, dayPlan: {} }
+    s.rotation = { id: 'r', sequence: ['a', 'b', 'c', 'a', 'd'], label: '', at: 3 }
+    s.queue = { ids: ['a', 'd'], since: 1, startsOn: '2026-09-07', label: '', rotationId: 'r' }
+    saveRotation(s, ['a', 'c', 'b', 'a', 'd'], '', '2026-09-07', 2)
+    expect([s.rotation.at, s.queue.ids]).toEqual([3, ['a', 'd']])
+  })
+
+  it('holds for every small loop: swapping, taking out or putting in what is behind', () => {
+    const loops = ['a', 'b', 'c', REST].reduce((all, _, l) => {
+      const longer = all.filter(x => x.length === l + 1).flatMap(x => ['a', 'b', 'c', REST].map(id => [...x, id]))
+      return [...all, ...longer]
+    }, ['a', 'b', 'c', REST].map(id => [id]))
+    const wrong = []
+    for (const old of loops) {
+      if (old.every(id => id === REST)) continue
+      const starts = new Set()
+      for (let at = segmentAt(old, 0).start; !starts.has(at); at = segmentAt(old, segmentAt(old, at).next).start) starts.add(at)
+      for (const at of starts) for (let i = 0; i < at; i++) {
+        const without = old.filter((_, k) => k !== i)
+        const edits = [[without, at - 1], [[...old.slice(0, i), 'new', ...old.slice(i)], at + 1]]
+        for (let j = i + 1; j < at; j++) edits.push([old.map((id, k) => (k === i ? old[j] : k === j ? old[i] : id)), at])
+        for (const [seq, want] of edits)
+          if (segmentAt(seq, placeAfterEdit(old, at, seq)).start !== want) wrong.push([old, at, seq].join(' | '))
+      }
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('a new one put right before the next one comes up, also behind one that only moved', () => {
+    const old = ['a', 'b', 'c', 'a', 'd']
+    expect(placeAfterEdit(old, 3, ['a', 'b', 'c', 'new', 'a', 'd'])).toBe(3)
+    expect(placeAfterEdit(old, 3, ['a', 'c', 'b', 'new', 'a', 'd'])).toBe(3)
   })
 })
 

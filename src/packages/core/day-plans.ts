@@ -7,11 +7,12 @@
 //
 //   S.planSince = { '<iso>:<routine id>': ms }   from when a workout on the routine can be the one of that day
 //
-// The note of a day that is done outlives its plan: set to something else afterwards, that day keeps the workout that did it,
-// which would do the next planned day instead. One that was still to do goes with the plan.
+// A note counts only while its day is set to that routine: every note is a record of its own and the days are one setting, so
+// after a sync one can be left whose day went to something else. When a day that is done is set to something else, its workout
+// must not do the next planned day instead, so the notes of the routine's other days move past it (holdPlans).
 //
-// Every note is a record of its own, and an app from before leaves them alone. A plan without one was made by such an app:
-// the older rule reads it (queue.ts pinState).
+// An app from before leaves the notes alone. A plan without one was made by such an app: the older rule reads it (queue.ts
+// pinState).
 import { addDays, isDay, startOfDay } from './time.ts'
 import { todayISO } from './format.ts'
 import type { State, Workout } from './model.ts'
@@ -49,6 +50,27 @@ export function dropNotes(s: PlansState, plans: readonly (readonly [string, stri
 }
 
 /**
+ * Before one of the days of routine `id` changes: each keeps what it is by now, done by the workout that did it or still to
+ * do, so none takes the workout that the changed one lets go of. Notes whose day is not set to the routine any more go.
+ * Returns from when a workout is a new one.
+ */
+export function holdPlans(s: PlansState & Partial<Pick<State, 'active'>>, id: string): number {
+  const done = donePlans(s, id)
+  const logged = [...(s.workouts ?? []), ...(s.active ? [s.active] : [])].filter(w => isOn(w, id))
+  const after = logged.reduce((a, w) => Math.max(a, (w.start ?? 0) + 1), 0)
+  s.planSince = Object.fromEntries(
+    Object.entries(s.planSince ?? {}).flatMap(([key, since]) => {
+      const day = dayOfNote(key)
+      if (key !== noteKey(day, id)) return [[key, since]]
+      if (s.dayPlan?.[day] !== id) return []
+      const by = done.get(day)
+      return [[key, Math.max(since, by ? (by.start ?? 0) : after)]]
+    })
+  )
+  return after
+}
+
+/**
  * Sets a day by hand: a routine, 'rest', or undefined for nothing. For a routine of the loop it notes from when a workout
  * counts for it: from the start of today, since one may have been trained on another device already, but after the last
  * one that is known here.
@@ -60,37 +82,25 @@ export function planDay(
   today = todayISO()
 ): void {
   const { [iso]: was, ...rest } = s.dayPlan ?? {}
-  if (was !== undefined && plannedSince(s, iso, was) != null && !donePlans(s, was).has(iso)) dropNotes(s, [[iso, was]])
-  const done = v === undefined ? null : donePlans(s, v)
-  s.dayPlan = v === undefined ? rest : { ...rest, [iso]: v }
-  if (v === undefined || !inLoop(s, v)) return
-  const logged = [...(s.workouts ?? []), ...(s.active ? [s.active] : [])].filter(w => isOn(w, v))
-  const after = logged.reduce((a, w) => Math.max(a, (w.start ?? 0) + 1), 0)
-  const notes: Record<string, number> = {}
-  for (const [key, since] of Object.entries(s.planSince ?? {})) {
-    const day = dayOfNote(key)
-    if (day < addDays(today, -KEPT_DAYS)) continue
-    // Its other days that are still to do were not done by what is logged by now, and stay so: a day that was done and is
-    // planned again lets go of its workout, which would do the next one of them.
-    if (key !== noteKey(day, v) || done?.has(day)) notes[key] = since
-    // One whose plan is gone, as when another device's edit of the days won, is no day any more.
-    else if (rest[day] === v) notes[key] = Math.max(since, after)
+  if (was !== undefined && was !== v && plannedSince(s, iso, was) != null) {
+    holdPlans(s, was)
+    dropNotes(s, [[iso, was]])
   }
-  s.planSince = { ...notes, [noteKey(iso, v)]: Math.max(after, startOfDay(today)) }
+  const after = v !== undefined && inLoop(s, v) ? holdPlans(s, v) : null
+  s.dayPlan = v === undefined ? rest : { ...rest, [iso]: v }
+  if (after === null) return
+  const kept = Object.entries(s.planSince ?? {}).filter(([key]) => dayOfNote(key) >= addDays(today, -KEPT_DAYS))
+  s.planSince = { ...Object.fromEntries(kept), [noteKey(iso, v as string)]: Math.max(after, startOfDay(today)) }
 }
 
 /**
  * The days set for routine `id` that are done, each with the workout that did it: one on the day itself, or else one in the
- * days before it, since the plan was made. A workout does one day, its own or the nearest. A day that was done and then
- * set to something else is among them.
+ * days before it, since the plan was made. A workout does one day, its own or the nearest.
  */
 export function donePlans(S: PlansState, id: string): Map<string, Logged> {
   const done = new Map<string, Logged>()
-  const planned = Object.keys(S.dayPlan ?? {}).filter(iso => S.dayPlan?.[iso] === id)
-  const noted = Object.keys(S.planSince ?? {})
-    .map(dayOfNote)
-    .filter(iso => plannedSince(S, iso, id) != null)
-  const days = [...new Set([...planned, ...noted])]
+  const days = Object.keys(S.dayPlan ?? {})
+    .filter(iso => S.dayPlan?.[iso] === id)
     .map(iso => ({ iso, since: plannedSince(S, iso, id) ?? Infinity }))
     .sort((a, b) => (a.iso < b.iso ? -1 : 1))
   if (!days.length) return done

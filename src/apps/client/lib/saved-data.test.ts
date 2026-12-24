@@ -121,6 +121,22 @@ describe('checkProfile', () => {
     expect(r.state).toEqual({ exWeights: { a: { w: 65 } }, week: { 1: ['r1'], 2: 'r2' } })
   })
 
+  it('knows what stands beside a planned day and beside a pass of the loop', () => {
+    const queue = { ids: ['a'], since: 1, startsOn: '2026-12-01', rotationId: 'r', from: { a: 5 } }
+    const s = { ...good(), planSince: { '2026-12-04:a': 7 }, queue }
+    expect(checkProfile(s)).toEqual({ state: s, broken: [] })
+    const { state, broken } = checkProfile({
+      planSince: { '2026-12-04:a': '7', '2026-12-05:a': { at: 7 } },
+      queue: { ...queue, from: { a: '5', b: [] } }
+    })
+    expect(state).toEqual({ planSince: { '2026-12-04:a': 7 }, queue })
+    expect(broken.map(b => [b.key, b.gone])).toEqual([
+      ['map_entry:planSince:2026-12-04:a', false],
+      ['map_entry:planSince:2026-12-05:a', true],
+      ['setting:queue', false]
+    ])
+  })
+
   it('names the rows that a row left out renames', () => {
     const r = checkProfile({
       routines: [null, { id: 5, ex: [] }]

@@ -288,7 +288,8 @@ function restsBefore(seq: readonly string[], at: number): number[] {
 /**
  * Which places of the loop `old` are still there in the edited loop `seq`, and where: the longest order the two have in
  * common, so a routine that was moved counts as new where it landed. Of two that swapped, the one still to do (from
- * `at` on) is taken as the one that stayed, and a routine rather than a rest day.
+ * `at` on) is taken as the one that stayed, and a routine rather than a rest day. Where one still to do could be either
+ * of two in `seq`, it is the later.
  */
 function keptPlaces(old: readonly string[], at: number, seq: readonly string[]): Map<number, number> {
   const worth = (i: number): number => 1000 + (i >= at ? 1 : 0) - (old[i] === REST ? 1 : 0)
@@ -301,7 +302,8 @@ function keptPlaces(old: readonly string[], at: number, seq: readonly string[]):
       best[i]?.splice(j, 1, Math.max(cell(i + 1, j), cell(i, j + 1), both(i, j)))
   const kept = new Map<number, number>()
   for (let i = 0, j = 0; i < old.length && j < seq.length; ) {
-    if (both(i, j) === cell(i, j)) kept.set(i++, j++)
+    if (i >= at && cell(i, j + 1) === cell(i, j)) j++
+    else if (both(i, j) === cell(i, j)) kept.set(i++, j++)
     else if (cell(i + 1, j) === cell(i, j)) i++
     else j++
   }
@@ -310,12 +312,24 @@ function keptPlaces(old: readonly string[], at: number, seq: readonly string[]):
 
 /**
  * Where the part that started at `at` in the loop `old` starts in the edited loop `seq`: right after the last
- * place that stood before it and is still there.
+ * place that stood before it and is still there, or was only moved up to it. What is new in between comes next.
  */
 export function placeAfterEdit(old: readonly string[], at: number, seq: readonly string[]): number {
   if (!at || at >= old.length) return 0
+  const kept = keptPlaces(old, at, seq)
   let start = 0
-  for (const [was, is] of keptPlaces(old, at, seq)) if (was < at) start = is + 1
+  let end = seq.length
+  for (const [was, is] of kept) {
+    if (was < at) start = is + 1
+    else end = Math.min(end, is)
+  }
+  const moved = old.slice(0, at).filter((id, i) => id !== REST && !kept.has(i))
+  for (let i = start; i < end; i++) {
+    const which = moved.indexOf(seq[i] ?? '')
+    if (which < 0) continue
+    moved.splice(which, 1)
+    start = i + 1
+  }
   return start < seq.length ? start : 0
 }
 

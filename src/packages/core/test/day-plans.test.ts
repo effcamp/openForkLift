@@ -112,12 +112,33 @@ describe('a day set by hand for a routine of the loop is done by what the log sa
 })
 
 describe('the note beside a plan', () => {
-  it('of a day that is done stays when the day is set to something else: the next plan is still to do', () => {
+  it('of the other days moves past the workout of a day that was done and is set to something else', () => {
     const s = profile()
     for (const i of [2, 5]) planDay(s, day(i), 'a', day(0))
     train(s, 'a', 1)
     planDay(s, day(2), 'rest', day(1))
     expect([on(s, 2), on(s, 5)]).toEqual(['-', 'a'])
+    // Two that are done, and one to do: each keeps its own.
+    const more = profile()
+    for (const i of [2, 3, 5]) planDay(more, day(i), 'a', day(0))
+    more.workouts = [workout('a', 0), workout('a', 1)]
+    expect(done(more, 'a')).toEqual([2, 3])
+    planDay(more, day(2), undefined, day(1))
+    expect(done(more, 'a')).toEqual([3])
+  })
+
+  // The days are one setting and each note is a record: one device set a for day 4, another, not having heard, for day 5.
+  it('counts for nothing when its day is not set to the routine: the workout does the day that is', () => {
+    const s = profile()
+    planDay(s, day(4), 'a', day(0))
+    const other = profile()
+    planDay(other, day(5), 'a', day(0))
+    s.dayPlan = other.dayPlan
+    s.planSince = { ...s.planSince, ...other.planSince }
+    train(s, 'a', 3)
+    expect([done(s, 'a'), on(s, 5)]).toEqual([[5], 'b'])
+    s.dayPlan = { [day(4)]: 'rest', [day(5)]: 'a' }
+    expect(done(s, 'a')).toEqual([5])
   })
 
   it('a day that is done and planned again is another workout, and takes none from the next one', () => {
