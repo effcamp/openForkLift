@@ -332,7 +332,8 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] Read them with a token or over MCP: overview, days, samples, records, a bulk export (#412, step 5)
 - [ ] Stats from the server's copy (#412, step 5)
 - [x] Minutes in the heart rate zones by week and month, and the heart rate of a day (#603, docs/HEALTH_DATA.md#heart-rate-zones)
-- [ ] The heart rate of a workout with its sets, and the resting heart rate over months (#603)
+- [x] The heart rate over a finished workout, with its sets marked (#603, docs/HEALTH_DATA.md#heart-rate-zones)
+- [ ] The resting heart rate over months (#603)
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 - [x] The scale over Bluetooth, step 1: a try-out that shows a weigh-in and saves nothing
 - [x] The scale over Bluetooth, step 2: save the weigh-ins and take over openScale's history (#540)
