@@ -2847,6 +2847,11 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (max-width:359px){
   .today-row .bm-mini-wrap{display:none}
 }
+/* The same with large text on any phone: it left a routine's name one short word wide ("Sq… A"). */
+.today-card{container-type:inline-size}
+@container (max-width:15em){
+  .today-row .bm-mini-wrap{display:none}
+}
 
 /* Only where a pointer really hovers — on a phone :hover sticks to the row after the tap.
    Lighter than :active, which goes all the way to --surface-3, so the two stay distinct. */

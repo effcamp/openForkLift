@@ -8,13 +8,15 @@ import { resolve } from 'node:path'
 const css = readFileSync(resolve(process.cwd(), 'index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe("Home's Today row on a narrow phone", () => {
-  it('hides the mini body map below 360px only', () => {
+  it('hides the mini body map below 360px, or with large text, only', () => {
     const narrow = [...css.matchAll(/@media \(max-width:(\d+)px\)\{([\s\S]*?)\n\}/g)]
       .filter(m => /\.today-row \.bm-mini-wrap\{display:none\}/.test(m[2]))
     expect(narrow).toHaveLength(1)
     expect(+narrow[0][1]).toBe(359)
-    // Nowhere outside that query is the map hidden.
-    const outside = css.replace(narrow[0][0], '')
+    // Nowhere outside those two is the map hidden.
+    const largeText = css.match(/@container \(max-width:15em\)\{([\s\S]*?)\n\}/)
+    expect(largeText[1]).toContain('.today-row .bm-mini-wrap{display:none}')
+    const outside = css.replace(narrow[0][0], '').replace(largeText[0], '')
     expect(outside).not.toMatch(/\.today-row \.bm-mini-wrap\{[^}]*display:none/)
   })
 
