@@ -35,7 +35,7 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
         return
       }
     }
-    importBackup(backup, { merge, asked: conflict })
+    importBackup(backup, { merge, asked: conflict, unread: read.unread })
     // The photos it brought are pending here and maybe gone from the server (a reset): sent now,
     // not after the ten-minute dedupe of the run before the reset.
     if (read.files.length) syncMedia({ force: true })

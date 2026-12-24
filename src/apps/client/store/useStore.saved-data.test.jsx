@@ -130,6 +130,59 @@ describe('a broken piece and the sync around it', () => {
   })
 })
 
+describe('a weigh-in on a day the calendar does not have', () => {
+  const good = { id: '2026-12-01.0', d: '2026-12-01', w: 80 }
+  const bad = { id: 'b1', d: 'x', w: 79 }
+  const day = r => ({ d: r.d, w: r.w, ins: [r] })
+  const both = () => ({ ...PROFILE(), bodyweight: [day(good), day(bad)] })
+  const days = () => useStore.getState().S.bodyweight.map(b => b.d)
+  const kept = () => aside().pieces.map(p => [p.key, p.data])
+
+  it('in the save: the others open, it is kept, and the server keeps its own', async () => {
+    const { DEF } = await import('./useStore.ts')
+    await start({ ...clone(DEF), ...both() }, { synced: both() })
+    expect(days()).toEqual(['2026-12-01'])
+    expect(kept()).toEqual([['weigh_in:b1', bad]])
+    useStore.getState().update(S => { S.restSec = 45 })
+    await useStore.getState().pushState()
+    expect(server.sent().map(c => c.id)).toEqual(['restSec'])
+    expect(server.recs.get('weigh_in:b1')).toMatchObject({ deleted: false, data: bad })
+  })
+
+  it('from the server: the same, and it comes in once it is put right there', async () => {
+    const { DEF } = await import('./useStore.ts')
+    const known = { ...PROFILE(), bodyweight: [day(good)] }
+    await start({ ...clone(DEF), ...known }, { synced: both(), known })
+    expect(days()).toEqual(['2026-12-01'])
+    expect(kept()).toEqual([['weigh_in:b1', bad]])
+    server.write({ ...server.doc(), bodyweight: [day(good), day({ ...bad, d: '2026-12-02' })] })
+    await useStore.getState().pullState()
+    expect(days()).toEqual(['2026-12-01', '2026-12-02'])
+    expect(server.sent()).toEqual([])
+  })
+
+  it('in a kept copy: the others come back, and it is kept', async () => {
+    const { DEF } = await import('./useStore.ts')
+    const state = { ...clone(DEF), ...both(), bodyweight: [day({ ...good, id: 'g2', d: '2026-12-03' }), day(bad)] }
+    await start({ ...clone(DEF), ...PROFILE() }, { synced: PROFILE(), before: () => putSave({ stashes: { ['|' + ME]: { server: null, uid: ME, name: 'F', at: 1, state } } }) })
+    await useStore.getState().adoptProfile(async () => true)
+    expect(days()).toContain('2026-12-03')
+    expect(days()).not.toContain('x')
+    expect(kept()).toContainEqual(['weigh_in:b1', bad])
+  })
+
+  it.each([['has it too', both, false], ['has it not', PROFILE, true]])('in the place of everything comes a backup that %s', async (_, backup, deleted) => {
+    const { DEF } = await import('./useStore.ts')
+    await start({ ...clone(DEF), ...both() }, { synced: both() })
+    const { readBackupFile } = await import('../lib/backup-media.ts')
+    const { state, unread } = await readBackupFile(new File([JSON.stringify(backup())], 'backup.json'))
+    useStore.getState().importBackup(state, { unread })
+    await useStore.getState().pushState()
+    expect(days()).toEqual(['2026-12-01'])
+    expect(server.recs.get('weigh_in:b1').deleted).toBe(deleted)
+  })
+})
+
 describe('what was removed in Settings', () => {
   it('does not come back while the server still has it, and is per account', async () => {
     const { setAside, listSetAside, dropSetAside } = await import('../lib/set-aside.ts')
