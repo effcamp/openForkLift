@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // Home's today row goes straight into today's planned session the moment there is one. Home's door to
-// everything else, a freestyle session and the other routines, is "Choose a different workout".
+// everything else, a freestyle session and the other routines, is "Choose a different workout", or on a day off "Start a workout".
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { startFlow } from '../sheets.tsx'
 import { startPickerSheet } from '../components/StartSheets.tsx'
+import { todayISO } from '@forklift/core/format'
 import Home from './Home.tsx'
 
 const nav = vi.fn()
@@ -24,7 +25,7 @@ const routines = [{ id: 'r1', name: 'Push', emoji: null, ex: [{ id: '0025' }] }]
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  nav.mockClear(); startFlow.mockClear()
+  nav.mockClear(); startFlow.mockClear(); startPickerSheet.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -41,7 +42,7 @@ const setS = (over = {}) => useStore.setState(s => ({
   user: null,
 }))
 const mount = () => act(() => root.render(<Home />))
-const door = () => [...host.querySelectorAll('button')].find(b => b.textContent.includes('Choose a different workout'))
+const door = (name = 'Choose a different workout') => [...host.querySelectorAll('button')].find(b => b.textContent.includes(name))
 
 describe('Home — the way to the Start screen when a plan already owns today', () => {
   it('offers the door on a planned day, where a tap on the row starts the plan', () => {
@@ -56,15 +57,19 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     expect(startFlow).not.toHaveBeenCalled()
   })
 
-  it('is still there on a rest day, where freestyle is the only thing left to start', () => {
-    setS({ week: {} }); mount()
-    expect(door()).toBeTruthy()
+  it('is the one way to start on a day off, named for it; the row itself is no button', () => {
+    setS({ dayPlan: { [todayISO()]: 'rest' } }); mount()
+    expect(door()).toBeFalsy()
+    expect(host.querySelector('.today-row').getAttribute('role')).toBeNull()
+    act(() => door('Start a workout').click())
+    expect(startPickerSheet).toHaveBeenCalled()
   })
 
   it('goes away once a session is running — that screen resumes it, it does not choose', () => {
     setS({ active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
     mount()
     expect(door()).toBeFalsy()
+    expect(door('Start a')).toBeFalsy()
   })
 
   it('reads an open editor on a saved workout as an edit, not as a session in progress', () => {
@@ -81,7 +86,7 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     setS({ active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
     mount()
     const row = host.querySelector('.today-row')
-    expect(row.querySelector('.ttl').textContent).toBe('Push (in progress)')
+    expect(row.querySelector('.ttl').textContent).toBe('Push')
     expect(row.querySelector('.tag').textContent).toBe('Resume')
   })
 })

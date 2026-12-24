@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// #753: Home counts the week's plan down, "2 of 4 left this week", and cheers when it is done.
+// #753: Home counts the week's plan down, "2 of 4 left this week", and says so when it is done.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -37,7 +37,7 @@ describe('workouts left this week on Home (#753)', () => {
   })
   it('says so when the week is done', () => {
     mountWith({ week: { 1: ['A'] }, workouts: [{ id: 'w', d: todayISO(), start: Date.now(), name: 'Push', routineIds: ['A'], entries: [] }] })
-    expect(line()).toBe('All done this week. Nice.')
+    expect(line()).toBe('All done this week')
   })
   it('says nothing without a plan', () => {
     mountWith({})

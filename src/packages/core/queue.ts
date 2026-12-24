@@ -7,7 +7,7 @@
 //     ids:      string[]      routine ids in slot order = the week's sessions
 //     since:    number        ms epoch of the apply; a workout STARTED at/after it is this week's
 //     startsOn: 'YYYY-MM-DD'  local date the queue becomes active (the planner's calendar-week rule)
-//     label:    string        progress-row title, e.g. 'US W1'
+//     label:    string        the week's name, e.g. 'US W1'
 //     strict?:  true        only a workout STARTED at/after `since` counts; the dated name clause of
 //                           the DONE RULE is off. Plan's "Start new pass" sets it: the new pass
 //                           starts at that moment, and a session logged earlier the same day was
@@ -74,14 +74,14 @@ export type QueueState = Pick<
 > & {
   queue?: unknown
 }
-/** One session of the progress row (queueView). */
+/** One session of the pass (queueView). */
 export interface QueueItem {
   id: string
   name: string
   state: 'done' | 'next' | 'pinned' | 'later'
   on?: string
 }
-/** Everything Home's progress row shows (queueView). */
+/** Where the pass stands (queueView). */
 export interface QueueRow {
   label: string
   items: QueueItem[]
@@ -122,7 +122,7 @@ export const queueOf = (S: QueueState | null | undefined): LiveQueue | null => {
   if (q.strict === true && !((q.since ?? 0) > 0)) return null
   const routines = Array.isArray(S?.routines) ? S.routines : []
   // First valid occurrence of each id: a queue is a set of sessions, and a repeated id would
-  // otherwise show twice in the progress row and count twice in the week's tally. The persisted
+  // otherwise show twice on Lift and count twice in the week's tally. The persisted
   // payload is never rewritten — normalizing is a read, not a migration.
   // Sets, not a list walked inside a list: the server asks this of whatever the records hold.
   const known = new Set(routines.map(r => r.id))
@@ -244,7 +244,7 @@ export function pinState(
 }
 
 /**
- * Everything Home's progress row shows, derived once. `items` keep slot order; `state` is
+ * Where the pass stands, for Lift's loop and the MCP's week plan, derived once. `items` keep slot order; `state` is
  * 'done', 'next' (the session for the day the queue answers on — pinned there, or the first
  * undone one not pinned to another day — whether or not the queue is active yet), 'pinned'
  * (given another day, carried as `on`; the earliest such day when there are several) or
@@ -288,7 +288,7 @@ export function queueView(S: QueueState, today: string): QueueRow | null {
  * from before the apply. A merged 'US W1 D2 + Core' session counts for both sides: the queue's
  * session through the queue, your Core day as training on top, the two units `planned` added.
  * A queue still ahead of its `startsOn` (queueView's `waiting`) is next week's plan, so until
- * then the card is the calendar-week count alone and the progress row speaks for the coming week.
+ * then the card is the calendar-week count alone.
  */
 export function weekTally(S: QueueState, today: string): { done: number; planned: number } {
   const ws = weekStartOf(S)
@@ -317,7 +317,7 @@ export function weekTally(S: QueueState, today: string): { done: number; planned
   // (a logged workout keeps its credit even if its routine was deleted since — existence only
   // decides what is PLANNED). Training on top stops at `today`, as the DONE RULE's name clause
   // does: a workout dated later this week counts from its own day on, so the card cannot count
-  // one the progress row still shows as to do.
+  // one the queue still has to do.
   const other = thisWeek.filter(
     w => textOf(w.d || '') <= today && (!credited.has(w) || routineIdsOf(w).some(unqueued))
   ).length

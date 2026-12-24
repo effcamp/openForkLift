@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useMeasurements, useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
-import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '@forklift/core/history'
+import { effectiveRoutineIds, lastBW } from '@forklift/core/history'
 import { fmtNum, fmtDate, todayISO, weekStartOf, DAYS, DAYN } from '@forklift/core/format'
 import { t, tn, dateLocale } from '@forklift/core/i18n'
 import {
@@ -15,17 +15,19 @@ import {
   workoutDetailSheet
 } from '../sheets.tsx'
 import { startEasy, startOrPreview, startPickerSheet, startShort } from '../components/StartSheets.tsx'
-import { daySessionsStatus, nextSessionIds } from '../lib/day-sessions.ts'
+import { daySessionsStatus } from '../lib/day-sessions.ts'
+import { rememberPlanView } from '../lib/plan-view.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'
 import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import CardHead from '../components/CardHead.tsx'
-import QueueRow from '../components/QueueRow.tsx'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
-import { queueOf, queueView, weekTally, pinState } from '@forklift/core/queue'
+import { queueOf, weekTally, pinState } from '@forklift/core/queue'
+import { nextUp, todaysRoutineIds, type NextUp } from '@forklift/core/next-up'
+import { daysOfLoop } from '@forklift/core/coming-days'
 import { workoutsLeft } from '@forklift/core/week-left'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
-import { scheduleModeOf } from '@forklift/core/rotation'
+import { rotationIds, scheduleModeOf } from '@forklift/core/rotation'
 import { canRestOn, plannedWithoutRest, setDayPlan } from '@forklift/core/rest-day'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
@@ -177,7 +179,7 @@ function WeekStrip({
   }
   const wkLabel = weekOffset === 0 ? t('This week') : `${fmtDate(wkStart)} – ${fmtDate(addDays(wkStart, 6))}`
   return (
-    <>
+    <div className="today-week">
       <div className="row between" style={{ marginBottom: 8 }}>
         <button
           className="iconbtn"
@@ -200,7 +202,7 @@ function WeekStrip({
         </button>
       </div>
       <div className="week">{strip}</div>
-    </>
+    </div>
   )
 }
 
@@ -214,12 +216,11 @@ function dayDot(S: State, iso: string, doneDays: Set<string>) {
   return eff ? ' plan' : ''
 }
 
-// The last session logged for today, if any — what the row below reports instead of asking
-// you to start the one you already did. Last wins, so a second session names itself. Only once
-// today's plan is covered, though: a freestyle session on a planned day, or the rotation's
-// first session done when its next one is today's too, leaves the row offering what is still
-// to do, as Start and the progress row already do. A queue session is never "covered" by an
-// earlier workout: the queue only names one it does not count as done yet.
+// The last session logged for today, if any — what the row reports instead of asking you to start
+// the one you already did. Last wins, so a second session names itself. Only once today's plan is
+// covered, though: a freestyle session on a planned day leaves the row offering what is still to
+// do. A queue session is never "covered" by an earlier workout: one that was trained today is no
+// longer among today's (core/next-up.ts).
 function doneTodayOf(S: State, todayRoutines: Routine[], loggedToday: Workout[]) {
   const queueIds = queueOf(S)?.ids ?? []
   const coveredToday = (id: string) =>
@@ -246,20 +247,9 @@ function doneRowsOf(S: State, splitDay: boolean, doneToday: Workout | null, logg
   return [...loggedToday].sort((a, b) => (a.start || 0) - (b.start || 0))
 }
 
-// On a rest day, and once today is done, saying when you train next beats leaving the row as a full stop. A
-// planner-written queue (no rotationId) still names its weekday when it hasn't started yet — that copy predates
-// rotation and stays as it is. Our own rotation has no weekday of its own (core/rotation.ts):
-// naming one here — including on the pass's own one-day empty gap (THE ONE-DAY BOUNDARY,
-// rotation.ts) or before a first routine is even added — would be the fixed-week model leaking
-// into a schedule that was never weekday-based.
-function nextOnHome(S: State, rotating: boolean): NextDay {
-  const plannerQueue = !!queueView(S, todayISO()) && !queueOf(S)?.rotationId
-  if (S.active || (rotating && !plannerQueue)) return null
-  return nextTrainingDay(S, todayISO())
-}
-
-// The week and today's session, with the welcome card under it while there is no routine yet.
-// First on the page until the person moves it (Customize).
+// Today first, what comes after it in one small line, and the week's days under that on fixed weekdays (#601). The
+// loop itself, its order and its round are Lift's to show. With the welcome card under it while there is no routine
+// yet. First on the page until the person moves it (Customize).
 function TodayCard({
   S,
   weekOffset,
@@ -272,50 +262,38 @@ function TodayCard({
   const nav = useNavigate()
   const workouts = useWorkouts()
   const routines = useRoutines()
-  // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
-  // first, kept for the one-routine glyph. The derived session name joins them (§9).
-  const todayRoutines = effectiveRoutines(S, todayISO())
-  const todayName = todayRoutines.map(r => r.name).join(' + ')
+  // A weekday can hold several routines. `todayRoutines` is the whole day; the derived session name joins them (§9).
+  const todayIds = todaysRoutineIds(S)
+  const todayRoutines = todayIds.flatMap(id => routines.find(r => r.id === id) ?? [])
   const loggedToday = workouts.filter((w: Workout) => w.d === todayISO())
   const doneToday = doneTodayOf(S, todayRoutines, loggedToday)
-
-  // A coach week (S.queue) read through the same tolerant reader QueueRow uses, so a malformed
-  // queue from another client shows the weekday dots, never an empty card.
-  const queue = queueView(S, todayISO())
-  // This card shows one thing or the other — QueueRow for a live queue, or Rotation chosen with
-  // nothing built yet (S.scheduleMode), in which case there is no queue for QueueRow to render and
-  // an empty-state card takes its place. Plan does the same in rotation mode: no weekday grid, only
-  // the days that add a routine the loop does not have (Plan.tsx, "Also on fixed days").
   const rotating = scheduleModeOf(S) === 'rotation'
-  // Ownership, not mere presence of a rotationId: a stale id left over from a rebuilt rotation
-  // would otherwise still read as "this app manages it" (core/rotation.ts).
-  const liveQ = queueOf(S)
-  const managedQueue = !!liveQ && !!S.rotation && liveQ.rotationId === S.rotation.id
   const left = workoutsLeft(S, todayISO())
   // Once today is done, a tap opens what you did (Discord), and a second session is one more
   // tap from there (Start another session) instead of starting the routine over by accident.
-  const againOpts = () =>
-    todayRoutines.length ? { again: () => startOrPreview(effectiveRoutineIds(useStore.getState().S, todayISO())) } : {}
-  // A chip on the coach week's progress row starts that one routine, in any order. A session
-  // already in progress wins, as on the today row — starting another would overwrite it.
+  const againOpts = () => (todayIds.length ? { again: () => startOrPreview(todayIds) } : {})
   const progChip = programmeChip(S)
-  const onQueueStart = (id: string) => {
-    if (S.active) nav('/workout')
-    else startOrPreview([id])
-  }
-  // A weekday trained separately (#908): each of its sessions gets a row of its own below, with
-  // its own Start and its own Done. Only while nothing runs; a running one is the row above.
-  const apartSessions = S.active ? [] : daySessionsStatus(S, todayISO()).filter(x => x.routines.length)
+  // A weekday trained separately (#908): each of its sessions gets a row of its own, with
+  // its own Start and its own Done. Only while nothing runs; a running one is the row then.
+  const sessions = daySessionsStatus(S, todayISO())
+    .map(x => ({
+      ...x,
+      ids: x.ids.filter(id => todayIds.includes(id)),
+      routines: x.routines.filter(r => todayIds.includes(r.id))
+    }))
+    .filter(x => x.routines.length)
+  const apartSessions = S.active ? [] : sessions
   const splitDay = apartSessions.length > 1
+  // The session there is still to do today, for the buttons that change it.
+  const due = doneToday ? undefined : sessions.find(x => !x.done && x.routines.some(r => (r.ex || []).length))
   // Two or more sessions done today (#1538): each gets its row, in the order you did them, and
   // opens its own workout. The row used to name only the last one, so the first looked lost.
   const doneRows = doneRowsOf(S, splitDay, doneToday, loggedToday)
-  const nothingLeft = splitDay ? apartSessions.every(x => x.done) : !!doneToday || !todayRoutines.length
-  const next = nothingLeft ? nextOnHome(S, rotating) : null
+  const next = nextUp(S)
 
   return (
     <>
-      <div className="card">
+      <div className="card today-card">
         {/* A running programme (core/programmes.ts) wrote this week's plan: where it stands, one tap from its screen. */}
         {progChip && (
           <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}>
@@ -323,74 +301,46 @@ function TodayCard({
             <span>{progChip}</span>
           </button>
         )}
-        {/* A coach week runs by order, not by weekday, so its progress row stands in for the
-          seven dots (components/QueueRow.tsx). The today row below stays as it is: the queue's
-          next session reaches it through effectiveRoutineIds like any planned routine. */}
-        {rotating ? (
-          queue ? (
-            <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} />
-          ) : (
-            <div className="empty">
-              {t('No rotation yet. Add routines to it in Plan.')}
-              <div style={{ marginTop: 10 }}>
-                <Button size="sm" variant="tinted" onClick={() => nav('/plan')}>
-                  {t('Set up in Plan')}
-                </Button>
-              </div>
-            </div>
-          )
-        ) : (
-          <WeekStrip S={S} weekOffset={weekOffset} setWeekOffset={setWeekOffset} workouts={workouts} />
-        )}
-        {/* The week's plan as a countdown (#753, core/week-left.ts): "2 of 4 left this week". */}
-        {left && (
-          <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
-            {left.left > 0
-              ? tn('{0} of {1} left this week', '{0} of {1} left this week', left.left, left.of)
-              : t('All done this week. Nice.')}
-          </div>
-        )}
-        {/* Once today's session is logged the row stops asking for it. The week strip already
-          knew (its dot goes 'done'); this row did not, so a finished day kept showing the
-          routine name behind a green Start tag and read as still outstanding (issue #4).
-          An in-progress session still wins — that one is happening right now. Tapping a done
-          row opens that workout, with Start another session there for a second one. */}
+        <div className="today-head">
+          <h2>{t('Today')}</h2>
+          {/* The week's plan as a countdown (#753, core/week-left.ts): "2 of 4 left this week". */}
+          {left && (
+            <span className={'wkleft' + (left.left > 0 ? '' : ' done')}>
+              {left.left > 0
+                ? tn('{0} of {1} left this week', '{0} of {1} left this week', left.left, left.of)
+                : t('All done this week')}
+            </span>
+          )}
+        </div>
+        {/* Once today's session is logged the row stops asking for it (issue #4). An in-progress
+          session still wins: that one is happening right now. Tapping a done row opens that
+          workout, with Start another session there for a second one. */}
         {splitDay ? (
           apartSessions.map((x, i) => (
-            <SplitRow
-              key={x.ids.join('+')}
-              x={x}
-              i={i}
-              of={apartSessions.length}
-              body={S.body}
-              next={i === apartSessions.length - 1 ? next : null}
-            />
+            <SplitRow key={x.ids.join('+')} x={x} i={i} of={apartSessions.length} body={S.body} />
           ))
         ) : doneRows ? (
           doneRows.map((w, i) => (
-            <DoneRow
-              key={w.id}
-              w={w}
-              i={i}
-              of={doneRows.length}
-              open={() => workoutDetailSheet(w, againOpts())}
-              next={i === doneRows.length - 1 ? next : null}
-            />
+            <DoneRow key={w.id} w={w} i={i} of={doneRows.length} open={() => workoutDetailSheet(w, againOpts())} />
           ))
         ) : (
-          <TodayRow
+          <TodayRow S={S} todayRoutines={todayRoutines} doneToday={doneToday} anyPlan={!!next} againOpts={againOpts} />
+        )}
+        {next && <NextUpLine S={S} next={next} />}
+        {rotating && !queueOf(S) && <LoopNotRunning S={S} />}
+        {/* The row starts today's plan in one tap, which is the whole problem when you want something
+          else: the start picker (a freestyle session, and your other routines) is behind this door,
+          and it starts nothing on its own. Lift's + has it too. */}
+        {!S.active && (
+          <TodayActions
             S={S}
-            todayRoutines={todayRoutines}
-            todayName={todayName}
-            doneToday={doneToday}
-            next={next}
-            againOpts={againOpts}
+            rotating={rotating}
+            todayName={todayRoutines.map(r => r.name).join(' + ')}
+            due={due?.ids ?? null}
+            trained={loggedToday.length > 0}
           />
         )}
-        {/* The row above starts today's plan in one tap, which is the whole problem when you want
-          something else: the start picker (a freestyle session, and your other routines) is behind
-          this door, and it starts nothing on its own. Lift's + has it too. */}
-        {!S.active && <TodayActions S={S} rotating={rotating} todayName={todayName} />}
+        {!rotating && <WeekStrip S={S} weekOffset={weekOffset} setWeekOffset={setWeekOffset} workouts={workouts} />}
       </div>
 
       {!routines.length && !S.active && (
@@ -405,23 +355,76 @@ function TodayCard({
   )
 }
 
-function TodayActions({ S, rotating, todayName }: { S: State; rotating: boolean; todayName: string }) {
-  const canRest = canRestOn(S, todayISO())
+/** A loop was chosen, and none runs: nothing built yet, or it was stopped. */
+function LoopNotRunning({ S }: { S: State }) {
+  const openSchedule = useOpenSchedule()
+  return (
+    <div className="today-noloop small muted">
+      {rotationIds(S).length ? t('Your loop is not running.') : t('Your loop has no routines yet.')}
+      <Button size="sm" variant="tinted" onClick={openSchedule}>
+        {t('Set up on Lift')}
+      </Button>
+    </div>
+  )
+}
+
+/** Lift's Schedule: the coming days, the loop and its round, or the week. */
+function useOpenSchedule() {
+  const nav = useNavigate()
+  return () => {
+    rememberPlanView('schedule')
+    nav('/plan')
+  }
+}
+
+function dayWord(iso: string) {
+  if (iso === todayISO()) return t('today')
+  if (iso === addDays(todayISO(), 1)) return t('tomorrow')
+  // A week from now has today's own weekday, so from there on the date goes with it.
+  return iso < addDays(todayISO(), 7) ? t(DAYN[weekdayOf(iso)]).slice(0, 3) : fmtDate(iso, true)
+}
+
+/** What comes after today, in one small line; the whole of it is on Lift. */
+function NextUpLine({ S, next }: { S: State; next: NextUp }) {
+  const openSchedule = useOpenSchedule()
+  const name = deriveSessionName(next.ids.map(id => S.routines.find(r => r.id === id)?.name ?? id))
+  return (
+    <button type="button" className="next-up" onClick={openSchedule}>
+      <span className="next-up-l">{t('Next up')}</span>
+      <span className="next-up-w">{next.iso ? name + ' · ' + dayWord(next.iso) : name}</span>
+      <Icon name="chevronRight" className="chev" />
+    </button>
+  )
+}
+
+function TodayActions({
+  S,
+  rotating,
+  todayName,
+  due,
+  trained
+}: {
+  S: State
+  rotating: boolean
+  todayName: string
+  /** Today's session, while there is one to do. */
+  due: string[] | null
+  trained: boolean
+}) {
+  const canRest = !!todayName && canRestOn(S, todayISO())
   const behindRest = plannedWithoutRest(S, todayISO())
-  // Today's session, while there is one to do.
-  const next = nextSessionIds(S)
   return (
     <div className="today-acts">
-      <Button size="sm" variant="ghost" className="dim" icon="swap" onClick={startPickerSheet}>
-        {t('Choose a different workout')}
+      <Button size="sm" variant="ghost" className="dim" icon={due ? 'swap' : 'play'} onClick={startPickerSheet}>
+        {due ? t('Choose a different workout') : trained ? t('Start another workout') : t('Start a workout')}
       </Button>
-      {next && (
-        <Button size="sm" variant="ghost" className="dim" icon="stopwatch" onClick={() => startShort(next)}>
+      {due && (
+        <Button size="sm" variant="ghost" className="dim" icon="stopwatch" onClick={() => startShort(due)}>
           {t('Short on time')}
         </Button>
       )}
-      {next && (
-        <Button size="sm" variant="ghost" className="dim" icon="gauge" onClick={() => startEasy(next)}>
+      {due && (
+        <Button size="sm" variant="ghost" className="dim" icon="gauge" onClick={() => startEasy(due)}>
           {t('Easy session')}
         </Button>
       )}
@@ -441,31 +444,9 @@ function TodayActions({ S, rotating, todayName }: { S: State; rotating: boolean;
   )
 }
 
-type NextDay = ReturnType<typeof nextTrainingDay>
-
-/** The next training day, under a today with nothing left to do. */
-function NextLine({ next }: { next: NextDay }) {
-  if (!next) return null
-  // Trained once a week: today's own weekday would read as today.
-  const day = next.weekday === weekdayOf(todayISO()) ? t('in a week') : t(DAYN[next.weekday])
-  return <div className="ss">{t('Next: {0}, {1}', day, next.routine.name)}</div>
-}
-
 type ApartSession = ReturnType<typeof daySessionsStatus>[number]
 
-function SplitRow({
-  x,
-  i,
-  of,
-  body,
-  next
-}: {
-  x: ApartSession
-  i: number
-  of: number
-  body: State['body']
-  next: NextDay
-}) {
+function SplitRow({ x, i, of, body }: { x: ApartSession; i: number; of: number; body: State['body'] }) {
   const name = deriveSessionName(x.routines.map(r => r.name))
   return (
     <div
@@ -481,11 +462,8 @@ function SplitRow({
           />
         </span>
         <div style={{ minWidth: 0 }}>
-          <div className="lbl2">
-            {t('Today')} · {t('{0} of {1}', String(i + 1), String(of))}
-          </div>
-          <div className="ttl">{x.done ? t('{0} (done)', name) : name}</div>
-          <NextLine next={next} />
+          <div className="lbl2">{t('{0} of {1}', String(i + 1), String(of))}</div>
+          <div className="ttl">{name}</div>
         </div>
       </div>
       {x.done ? (
@@ -502,7 +480,7 @@ function SplitRow({
   )
 }
 
-function DoneRow({ w, i, of, open, next }: { w: Workout; i: number; of: number; open: () => void; next: NextDay }) {
+function DoneRow({ w, i, of, open }: { w: Workout; i: number; of: number; open: () => void }) {
   return (
     <div className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(open)}>
       <div className="row" style={{ gap: 9, minWidth: 0 }}>
@@ -510,11 +488,8 @@ function DoneRow({ w, i, of, open, next }: { w: Workout; i: number; of: number; 
           <Icon name="checkCircle" style={{ color: 'var(--green)' }} />
         </span>
         <div style={{ minWidth: 0 }}>
-          <div className="lbl2">
-            {t('Today')} · {t('{0} of {1}', String(i + 1), String(of))}
-          </div>
-          <div className="ttl">{w.name ? t('{0} (done)', w.name) : t('Workout done')}</div>
-          <NextLine next={next} />
+          <div className="lbl2">{t('{0} of {1}', String(i + 1), String(of))}</div>
+          <div className="ttl">{w.name || t('Workout')}</div>
         </div>
       </div>
       <span className="tag" style={DONE_TAG}>
@@ -533,50 +508,60 @@ function todayStateOf(S: State, doneToday: Workout | null, routine: Routine | nu
   return routine ? 'planned' : 'rest'
 }
 
-function todayIcon(st: TodayState, editingSaved: boolean, routine: Routine | null) {
+function todayIcon(st: TodayState, editingSaved: boolean, routine: Routine | null, resting: boolean) {
   if (st === 'active') return editingSaved ? 'pencil' : 'play'
   if (st === 'done') return 'checkCircle'
-  return st === 'planned' ? glyphOf(routine?.emoji) : 'moon'
+  if (st === 'planned') return glyphOf(routine?.emoji)
+  return resting ? 'moon' : 'calendar'
 }
 
-function todayTitle(S: State, st: TodayState, editingSaved: boolean, doneToday: Workout | null, todayName: string) {
-  if (st === 'active') return editingSaved ? S.active?.name : t('{0} (in progress)', S.active?.name)
-  if (st === 'done') return doneToday?.name ? t('{0} (done)', doneToday.name) : t('Workout done')
-  return st === 'planned' ? todayName : t('Rest day')
+function todayTitle(S: State, st: TodayState, doneToday: Workout | null, routines: Routine[], resting: boolean) {
+  if (st === 'active') return S.active?.name
+  if (st === 'done') return doneToday?.name || t('Workout')
+  if (st === 'planned') return routines.map(r => r.name).join(' + ')
+  return resting ? t('Rest day') : t('Nothing planned')
 }
 
 function TodayRow({
   S,
   todayRoutines,
-  todayName,
   doneToday,
-  next,
+  anyPlan,
   againOpts
 }: {
   S: State
   todayRoutines: Routine[]
-  todayName: string
   doneToday: Workout | null
-  next: NextDay
+  /** Something comes after today. */
+  anyPlan: boolean
   againOpts: () => object
 }) {
   const nav = useNavigate()
   const routine = todayRoutines[0] || null
   const st = todayStateOf(S, doneToday, routine)
-  // A fulfilled pin (a coach session pinned to today and since done) reads as no override.
+  // A fulfilled pin (a coach session pinned to today and since done) reads as no override. A day of a loop that
+  // was set by hand is no change of a plan, so it says nothing.
   const todayOvr =
-    S.dayPlan?.[todayISO()] !== undefined && pinState(S, S.dayPlan[todayISO()], todayISO(), todayISO()) !== 'done'
+    !daysOfLoop(S) &&
+    S.dayPlan?.[todayISO()] !== undefined &&
+    pinState(S, S.dayPlan[todayISO()], todayISO(), todayISO()) !== 'done'
   // An open editor on a saved workout (lib/session-edit.ts) holds S.active too, but it is not a
   // session in progress: the row takes you back to it as an edit, the way the tab bar does.
   const editingSaved = !!S.active?.editingWorkoutId
+  // With no plan at all there is nothing this day is a rest from.
+  const resting = anyPlan || S.dayPlan?.[todayISO()] === 'rest'
   const onToday = () => {
     if (S.active) nav('/workout')
     else if (doneToday) workoutDetailSheet(doneToday, againOpts())
-    else if (todayRoutines.length) startOrPreview(effectiveRoutineIds(S, todayISO()))
-    else dayOverrideSheet(todayISO())
+    else startOrPreview(todayRoutines.map(r => r.id))
   }
+  // A day off has nothing to open: the button under it starts a workout.
   return (
-    <div className="today-row" data-tour="today" {...tappable(onToday)}>
+    <div
+      className={'today-row' + (st === 'rest' ? ' is-rest' : '')}
+      data-tour="today"
+      {...(st === 'rest' ? {} : tappable(onToday))}
+    >
       <div className="row" style={{ gap: 9, minWidth: 0 }}>
         <span
           className="lrow-i"
@@ -587,17 +572,15 @@ function TodayRow({
           }}
         >
           <Icon
-            name={todayIcon(st, editingSaved, routine)}
+            name={todayIcon(st, editingSaved, routine, resting)}
             style={st === 'done' ? { color: 'var(--green)' } : undefined}
           />
         </span>
         <div style={{ minWidth: 0 }}>
-          <div className="lbl2">{t('Today')}</div>
           <div className="ttl">
-            {todayTitle(S, st, editingSaved, doneToday, todayName)}
-            {todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}
+            {todayTitle(S, st, doneToday, todayRoutines, resting)}
+            {todayOvr && st === 'planned' ? ' · ' + t('rescheduled') : ''}
           </div>
-          <NextLine next={next} />
         </div>
       </div>
       <TodayTag st={st} editingSaved={editingSaved} todayRoutines={todayRoutines} body={S.body} />
@@ -638,7 +621,7 @@ function TodayTag({
         <span className="tag acc">{t('Start')}</span>
       </span>
     )
-  return <Icon name="plus" className="chev" />
+  return null
 }
 
 function BodyWeightCard({ S }: { S: State }) {
