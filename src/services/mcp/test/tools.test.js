@@ -721,10 +721,30 @@ describe('a log from a scale', () => {
     expect(scale.columns).toBe('day,fat,water,muscle')
     expect(scale.rows).toEqual([`${day(0)},20,,43`, `${day(1)},25,45,43`, `${day(2)},22,,43`])
     expect(scale.units).toEqual({ fat: '%', water: 'kg', muscle: '%' })
-    expect(scale.change.fat.delta).toBe(2)
-    expect(scale.change.fat).not.toHaveProperty('beyond_error')
+    // Three days are not enough to tell.
+    expect(scale.change.muscle).toEqual({
+      from: { date: day(0), value: 43 }, to: { date: day(2), value: 43 }, delta: 0, beyond_error: null
+    })
     expect(call('get_measurements', { fields: ['Muscle'], from: day(2) }).scale.rows).toEqual([`${day(2)},43`])
     expect(call('get_measurements', { fields: ['waist'] })).not.toHaveProperty('scale')
+  })
+
+  test('calls a difference of the scale a change only when it is more than the scatter', () => {
+    S.bodyweight = many(90)
+    // The readings go 20, 21, 22 and round again: the ends are two apart, and nothing changed.
+    const { fat } = call('get_measurements', { from: day(30), to: day(89) }).scale.change
+    expect(fat).toMatchObject({ beyond_error: false, error: { from: 'own weigh-ins' } })
+    expect(Math.abs(fat.delta)).toBeLessThan(fat.error.smallest_change)
+    for (const [i, b] of S.bodyweight.entries()) b.ins[0].body.fat = 25 - i * 0.05 + (i % 3) * 0.2
+    expect(call('get_measurements').scale.change.fat).toMatchObject({ beyond_error: true, from: { date: day(0) }, to: { date: day(89) } })
+  })
+
+  test('names the days that came from another source, and leaves them out of the change', () => {
+    S.bodyweight = many(40).slice(20)
+    S.bodyComp = Object.fromEntries(many(20).map((b, i) => ['b' + i, { k: 'fat', v: 30, t: 500 + i, d: b.d }]))
+    const { scale } = call('get_measurements')
+    expect(scale.other_source).toEqual({ fat: { days: 20, from: day(0), to: day(19) } })
+    expect(scale.change.fat).toMatchObject({ from: { date: day(20) }, beyond_error: false })
   })
 
   test('says so when the weigh-ins may not be seen', () => {

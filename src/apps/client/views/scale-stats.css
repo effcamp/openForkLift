@@ -1,0 +1,14 @@
+/* Everything from your scale (views/ScaleStats.tsx) */
+.sc-top{scroll-margin-top:calc(var(--sat) + var(--conn) + 8px)}
+.sc-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.sc-head h2{margin:0}
+.sc-head b{font-size:var(--fs-title3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-chart p{margin:2px 0 10px}
+.sc-chart .slegend+p{margin:10px 0 0}
+.spark{flex:none;width:64px;height:24px}
+.sc-row .lrow-v{flex:0 1 auto;display:flex;flex-direction:column;align-items:flex-end;min-width:76px;color:var(--label);font-variant-numeric:tabular-nums;white-space:normal;text-align:end}
+.sc-row .lrow-v i{font-style:normal;font-size:var(--fs-footnote);color:var(--label-2)}
+.sc-row[aria-pressed=true] .lrow-t{color:var(--acc-ink);font-weight:600}
+.sc-how{margin:4px 4px 24px}
+.sc-how summary{cursor:pointer;font-weight:600;padding:10px 0}
+.sc-how p{margin:0 0 10px;color:var(--label-2);font-size:var(--fs-footnote);line-height:1.45}
