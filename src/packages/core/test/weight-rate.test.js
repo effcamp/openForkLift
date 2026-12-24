@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RATE_DAYS, weightRate, rateCorridor, rateStatus } from '../weight-rate.ts'
+import { CHANGE_DAYS, weightRate, rateCorridor, rateStatus } from '../weight-rate.ts'
 import { allCourses, changeSince } from '../scale-course.ts'
 import { convertStateUnit } from '../units.ts'
 import { addDays } from '../time.ts'
@@ -34,15 +34,33 @@ describe('weekly rate', () => {
   it('of a cut begun a month ago is the cut, not what the slower trend has seen of it', () => {
     const { change, weekly } = weightRate(log(ago => 80 + Math.min(ago, 30) * 0.1), TODAY)
     expect(weekly.perWeek).toBeCloseTo(-0.7, 1)
-    expect(change.delta / RATE_DAYS * 7).toBeGreaterThan(-0.55)
+    expect(change.delta / CHANGE_DAYS * 7).toBeGreaterThan(-0.55)
+  })
+
+  it('of a cut begun 18 days ago is hardly less: the steady days before it have little part in the line', () => {
+    const { weekly } = weightRate(log(ago => 80 + Math.min(ago, 18) * 0.1), TODAY)
+    expect(weekly.perWeek).toBeLessThan(-0.6)
+  })
+
+  it('has no number, and no pace, with fewer than six weigh-ins in the last three weeks', () => {
+    const { change, weekly, enough } = weightRate(log(losing, { n: 120, step: 5 }), TODAY)
+    expect([change.beyond, weekly, enough]).toEqual([true, null, false])
+    expect(rateStatus(weightRate(log(steady, { n: 120, step: 5 }), TODAY), { dir: 'hold', by: '%', hi: 1 })).toBeNull()
+  })
+
+  it('takes six weigh-ins in the last three weeks, and none dated after today', () => {
+    // Every four days, the last one today: six in these 21 days. A day later the oldest is out, and tomorrow's does not count.
+    const every4 = log(losing, { n: 120, step: 4 })
+    expect(weightRate(every4, TODAY).weekly.perWeek).toBeLessThan(0)
+    expect(weightRate(every4, addDays(TODAY, -1)).weekly).toBeNull()
   })
 
   it('has no number with too few weigh-ins, or too close together', () => {
     for (const few of [FEW, weightRate(log(losing, { n: 9 }), TODAY), weightRate(log(losing, { n: 13, step: 3 }), TODAY)])
       expect(few).toMatchObject({ change: { beyond: null }, weekly: null })
     // None at all in these days.
-    expect(weightRate(log(losing), addDays(TODAY, 40))).toEqual({ change: null, weekly: null, fresh: false })
-    expect(weightRate({}, TODAY)).toEqual({ change: null, weekly: null, fresh: false })
+    expect(weightRate(log(losing), addDays(TODAY, 40))).toEqual({ change: null, weekly: null, enough: false })
+    expect(weightRate({}, TODAY)).toEqual({ change: null, weekly: null, enough: false })
   })
 
   it('has no number while the weight is about the same, also with an odd morning', () => {
@@ -97,7 +115,7 @@ describe('weekly rate', () => {
 })
 
 describe('target corridor', () => {
-  const rate = (pct, perWeek = pct) => ({ change: { beyond: true }, weekly: { pct, perWeek }, fresh: true })
+  const rate = (pct, perWeek = pct) => ({ change: { beyond: true }, weekly: { pct, perWeek }, enough: true })
   it('reads sizes, in any order, into a signed range', () => {
     expect(rateCorridor({ dir: 'lose', by: '%', lo: 1, hi: 0.5 })).toEqual({ dir: 'lose', by: '%', min: -1, max: -0.5 })
     expect(rateCorridor({ dir: 'gain', by: 'w', lo: 0.1, hi: 0.25 })).toEqual({ dir: 'gain', by: 'w', min: 0.1, max: 0.25 })
@@ -125,7 +143,7 @@ describe('target corridor', () => {
     expect([lose, gain, hold].map(goal => rateStatus(SAME, goal))).toEqual([null, null, 'in'])
     expect([lose, gain, hold].map(goal => rateStatus(FEW, goal))).toEqual([null, null, null])
     // Changed, and yet no number: nothing to hold against any range.
-    expect(rateStatus({ change: { beyond: true }, weekly: null, fresh: true }, hold)).toBeNull()
+    expect(rateStatus({ change: { beyond: true }, weekly: null, enough: true }, hold)).toBeNull()
   })
 
   it('goes by the weight per week for a corridor in kg or lb', () => {

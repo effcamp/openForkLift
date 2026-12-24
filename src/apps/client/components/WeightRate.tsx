@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, dateLocale } from '@forklift/core/i18n'
 import {
+  CHANGE_DAYS,
   RATE_DAYS,
   weightRate,
   rateCorridor,
@@ -97,8 +98,9 @@ function RateGoalSheet({ close }: { close: () => void }) {
       <h3>{t('Weekly rate')}</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
         {t(
-          'The trend through your weigh-ins of the last {0} days, so one salty dinner does not move it. There is a weekly number only while your weight changes by more than your weigh-ins scatter anyway. Give it a range and the card tells you whether you are on pace.',
-          RATE_DAYS
+          'How fast your weight moves: the line through your weigh-ins of the last {0} days, so one salty dinner does not move it. There is a number only when those are enough weigh-ins, and your weight has changed over the last {1} days by more than they scatter anyway. Give it a range and the card tells you whether you are on pace.',
+          RATE_DAYS,
+          CHANGE_DAYS
         )}
       </div>
       <div className="small" style={{ marginBottom: 12 }}>
