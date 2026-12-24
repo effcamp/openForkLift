@@ -266,11 +266,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # This job saves the Gradle cache, for itself and the `android` job in checks.yml. The key follows the
+      # Gradle files, and a saved cache is never overwritten: so it is saved only when Gradle has run.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        id: java
         with:
           distribution: temurin
           java-version: 21 # Capacitor 9 compiles for Java 21 (docs/DEV_ENVIRONMENT.md)
           cache: gradle
+          cache-read-only: ${{ steps.app.outputs.changed != 'true' }} # read again when the job ends, and only then used
       - name: Android SDK packages (compileSdk in src/apps/android/variables.gradle)
         run: |
           sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
@@ -296,6 +300,12 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # The command of the `android` job, so that all it needs is in the cache too: the app itself never asks for
+      # the test libraries. Before the signing key, without whose password Gradle refuses to start.
+      - name: Test libraries for a new Gradle cache
+        if: steps.app.outputs.changed == 'true' && steps.java.outputs.cache-hit != 'true'
+        run: cd src/apps/android && ./gradlew --no-daemon :app:testDebugUnitTest
 
       # The keystore goes to a temporary file outside the checkout and is gone with the runner.
       - name: Signing key
