@@ -30,11 +30,11 @@ describe('Android permissions', () => {
     expect(xml).not.toMatch(/android\.permission\.BLUETOOTH"|BLUETOOTH_ADMIN|BLUETOOTH_ADVERTISE/)
   })
 
-  it('has the pretend scale in the debug build only', () => {
-    const files = readdirSync(src, { recursive: true }).map(String).filter(f => /FakeScale/.test(f))
+  it('has the pretend scale and tape in the debug build only', () => {
+    const files = readdirSync(src, { recursive: true }).map(String).filter(f => /Fake(Scale|Tape)/.test(f))
     expect(files.length).toBeGreaterThan(0)
     for (const f of files) expect(f).toMatch(/^debug\//)
-    const pretends = d => readFileSync(new URL(`${d}/java/io/github/effcamp/forklift/scale/ScaleRadios.java`, src), 'utf8').includes('FakeScaleRadio')
+    const pretends = d => readFileSync(new URL(`${d}/java/io/github/effcamp/forklift/scale/ScaleRadios.java`, src), 'utf8').match(/Fake(Scale|Tape)/) !== null
     expect(pretends('debug')).toBe(true)
     expect(pretends('release')).toBe(false)
   })

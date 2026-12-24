@@ -69,6 +69,15 @@ pnpm phone $=R --es do step --ef kg 81.4 --ei ohm 520  # somebody steps on it; -
 pnpm phone $=R --es do away                            # it is gone in the middle; bluetooth-off and bluetooth-on
 ```
 
+The same switch gives it a pretend measuring tape, there from the first *Use a Bluetooth tape* on:
+
+```sh
+pnpm phone $=R --es do pull --ef cm 84.2               # pulled out to this; awake again too
+pnpm phone $=R --es do press                           # its button; zero: the button held
+pnpm phone $=R --es do straight                        # and around; inches and cm; sleep
+pnpm phone $=R --es do say --es text hello             # any message; strange --ez yes true: not a tape after all
+```
+
 (`$=R` splits the words in zsh; in bash it is `$R`.)
 
 Its camera sees a drawn room, so barcodes are held up to the scanner that stays open (Food, Foods, Pantry,

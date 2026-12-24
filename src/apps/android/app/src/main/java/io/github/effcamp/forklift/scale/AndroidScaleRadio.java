@@ -37,8 +37,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The phone's own Bluetooth Low Energy, for one scale at a time. No pairing: these scales do not ask
- * for it.
+ * The phone's own Bluetooth Low Energy, for one scale at a time, or one tape (TapeSession): each has a radio of
+ * its own. No pairing: these devices do not ask for it.
  *
  * Android answers on threads of its own. Every answer is handed to the main thread, and each scan and
  * each connection is an object that is told when it is over: an answer that was still on its way then
@@ -60,6 +60,7 @@ final class AndroidScaleRadio implements ScaleRadio {
 
     private final Context context;
     private final BluetoothAdapter adapter;
+    private final boolean big;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Listener listener;
     private Scan scan;
@@ -67,8 +68,10 @@ final class AndroidScaleRadio implements ScaleRadio {
     /** The device as the scan saw it: that one knows what kind of address it has. */
     private BluetoothDevice seen;
 
-    AndroidScaleRadio(Context context) {
+    /** `big`: asks for longer messages than the 20 bytes every device can do. */
+    AndroidScaleRadio(Context context, boolean big) {
         this.context = context.getApplicationContext();
+        this.big = big;
         BluetoothManager manager = (BluetoothManager) this.context.getSystemService(Context.BLUETOOTH_SERVICE);
         adapter = manager == null ? null : manager.getAdapter();
     }
@@ -248,7 +251,7 @@ final class AndroidScaleRadio implements ScaleRadio {
             }
             onMain(() -> {
                 for (BluetoothGattService s : g.getServices()) listener.note("service " + shortId(s.getUuid()) + characteristics(s));
-                ask("size " + MTU, null, () -> g.requestMtu(MTU));
+                if (big) ask("size " + MTU, null, () -> g.requestMtu(MTU));
                 listener.linked(this);
             });
         }

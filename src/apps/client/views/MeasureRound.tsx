@@ -38,6 +38,7 @@ import { everyLabel, saveCheckinReminder } from '../components/CheckinReminder.t
 import { PageHeader } from '../components/PageHeader.tsx'
 import { useKeepsPlaces, useSpotPhoto } from '../components/spot-photo.ts'
 import { SpotPhoto } from '../components/SpotPlace.tsx'
+import { SpotTape, TapeButtons, TapeDetails } from '../components/SpotTape.tsx'
 import TapeSpot from '../components/TapeSpot.tsx'
 import { Button, NumberField, Row, Section, Switch } from '../components/ui.tsx'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -48,6 +49,16 @@ import { useWakeLock } from '../lib/wakelock.ts'
 import { spotPlaceSheet } from '../sheets.tsx'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useStore } from '../store/useStore.ts'
+import {
+  onTapePress,
+  startTape,
+  stopTape,
+  tapeAgain,
+  tapeGoesOn,
+  tapeStays,
+  useTape,
+  type Refused
+} from '../store/useTape.ts'
 import { useUI } from '../store/useUI.ts'
 import './measure-round.css'
 
@@ -55,7 +66,7 @@ import './measure-round.css'
 // as it is made, so there is nothing to lose: whoever leaves goes on later the same day. The rules are core's
 // (measure-round.ts); docs/design/MEASURING.md says why they are what they are.
 //
-// A number comes in through Spot's `take`, in cm. Today only the field calls it.
+// A number comes in through Spot's `take`, in cm: from the field, or from a tape with a button (store/useTape.ts).
 
 /** Where the tape goes: the picture's name (components/TapeSpot.tsx) and the words, by group. */
 const HOW: Record<string, { picture: string; where: () => string } | undefined> = {
@@ -80,7 +91,22 @@ const edit = (change: (S: State) => void) => editGymRecords(change)
 const shown = (S: State, cm: number) => fmtNum(toMeasurementDisplay(cm, lengthUnitOf(S), null))
 const withUnit = (S: State, cm: number) => shown(S, cm) + ' ' + lengthUnitOf(S)
 
-type Step = { at: 'pick' } | { at: 'done' } | { at: 'spot'; key: string }
+const saveSpot = (day: string, spot: string, tries: readonly number[]) =>
+  edit(s => saveTries(s, day, spot, tries, { now: Date.now(), newId: newReadingId }))
+
+type Step = { at: 'pick' } | { at: 'done' } | { at: 'spot'; key: string; again?: { before: readonly number[] } }
+/** A spot without its last try: the tries it had, and those that count until there is one, when it was measured again. */
+interface Undone {
+  tries: readonly number[]
+  before: readonly number[]
+}
+/** What was just saved, said on the screen that comes after it. `undo`: it came from the tape, with nobody looking, and
+    these are the tries before it. */
+interface Said {
+  text: string
+  undo?: Undone & { key: string }
+}
+const NOTHING: Said = { text: '' }
 
 export default function MeasureRound() {
   const S = useStore(s => s.S)
@@ -108,8 +134,7 @@ export default function MeasureRound() {
     if (back.photo) void taken.keep(back.spot, back.photo)
   })
   useEffect(() => pickUp(), [])
-  // What was just saved, said on the screen that comes after it.
-  const [said, setSaid] = useState('')
+  const [said, setSaid] = useState(NOTHING)
   // Left open and looked at again the next morning: that is another round.
   useEffect(() => {
     const look = () => {
@@ -119,11 +144,27 @@ export default function MeasureRound() {
     return () => document.removeEventListener('visibilitychange', look)
   }, [day])
   useWakeLock(step.at === 'spot' && S.keepAwake !== false)
+  // The tape is for the spots alone: with none on the screen the scale has its turn again.
+  const measuring = step.at === 'spot'
+  useEffect(() => {
+    return measuring ? stopTape : undefined
+  }, [measuring])
 
   const goOn = (after: string | null) => {
     const key = nextOpen(roundSpots(useStore.getState().S, day), after)
     setStep(key ? { at: 'spot', key } : { at: 'done' })
   }
+  /** The tape's last value was a mistake: back to its spot, with the tries before it. */
+  const takeBack = ({ key, tries, before }: Undone & { key: string }) => {
+    saveSpot(day, key, tries)
+    tapeAgain()
+    setSaid(NOTHING)
+    setStep({ at: 'spot', key, again: { before } })
+    // From the last screen the tape is off already.
+    if (!measuring) void startTape()
+  }
+  const was = said.undo
+  const undo = was && (() => takeBack(was))
   const screen = () => {
     if (step.at === 'pick')
       return (
@@ -134,7 +175,7 @@ export default function MeasureRound() {
           start={keys => {
             edit(s => pickSpots(s, today, keys, Date.now()))
             setDay(today)
-            setSaid('')
+            setSaid(NOTHING)
             const key = nextOpen(roundSpots(useStore.getState().S, today))
             setStep(key ? { at: 'spot', key } : { at: 'done' })
           }}
@@ -146,9 +187,10 @@ export default function MeasureRound() {
           S={S}
           day={day}
           spots={spots}
-          said={said}
-          open={key => (setSaid(''), setStep({ at: 'spot', key }))}
-          more={() => (setSaid(''), setStep({ at: 'pick' }))}
+          said={said.text}
+          undo={undo}
+          open={key => (setSaid(NOTHING), setStep({ at: 'spot', key }))}
+          more={() => (setSaid(NOTHING), setStep({ at: 'pick' }))}
         />
       )
     const i = spots.findIndex(s => s.key === step.key)
@@ -161,16 +203,19 @@ export default function MeasureRound() {
         spot={step.key}
         place={i + 1}
         of={spots.length}
-        said={said}
+        said={said.text}
+        undo={undo}
+        again={step.again}
         left={back?.spot === step.key ? back.typed : null}
-        back={before ? () => (setSaid(''), setStep({ at: 'spot', key: before.key })) : null}
+        back={before ? () => (setSaid(NOTHING), setStep({ at: 'spot', key: before.key })) : null}
         skip={() => {
           edit(s => skipSpot(s, day, step.key, Date.now()))
-          setSaid(t('{0}: skipped', t(spotLabel(step.key))))
+          setSaid({ text: t('{0}: skipped', t(spotLabel(step.key))) })
           goOn(step.key)
         }}
-        done={cm => {
-          setSaid(cm == null ? '' : `${t(spotLabel(step.key))}: ${withUnit(useStore.getState().S, cm)}`)
+        done={(cm, undone) => {
+          const text = cm == null ? '' : `${t(spotLabel(step.key))}: ${withUnit(useStore.getState().S, cm)}`
+          setSaid(undone ? { text, undo: { key: step.key, ...undone } } : { text })
           goOn(step.key)
         }}
       />
@@ -179,7 +224,7 @@ export default function MeasureRound() {
   return (
     <>
       {/* Stays while the screens change, or a screen reader would not say what comes into it. */}
-      <output className="vh">{said}</output>
+      <output className="vh">{said.text}</output>
       {screen()}
     </>
   )
@@ -187,6 +232,19 @@ export default function MeasureRound() {
 
 const Head = ({ title, sub }: { title: string; sub?: string }) => (
   <PageHeader back="/measurements" from={t('Body measurements')} title={title} sub={sub} />
+)
+
+type Undo = (() => void) | undefined
+/** What the screen before this one saved. */
+const Before = ({ said, undo }: { said: string; undo: Undo }) => (
+  <div className="mround-said">
+    <span aria-hidden="true">{said}</span>
+    {undo && (
+      <Button size="sm" variant="tinted" icon="undo" onClick={() => undo()} aria-label={nameIn(said, t('Undo'))}>
+        {t('Undo')}
+      </Button>
+    )}
+  </div>
 )
 
 /** Another spot is another screen, though not another page: it starts at its top, and a screen reader reads its name. */
@@ -297,6 +355,8 @@ function Spot({
   place,
   of,
   said,
+  undo,
+  again: reopened,
   left,
   back,
   skip,
@@ -308,23 +368,30 @@ function Spot({
   place: number
   of: number
   said: string
+  undo: Undo
+  /** Opened to measure on after Undo, with the tries that are left, and not to show its value. */
+  again: { before: readonly number[] } | undefined
   /** Typed before Android closed the app, and not saved. */
   left: number | null
   back: (() => void) | null
   skip: () => void
-  /** Goes to the next spot, with what this one came to when it was measured just now. */
-  done: (cm: number | null) => void
+  /** Goes to the next spot, with what this one came to when it was measured just now. `undone`: how to take
+      the last try back, when it came from the tape. */
+  done: (cm: number | null, undone?: Undone) => void
 }) {
   const saved = triesOf(S, day, spot)
   // Measured before this screen was opened: shown, until somebody measures again.
-  const [kept, setKept] = useState(saved.length > 0)
+  const [kept, setKept] = useState(saved.length > 0 && !reopened)
   // Measuring again: what was there before stays the value until there is a new one.
   const [again, setAgain] = useState(false)
-  const [before, setBefore] = useState<readonly number[]>([])
+  const [before, setBefore] = useState<readonly number[]>(reopened?.before ?? [])
   const tries = again ? [] : saved
   const [typed, setTyped] = useState(left)
   const field = useRef<HTMLDivElement>(null)
-  const focusField = () => field.current?.querySelector('input')?.focus()
+  const taping = useTape(s => s.on)
+  // With the tape the field would only bring up the keyboard, over what the tape says.
+  const focusField = () => (taping ? tapeBox.current : field.current?.querySelector('input'))?.focus()
+  const tapeBox = useRef<HTMLDivElement>(null)
   // The words that come with the first try push the field down, behind the phone's keyboard.
   const entering = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -338,109 +405,88 @@ function Spot({
   })
   const open = () => {
     opening.current = true
+    tapeGoesOn()
     setKept(false)
   }
 
   const name = t(spotLabel(spot))
   const unit = lengthUnitOf(S)
   const last = lastBefore(S, spot, day)
-  const keep = (next: readonly number[]) =>
-    edit(s => saveTries(s, day, spot, next, { now: Date.now(), newId: newReadingId }))
-  const take = (cm: number | null) => {
-    if (cm == null || !inTapeRange(cm)) {
-      useUI.getState().toast(cm == null ? t('Type what the tape says.') : t('That number looks off. Check it again?'))
-      return
-    }
+  const keep = (next: readonly number[]) => saveSpot(day, spot, next)
+  const take = (cm: number, fromTape: boolean) => {
     const next = [...tries, cm]
     keep(next)
     setAgain(false)
     setTyped(null)
-    if (!wantsMore(next)) done(resultOf(next))
+    if (!wantsMore(next)) done(resultOf(next), fromTape ? { tries, before } : undefined)
   }
+  const takeTyped = () => {
+    const cm = fromMeasurementDisplay(typed, unit, null)
+    if (cm == null || !inTapeRange(cm)) {
+      useUI.getState().toast(cm == null ? t('Type what the tape says.') : t('That number looks off. Check it again?'))
+      return
+    }
+    tapeStays()
+    take(cm, false)
+  }
+  const pressed = useEffectEvent((cm: number): Refused | null => {
+    if (kept) return 'measured'
+    if (typed != null) return 'typed'
+    take(cm, true)
+    return null
+  })
+  useEffect(() => onTapePress(cm => pressed(cm)), [])
   const takeBack = (at: number) => {
     const next = tries.filter((_, i) => i !== at)
     keep(next.length ? next : before)
     setAgain(!next.length && before.length > 0)
+    tapeAgain()
     focusField()
   }
   const result = resultOf(tries)
+  // Beside the tape's number when there is one, so that all of it is seen from where one stands.
+  const asks = <Asks S={S} tries={tries} takeBack={takeBack} />
 
   return (
-    <div className="narrow mround">
+    <div className={'narrow mround' + (taping ? ' taping' : '')}>
       <NewScreen>
         <Head title={name} sub={place ? t('{0} of {1}', place, of) : undefined} />
       </NewScreen>
       <span className="pbar" aria-hidden="true">
         <i style={{ '--p': place / of } as CSSProperties} />
       </span>
-      <p className="mround-said" aria-hidden="true">
-        {said}
-      </p>
+      <Before said={said} undo={tries.length ? undefined : undo} />
+      <div ref={tapeBox} tabIndex={-1} className="mround-tapebox">
+        <SpotTape unit={unit} />
+        {taping && !kept && asks}
+      </div>
       <Where S={S} spot={spot} typed={typed} />
       {last && (
         <p className="mround-last">{t('Last time {0}, on {1}', withUnit(S, last.value), fmtDate(last.d, true))}</p>
       )}
 
       {kept && result != null ? (
-        <>
-          <p className="mround-value">
-            {shown(S, result)} <i>{unit}</i>
-          </p>
-          {tries.length > 1 && <p className="mround-last">{madeOf(S, tries)}</p>}
-          <div className="mround-acts">
-            {wantsMore(tries) ? (
-              <Button variant="tinted" onClick={open}>
-                {t('Measure once more')}
-              </Button>
-            ) : (
-              <Button
-                variant="tinted"
-                onClick={() => {
-                  setBefore(saved)
-                  setAgain(true)
-                  open()
-                }}
-              >
-                {t('Measure again')}
-              </Button>
-            )}
-            <Button variant="primary" onClick={() => done(null)}>
-              {t('Next')}
-            </Button>
-          </div>
-        </>
+        <Kept
+          S={S}
+          tries={tries}
+          open={open}
+          measureAgain={() => {
+            setBefore(saved)
+            setAgain(true)
+            tapeAgain()
+            open()
+          }}
+          next={() => done(null)}
+        />
       ) : (
         <>
-          {tries.length > 0 && (
-            <ul className="mround-tries">
-              {tries.map((cm, i) => (
-                <li key={i}>
-                  <Button
-                    size="sm"
-                    variant="tinted"
-                    trailingIcon="xmark"
-                    onClick={() => takeBack(i)}
-                    aria-label={nameIn(withUnit(S, cm), t('Take back'))}
-                  >
-                    {withUnit(S, cm)}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <output className="mround-ask">
-            {tries.length === 1
-              ? t('Take the tape off, put it on again and measure once more.')
-              : tries.length > 1
-                ? t('These two are {0} apart. Measure once more: the middle one counts.', withUnit(S, spread(tries)))
-                : ''}
-          </output>
+          {!taping && asks}
           <div ref={entering} className="mround-enter">
             <form
               className="mround-in"
               onSubmit={e => {
                 e.preventDefault()
-                take(fromMeasurementDisplay(typed, unit, null))
+                takeTyped()
                 // The keyboard stays for the second try of the same spot.
                 focusField()
               }}
@@ -472,6 +518,7 @@ function Spot({
           </div>
         </>
       )}
+      <TapeButtons />
       <div className="mround-acts">
         {back && (
           <Button variant="ghost" className="dim" icon="chevronLeft" onClick={back}>
@@ -494,6 +541,76 @@ function Spot({
   )
 }
 
+/** A spot that has its value already, until somebody measures again. */
+function Kept({
+  S,
+  tries,
+  open,
+  measureAgain,
+  next
+}: {
+  S: State
+  tries: readonly number[]
+  open: () => void
+  measureAgain: () => void
+  next: () => void
+}) {
+  return (
+    <>
+      <p className="mround-value">
+        {shown(S, resultOf(tries) ?? 0)} <i>{lengthUnitOf(S)}</i>
+      </p>
+      {tries.length > 1 && <p className="mround-last">{madeOf(S, tries)}</p>}
+      <div className="mround-acts">
+        {wantsMore(tries) ? (
+          <Button variant="tinted" onClick={open}>
+            {t('Measure once more')}
+          </Button>
+        ) : (
+          <Button variant="tinted" onClick={measureAgain}>
+            {t('Measure again')}
+          </Button>
+        )}
+        <Button variant="primary" onClick={next}>
+          {t('Next')}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+/** The tries so far, each to be taken back, and what comes next. */
+function Asks({ S, tries, takeBack }: { S: State; tries: readonly number[]; takeBack: (at: number) => void }) {
+  return (
+    <>
+      {tries.length > 0 && (
+        <ul className="mround-tries">
+          {tries.map((cm, i) => (
+            <li key={i}>
+              <Button
+                size="sm"
+                variant="tinted"
+                trailingIcon="xmark"
+                onClick={() => takeBack(i)}
+                aria-label={nameIn(withUnit(S, cm), t('Take back'))}
+              >
+                {withUnit(S, cm)}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <output className="mround-ask">
+        {tries.length === 1
+          ? t('Take the tape off, put it on again and measure once more.')
+          : tries.length > 1
+            ? t('These two are {0} apart. Measure once more: the middle one counts.', withUnit(S, spread(tries)))
+            : ''}
+      </output>
+    </>
+  )
+}
+
 const madeOf = (S: State, tries: readonly number[]) =>
   tries.length === 2
     ? t('The average of {0} and {1}', shown(S, tries[0] ?? 0), withUnit(S, tries[1] ?? 0))
@@ -505,6 +622,7 @@ function Done({
   day,
   spots,
   said,
+  undo,
   open,
   more
 }: {
@@ -512,6 +630,7 @@ function Done({
   day: string
   spots: readonly RoundSpotView[]
   said: string
+  undo: Undo
   open: (key: string) => void
   more: () => void
 }) {
@@ -522,9 +641,7 @@ function Done({
       <NewScreen>
         <Head title={t('Measured')} sub={fmtDate(day, true)} />
       </NewScreen>
-      <p className="mround-said" aria-hidden="true">
-        {said}
-      </p>
+      <Before said={said} undo={undo} />
       <Section>
         {spots.map(s => (
           <Row
@@ -541,6 +658,9 @@ function Done({
           {t('Measure more spots')}
         </Button>
       )}
+      <div className="mround-tape-acts">
+        <TapeDetails />
+      </div>
       <Schedule S={S} keys={measured} />
       <div style={{ height: 16 }} />
       <Button variant="primary" onClick={() => void nav('/measurements')}>

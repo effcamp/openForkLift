@@ -12,6 +12,9 @@ It also contains code from:
 - **openScale**, Copyright (C) 2025 olie.xdev and (C) 2026 openScale contributors, licensed under the GNU
   GPL v3.0 or later: reading a body scale over Bluetooth. See [licenses/openScale.md](licenses/openScale.md).
 
+Its tests hold recorded messages of a measuring tape from **ha-renpho-smart-tape**, Copyright (c) 2026 lapelotanodobla, and
+**Keel**, Copyright (c) 2026 Jerrys-modz, both MIT. See [licenses/renpho-tape.md](licenses/renpho-tape.md).
+
 The combined work is distributed under the GNU AGPL v3.0 (see [LICENSE](LICENSE)). Third-party
 code and data keep their own licences, as listed in those files.
 
