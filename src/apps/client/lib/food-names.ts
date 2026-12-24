@@ -14,6 +14,8 @@ export interface NameWrite {
   foodId: string
   /** all of them; none takes them away */
   names: string[]
+  /** those that were there to see when these were typed: one the server has besides them came since, and stays */
+  seen: string[]
 }
 /** `name`: the food's real one, '' where only this phone knows of the names yet. */
 export type Names = ReadonlyMap<string, Omit<FoodNames, 'foodId'>>
@@ -73,7 +75,7 @@ export function alsoCalled(names: Names, foodId: string, own: readonly string[])
 export const calledText = (f: Food): string | null =>
   f.called && nameKey(f.called) !== nameKey(f.name) ? t('You call it “{0}”', f.called) : null
 
-const shape = z.object({ id: z.string(), foodId: z.string(), names: z.array(z.string()) })
+const shape = z.object({ id: z.string(), foodId: z.string(), names: z.array(z.string()), seen: z.array(z.string()) })
 export const loadNameWrites = (whose = foodOwner()): NameWrite[] =>
   loadList('names', whose, x => z.safeParse(shape, x).success)
 export const saveNameWrites = (list: NameWrite[], whose?: string): void => saveList('names', list, whose)

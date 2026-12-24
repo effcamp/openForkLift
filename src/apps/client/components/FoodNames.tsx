@@ -27,7 +27,7 @@ export function FoodNamesField({ foodId }: { foodId: string }) {
   if (!served || (!known && !waits && typed === null)) return null
   const same = alsoCalled(all, foodId, names)
   const save = () => {
-    nameFood(foodId, names)
+    nameFood(foodId, names, [...(typed?.before ?? []), ...now])
     setTyped(null)
     useUI.getState().toast(names.length ? t('Names saved') : t('Names removed'))
   }

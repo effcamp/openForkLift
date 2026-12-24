@@ -79,18 +79,34 @@ describe('found on this phone', () => {
 describe('over a poor connection', () => {
   it('counts at once and is sent when the server is back, only the last', async () => {
     broken = true
-    nameFood(can.id, ['chick'])
+    nameFood(can.id, ['chick'], [])
     await flushNames()
-    nameFood(can.id, ['chickpeas'])
+    nameFood(can.id, ['chickpeas'], ['chick'])
     expect(loadNameWrites().map(w => w.names)).toEqual([['chickpeas']])
     broken = false
     await flushNames()
     expect(kept).toEqual([named(can, 'chickpeas')])
     expect(loadNameWrites()).toEqual([])
   })
+  it('keeps a name the server got meanwhile, but none that was taken away', async () => {
+    kept = [named(can, 'chickpeas', 'pois')]
+    broken = true
+    nameFood(can.id, ['pois', 'my can'], ['chickpeas', 'pois'])
+    await flushNames()
+    nameFood(can.id, ['my can'], ['pois', 'my can'])
+    kept = [named(can, 'chickpeas', 'pois', 'garbanzos')]
+    broken = false
+    await flushNames()
+    expect(kept).toEqual([named(can, 'my can', 'garbanzos')])
+    // no more than fit: what was typed goes first
+    const many = Array.from({ length: 8 }, (_, i) => `n${i}`)
+    nameFood(can.id, many, ['my can'])
+    await flushNames()
+    expect(kept).toEqual([named(can, ...many)])
+  })
   it('goes to the version that took the food’s place, and with a food that is gone', async () => {
     broken = true
-    nameFood(can.id, ['chickpeas'])
+    nameFood(can.id, ['chickpeas'], [])
     await flushNames()
     namesMoved(can.id, seeds.id)
     expect(loadNameWrites().map(w => w.foodId)).toEqual([seeds.id])

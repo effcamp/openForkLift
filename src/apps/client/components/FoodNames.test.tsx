@@ -14,11 +14,14 @@ const can = aFood(1, 'Pois chiches', { source: 'off', brand: 'Exemple' })
 const seeds = aFood(2, 'Chickpeas, raw')
 const named = (f: Food, ...names: string[]): FoodNames => ({ foodId: f.id, names, name: f.name, brand: f.brand })
 let kept: FoodNames[]
+/** what the list waits for before it answers */
+let held: Promise<void>
 let s: ReturnType<typeof serveFood>
 const screen = foodScreen()
 
 beforeEach(() => {
   kept = []
+  held = Promise.resolve()
   s = serveFood({
     'food.me.get': () => ({ user: { id: 'u', energyUnit: 'kcal', unitSystem: 'metric', settings: {} } }),
     'food.foods.get': () => ({ food: can }),
@@ -27,7 +30,7 @@ beforeEach(() => {
     'food.foods.search': ({ page }: { page: number }) => ({ items: [seeds], page, hasMore: false }),
     'food.pantry.list': () => ({ items: [] }),
     'food.volumeWeights.list': () => ({ items: [] }),
-    'food.foodNames.list': () => ({ items: kept }),
+    'food.foodNames.list': () => held.then(() => ({ items: kept })),
     'food.foodNames.set': ({ foodId, names }: { foodId: string; names: string[] }) => {
       kept = [...kept.filter(k => k.foodId !== foodId), ...(names.length ? [named(can, ...names)] : [])]
       return { names }
@@ -68,12 +71,26 @@ describe('the field on the food’s page', () => {
   })
 
   it('asks again as it opens: an assistant may have added a name', async () => {
-    kept = [named(can, 'chickpeas')]
-    await queryClient.query(trpc.food.foodNames.list.queryOptions())
+    // read a moment ago: anywhere else that would do
+    queryClient.setQueryData(trpc.food.foodNames.list.queryKey(), { items: [named(can, 'chickpeas')] })
     kept = [named(can, 'chickpeas', 'garbanzos')]
     await open()
-    await screen.until(() => expect(s.asked().filter(p => p === 'food.foodNames.list')).toHaveLength(2))
-    expect(await screen.value('You call it')).toBe('chickpeas, garbanzos')
+    await screen.until(async () => expect(await screen.value('You call it')).toBe('chickpeas, garbanzos'))
+  })
+
+  it('keeps such a name also when the save was faster than the answer', async () => {
+    queryClient.setQueryData(trpc.food.foodNames.list.queryKey(), { items: [named(can, 'chickpeas')] })
+    kept = [named(can, 'chickpeas', 'garbanzos')]
+    let answer = () => {}
+    held = new Promise<void>(r => (answer = r))
+    await open()
+    await screen.type('You call it', 'my can')
+    await screen.tap('Save names')
+    expect(await screen.value('You call it')).toBe('my can')
+    expect(s.sent('food.foodNames.set')).toEqual([])
+    answer()
+    await screen.until(() => expect(kept).toEqual([named(can, 'my can', 'garbanzos')]))
+    await screen.until(async () => expect(await screen.value('You call it')).toBe('my can, garbanzos'))
   })
 
   it('does not take a name that is too long', async () => {

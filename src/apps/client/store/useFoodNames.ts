@@ -1,9 +1,17 @@
 // A person's own names for foods (lib/food-names.ts): kept and sent as everything that is said once per food
 // (perFood.ts). On this phone they count at once; the server's search knows them once they have arrived.
 import { useMemo } from 'react'
+import { NAMES_PER_FOOD } from '@forklift/core/food-names'
 import { useQuery } from '@tanstack/react-query'
 import { notServed } from '../lib/food-error.ts'
-import { loadNameWrites, saveNameWrites, withWaiting, type Names, type NameWrite } from '../lib/food-names.ts'
+import {
+  loadNameWrites,
+  savedNames,
+  saveNameWrites,
+  withWaiting,
+  type Names,
+  type NameWrite
+} from '../lib/food-names.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import type { FoodNames } from '@forklift/contract/food/types'
@@ -16,7 +24,14 @@ const said = perFood<NameWrite, FoodNames>({
   save: saveNameWrites,
   listKey: () => list.queryKey(),
   read: () => queryClient.query({ ...list.queryOptions(), staleTime: 0 }),
-  send: ({ foodId, names }, how) => trpcClient.food.foodNames.set.mutate({ foodId, names }, how),
+  // The server takes the whole list, and this phone's may be old: saved before it had asked again, or without a
+  // connection. So it is read once more, and a name that came since (an assistant's) stays.
+  send: async ({ foodId, names, seen }, how) => {
+    const { items } = await trpcClient.food.foodNames.list.query(undefined, how)
+    const now = items.find(f => f.foodId === foodId)?.names ?? []
+    const all = names.concat(savedNames(names, seen, now).slice(names.length, NAMES_PER_FOOD))
+    await trpcClient.food.foodNames.set.mutate({ foodId, names: all }, how)
+  },
   item: ({ foodId, names }, was) => (names.length ? { name: '', brand: null, ...was, foodId, names } : null),
   changed: () => {
     // the list again too: the food's real name is the server's to say
@@ -38,6 +53,11 @@ export function useFoodNames(fresh = false): { names: Names; known: boolean; ser
 }
 
 export const flushNames = said.flush
-export const nameFood = (foodId: string, names: string[]): void => said.say(foodId, { names })
+/** `seen`: the names that showed when these were typed; what is not among `names` any more was taken away. */
+export function nameFood(foodId: string, names: string[], seen: readonly string[]): void {
+  // one that still waits is replaced, and what it took away stays so
+  const before = said.waiting().find(w => w.foodId === foodId)
+  said.say(foodId, { names, seen: [...new Set([...seen, ...(before?.seen ?? [])])] })
+}
 export const namesMoved = said.moved
 export const namesGone = said.gone

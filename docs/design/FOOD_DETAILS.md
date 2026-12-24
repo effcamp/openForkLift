@@ -75,7 +75,7 @@ that came up by a name says so: *You call it "chickpeas"*.
   capitals or accents are one.
 - **Without a connection** they wait on the phone (`store/useFoodNames.ts`) as what a cup weighs does (both `store/perFood.ts`), and find what is on this phone at
   once. The field is only there once the names on the server are known, asked again as the page opens, and
-  a save keeps a name that came in while one was typing. What waited on a phone without a connection replaces all names of that food when it is sent.
+  asked once more before a save is sent, also a late one: a name that came in meanwhile stays, and one that was taken away in the field goes.
 - **Speed**: a person's names are few, so they are read whole and matched in code, and the catalogue's query is only told the ids. On 129,000 foods (the bundled ones and 113,000 made-up
   products, about a country of Open Food Facts), the middle of 15 searches each: "chickpeas" 18 ms before and 19 ms with 30 named foods, "chicken breast" 37 and 37, "milk" 183 and 186. With 1,000 named foods each search
   takes 5 to 12 ms longer.
