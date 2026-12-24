@@ -22,6 +22,7 @@ import {
   healthUploadInput,
   heartDayInput,
   heartDaysInput,
+  heartLineInput,
   pushEndpointInput,
   pushSubscribeInput,
   reportInput,
@@ -162,7 +163,11 @@ export const appRouter = router({
     heartDay: sessionProcedure
       .meta({ description: 'The heart rate of one day by the minute, with its workouts, activities and sleep.' })
       .input(heartDayInput)
-      .query(({ ctx, input }) => ctx.ops.healthHeart(ctx.req, ctx.user).day(input))
+      .query(({ ctx, input }) => ctx.ops.healthHeart(ctx.req, ctx.user).day(input)),
+    heartLine: sessionProcedure
+      .meta({ description: 'The heart rate over a workout, averaged by ten seconds or more.' })
+      .input(heartLineInput)
+      .query(({ ctx, input }) => ctx.ops.healthHeart(ctx.req, ctx.user).line(input))
   }),
 
   push: router({

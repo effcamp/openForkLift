@@ -2381,7 +2381,8 @@ const ops = {
     return {
       about: () => healthData.heart(who),
       days: (input: Parameters<HealthData['heartDays']>[1]) => healthData.heartDays(who, input, S),
-      day: (input: Parameters<HealthData['heartDay']>[1]) => healthData.heartDay(who, input, S)
+      day: (input: Parameters<HealthData['heartDay']>[1]) => healthData.heartDay(who, input, S),
+      line: (input: Parameters<HealthData['heartLine']>[1]) => healthData.heartLine(who, input)
     }
   },
 

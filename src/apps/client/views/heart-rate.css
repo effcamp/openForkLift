@@ -23,3 +23,7 @@
 .hz-lbl{margin:16px 0 6px;font-size:var(--fs-footnote);color:var(--label-2)}
 .hz-lbl+.row{gap:8px}
 .hz-says{display:block;margin:14px 0;font-size:var(--fs-footnote);line-height:1.45;color:var(--label-2)}
+/* Over a workout (components/WorkoutHeart.tsx) */
+.wd-heart{margin:0 0 16px}
+.wd-heart h4{margin:0;font-size:var(--fs-body);font-weight:600}
+.wd-heart>p{margin:0 0 10px}

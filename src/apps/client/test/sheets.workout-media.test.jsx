@@ -6,6 +6,8 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '../lib/query.ts'
 
 const h = vi.hoisted(() => ({ ingest: null }))
 vi.mock('../lib/media-ingest.ts', () => ({ ingestMediaFile: (...a) => h.ingest(...a) }))
@@ -33,7 +35,8 @@ function render(el) {
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  // Signed in, the sheet asks for the workout's heart rate.
+  act(() => root.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>))
   return host
 }
 function renderTop() {

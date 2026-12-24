@@ -261,6 +261,34 @@ it('a day has its line, a gap in it, its minutes and what was done', async () =>
   expect(host.querySelector('.hgraph svg > path')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
 })
 
+it('two nights in a day say which is which', async () => {
+  const start = Date.UTC(2026, 5, 9)
+  const [HOUR, end] = [3_600_000, start + 86_400_000]
+  const sleep = (from: number, to: number) => ({ part: 'sleep', start: from, end: to, name: '' })
+  answer = (path, input) =>
+    path === 'health.heartDay'
+      ? {
+          day: input.date,
+          start,
+          end,
+          zones: [{ from: start, offset: 0 }],
+          minutes: [],
+          bpm: [],
+          measured: 0,
+          lowest: null,
+          highest: null,
+          spans: [],
+          marks: [
+            sleep(start - HOUR, start + 7 * HOUR),
+            sleep(start + 13 * HOUR, start + 14 * HOUR),
+            sleep(end - HOUR, end + 7 * HOUR)
+          ]
+        }
+      : server(path, input)
+  await show('/stats/heart/2026-06-09')
+  expect(text()).toContain('SleepUntil 7:00 AMSleep1:00 PM to 2:00 PMSleepFrom 11:00 PM')
+})
+
 it('the sheet keeps typed limits only when they go up', async () => {
   await show('/stats/heart', { heartZones: null, birthYear: 1986 })
   act(() => void heartZonesSheet())

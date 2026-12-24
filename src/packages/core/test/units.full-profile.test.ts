@@ -133,6 +133,7 @@ const workout = {
   cur: 1,
   backfill: { durationMin: 60 },
   pausedAt: 1500,
+  pausedMs: 60_000,
   short: 30,
   gym: { id: 'home', name: 'Home' }
 } satisfies Every<Workout> & Workout
@@ -265,7 +266,7 @@ const NO_WEIGHT = new Set(
   `r reps repsMin repsMax sets setsMax rowReps pyramid pyramidDraft count pct cut rounds dup rir rpe rpeTarget wp
    sec restSec restMin rest min every durationMin short shortMin pyramidRest nextRestSec warmupRestSec
    sideRestSec compoundRestSec restPauseSec m km speed incline level warmupSets deloadFactor cur at start end t _ts
-   limits highest ahead nth of pausedAt resetAt since cycle bump weekStart accV birthYear heightCm text
+   limits highest ahead nth of pausedAt pausedMs resetAt since cycle bump weekStart accV birthYear heightCm text
    sleep energy fresh calm sleepHours freshAt`.split(/\s+/)
 )
 // A photo's size in pixels is a `w` too.

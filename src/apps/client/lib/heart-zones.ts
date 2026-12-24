@@ -44,7 +44,7 @@ import { onHealthSent } from './use-health-upload.ts'
 
 const heart = trpc.health
 // A month is a second or two of the server's time, more on a small one.
-const CALL = { context: { alone: true, timeout: 60_000 } }
+export const CALL = { context: { alone: true, timeout: 60_000 } }
 const MINUTE = 60_000
 /** Months that are over hardly change: a late upload, an old workout edited. */
 const OLD_STALE = 6 * 60 * MINUTE
@@ -62,18 +62,19 @@ function reachOf(about: HeartAbout | undefined, today: string): HeartReach {
 }
 
 /** Starts from the copy on this phone, however old: it is asked again, and stays when nothing answers. */
-const from = <T>(kept: Kept<T> | undefined) => ({ initialData: kept?.data, initialDataUpdatedAt: kept?.at })
+export const fromKept = <T>(kept: Kept<T> | undefined) => ({ initialData: kept?.data, initialDataUpdatedAt: kept?.at })
 
 /** An answer that comes after a sign-out is not kept. */
-const here = (user: string) => useStore.getState().user?.id === user
+export const here = (user: string) => useStore.getState().user?.id === user
 
 /** More was sent since: earlier days while the history is on its way, later ones after a while without the app. The
     months they are in are asked again, however lately they were. */
 function moreSince(user: string, was: HeartAbout, now: HeartAbout): void {
   const back = was.first && now.first && now.first < was.first ? was.first.slice(0, 7) : null
   // A watch may hand its app the last days late.
-  const on = was.lastUpload !== null && was.lastUpload !== now.lastUpload ? addDays(dayOf(was.lastUpload), -3) : null
-  if (!back && !on) return
+  const on =
+    was.lastUpload === now.lastUpload ? null : was.lastUpload === null ? '' : addDays(dayOf(was.lastUpload), -3)
+  if (back === null && on === null) return
   const old = (month: string) => (back !== null && month <= back) || (on !== null && month >= on.slice(0, 7))
   dropMonths(user, old)
   void queryClient.invalidateQueries({
@@ -81,6 +82,7 @@ function moreSince(user: string, was: HeartAbout, now: HeartAbout): void {
     predicate: q => old((q.queryKey[1] as { input?: { from?: string } } | undefined)?.input?.from?.slice(0, 7) ?? '')
   })
   void queryClient.invalidateQueries({ queryKey: heart.heartDay.pathKey() })
+  void queryClient.invalidateQueries({ queryKey: heart.heartLine.pathKey() })
 }
 const aboutQuery = (user: string): UseQueryOptions<HeartAbout> => ({
   queryKey: heart.heart.queryKey(),
@@ -94,7 +96,7 @@ const aboutQuery = (user: string): UseQueryOptions<HeartAbout> => ({
     return data
   },
   staleTime: MINUTE,
-  ...from(keptAbout(user))
+  ...fromKept(keptAbout(user))
 })
 const monthQuery = (user: string, limits: ZoneLimits, month: string, today: string): UseQueryOptions<HeartDays> => {
   const input: AppRouterInputs['health']['heartDays'] = {
@@ -110,7 +112,7 @@ const monthQuery = (user: string, limits: ZoneLimits, month: string, today: stri
       return data
     },
     staleTime: input.to < addDays(today, -3) ? OLD_STALE : MINUTE,
-    ...from(keptMonth(user, limits, month))
+    ...fromKept(keptMonth(user, limits, month))
   }
 }
 const dayQuery = (user: string, date: string): UseQueryOptions<HeartDayGraph> => ({
@@ -121,7 +123,7 @@ const dayQuery = (user: string, date: string): UseQueryOptions<HeartDayGraph> =>
     return data
   },
   staleTime: MINUTE,
-  ...from(keptGraph(user, date))
+  ...fromKept(keptGraph(user, date))
 })
 
 /** Asks again for everything that is on screen, after an error. */
