@@ -35,10 +35,10 @@ to the other categories too: the day's note comes only with Notes, the weight go
 the check-in only with Body weight, the lifts beside it only with Workouts. Your sex, age and height are in none of these (a height that another app wrote is in Health data).
 
 **What Nutrition at Change directly covers.** It logs, changes and deletes diary entries, creates and changes
-recipes, adds and corrects foods, and keeps your own portions and what a volume of a food weighs. It never deletes a
+recipes, adds and corrects foods, and keeps your own portions, your own names for foods and what a volume of a food weighs. It never deletes a
 recipe or a food, and never touches targets, check-ins or supplements: those stay in the app.
 A food it **adds** can be seen by every account on the server, as one added in the app; a **correction** of a catalogue
-food, a portion and a weight are yours alone. Recipes and foods came later than the diary (#576), and a token or connection that already had Change directly got them without being
+food, a portion, a name and a weight are yours alone. Recipes, foods and names came later than the diary (#576), and a token or connection that already had Change directly got them without being
 asked again. See stays read only. To take it back, end the token or connection in Settings and make one with See.
 
 Settings such as units, the week start and progression defaults ride along with any token that
@@ -79,7 +79,7 @@ Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
 | `tokenFood.update` | an entry's amount, or the meal or day it is in (Change directly) |
 | `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
 | `tokenFood.writeRecipe` | creates a recipe or, with its `id`, changes one (Change directly) |
-| `tokenFood.writeFood` | adds a food or corrects one, adds a portion of your own, or says what a volume of a food weighs (Change directly) |
+| `tokenFood.writeFood` | adds a food or corrects one, adds a portion or a name of your own, or says what a volume of a food weighs (Change directly) |
 
 Health (`src/services/api/trpc/token-health.ts`), for a token that holds Health data or Cycle tracking: `tokenHealth.overview`,
 `.days`, `.day`, `.samples`, `.records`, and the file `GET /api/health-records/export`. What they take and answer, with
@@ -102,7 +102,7 @@ amount has a `problem`, there is no `digest` then, and a save is a `422 unplaced
 what is left out stays, `ingredients` replaces the whole list, and days it was logged on keep their values. No
 page is fetched from the internet: send the ingredients.
 
-`tokenFood.writeFood` goes in the same two steps, `dryRun` and then `digest`. `what` says which of three it is:
+`tokenFood.writeFood` goes in the same two steps, `dryRun` and then `digest`. `what` says which of four it is:
 
 - `food`: without `id` a new food (`name` and `values`), with `id` a correction. `values` holds the `nutrients` and the
   `amount` and `unit` they are for, such as a serving of 30 g; the server works out the values per 100. What is left out of a
@@ -110,6 +110,8 @@ page is fetched from the internet: send the ingredients.
   it ([FOOD_DETAILS.md](design/FOOD_DETAILS.md#correct-it)). A food you added is changed for everybody, and one that another account added is a `404`.
 - `portion`: `foodId`, `label`, `quantity` and `unit`. The same label again replaces the size.
 - `volume`: `foodId`, `amount`, `unit` and the `grams` that weighs.
+- `names`: `foodId`, and the names to `add` and to `remove`. The answer's `names` has all of them `before` and `after`, and `same`: your other foods
+  with one of these names.
 
 The answer has the food `before` the change, `used` (your recipes and saved meals with that food, before and after) and
 `checks` (values that don't add up, such as an energy that looks like kJ). Values no food has, such as more than 900 kcal in 100 g or more of something than the food weighs, are a `422 implausible`,

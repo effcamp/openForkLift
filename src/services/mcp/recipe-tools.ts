@@ -6,7 +6,7 @@
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import type { FoodAnswers } from './api-client.ts'
-import { MACROS, call, named, portion, portionsView, total } from './food-tools.ts'
+import { MACROS, call, foundBy, named, portion, portionsView, total } from './food-tools.ts'
 import { asPreviewed, digestIn, fail, saveKeyArg, saveKeyOf } from './preview.ts'
 
 type Recipe = FoodAnswers['recipe']['recipe']
@@ -85,6 +85,7 @@ function lineView(l: Line, estimated: boolean) {
   return {
     ...(l.text === null ? {} : { text: l.text }),
     ...(food ? { food_id: food.id, name: food.name, ...(food.brand ? { brand: food.brand } : {}) } : {}),
+    ...foundBy(l),
     ...(is === null
       ? { problem: l.problem, ...(food ? portionsView(food.servings) : {}) }
       : { amount, unit, portion: is, ...named(l.nutrients, MACROS) }),
@@ -102,8 +103,10 @@ function toCheck(lines: readonly Line[], estimated: (n: number) => boolean) {
     if (l.problem) unplaced.push(`${l.text ?? name}: ${l.problem}${l.text && name ? ` (${name})` : ''}`)
     else if (is !== null) {
       const at = `${name}, ${is}`
-      if (l.text !== null) guessed.push(`"${l.text}" taken as ${at}`)
-      else if (estimated(n)) guessed.push(`${at}: your estimate`)
+      if (l.text !== null) {
+        const or = l.sameName.map(f => f.name).join(', ')
+        guessed.push(`"${l.text}" taken as ${at}${or ? `; the user calls ${or} the same` : ''}`)
+      } else if (estimated(n)) guessed.push(`${at}: your estimate`)
     }
   }
   return { ...(guessed.length ? { guessed } : {}), ...(unplaced.length ? { unplaced } : {}) }

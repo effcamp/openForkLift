@@ -50,6 +50,7 @@ import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
 import { detailsMoved, foodDetails, useKeepsPictures } from '../store/useFoodDetails.ts'
+import { namesMoved } from '../store/useFoodNames.ts'
 import { weightsMoved } from '../store/useFoodWeights.ts'
 import './food.css'
 
@@ -537,6 +538,7 @@ export default function OwnFood() {
       if (copy) {
         detailsMoved(copy, saved.id)
         weightsMoved(copy, saved.id)
+        namesMoved(copy, saved.id)
       }
       photo.keep(saved.id)
       void nav(savedTo(saved, { isNew: isNew && !copy, scanned, scanCtx, params, back, details }), { replace: true })

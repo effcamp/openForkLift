@@ -8,6 +8,7 @@
 import { router, sessionProcedure } from '../init.ts'
 import {
   addPictureInput,
+  foodNamesInput,
   foodNoteInput,
   removePictureInput,
   addEntryInput,
@@ -317,6 +318,16 @@ export const foodRouter = router({
       })
       .input(volumeWeightInput)
       .mutation(({ ctx, input }) => ctx.food('volumeWeights.set', input))
+  }),
+  // What this person calls a food besides its real name, for them alone.
+  foodNames: router({
+    list: food
+      .meta({ description: 'The names of this person’s own for foods, for every food that has one.' })
+      .query(({ ctx }) => ctx.food('foodNames.list')),
+    set: food
+      .meta({ description: 'Gives a food names of the person’s own to find it by. It keeps its real name.' })
+      .input(foodNamesInput)
+      .mutation(({ ctx, input }) => ctx.food('foodNames.set', input))
   }),
   // Recipes.
   recipes: router({

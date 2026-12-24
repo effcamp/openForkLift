@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
 import { detailsGone, detailsMoved } from '../store/useFoodDetails.ts'
+import { namesGone, namesMoved } from '../store/useFoodNames.ts'
 import { weightsGone, weightsMoved } from '../store/useFoodWeights.ts'
 import { t } from '@forklift/core/i18n'
 import { createFood, createRecipe, deleteFood, deleteRecipe } from '../lib/food-queries.ts'
@@ -117,9 +118,11 @@ export const askDeleteFood = (f: Food, done?: () => void) =>
       if (f.copyOf) {
         detailsMoved(f.id, f.copyOf)
         weightsMoved(f.id, f.copyOf)
+        namesMoved(f.id, f.copyOf)
       } else {
         detailsGone(f.id)
         weightsGone(f.id)
+        namesGone(f.id)
       }
     },
     done

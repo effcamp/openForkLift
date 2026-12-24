@@ -20,6 +20,7 @@ import {
 import { answerGap, mealGapsIn } from '@/modules/diary/days'
 import { shoppingList } from '@/modules/diary/shopping'
 import { matchLine, splitMeal } from '@/modules/foods/match'
+import { listNames, setNames } from '@/modules/foods/names'
 import {
   contributeFood, deleteContribution, findDuplicates, foodCategories, foodDto, getFood, lookupBarcode, markDuplicate,
   recentSearchList, rememberSearch, searchExternal, searchFoods, updateContribution,
@@ -136,7 +137,7 @@ export const ops = {
       lastPortions(db, user.id, r.items),
       input.q && input.page === 1 && remember ? rememberSearch(db, user.id, input.q) : null,
     ])
-    return { items: r.items.map((f) => ({ ...foodDto(f), last: last.get(f.id) ?? null })), hasMore: r.hasMore, page: input.page }
+    return { items: r.items.map((f) => ({ ...foodDto(f), last: last.get(f.id) ?? null, called: r.called.get(f.id)?.name ?? null })), hasMore: r.hasMore, page: input.page }
   },
   'foods.recent': async ({ db, user }: OpCtx) => ({ items: await recentFoods(db, user.id) }),
   'foods.frequent': async ({ db, user }: OpCtx, { today, meal }: In<'foods.frequent'>) => ({ items: await frequentFoods(db, user.id, { today, meal }) }),
@@ -162,7 +163,8 @@ export const ops = {
   'foods.describe': async ({ db, user }: OpCtx, { text }: In<'foods.describe'>) => {
     limit('describe', user.id, LIMITS.externalLookup)
     const items = []
-    for (const line of splitMeal(text)) items.push({ ...(await matchLine(db, user.id, line, { plate: true })), estimate: null })
+    const names = (await listNames(db, user.id)).flatMap((f) => f.names)
+    for (const line of splitMeal(text, names)) items.push({ ...(await matchLine(db, user.id, line, { plate: true })), estimate: null })
     return { items, ai: false, aiError: null }
   },
   'foods.barcode': async ({ db, user }: OpCtx, { code, format }: In<'foods.barcode'>) => {
@@ -200,6 +202,9 @@ export const ops = {
   },
   'volumeWeights.list': async ({ db, user }: OpCtx) => ({ items: await listVolumeWeights(db, user.id) }),
   'volumeWeights.set': async ({ db, user }: OpCtx, input: In<'volumeWeights.set'>) => ({ density: await setVolumeWeight(db, user.id, await now(db, user, input)) }),
+
+  'foodNames.list': async ({ db, user }: OpCtx) => ({ items: await listNames(db, user.id) }),
+  'foodNames.set': async ({ db, user }: OpCtx, input: In<'foodNames.set'>) => ({ names: await setNames(db, user.id, await now(db, user, input)) }),
 
   'recipes.list': async ({ db, user }: OpCtx) => ({ items: await listRecipes(db, user.id) }),
   'recipes.get': async (c: OpCtx, { id }: In<'recipes.get'>) => fullRecipe(c, id),

@@ -17,7 +17,7 @@ export default function IngredientRow({
   onRemove
 }: {
   /** measured by what was said of it already */
-  i: Pick<Ingredient, 'name' | 'brand' | 'basis' | 'amount' | 'unit' | 'line'> & { foodId?: string | null }
+  i: Pick<Ingredient, 'name' | 'brand' | 'basis' | 'amount' | 'unit' | 'line' | 'also'> & { foodId?: string | null }
   onChange: (p: Partial<Pick<Ingredient, 'amount' | 'unit'>>) => void
   onRemove: () => void
 }) {
@@ -34,7 +34,7 @@ export default function IngredientRow({
       <span className="lrow-m">
         <span className="lrow-t">{i.name}</span>
         {(i.line || i.brand) && (
-          <span className="lrow-s">{[i.line ? `“${i.line}”` : null, i.brand].filter(Boolean).join(' · ')}</span>
+          <span className="lrow-s">{[i.line ? `“${i.line}”` : null, i.also, i.brand].filter(Boolean).join(' · ')}</span>
         )}
         <span className="food-ing-amt">
           <NumberField

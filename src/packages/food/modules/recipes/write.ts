@@ -35,11 +35,12 @@ const NOWHERE = { amount: null, unit: null, equivalent: null, nutrients: {} }
 /** A line with its food and amount, or with what is missing: nothing is filled in here. */
 async function placeLine(db: Db, userId: string, line: Line, held: readonly FoodSnapshot[], mine: readonly MyServing[]): Promise<RecipeLine> {
   if ('text' in line) {
-    const { food, amount, unit } = await matchLine(db, userId, line.text)
+    const { food, amount, unit, called, sameName } = await matchLine(db, userId, line.text)
+    const by = called ? { called, sameName } : {}
     if (!food) return { text: line.text, food: null, ...NOWHERE, problem: 'no food found for this line' }
-    if (amount !== null) return { ...(await placeLine(db, userId, { foodId: food.id, amount, unit }, held, mine)), text: line.text }
+    if (amount !== null) return { ...(await placeLine(db, userId, { foodId: food.id, amount, unit }, held, mine)), text: line.text, ...by }
     const known = withMyServings({ id: food.id, name: food.name, brand: food.brand, servings: food.servings }, mine.filter((s) => s.foodId === food.id))
-    return { text: line.text, food: known, ...NOWHERE, problem: 'no amount that this food can be measured in' }
+    return { text: line.text, food: known, ...NOWHERE, ...by, problem: 'no amount that this food can be measured in' }
   }
   const foodId = await standsFor(db, userId, line.foodId)
   const own = mine.filter((s) => s.foodId === foodId)

@@ -61,6 +61,6 @@ it('one write waits per product, the last one', () => {
 
 it('search finds it by name and brand', () => {
   const { home } = partsOf(withWaiting([item('a', oats), item('b', skyr)], []))
-  expect(inPantryLike(home, 'mill oat').map(f => f.name)).toEqual(['Rolled oats'])
-  expect(inPantryLike(home, '  ')).toEqual([])
+  expect(inPantryLike(home, 'mill oat', new Map()).map(f => f.name)).toEqual(['Rolled oats'])
+  expect(inPantryLike(home, '  ', new Map())).toEqual([])
 })

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { energyNum } from '../lib/food-labels.ts'
+import { calledText } from '../lib/food-names.ts'
 import type { Shown } from '../lib/food-name.ts'
 import { useServings } from '../lib/food-queries.ts'
 import { proteinPer100kcal } from '../lib/food-shortcuts.ts'
@@ -104,6 +105,7 @@ export function FoodRow({
       fold={shown?.fold}
       sub={[
         note,
+        calledText(f),
         f.times ? t('{0} times', fmtNum(f.times)) : null,
         f.brand,
         portion,

@@ -1,5 +1,5 @@
 // A food's own page (docs/design/FOOD_DETAILS.md): what was on its package, for when that is gone, with
-// this person's note and pictures. It opens from the sheet a food opens in, so from the pantry, a list
+// this person's note, pictures and names for it. It opens from the sheet a food opens in, so from the pantry, a list
 // or the diary (`?from=` is the way back). What is wrong or missing is put right in the form of a food
 // of one's own (OwnFood.tsx): theirs is changed, a catalogue food gets their own version.
 import { useState, type ChangeEvent, type ReactNode } from 'react'
@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
+import { FoodNamesField } from '../components/FoodNames.tsx'
 import { FoodPictures } from '../components/FoodPictures.tsx'
 import { Per100, sourceLabel } from '../components/FoodProductCard.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
@@ -146,6 +147,7 @@ function Own({ id, f }: { id: string; f: Food | undefined }) {
   return (
     <>
       <FoodPictures foodId={id} name={name} pictures={pictures} typed={typed} />
+      <FoodNamesField foodId={id} />
       {(known || note !== null || typed !== null) && <Note foodId={id} note={note} typed={typed} setTyped={setTyped} />}
       {/* the food did not load either: that is said above */}
       {f && !known && error && <p className="muted small food-note">{error.message}</p>}

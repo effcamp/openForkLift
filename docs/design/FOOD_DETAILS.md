@@ -8,6 +8,7 @@ the pantry, a list, a barcode or a day, and it goes back to where it was opened.
   knows is said to be not known, not left out.
 - **A note** of up to 2,000 characters.
 - **Pictures**, up to eight: the front, the label, how it is kept.
+- **Names of one's own**, up to eight ([below](#names-of-ones-own)).
 
 ## "Correct it"
 
@@ -16,7 +17,7 @@ one's own** (`foods.copy_of`), and there is then still one food, with one set of
 
 - Search, *Recent*, *Most often*, suggestions of duplicates and a scan of its barcode find the version and leave the original out.
 - Everything that hung on the original moves to it in the same transaction (`moveFood` in
-  `packages/food/modules/foods/version.ts`): note, pictures, pantry, favourite, own portions, what a cup weighs, recipes, saved meals and which food a diary entry is
+  `packages/food/modules/foods/version.ts`): note, pictures, own names, pantry, favourite, own portions, what a cup weighs, recipes, saved meals and which food a diary entry is
   about. A portion that keeps its name or its size keeps its id, so what was logged with it is found again.
 - **What was logged keeps its numbers**: every entry has its own copy of them.
 - Recipes and saved meals take the version's numbers from then on.
@@ -52,6 +53,32 @@ read off a scale. After that g, ml, cups and spoons all work for that food.
   cooked), and beans weighed dry would be off by a third without looking wrong.
 
 The sheet's numbers and the server's are two sums; both run `packages/contract/food/amount-cases.ts`.
+
+## Names of one's own
+
+"Chickpeas" for a can the catalogue only has as "Pois chiches". One field, *You call it*, on the food's page, with commas between the names;
+an assistant can add and remove them too (`name_food`). The food keeps its real name everywhere, and a row
+that came up by a name says so: *You call it "chickpeas"*.
+
+- **Private.** They are in `nutrition.food_names`, by person. Nobody else sees them, finds a food by them or gets them in an answer,
+  also when the food itself is there for every account.
+- **What finds by them**: the search, the pantry, the picker of an ingredient, *describe your meal*, a pasted recipe, and an assistant's
+  `search_foods`, `match_meal` and recipe lines. One rule for all (`packages/core/food-names.ts`): capitals, accents, punctuation and
+  plurals tell nothing apart, in any script.
+- **Ahead of the catalogue.** A food with the name comes before those that only the catalogue calls so, whatever was eaten. While typing, the beginning of a
+  name is enough. A *line of text*, where the first food is taken, needs the whole name: "200 g chicken" is not the food called
+  "chicken soup", nor is "200 g chicken (not soup)": what a line says after a comma or in brackets names nothing. It then goes before the rule that rice on a plate is cooked. Other words of the line have to be the food's own: "big chickpeas".
+- **Two foods with the same name** are allowed. Both are listed, first the one eaten more in the last 120 days, then by the search's own order. A line of text takes the first; the field, the line itself and an
+  assistant's answer name the other. Two that are the same product from two sources show as one, as always.
+- **Merged foods.** Names of a food that was hidden as a duplicate rest, as its note does, until that is undone.
+- **Limits**: 8 names of 60 letters per food, 1,000 foods with a name per person. A name has no comma and no line break. Two that differ only in
+  capitals or accents are one.
+- **Without a connection** they wait on the phone (`store/useFoodNames.ts`) as what a cup weighs does (both `store/perFood.ts`), and find what is on this phone at
+  once. The field is only there once the names on the server are known, asked again as the page opens, and
+  asked once more before a save is sent, also a late one: a name that came in meanwhile stays, and one that was taken away in the field goes.
+- **Speed**: a person's names are few, so they are read whole and matched in code, and the catalogue's query is only told the ids. On 129,000 foods (the bundled ones and 113,000 made-up
+  products, about a country of Open Food Facts), the middle of 15 searches each: "chickpeas" 18 ms before and 19 ms with 30 named foods, "chicken breast" 37 and 37, "milk" 183 and 186. With 1,000 named foods each search
+  takes 5 to 12 ms longer.
 
 ## Pictures: how big, and where
 
@@ -102,5 +129,5 @@ Android may close the app behind its camera. The next start opens the food's pag
 
 ## Backup
 
-`foodNotes` and `foodPictures` are in the food export. The app's backup *with photos & videos* has the picture files too. Assistants
-(MCP) can't read notes or pictures.
+`foodNotes`, `foodNames` and `foodPictures` are in the food export. The app's backup *with photos & videos* has the picture files too. Assistants
+(MCP) can't read notes or pictures; of the names they get the one a food was found by, and all of a food's when they change them.

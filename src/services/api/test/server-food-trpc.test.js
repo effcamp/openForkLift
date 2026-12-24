@@ -401,6 +401,32 @@ void test('a token writes a food it previewed, once, and leaves what is not the 
   assert.equal((await write({ what: 'portion', foodId: saved.id, label: 'bowl', quantity: 40, unit: 'g', digest: 'x' })).status, 429, 'saves count, previews do not');
 });
 
+void test('a name of one\'s own is saved by a token once previewed, and by one that may change nutrition', async t => {
+  const h = await startServer(t);
+  await h.ready();
+  const bearer = async nutrition => {
+    const made = await fetch(h.api + '/api/trpc/tokens.create', { method: 'POST', headers: { ...h.me, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes: { nutrition } }) });
+    return { Authorization: 'Bearer ' + data({ status: made.status, body: await made.json() }).token, 'Content-Type': 'application/json' };
+  };
+  const [may, sees] = [await bearer('apply'), await bearer('view')];
+  const write = async (input, headers = may) => {
+    const r = await fetch(`${h.api}/api/trpc/tokenFood.writeFood`, { method: 'POST', headers, body: JSON.stringify(input) });
+    return { status: r.status, body: await r.json() };
+  };
+  const { id } = data(await h.mutate('foods.create', { name: 'Pois chiches', brand: null, category: null, barcode: null, basisUnit: 'g', nutrients: { energy: 120 }, servings: [], packageQuantity: null })).food;
+  const names = { what: 'names', foodId: id, add: ['Garbanzos'], remove: [] };
+  const listed = async () => data(await h.query('foodNames.list')).items.map(f => [f.foodId, f.names]);
+
+  assert.deepEqual(refused(await write({ ...names, dryRun: true }, sees)), { status: 403, code: 'scope' });
+  const preview = data(await write({ ...names, dryRun: true }));
+  assert.deepEqual(preview.names, { before: [], after: ['Garbanzos'], same: [] });
+  assert.deepEqual(await listed(), [], 'a dry run saves nothing');
+  data(await write({ ...names, digest: preview.digest, key: 'n1' }));
+  assert.deepEqual(await listed(), [[id, ['Garbanzos']]]);
+  assert.equal((await write({ ...names, add: ['x'.repeat(61)], dryRun: true })).status, 400);
+  assert.equal((await h.query('foodNames.list', undefined, h.cookie('u2'))).status, 403, 'food is the owner\'s alone');
+});
+
 void test('too many online searches: a 429 that says how long to wait, as everywhere in this API', async t => {
   const h = await startServer(t);
   await h.ready();
