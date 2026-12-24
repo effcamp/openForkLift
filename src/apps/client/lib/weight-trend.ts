@@ -1,4 +1,4 @@
-// The trend line of the weight charts: the one the check-in uses (core/weight-trend.ts), over every
+// The trend line of the weight charts (core/weight-trend.ts trendAlong), over every
 // weigh-in, so a chart that shows only the last month starts where the trend really was.
 import { weighInAt } from '@forklift/core/bodyweight'
 import { trendAlong } from '@forklift/core/weight-trend'

@@ -138,3 +138,14 @@ it('names only the value before where nobody knows the error', () => {
   expect(host.textContent).not.toMatch(/since|Shaded/i)
   expect(host.querySelector('.chart .cband')).toBeNull()
 })
+
+it('leads to what the scale says, when there is a scale', () => {
+  const row = (host: HTMLElement) =>
+    [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith('From your scale'))
+  seed([[0, { waist: 88 }]])
+  expect(row(render(<Measurements />))).toBeUndefined()
+  const d = todayISO()
+  const reading = { id: 's1', d, at: '07:00', w: 80, t: 1, src: 'scale', body: { fat: 21.34, muscle: 43.1 } }
+  seed([[0, { waist: 88 }]], { bodyweight: [{ d, w: 80, t: 1, ins: [reading] }] })
+  expect(row(render(<Measurements />))?.textContent).toBe('From your scaleBody fat 21.3 %, muscle 43.1 %')
+})

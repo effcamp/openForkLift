@@ -44,13 +44,13 @@ import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
+import { scaleGlance } from '../lib/scale-course.ts'
 import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
-import HealthBodyCard from '../components/HealthBodyCard.tsx'
-import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
+import { Button, NumberField, Row, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { confirmSheet } from '../sheets.tsx'
-import type { BodyCompRecord, State } from '@forklift/core/model'
+import type { State } from '@forklift/core/model'
 import './measure-round.css'
 
 /** A field's value as the form holds it, in display units; null for empty. */
@@ -639,6 +639,24 @@ const removeEntry = (entry: MeasurementEntry) =>
     }
   })
 
+/** The way to what a scale says, which has a page of its own (ScaleStats.tsx). Not there without a scale. */
+function FromScaleRow({ S }: { S: State }) {
+  const nav = useNavigate()
+  const { bodyweight, bodyComp, bwDaily } = S
+  const glance = useMemo(() => scaleGlance({ bodyweight, bodyComp, bwDaily }), [bodyweight, bodyComp, bwDaily])
+  if (glance === null) return null
+  return (
+    <div className="sect-b" style={{ marginBottom: 14 }}>
+      <Row
+        title={t('From your scale')}
+        subtitle={glance || undefined}
+        accessory="chevron"
+        onClick={() => void nav('/stats/scale?from=measurements')}
+      />
+    </div>
+  )
+}
+
 export default function Measurements() {
   const S = useStore(s => s.S)
   const measurements = useDays()
@@ -693,11 +711,7 @@ export default function Measurements() {
         <MeasureChart c={c} field={field} />
       </div>
 
-      <HealthBodyCard
-        unit={S.unit}
-        bodyComp={S.bodyComp as Record<string, BodyCompRecord> | undefined}
-        bodyweight={S.bodyweight}
-      />
+      <FromScaleRow S={S} />
 
       {/* Check-in reminders (components/CheckinReminder.tsx): how often, bundled into one notification. */}
       {S.checkinShortcut !== false && (

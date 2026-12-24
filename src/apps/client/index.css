@@ -904,9 +904,21 @@ body.chips-dragging *{cursor:inherit}
 .bw-time .timef{display:flex;flex:1;min-height:44px;width:100%;box-sizing:border-box;background:var(--surface-2)}
 .bw-row{padding:9px 2px;border-bottom:1px solid var(--sep)}
 .bw-row.bw-sub{padding-inline-start:14px}
-.bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-width:0}
+.bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;font-size:var(--fs-subhead);color:inherit;text-align:start;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-width:0}
 .bw-src{font-size:var(--fs-caption2);color:var(--pink)}
 .bw-day{padding:10px 2px 2px}
+/* A weigh-in from a scale, opened: all it said (sheets/WeighInRow.tsx). */
+.bw-opens{flex:1;min-height:32px}
+.bw-said{padding:6px 2px 14px;border-bottom:1px solid var(--sep)}
+.bw-row.is-open{border-bottom:0}
+.bw-said dl{margin:0 0 10px}
+.bw-said dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding:5px 0;font-size:var(--fs-footnote)}
+.bw-said dt{color:var(--label-2)}
+.bw-said dd{margin:0 0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bw-said b{display:inline-block;min-width:5.5em;font-weight:600;text-align:end}
+.bw-said i{font-style:normal;color:var(--label-2)}
+.bw-said p{margin:0 0 10px}
+.bw-said .btn{margin-inline-start:-14px}
 .measure-form{display:grid;grid-template-columns:1fr 1fr;gap:11px 10px}
 .measure-field{min-width:0}
 .measure-input{height:47px;background:var(--surface-2);border-radius:var(--r);display:flex;align-items:center;padding:0 12px;gap:6px}
@@ -916,14 +928,6 @@ body.chips-dragging *{cursor:inherit}
 .measure-select{margin-bottom:10px;background:var(--surface-2)}
 .measure-preview{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:11px;padding-top:10px;border-top:1px solid var(--sep);font-size:var(--fs-caption);color:var(--label-2)}
 .measure-preview b{color:var(--label);font-weight:500}
-/* Body composition from the health hub (components/HealthBodyCard.tsx): two tiles a row. */
-.hc-body{margin-top:12px}
-.hc-body-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:10px}
-.hc-body-cell{min-width:0;display:flex;flex-direction:column;gap:2px}
-.hc-body-k{font-size:var(--fs-caption);color:var(--label-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hc-body-cell b{font-size:var(--fs-title3);font-weight:600;font-variant-numeric:tabular-nums;color:var(--label)}
-.hc-body-cell b i{font-style:normal;font-weight:400;font-size:var(--fs-footnote);color:var(--label-3)}
-.hc-body-s{font-size:var(--fs-caption);color:var(--label-3)}
 /* Daily form (v1.4.5, gm-insights): the check-in before a workout (components/DailyCheckin.tsx) and on Home
    (components/DailyCheckinCard.tsx), and the card in Stats (components/DailyFormCard.tsx). A question's three words sit side by side in a
    tone-step track, or one under the other where they don't fit (large text): the basis of each is far
