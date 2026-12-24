@@ -199,6 +199,19 @@ to the next day:
 `packages/core/test/scale-course.test.ts` checks this. The trend lags a steady loss by about nine days, so the number shown is somewhat less than what was lost, and
 two weeks are often too short to name even a quick loss.
 
+**The weekly number under the body weight graph** (`core/weight-rate.ts`, on Home and in Stats) goes by the same rule, for typed weigh-ins too, on
+the days of this page at 1M. Without a change it says "About the same since ..." or "Not enough to tell yet", and then only a range
+to hold can be on pace. With one it says how much a week:
+
+- The number is the straight line through the weigh-ins of the last 21 days, not the trend's difference, which lags: of 0.6 kg a week
+  begun a month ago that shows 0.4. So it can be more than this page's change divided by the weeks. Through 30 days, the steady
+  ones before a new cut make it look slower than it is for a week longer.
+- Where the days this page compares, at that rate, would come to less than the limit, or to the other direction, while the trend did change (after the
+  end of a cut), there is no weekly number and no pace: the line then says what this page says, "−1 kg since ...". Of a slow change
+  only the steeper lines are therefore shown, so that number tends to read high.
+- It takes 6 weigh-ins in those 21 days, with at least 10 days from the first to the last. With fewer there is no weekly number and no pace either.
+- This page at 3M, 1Y or All compares other days, and may say something else. Both name the day they begin at when they name a change.
+
 One weigh-in moves the trend no further than if it were 2.5 % off (15 % for fat, its kilos, the visceral fat and the resistance), so that a wild one counts only so far.
 For each week without a weigh-in that is as much again: after months off a body can really be ten kilos lighter, and with the limit of a
 single day the trend would have been kilos off for weeks. The weight charts and the check-in do the same.
