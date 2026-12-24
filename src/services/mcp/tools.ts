@@ -40,6 +40,7 @@ import {
   normalizeMeasurementsState,
   sameMeasurementKind
 } from '@forklift/core/measurements'
+import { changeBetween } from '@forklift/core/measure-error'
 import { addDays, dayOf, isDay, startOfDay, today, weekdayOf } from '@forklift/core/time'
 import { t } from './i18n.ts'
 import { McpError } from './api-client.ts'
@@ -609,7 +610,7 @@ export const getBodyweight = defineTool({
   }
 })
 
-/** get_measurements — the body measurements (#1205), with each field's change over the window. */
+/** get_measurements — the body measurements (#1205), with each field's difference over the window. */
 // What a custom field's stored value is in: storage is canonical (lib/measurements.ts), so a field
 // shown in inches or pounds is still cm or kg here, and a field without a unit has none.
 const customUnitOf = (u: string | undefined) =>
@@ -657,15 +658,27 @@ function dayReadings(
   return values
 }
 
-/** Each field's change from its first reading to its last, when it has two. */
-function changesOf(entries: { date: string; values: Record<string, number> }[], keys: string[]) {
+/** Whether a field's readings on two days differ by more than the measuring error, and what that error is; null where nobody
+    knows it (core/measure-error.ts). */
+interface Judged {
+  beyond_error: boolean | null
+  error?: { smallest_change: number; from: 'own repeats' | 'general figure' }
+}
+type Judge = (key: string, from: string, to: string) => Judged
+
+/** Each field's difference from its first reading to its last, when it has two. */
+function changesOf(
+  entries: { date: string; values: Record<string, number> }[],
+  keys: string[],
+  judge: Judge = () => ({ beyond_error: null })
+) {
   const change: Record<
     string,
     {
       from: { date: string; value: number | undefined }
       to: { date: string; value: number | undefined }
       delta: number
-    }
+    } & Judged
   > = {}
   for (const k of keys) {
     const pts = entries.filter(e => k in e.values)
@@ -676,7 +689,8 @@ function changesOf(entries: { date: string; values: Record<string, number> }[], 
     change[k] = {
       from: { date: first.date, value: first.values[k] },
       to: { date: last.date, value: last.values[k] },
-      delta: Math.round((Number(last.values[k]) - Number(first.values[k])) * 10) / 10
+      delta: Math.round((Number(last.values[k]) - Number(first.values[k])) * 10) / 10,
+      ...judge(k, first.date, last.date)
     }
   }
   return change
@@ -749,8 +763,18 @@ export const getMeasurements = defineTool({
     const state = normalizeMeasurementsState({
       customMeasurements: S.customMeasurements,
       measurementEnabled: S.measurementEnabled,
-      measurements: S.measurements
+      measurements: S.measurements,
+      // The single tries behind the values, which say how steady somebody's hand is.
+      measureRounds: S.measureRounds
     })
+    const judge: Judge = (key, a, b) => {
+      const c = changeBetween(state, key, a, b)
+      if (!c) return { beyond_error: null }
+      return {
+        beyond_error: c.beyond,
+        error: { smallest_change: c.limit, from: c.own ? 'own repeats' : 'general figure' }
+      }
+    }
     const defs = new Map((state.customMeasurements ?? []).map(c => [c.id, c]))
     const want = fields?.length ? new Set(fields.map(f => f.trim().toLowerCase())) : null
     const wanted = (key: string, label: string | undefined) =>
@@ -764,7 +788,7 @@ export const getMeasurements = defineTool({
       if (Object.keys(values).length) entries.push({ date: e.d, values, ...(e.note ? { note: e.note } : {}) })
     }
     const keys = [...new Set(entries.flatMap(e => Object.keys(e.values)))]
-    const change = changesOf(entries, keys)
+    const change = changesOf(entries, keys, judge)
     const last = entries[entries.length - 1] ?? null
     const scale = scaleSection(S, from, hi, wanted)
     return {

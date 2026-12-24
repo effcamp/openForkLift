@@ -1637,12 +1637,24 @@ describe('get_measurements', () => {
     expect(r.entries[1]).toEqual({ date: '2026-07-10', values: { chest: 101, waist: 85.1, 'other:cm2': 41.5 }, note: 'after the holidays' })
     expect(r.units).toMatchObject({ waist: 'cm', bodyFat: '%', bpSys: 'mmHg', 'other:cm1': 'cm', 'other:cm2': 'kg', 'other:cm3': null })
     expect(r.labels).toMatchObject({ waist: 'Waist', bodyFat: 'Body fat', 'other:cm1': 'Neck relaxed' })
-    expect(r.change.waist).toEqual({ from: { date: '2026-07-01', value: 86.4 }, to: { date: '2026-07-20', value: 84 }, delta: -2.4 })
-    expect(r.change.bodyFat.delta).toBe(-0.7)
+    expect(r.change.waist).toEqual({ from: { date: '2026-07-01', value: 86.4 }, to: { date: '2026-07-20', value: 84 }, delta: -2.4, beyond_error: false, error: { smallest_change: 5.8, from: 'general figure' } })
+    expect(r.change.bodyFat).toMatchObject({ delta: -0.7, beyond_error: null })   // nobody knows its error
+    expect(r.change.bodyFat).not.toHaveProperty('error')
     expect(r.change.chest).toBeUndefined()   // one reading is no change
     expect(r.latest).toEqual({ date: '2026-07-20', values: { waist: 84, bodyFat: 17.5 } })
     // Absent, not 0, where nothing was measured.
     expect('bodyFat' in r.entries[1].values).toBe(false)
+  })
+  test('says whether a difference is more than the measuring error, by the tries of the guided round', () => {
+    seed()
+    // Ten rounds with a steady hand, then two values 2.6 cm apart.
+    const practice = Array.from({ length: 10 }, (_, i) => `2026-06-${String(i + 1).padStart(2, '0')}`)
+    S.measurements = [...practice.map(d => ({ d, waist: 88 })), { d: '2026-07-01', waist: 90 }, { d: '2026-07-20', waist: 87.4 }]
+    const twice = v => ({ picked: ['waist'], spots: { waist: { tries: [v, v] } }, _ts: 1 })
+    S.measureRounds = Object.fromEntries([...practice.map(d => [d, twice(88)]), ['2026-07-01', twice(90)], ['2026-07-20', twice(87.4)]])
+    _seedStateForTests(S)
+    const r = call('get_measurements', { from: '2026-07-01' })
+    expect(r.change.waist).toMatchObject({ delta: -2.6, beyond_error: true, error: { smallest_change: 2.5, from: 'own repeats' } })
   })
   test('a window and a choice of fields, by key or by name', () => {
     seed()

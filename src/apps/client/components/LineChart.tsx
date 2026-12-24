@@ -3,10 +3,11 @@ import { fmtNum, fmtDate, MONTHS, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { addMonths, dayOf, isInstant, startOfDay } from '@forklift/core/time'
 
-/** One point: when (ms), the value, its day if known, a mark (0 to 1) and a tooltip note. */
+/** One point: when (ms), the value, how far it can be off, its day if known, a mark (0 to 1) and a tooltip note. */
 export interface ChartPoint {
   t: number
   y: number
+  e?: number
   d?: string
   m?: number | null
   note?: string
@@ -110,6 +111,8 @@ export function axisValues(min: number, max: number): number[] {
 //        more of it). Used for effort on the weight curve, where the two belong on one line:
 //        the same weight with less left in the tank is not the same session.
 //   note extra text for that point's tooltip.
+//   e    draws a band that far above and below the line, and a dot on each point (a tape measure's
+//        error). The scale makes room for it, so what lies inside is not drawn as a cliff.
 // opts: { h, unit, color, axes, goal, invert, series, right }
 //   invert flips the y axis, for a scale that counts down as it gets harder (RIR). Without it
 //   a curve of reps-in-reserve reads upside down, with the hardest sets at the floor.
@@ -161,6 +164,7 @@ function geometry(o: {
   const lines = series ?? []
   const smooth = trend?.length ? trend : null
   const ys = multi ? lines.flatMap(s => s.points.map(p => p.y)) : [...pts, ...(smooth ?? [])].map(p => p.y)
+  for (const p of pts) if (p.e) ys.push(p.y - p.e, p.y + p.e)
   if (goal != null && isFinite(goal)) ys.push(goal)
   const [ymin, ymax] = paddedRange(ys)
   const t0 = first.t,
@@ -500,6 +504,23 @@ function SeriesLines({ g }: { g: Geo }) {
   })
 }
 
+// How far each point can be off, as a band around the line; a bar when there is only one.
+function ErrorBand({ g, color }: { g: Geo; color: string }) {
+  const { pts, X, Y, single } = g
+  const edge = (p: ChartPoint, side: 1 | -1) => X(p.t).toFixed(1) + ',' + Y(p.y + side * (p.e ?? 0)).toFixed(1)
+  const around = [...pts.map(p => edge(p, 1)), ...pts.toReversed().map(p => edge(p, -1))]
+  return (
+    <polygon
+      className="cband"
+      points={around.join(' ')}
+      fill={color}
+      stroke={single ? color : 'none'}
+      strokeWidth="10"
+      opacity=".2"
+    />
+  )
+}
+
 // The one line: its fill, the line, the marked points, the readings behind a trend, the last dot.
 function MainLine({
   g,
@@ -523,12 +544,17 @@ function MainLine({
   const start = line[0] ?? first,
     end = line[line.length - 1] ?? last
   const marked = points.some(p => p.m != null)
+  const banded = points.some(p => p.e != null)
   return (
     <>
-      <polygon
-        points={`${X(start.t).toFixed(1)},${H - P.b} ${poly} ${X(end.t).toFixed(1)},${H - P.b}`}
-        fill={`url(#${gid})`}
-      />
+      {banded ? (
+        <ErrorBand g={g} color={color} />
+      ) : (
+        <polygon
+          points={`${X(start.t).toFixed(1)},${H - P.b} ${poly} ${X(end.t).toFixed(1)},${H - P.b}`}
+          fill={`url(#${gid})`}
+        />
+      )}
       <polyline
         points={poly}
         fill="none"
@@ -543,6 +569,7 @@ function MainLine({
             <circle key={'m' + i} cx={X(p.t)} cy={Y(p.y)} r={2.4 + p.m * 3} fill={color} opacity={0.3 + p.m * 0.7} />
           )
         )}
+      {banded && pts.map((p, i) => <circle key={'b' + i} cx={X(p.t)} cy={Y(p.y)} r="2.6" fill={color} />)}
       {smooth &&
         hoverSource.map((p, i) => (
           <circle key={'p' + i} className="cdot" cx={X(p.t)} cy={Y(p.y)} r="1.8" fill={color} opacity=".45" />

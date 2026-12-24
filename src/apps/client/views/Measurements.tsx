@@ -38,6 +38,7 @@ import {
   type MeasurementField
 } from '@forklift/core/measurements'
 import { moveRound, roundSpots } from '@forklift/core/measure-round'
+import { bandOf, changeBetween, errorOf, type MeasuredChange } from '@forklift/core/measure-error'
 import { newReadingId } from '@forklift/core/weigh-ins'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '@forklift/core/format'
@@ -596,7 +597,8 @@ function chartFields(S: State): MeasurementField[] {
   return out
 }
 
-/** The chosen field's lines over the range, and its latest reading with the change since the one before. */
+/** The chosen field's lines over the range, its latest reading, and what became of it since the first one in the range (or the
+    one before, when it is alone in there). Where nobody knows the error there is no change to name, only the one before. */
 function chartOf(
   S: State,
   measurements: MeasurementEntry[],
@@ -605,15 +607,20 @@ function chartOf(
   range: number
 ) {
   const isBp = key === BP_KEY
-  const points = key && !isBp ? measurementSeries(S, key, range) : []
+  const lengthUnit = lengthUnitOf(S)
+  const error = key && !isBp ? errorOf(S, key) : null
+  const points = (key && !isBp ? measurementSeries(S, key, range) : []).map(p =>
+    key && error ? { ...p, e: toMeasurementDisplay(bandOf(S, key, p.d, error), lengthUnit, null) ?? 0 } : p
+  )
   const bpLines = isBp ? bpSeries(S, range) : null
-  const unit = isBp ? 'mmHg' : fieldUnit(field, lengthUnitOf(S))
+  const unit = isBp ? 'mmHg' : fieldUnit(field, lengthUnit)
   const all = key ? measurementSeries(S, isBp ? 'bpSys' : key) : []
   const latest = all.at(-1)
-  const previous = all.at(-2)
-  const delta = !isBp && latest && previous ? Math.round((Number(latest.y) - Number(previous.y)) * 10) / 10 : null
+  const previous = isBp ? undefined : all.at(-2)
+  const since = points.length > 1 ? points[0] : previous
+  const change = key && error && latest && since ? changeBetween(S, key, since.d, latest.d) : null
   const latestBp = isBp && latest ? bpOf(measurements.find(e => e.d === latest.d)) : null
-  return { isBp, points, bpLines, unit, latest, delta, latestBp }
+  return { isBp, points, bpLines, unit, lengthUnit, latest, previous, error, change, latestBp }
 }
 type Chart = ReturnType<typeof chartOf>
 
@@ -641,7 +648,7 @@ export default function Measurements() {
   const [selected, setSelected] = useState<string | null>(fallback)
   const key = available.some(f => f.key === selected) ? selected : fallback
   const field = available.find(f => f.key === key)
-  const c = chartOf(S, measurements, key, field, range)
+  const c = useMemo(() => chartOf(S, measurements, key, field, range), [S, measurements, key, field, range])
   const recent = [...measurements].reverse()
 
   return (
@@ -754,8 +761,29 @@ function RoundCard({ S }: { S: State }) {
   )
 }
 
+/** A day before another one, with its year when that is not the same. */
+const dayBefore = (d: string, than: string) => fmtDate(d, true, d.slice(0, 4) !== than.slice(0, 4))
+
+/** What became of a spot, said only where it is more than the measuring error. */
+function ChangeLine({ change, unit }: { change: MeasuredChange; unit: 'cm' | 'in' }) {
+  const shown = (cm: number) => withUnit(toMeasurementDisplay(cm, unit, null) ?? 0, unit)
+  const day = dayBefore(change.from.d, change.to.d)
+  return (
+    <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>
+      {change.beyond
+        ? t(
+            '{0} since {1}, more than the measuring error of about {2}',
+            (change.cm > 0 ? '+' : '−') + shown(Math.abs(change.cm)),
+            day,
+            shown(change.limit)
+          )
+        : t('Since {0} no change beyond the measuring error of about {1}', day, shown(change.limit))}
+    </div>
+  )
+}
+
 function LatestReading({ c, field }: { c: Chart; field: MeasurementField | undefined }) {
-  const { latest, latestBp, delta, unit } = c
+  const { latest, latestBp, previous, change, unit } = c
   return (
     <div>
       <div className="muted small">{field ? t(field.label) : t('Body measurements')}</div>
@@ -776,18 +804,22 @@ function LatestReading({ c, field }: { c: Chart; field: MeasurementField | undef
           {t('Pulse {0} bpm', latestBp.pulse)}
         </div>
       )}
-      {delta != null && delta !== 0 && (
-        <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>
-          {delta > 0 ? '+' : ''}
-          {withUnit(delta, unit)} {t('since previous')}
-        </div>
+      {change ? (
+        <ChangeLine change={change} unit={c.lengthUnit} />
+      ) : (
+        previous &&
+        latest && (
+          <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>
+            {t('Before: {0}, on {1}', withUnit(Number(previous.y), unit), dayBefore(previous.d, latest.d))}
+          </div>
+        )
       )}
     </div>
   )
 }
 
 function MeasureChart({ c, field }: { c: Chart; field: MeasurementField | undefined }) {
-  const { isBp, bpLines, points, unit } = c
+  const { isBp, bpLines, points, unit, error } = c
   return (
     <>
       <div className="chart">
@@ -812,6 +844,13 @@ function MeasureChart({ c, field }: { c: Chart; field: MeasurementField | undefi
           />
         )}
       </div>
+      {error && points.length > 0 && (
+        <div className="small muted">
+          {error.own
+            ? t('Shaded: the measuring error, from your own repeated measurements.')
+            : t('Shaded: the measuring error, a general figure for this spot.')}
+        </div>
+      )}
       {isBp && (
         <div className="cal-legend" style={{ justifyContent: 'center' }}>
           <span>
