@@ -97,6 +97,10 @@ final class HealthRead {
             case "steps": return "android.permission.health.READ_STEPS";
             // Sport (v1.4.5, gm-hooks): other apps' exercise sessions, as activities.
             case "exercise": return "android.permission.health.READ_EXERCISE";
+            // What a watch measured of a walk (HealthWalk).
+            case "totalCalories": return "android.permission.health.READ_TOTAL_CALORIES_BURNED";
+            case "activeCalories": return "android.permission.health.READ_ACTIVE_CALORIES_BURNED";
+            case "distance": return "android.permission.health.READ_DISTANCE";
             // Not a data type: data older than 30 days before the first grant (#801).
             case "history": return "android.permission.health.READ_HEALTH_DATA_HISTORY";
             default: return null;
@@ -104,7 +108,8 @@ final class HealthRead {
     }
 
     // Health Connect's exercise types to the sports lib/activities.ts knows (SPORTS), plus
-    // 'strength', 'gym' (machines, HIIT, classes) and 'walk', which JS keeps out of the activities.
+    // 'strength' and 'gym' (machines, HIIT, classes), which JS keeps out of the activities. A 'walk' it
+    // only suggests (lib/walks.ts).
     private static final java.util.Map<Integer, String> SPORT = new java.util.HashMap<>();
     private static void sport(String name, int... types) { for (int t : types) SPORT.put(t, name); }
     static {

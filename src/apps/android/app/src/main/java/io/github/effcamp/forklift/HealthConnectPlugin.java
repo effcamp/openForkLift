@@ -14,6 +14,7 @@ import androidx.health.connect.client.records.BodyFatRecord;
 import androidx.health.connect.client.records.BoneMassRecord;
 import androidx.health.connect.client.records.BodyWaterMassRecord;
 import androidx.health.connect.client.records.LeanBodyMassRecord;
+import androidx.health.connect.client.records.DistanceRecord;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.Record;
@@ -22,11 +23,13 @@ import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.RestingHeartRateRecord;
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord;
 import androidx.health.connect.client.records.StepsRecord;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod;
 import androidx.health.connect.client.changes.Change;
 import androidx.health.connect.client.changes.DeletionChange;
 import androidx.health.connect.client.changes.UpsertionChange;
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest;
+import androidx.health.connect.client.records.metadata.DataOrigin;
 import androidx.health.connect.client.records.metadata.Metadata;
 import androidx.health.connect.client.request.ChangesTokenRequest;
 import androidx.health.connect.client.request.ReadRecordsRequest;
@@ -90,7 +93,8 @@ import org.json.JSONException;
  *   await HC.readWeights({ since });        // { records: [{ t, kg, id, origin, clientId }] }
  *   await HC.readBody({ since });           // { records: [{ kind, t, v, id, origin, clientId }] } (v1.4.5)
  *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.ts)
- *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId }] } (v1.4.5, lib/activities.ts)
+ *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, d, title, origin, clientId }] } (v1.4.5, lib/activities.ts)
+ *   await HC.readWalk({ from, to, origin }); // { allowed, kcal | kcalWithRest, km }: what `origin` measured, each only if known (lib/walks.ts)
  * Everything, for the user's own server (issue #412, lib/health-upload.ts, HealthExport), one record
  * type at a time and only after its switch was turned on:
  *   await HC.requestPermissions({ read: ['all', 'history'], write: [] });
@@ -128,6 +132,10 @@ public class HealthConnectPlugin extends Plugin {
     private static final String READ_STEPS = "android.permission.health.READ_STEPS";
     // Sport (v1.4.5, gm-hooks): other apps' exercise sessions, read as activities (lib/activities.ts).
     private static final String READ_EXERCISE = "android.permission.health.READ_EXERCISE";
+    // What a watch measured of a walk (HealthWalk), each its own permission; a walk works without.
+    private static final String READ_TOTAL_KCAL = "android.permission.health.READ_TOTAL_CALORIES_BURNED";
+    private static final String READ_ACTIVE_KCAL = "android.permission.health.READ_ACTIVE_CALORIES_BURNED";
+    private static final String READ_DISTANCE = "android.permission.health.READ_DISTANCE";
     // Records per page when reading, and pages at most: a few hours of heart rate fit easily.
     private static final int PAGE = 1000;
     private static final int MAX_PAGES = 50;
@@ -524,7 +532,7 @@ public class HealthConnectPlugin extends Plugin {
      * Exercise sessions since `since` (ms) that any app saved, ForkLift's own included (JS skips
      * those, lib/activities.ts isOwnRecord), with the sport as lib/activities.ts names it
      * (HealthRead.sportName). Only with READ_EXERCISE granted; distance needs a permission of its
-     * own and is left out.
+     * own and is left out (a walk's comes from readWalk).
      */
     @PluginMethod
     public void readWorkouts(PluginCall call) {
@@ -548,6 +556,8 @@ public class HealthConnectPlugin extends Plugin {
                         o.put("sport", HealthRead.sportName(r.getExerciseType()));
                         o.put("start", r.getStartTime().toEpochMilli());
                         o.put("end", r.getEndTime().toEpochMilli());
+                        // The day it was where it happened, when the app said so.
+                        if (r.getStartZoneOffset() != null) o.put("d", r.getStartTime().atOffset(r.getStartZoneOffset()).toLocalDate().toString());
                         if (r.getTitle() != null) o.put("title", r.getTitle());
                         o.put("origin", m.getDataOrigin().getPackageName());
                         if (m.getClientRecordId() != null) o.put("clientId", m.getClientRecordId());
@@ -564,6 +574,56 @@ public class HealthConnectPlugin extends Plugin {
             }
         });
     }
+
+    /**
+     * What the app `origin` measured between `from` and `to` (ms): `kcal` above rest, or else
+     * `kcalWithRest`, and `km`, each left out when its records don't say. `allowed`: whether calories may be read.
+     */
+    @PluginMethod
+    public void readWalk(PluginCall call) {
+        export(call, () -> {
+            Long from = millis(call, "from"), to = millis(call, "to");
+            String origin = call.getString("origin", "");
+            if (from == null || to == null || to <= from || origin == null || origin.isEmpty()) throw new IllegalArgumentException("walk");
+            Set<String> got = granted();
+            JSObject out = new JSObject();
+            out.put("allowed", got.contains(READ_TOTAL_KCAL) || got.contains(READ_ACTIVE_KCAL));
+            // A little more than the walk: a record may start before it.
+            TimeRangeFilter around = TimeRangeFilter.between(Instant.ofEpochMilli(from - WALK_EDGE), Instant.ofEpochMilli(to + WALK_EDGE));
+            if (got.contains(READ_DISTANCE)) {
+                List<HealthWalk.Span> spans = new ArrayList<>();
+                for (DistanceRecord r : read(DistanceRecord.class, around, origin))
+                    spans.add(new HealthWalk.Span(r.getStartTime().toEpochMilli(), r.getEndTime().toEpochMilli(), r.getDistance().getKilometers()));
+                Double km = HealthWalk.distance(spans, from, to);
+                if (km != null) out.put("km", km);
+            }
+            if (got.contains(READ_ACTIVE_KCAL)) {
+                List<HealthWalk.Span> spans = new ArrayList<>();
+                for (ActiveCaloriesBurnedRecord r : read(ActiveCaloriesBurnedRecord.class, around, origin))
+                    spans.add(new HealthWalk.Span(r.getStartTime().toEpochMilli(), r.getEndTime().toEpochMilli(), r.getEnergy().getKilocalories()));
+                HealthWalk.Span active = HealthWalk.energy(spans, from, to);
+                if (active != null) {
+                    out.put("kcal", Math.round(active.v));
+                    return out;
+                }
+            }
+            if (got.contains(READ_TOTAL_KCAL)) {
+                List<HealthWalk.Span> spans = new ArrayList<>();
+                // The day up to the walk, for what resting costs.
+                TimeRangeFilter day = TimeRangeFilter.between(Instant.ofEpochMilli(to).minus(Duration.ofDays(1)), Instant.ofEpochMilli(to + WALK_EDGE));
+                for (TotalCaloriesBurnedRecord r : read(TotalCaloriesBurnedRecord.class, day, origin))
+                    spans.add(new HealthWalk.Span(r.getStartTime().toEpochMilli(), r.getEndTime().toEpochMilli(), r.getEnergy().getKilocalories()));
+                HealthWalk.Span all = HealthWalk.energy(spans, from, to);
+                Double rest = HealthWalk.restPerMinute(spans);
+                double above = all == null || rest == null ? 0 : all.v - rest * (all.to - all.from) / 60_000d;
+                if (above >= 1) out.put("kcal", Math.round(above));
+                else if (all != null) out.put("kcalWithRest", Math.round(all.v));
+            }
+            return out;
+        });
+    }
+
+    private static final long WALK_EDGE = 15 * 60_000L;
 
     /* ------------------------------------------- everything, for the user's server (#412) -- */
 
@@ -805,13 +865,19 @@ public class HealthConnectPlugin extends Plugin {
     }
 
     // Every page of one record type in the window, oldest first.
-    @SuppressWarnings("unchecked")
     private <T extends Record> List<T> read(Class<T> type, TimeRangeFilter range) throws InterruptedException {
+        return read(type, range, null);
+    }
+
+    // The same, of the app `origin` only (null: of all).
+    @SuppressWarnings("unchecked")
+    private <T extends Record> List<T> read(Class<T> type, TimeRangeFilter range, String origin) throws InterruptedException {
+        Set<DataOrigin> origins = origin == null ? Collections.emptySet() : Collections.singleton(new DataOrigin(origin));
         List<T> out = new ArrayList<>();
         String token = null;
         for (int page = 0; page < MAX_PAGES; page++) {
             ReadRecordsRequest<T> req = new ReadRecordsRequest<>(JvmClassMappingKt.getKotlinClass(type), range,
-                    Collections.emptySet(), true, PAGE, token);
+                    origins, true, PAGE, token);
             ReadRecordsResponse<T> res = (ReadRecordsResponse<T>) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
                     (scope, cont) -> client().readRecords(req, cont));
             out.addAll(res.getRecords());

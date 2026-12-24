@@ -50,6 +50,8 @@ export const PAGES: Record<Page, PageCard[]> = {
     // The daily check-in, while it is switched on (components/DailyCheckinCard.tsx).
     { id: 'howtoday', label: 'Daily check-in', needs: 'health' },
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
+    // A walk the watch noticed, while one waits for a yes or a no (components/WalkCard.tsx).
+    { id: 'walks', label: 'Walks to add', needs: 'health' },
     { id: 'deload', label: 'Deload week' },
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
     // Last night's and today's vitals (#241); the full card with its insights is on Stats.

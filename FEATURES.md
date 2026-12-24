@@ -270,6 +270,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.ts` | keep | Pure matching logic; data via the new reader |
 | Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.ts` | rewrite | We **do** want these synced (the opposite of upstream's choice). Raw records go to the server since #412; Stats still reads the phone |
 | Read activities (other workouts) | Runs and rides from other apps | `lib/activities.ts`, `components/ActivitySheet.tsx` | keep | Shows the whole training load |
+| Walks the watch noticed | Home suggests them, Add or No; an added one is an activity and counts as cardio | `lib/walks.ts`, `components/WalkCard.tsx`, `HealthWalk.java` | rewrite (done, #594) | [docs/design/WALKS.md](docs/design/WALKS.md). Upstream drops walks |
 | Recovery tips on Home | From health data | `components/RecoveryHint.tsx` | rewrite | Decided 2026-12-13: later (Phase 8) |
 | Recovery sessions (sauna etc.) | Log non-training recovery | `lib/recovery-sessions.js` | cut | Decided 2026-12-13: cut |
 | Apple Health | iOS counterpart | `gym/frontend/ios/` | cut | Android only |
