@@ -508,7 +508,7 @@ function SeriesLines({ g }: { g: Geo }) {
 function ErrorBand({ g, color }: { g: Geo; color: string }) {
   const { pts, X, Y, single } = g
   const edge = (p: ChartPoint, side: 1 | -1) => X(p.t).toFixed(1) + ',' + Y(p.y + side * (p.e ?? 0)).toFixed(1)
-  const around = [...pts.map(p => edge(p, 1)), ...pts.toReversed().map(p => edge(p, -1))]
+  const around = [...pts.map(p => edge(p, 1)), ...[...pts].reverse().map(p => edge(p, -1))]
   return (
     <polygon
       className="cband"
