@@ -23,7 +23,7 @@ export interface HeartGraphProps {
   marks: readonly GraphMark[]
   /** What stands under it, and where. */
   ticks: readonly { at: number; label: string }[]
-  /** Without a reading for longer than this the line breaks, or for longer than this watch usually leaves. */
+  /** Without a reading for longer than this the line breaks. For a watch that reads seldom it is longer, up to five times. */
   hole: number
   /** The beats it begins at, or lower where there are fewer. */
   low: number
@@ -44,11 +44,11 @@ const TOP = 10
 /** Under the line: a lane for the marks, and the hours. */
 const LANE = H - 30
 const BOTTOM = LANE - 6
-/** The points in rows without a hole: a watch that reads every ten minutes is no row of dots. */
+/** The points in rows without a hole: a watch that reads every few minutes is no row of dots. */
 function rowsOf({ at, step, bpm, hole }: Pick<HeartGraphProps, 'at' | 'step' | 'bpm' | 'hole'>): [number, number][][] {
   const apart = at.slice(1).map((v, i) => v - (at[i] ?? 0))
   const usual = [...apart].sort((a, b) => a - b)[apart.length >> 1] ?? step
-  const most = Math.max(hole, usual * 2.5)
+  const most = Math.min(hole * 5, Math.max(hole, usual * 2.5))
   const rows: [number, number][][] = []
   at.forEach((v, i) => {
     const point: [number, number] = [v + step / 2, bpm[i] ?? 0]

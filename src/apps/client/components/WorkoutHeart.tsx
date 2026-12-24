@@ -143,6 +143,7 @@ function Missing({
   close: () => void
 }) {
   const upload = useHealthUpload()
+  if (failed) return <p className="muted small">{t('Your server did not answer, so the line is missing here.')}</p>
   if (upload === false)
     return (
       <>
@@ -156,7 +157,6 @@ function Missing({
         </Button>
       </>
     )
-  if (failed) return <p className="muted small">{t('Your server did not answer, so the line is missing here.')}</p>
   return lastUpload !== null && lastUpload < until ? (
     <p className="muted small">{t('Nothing here yet. Last sent from your phone: {0}', fmtAgo(lastUpload))}</p>
   ) : null

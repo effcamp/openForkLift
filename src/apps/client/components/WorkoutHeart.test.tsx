@@ -15,6 +15,7 @@ const phone = vi.hoisted(() => ({
   files: new Map<string, unknown>(),
   readHr: true,
   uploads: true,
+  uploadsOf: 'u1',
   /** By app, or what the phone refuses with. */
   readings: {} as Record<string, [number, number][]> | Error,
   read: [] as { from: number; to: number; origin?: string }[]
@@ -39,8 +40,8 @@ vi.mock('../lib/save-file.ts', async original => ({
 }))
 vi.mock('../lib/health-upload.ts', async original => ({
   ...(await original<object>()),
-  loadUpload: async () => ({ on: phone.uploads, user: 'u1' }),
-  uploadOn: (f: { on: boolean }) => f.on
+  loadUpload: async () => ({ on: phone.uploads, user: phone.uploadsOf }),
+  uploadOn: (f: { on: boolean; user: string }, u: { id: string } | null) => f.on && f.user === u?.id
 }))
 vi.mock('../lib/health-sync.ts', async original => ({
   ...(await original<typeof Sync>()),
@@ -101,7 +102,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: at('12:00') })
   phone.files.clear()
   phone.read.length = 0
-  Object.assign(phone, { readHr: true, uploads: true, readings: {} })
+  Object.assign(phone, { readHr: true, uploads: true, uploadsOf: 'u1', readings: {} })
   server.asked.length = 0
   server.answer = answers
   _rereadHeart()
@@ -159,6 +160,27 @@ it('of two apps on the phone it draws the one with more, not both', async () => 
   phone.readings = { 'com.example.band': every(90).slice(0, 20), 'com.example.watch': every(130) }
   await show()
   expect(text()).toContain('Average 130, highest 130')
+})
+
+it('does not read the phone for an account that sending was not turned on for', async () => {
+  phone.readings = { 'com.example.watch': every(120) }
+  Object.assign(phone, { readHr: false, uploadsOf: 'somebody else' })
+  await show()
+  expect(phone.read).toEqual([])
+  expect(text()).toContain('Average 125, highest 140')
+})
+
+it('asks the server when the phone has a single late reading, and draws nothing through a long gap', async () => {
+  phone.readings = { 'com.example.watch': every(120).slice(0, 1) }
+  await show()
+  expect(text()).toContain('Average 125, highest 140')
+  act(() => root?.unmount())
+  queryClient.clear()
+  forgetHeart()
+  // Two readings 25 minutes apart are two dots.
+  phone.readings = { 'com.example.watch': every(120).filter((_, i) => i % 150 === 0) }
+  await show()
+  expect(host.querySelector('svg > path')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
 })
 
 it('takes the server’s when the phone has none, keeps it, and shows it with its date when nothing answers', async () => {
@@ -227,6 +249,17 @@ it('says what to switch on only where a watch measured, and nothing where none d
   phone.files.clear()
   await show()
   expect(text()).toContain('Nothing here yet. Last sent from your phone')
+})
+
+it('without an answer it does not say the readings are gone', async () => {
+  phone.uploads = false
+  server.answer = path => {
+    if (path === 'health.heart') return about
+    throw Object.assign(new Error('no'), { status: 502 })
+  }
+  await show()
+  expect(text()).toContain('Your server did not answer')
+  expect(text()).not.toContain('Send your health data')
 })
 
 it('a workout without its times, or longer than a day, asks for nothing', async () => {

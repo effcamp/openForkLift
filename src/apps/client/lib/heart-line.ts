@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.ts'
 import { keepLine, keptLine, useHeartRead, type HeartOver } from './heart-kept.ts'
 import { cleanSamples, type HrSample } from './heart-rate.ts'
 import { loadHealth, plugin } from './health-sync.ts'
-import { loadUpload } from './health-upload.ts'
+import { loadUpload, uploadOn } from './health-upload.ts'
 import { CALL, fromKept, here } from './heart-zones.ts'
 import { MOBILE } from './mobile.ts'
 import { trpc } from './query.ts'
@@ -26,10 +26,13 @@ export function stretchOf(w: Pick<Workout, 'start' | 'end'>): Stretch | null {
 }
 
 /** One app's readings, the one with the most of them: two watches are never mixed. */
-async function readPhone({ from, to }: Stretch): Promise<{ app: string; samples: HrSample[] } | null> {
-  // It is asked only where the app has the permission for it.
+async function readPhone(
+  { from, to }: Stretch,
+  user: { id: string } | null
+): Promise<{ app: string; samples: HrSample[] } | null> {
+  // Asked only where one of the two is switched on, and sending is on for one account alone.
   const [file, upload] = await Promise.all([loadHealth(), loadUpload()])
-  const p = file.readHr || upload.on ? await plugin() : null
+  const p = file.readHr || uploadOn(upload, user) ? await plugin() : null
   if (!p) return null
   const read = async (origin?: string) => {
     const got = await p.HC.readHeartRate(origin === undefined ? { from, to } : { from, to, origin })
@@ -47,12 +50,14 @@ async function readPhone({ from, to }: Stretch): Promise<{ app: string; samples:
   }
   return best.samples.length ? best : null
 }
-async function phoneLine(s: Stretch): Promise<HeartOver | null> {
+async function phoneLine(s: Stretch, user: { id: string } | null): Promise<HeartOver | null> {
   if (!MOBILE) return null
   try {
-    const got = await readPhone(s)
+    const got = await readPhone(s, user)
     const step = lineStep(s.to - s.from)
-    return got && { app: got.app, ...heartLine(step, stepsOf(got.samples, step)) }
+    const line = got && { app: got.app, ...heartLine(step, stepsOf(got.samples, step)) }
+    // One reading that came late is no line, and the server may have them all.
+    return line && line.at.length > 1 ? line : null
   } catch {
     // The permission taken back, or a phone without Health Connect: the server may have it.
     return null
@@ -63,17 +68,19 @@ async function phoneLine(s: Stretch): Promise<HeartOver | null> {
 const staleAfter = ({ to }: Stretch) => (Date.now() - to > 3 * DAY_MS ? 6 * 3_600_000 : 60_000)
 
 export function useHeartLine(s: Stretch | null) {
-  const user = useStore(st => st.user?.id ?? '')
+  const account = useStore(st => st.user)
+  const user = account?.id ?? ''
   const read = useHeartRead()
   const input = s ?? { from: 0, to: 1 }
   const key = `${input.from}-${input.to}`
   return useQuery({
     queryKey: trpc.health.heartLine.queryKey(input),
     queryFn: async (): Promise<HeartOver | null> => {
-      const own = await phoneLine(input)
+      const own = await phoneLine(input, account)
       if (own || !user) return own
       const data = await trpcClient.health.heartLine.query(input, CALL)
-      if (here(user) && data.at.length) keepLine(user, key, data)
+      // An empty one takes the place of what was there, and is not worth keeping by itself.
+      if (here(user) && (data.at.length || keptLine(user, key))) keepLine(user, key, data)
       return data
     },
     enabled: read && !!s && (MOBILE || !!user),

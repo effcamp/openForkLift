@@ -409,7 +409,8 @@ function heartReads(read: ReturnType<typeof healthReads>) {
           apps.map(origin => ({ origin }))
         )
         const { phones } = await mod.healthUploads(sql, who.user)
-        // A record that touches the stretch may still have no reading in it.
+        // A record that touches the stretch may have no reading in it, or a single one, which is no line.
+        let few: { origin: string; rows: HeartStep[] } | null = null
         for (const origin of order.filter(a => apps.includes(a))) {
           const rows: HeartStep[] = []
           let from: number | null = span.from
@@ -427,9 +428,10 @@ function heartReads(read: ReturnType<typeof healthReads>) {
             rows.push(...page.rows)
             from = page.next
           }
-          if (rows.length) return { app: origin, ...heartLine(step, rows) }
+          if (rows.length > 1) return { app: origin, ...heartLine(step, rows) }
+          if (rows.length) few ??= { origin, rows }
         }
-        return { app: null, ...heartLine(step, []) }
+        return { app: few?.origin ?? null, ...heartLine(step, few?.rows ?? []) }
       })
     }
   }

@@ -123,8 +123,9 @@ calls above.
 - A day is the one of the records' own time zone, also when the clocks change or a flight crosses midnight.
 - **Over a finished workout** the line has a point every ten seconds, so that a set shows; more than 100 minutes get fewer
   points. The sets are marked: each ends when it was ticked and lasts as long as its reps, seconds or minutes take, the
-  same stretch its own average and highest are worked out from (`src/apps/client/lib/heart-rate.ts`). Sets ticked in one go
-  afterwards don't say when they were done, so they have no mark. Pauses are in the line.
+  same stretch its own average and highest are worked out from (`src/apps/client/lib/heart-rate.ts`). Of sets ticked in one
+  go afterwards only the first has a mark, since the others don't say when they were done. A pause is in the line, for workouts finished
+  since they keep how long they stood paused (`pausedMs`).
 - **The phone draws a workout from its own Health Connect** where the app may read heart rate there: that works before
   anything is sent and without a connection, and nothing of it is kept or sent. Where the phone has nothing, as for a
   workout from before it was new, and in a browser, the server's readings are used. Of two apps the phone takes the one with

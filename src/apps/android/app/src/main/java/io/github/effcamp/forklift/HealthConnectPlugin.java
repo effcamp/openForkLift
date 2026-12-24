@@ -353,7 +353,11 @@ public class HealthConnectPlugin extends Plugin {
                         TimeRangeFilter.between(start, Instant.ofEpochMilli(to)), only));
                 // Health Connect answers with the records that begin in the range. One that began before it and runs
                 // on, as watches save them, is asked for apart, so that many of those cut nothing off.
-                all.addAll(read(HeartRateRecord.class, TimeRangeFilter.between(start.minus(HealthRead.LOOK_BACK), start), only));
+                all.removeIf(r -> r.getStartTime().isBefore(start));
+                for (HeartRateRecord r : read(HeartRateRecord.class, TimeRangeFilter.between(start.minus(HealthRead.LOOK_BACK), start), only)) {
+                    // Each record once, whatever an older Health Connect does at the edge.
+                    if (r.getStartTime().isBefore(start)) all.add(r);
+                }
                 List<HeartRateRecord> recs = HealthRead.withSamples(all, from, to);
                 JSArray samples = new JSArray();
                 for (long[] s : HealthRead.samples(recs, from, to)) samples.put(new JSArray().put(s[0]).put(s[1]));

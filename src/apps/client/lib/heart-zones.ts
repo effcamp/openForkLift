@@ -72,8 +72,9 @@ export const here = (user: string) => useStore.getState().user?.id === user
 function moreSince(user: string, was: HeartAbout, now: HeartAbout): void {
   const back = was.first && now.first && now.first < was.first ? was.first.slice(0, 7) : null
   // A watch may hand its app the last days late.
-  const on = was.lastUpload !== null && was.lastUpload !== now.lastUpload ? addDays(dayOf(was.lastUpload), -3) : null
-  if (!back && !on) return
+  const on =
+    was.lastUpload === now.lastUpload ? null : was.lastUpload === null ? '' : addDays(dayOf(was.lastUpload), -3)
+  if (back === null && on === null) return
   const old = (month: string) => (back !== null && month <= back) || (on !== null && month >= on.slice(0, 7))
   dropMonths(user, old)
   void queryClient.invalidateQueries({

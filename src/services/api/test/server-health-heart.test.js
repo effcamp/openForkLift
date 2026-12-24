@@ -187,4 +187,8 @@ test('a record that only spans the workout does not hide the app that measured i
   ]);
   const line = (await h.ask('heartLine', { from: at(4, 17), to: at(4, 17, 30) })).body;
   assert.deepEqual([line.app, line.at.length, line.average], [BAND, 30, 130]);
+  // Nor does one with a single reading in it. Where nobody has more, that one is what there is.
+  await rpcMutate(h.base, `health.upload?contract=${CONTRACT}`, { source: 'phone-one', stream: 'All', from: 'c1', to: 'c2', records: [beats(at(4, 17, 10), 1, 99), beats(at(4, 21), 1, 77)], deleted: [] }, as(ANA));
+  assert.equal((await h.ask('heartLine', { from: at(4, 17), to: at(4, 17, 30) })).body.app, BAND);
+  assert.deepEqual((await h.ask('heartLine', { from: at(4, 20), to: at(4, 22) })).body.bpm, [77]);
 });
