@@ -233,7 +233,7 @@ function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: string
           'A change is the trend at the end against the trend at the start. It is named only when it is larger than your weigh-ins scatter anyway, and doesn’t hang on a single one at the start or the end.'
         )}
         {change && change.beyond !== null && (
-          <> {t('For {0} that is more than {1} now.', courseLabel(kind), sizeText(kind, change.limit, unit))}</>
+          <> {t('{0} has to move by more than {1} now.', courseLabel(kind), sizeText(kind, change.limit, unit))}</>
         )}
       </p>
       {hub && (
