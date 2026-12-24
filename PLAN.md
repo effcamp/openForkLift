@@ -337,7 +337,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] The scale over Bluetooth, step 3: no more openScale
 
 ### Phase 7: Claude
-- [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete; recipes read, created and changed (2026-12-24, #576), own foods and names to follow. Health reading (2026-12-21, #412): `health` and `cycle` categories, `tokenHealth.*`, five tools
+- [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete; recipes read, created and changed, and foods added, corrected, given a portion or a weight per cup (2026-12-24, #576); own names to follow. Health reading (2026-12-21, #412): `health` and `cycle` categories, `tokenHealth.*`, five tools
 - [ ] cloudflared + `mcp.example.com` + OAuth, added as a custom connector in Claude chat. Repo side done (#210: Better Auth OAuth, public door, `tunnel` profile); left: the Cloudflare tunnel and a first connection from claude.ai
 - [ ] Charts: Claude-made artifacts first; in-app trends/dashboards later
 

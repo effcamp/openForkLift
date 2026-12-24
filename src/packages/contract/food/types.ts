@@ -127,6 +127,40 @@ export interface FoodVolumeWeight {
   grams: number
 }
 
+/** What does not add up in a food's values. They are kept: a label can be odd. */
+export type FoodCheck =
+  /** the energy is not what the fat, carbohydrate and protein come to */
+  | 'energy_inconsistent'
+  /** that, and it would be if it were kJ */
+  | 'energy_looks_like_kj'
+  /** over 900 kcal in 100 g or ml, or over 100 g of fat, carbohydrate or protein: kept in a food that had it, or in 100 ml */
+  | 'implausible'
+  /** more saturated than fat, or more sugars and fibre than carbohydrate */
+  | 'parts_over'
+
+/** What writing a food, a portion of it or its weight answers, saved or not (foods.write). */
+export interface WrittenFood {
+  food: Food
+  /** the food before the change; null for a new one */
+  before: Food | null
+  checks: FoodCheck[]
+  /** foods that look like the new one */
+  alike: Food[]
+  portion: { now: Serving; before: Serving | null; nutrients: NutrientMap } | null
+  /** g per ml by the person's answer, and what it was before; and what is in the volume they weighed */
+  volume: { density: number; before: number | null; nutrients: NutrientMap } | null
+  /** this person's recipes (a serving) and saved meals (whole) with the food, before and after; a `partial` flag is a lower bound */
+  used: {
+    kind: 'recipe' | 'savedMeal'
+    id: string
+    name: string
+    before: { nutrients: NutrientMap; flags: NutrientFlags }
+    after: { nutrients: NutrientMap; flags: NutrientFlags }
+  }[]
+  /** for the save */
+  digest: string
+}
+
 /** Something at home, or used up (pantry.list). Without a food it is a scanned barcode nobody knows yet. */
 export interface PantryItem {
   id: string

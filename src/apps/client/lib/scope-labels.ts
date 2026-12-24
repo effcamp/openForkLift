@@ -34,7 +34,7 @@ export const levelNote = (id: string, lv: TokenLevel): string | undefined => {
     )
   if (id === 'nutrition' && lv === 'apply')
     return t(
-      'Reads all your food data. Logs, changes and deletes diary entries, and creates and changes recipes. It can’t delete a recipe, or change your foods, targets, check-ins or supplements.'
+      'Reads all your food data. Logs, changes and deletes diary entries. Creates and changes recipes. Adds and corrects foods: one it adds can be seen by every account on this server. Saves your own portions and what a cup of a food weighs. It can’t delete a recipe or a food, or change your targets, check-ins or supplements.'
     )
   if (lv !== 'view') return undefined
   if (id === 'health')

@@ -261,7 +261,7 @@ void test('a token reads food with the nutrition category only, and never what o
     { proc: 'nutrients', input: range }, { proc: 'search', input: { q: 'porridge' } }, { proc: 'library' }, { proc: 'settings' }, { proc: 'match', input: { text: 'porridge' }, post: true }
   ];
   const own = Object.keys(appRouter._def.procedures).filter(n => n.startsWith('tokenFood.')).map(n => n.slice('tokenFood.'.length));
-  assert.deepEqual(new Set([...calls.map(c => c.proc), 'log', 'update', 'remove', 'writeRecipe']), new Set(own), 'every procedure is tried here or below');
+  assert.deepEqual(new Set([...calls.map(c => c.proc), 'log', 'update', 'remove', 'writeRecipe', 'writeFood']), new Set(own), 'every procedure is tried here or below');
 
   const food = await bearer({ nutrition: 'view' });
   const gym = await bearer({ workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' });
@@ -288,7 +288,7 @@ void test('a token reads food with the nutrition category only, and never what o
   // The app's own food procedures are not a token's, and one that may only see cannot write.
   assert.equal((await h.query('diary.day', { date: DAY }, food)).status, 401);
   const item = { date: DAY, mealSlot: 'lunch', items: [{ custom: { name: 'Soup', nutrients: { energy: 200 } } }] };
-  const writes = { log: item, update: { id: NOBODY, amount: 2 }, remove: { id: NOBODY }, writeRecipe: { id: kept.id, name: 'Other', dryRun: true } };
+  const writes = { log: item, update: { id: NOBODY, amount: 2 }, remove: { id: NOBODY }, writeRecipe: { id: kept.id, name: 'Other', dryRun: true }, writeFood: { what: 'food', id: oats.id, name: 'Other', dryRun: true } };
   for (const [proc, input] of Object.entries(writes)) {
     assert.deepEqual(refused(await ask(proc, input, food, true)), { status: 403, code: 'scope' }, proc);
   }
@@ -373,6 +373,32 @@ void test('a token writes a recipe it previewed, once, and never deletes one', a
   assert.equal((await write({ ...bowl, digest: 'made up', key: 'r2' })).status, 409);
   assert.equal((await write({ ...bowl, digest, key: 'r3' })).status, 429, 'saves count, previews do not');
   assert.ok(!Object.keys(appRouter._def.procedures).some(n => /^tokenFood\..*(remove|delete).+/i.test(n)), 'nothing but a diary entry is deleted');
+});
+
+void test('a token writes a food it previewed, once, and leaves what is not the person\'s', async t => {
+  const h = await startServer(t, { TOKEN_WRITES_PER_HOUR: '3' });
+  await h.ready();
+  const made = await fetch(h.api + '/api/trpc/tokens.create', { method: 'POST', headers: { ...h.me, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes: { nutrition: 'apply' } }) });
+  const headers = { Authorization: 'Bearer ' + data({ status: made.status, body: await made.json() }).token, 'Content-Type': 'application/json' };
+  const write = async input => {
+    const r = await fetch(`${h.api}/api/trpc/tokenFood.writeFood`, { method: 'POST', headers, body: JSON.stringify(input) });
+    return { status: r.status, body: await r.json() };
+  };
+  const mine = async () => data(await h.query('foods.search', { q: 'private granola', mine: true })).items;
+  const granola = { what: 'food', name: 'Private granola', values: { amount: 50, unit: 'g', nutrients: { energy: 225 } } };
+
+  assert.equal((await write(granola)).status, 400, 'no save without a preview');
+  const { digest, food } = data(await write({ ...granola, dryRun: true }));
+  assert.deepEqual([food.nutrients, food.version], [{ energy: 450 }, false]);
+  assert.equal((await mine()).length, 0, 'a dry run saves nothing');
+  const saved = data(await write({ ...granola, digest, key: 'f1' })).food;
+  assert.equal(data(await write({ ...granola, digest, key: 'f1' })).food.id, saved.id, 'sent twice, saved once');
+  assert.equal((await mine()).length, 1);
+  const audit = fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8').split('\n').filter(l => l.includes('token.write'));
+  assert.ok(audit.length >= 1 && audit.every(l => l.includes('nutrition') && !l.includes('granola')), 'a save is in the activity log, without what it was');
+  assert.deepEqual(refused(await write({ ...granola, values: { amount: 100, unit: 'g', nutrients: { energy: 1883 } }, dryRun: true })), { status: 422, code: 'implausible' });
+  assert.equal((await write({ ...granola, digest: 'made up', key: 'f2' })).status, 409);
+  assert.equal((await write({ what: 'portion', foodId: saved.id, label: 'bowl', quantity: 40, unit: 'g', digest: 'x' })).status, 429, 'saves count, previews do not');
 });
 
 void test('too many online searches: a 429 that says how long to wait, as everywhere in this API', async t => {

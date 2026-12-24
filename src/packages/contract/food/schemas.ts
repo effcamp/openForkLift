@@ -394,6 +394,61 @@ export const volumeWeightInput = z.object({
   grams: z.number().positive().max(100_000).nullable().describe('What that weighs, in g. Null forgets the answer.')
 })
 
+const written = {
+  dryRun: z.boolean().default(false).describe('True to answer what would be saved without saving it.'),
+  digest: z
+    .string()
+    .max(40)
+    .optional()
+    .describe('The digest a dry run answered. A save needs it, and is refused when it would save something else.'),
+  key: retryKey
+}
+/** What a token writes about a food: a food of the person's own, a portion of theirs, or what a volume of it weighs. */
+export const writeFoodInput = z
+  .discriminatedUnion('what', [
+    z.strictObject({
+      what: z.literal('food').describe('A new food, or with `id` a correction of one.'),
+      id: z
+        .uuid()
+        .optional()
+        .describe(
+          'The food to correct: of the catalogue’s this makes the person’s own version. A new food when left out.'
+        ),
+      name: contributionSchema.shape.name.optional(),
+      brand: contributionSchema.shape.brand,
+      barcode: contributionSchema.shape.barcode,
+      values: z
+        .strictObject({
+          amount: amount.describe('How much food the values are for: 100, or the size of the serving on the label.'),
+          unit: z.enum(['g', 'ml']).describe('What `amount` counts.'),
+          nutrients: z
+            .record(z.string(), z.number().min(0).max(100000).nullable())
+            .describe(`${NUTRIENTS} Null makes one unknown. Of a food that is there, the others stay.`)
+        })
+        .optional()
+        .describe('What is in it. A new food needs its energy.'),
+      servings: contributionSchema.shape.servings
+        .unwrap()
+        .optional()
+        .describe('Its portions, the first one offered first. Of a food that is there they stay when left out.'),
+      packageQuantity: contributionSchema.shape.packageQuantity,
+      ...written
+    }),
+    z.strictObject({
+      what: z.literal('portion').describe('A portion of the person’s own, beside the food.'),
+      ...userServingSchema.shape,
+      ...written
+    }),
+    z.strictObject({
+      what: z.literal('volume').describe('What a volume of the food weighs, as the person measured it.'),
+      ...volumeWeightInput.shape,
+      grams: volumeWeightInput.shape.grams.unwrap().describe('What that weighs, in g.'),
+      ...written
+    })
+  ])
+  .refine(w => w.what !== 'food' || w.id || (w.name && w.values), 'a new food needs a name and values')
+  .refine(w => w.dryRun || w.digest, 'a save needs the digest of its dry run')
+
 // ------------------------------------------------------------------- recipes --
 
 export const recipeSchema = z.object({
@@ -434,13 +489,7 @@ export const writeRecipeInput = z
     servings: recipeSchema.shape.servings.optional(),
     cookedWeightG: recipeSchema.shape.cookedWeightG,
     ingredients: z.array(recipeLine).min(1).max(60).optional().describe('Everything that goes in, in order.'),
-    dryRun: z.boolean().default(false).describe('True to answer what would be saved without saving it.'),
-    digest: z
-      .string()
-      .max(40)
-      .optional()
-      .describe('The digest a dry run answered. A save needs it, and is refused when it would save something else.'),
-    key: retryKey
+    ...written
   })
   .refine(r => r.id || (r.name && r.servings && r.ingredients), 'a new recipe needs name, servings and ingredients')
   .refine(r => r.dryRun || r.digest, 'a save needs the digest of its dry run')
