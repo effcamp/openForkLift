@@ -53,6 +53,14 @@ test('the day\'s routine and the nudge follow the app\'s rules', () => {
   assert.deepEqual(['2026-09-07', '2026-09-08', '2026-09-11', '2026-09-14'].map(d => nudgeRoutineId(missed, d)), ['push', null, 'push', null]);
 });
 
+test('while the profile\'s own loop runs, its reminder is the loop\'s next routine, not the old weekday\'s (#606)', () => {
+  const rotation = { id: 'l', sequence: ['pull', 'rest', 'push'], label: '' };
+  const queue = { ids: ['pull'], since: 1000, startsOn: '2026-09-08', rotationId: 'l' };
+  // Monday the loop has a day off, though Push was a Monday routine before it
+  assert.deepEqual(['2026-09-07', '2026-09-08'].map(d => plannedRoutineId(S({ rotation, queue }), d)), [null, 'pull']);
+  assert.equal(plannedRoutineId(S({ rotation, queue: null }), '2026-09-07'), 'push');
+});
+
 test('a null record or a list of another shape is read past, not a throw that silences the reminder', () => {
   const queue = { ids: ['push', 'pull'], since: 1000, startsOn: '2026-09-07' };
   const holes = S({ queue, routines: [null, ...routines], workouts: [null, { d: '2026-09-07', start: 2000, routineIds: ['push'] }] });

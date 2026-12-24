@@ -288,6 +288,11 @@ describe('planned weekly muscle volume', () => {
       expect(loadOfWeeklyPlan(loop(['push'], 2)).biceps).toBeUndefined()
     })
 
+    it('with no target a weekday of another part of the loop counts nothing (#606)', () => {
+      // push runs, arms comes after the rest day; state.week still names both.
+      expect(loadOfWeeklyPlan(loop(['push', 'rest', 'arms'], null, ['push']))).toEqual({ chest: 2, triceps: 0.8 })
+    })
+
     it('with no target, or a queue that is not this rotation, counts as before', () => {
       expect(loadOfWeeklyPlan(loop(['push'], null, ['push']))).toEqual({ chest: 2, triceps: 0.8, biceps: 3 })
       const planner = { ...loop(['push'], 4, ['push']), queue: { ids: ['push'], since: 1, startsOn: '2026-08-17' } }

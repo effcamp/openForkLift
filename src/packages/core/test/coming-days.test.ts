@@ -79,9 +79,9 @@ describe('what is set for the days ahead of a loop', () => {
     expect(short(s).slice(0, 3)).toEqual(['open', 'open', 'open a'])
   })
 
-  it('a routine on a fixed weekday beside the loop is set for its day', () => {
+  it('a routine on a fixed weekday beside the loop is set for its day, one of the loop is not', () => {
     const s = profile({ week: { 4: ['own'], 6: ['own', 'a'] } }) // Thursday and Saturday
-    expect(short(s).slice(0, 3)).toEqual(['planned weekday own', 'open a', 'planned weekday own+a'])
+    expect(short(s).slice(0, 3)).toEqual(['planned weekday own', 'open a', 'planned weekday own'])
   })
 
   it('a loop that is not running, or none, has open days with nothing next', () => {

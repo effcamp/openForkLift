@@ -352,6 +352,19 @@ describe('get_week_plan — coach week and pins', () => {
     expect(call('get_week_plan').days.slice(0, 3).map(d => d.planned_by)).toEqual(['rest', 'coach', 'rest_override'])
   })
 
+  test('fixed weekdays from before the user\'s own loop do not name its routines while it runs (#606)', () => {
+    // Monday Push, Wednesday Pull, and Friday Leg Day, which is not in the loop
+    S.week = { 1: [rid('Push Day')], 3: [rid('Pull Day')], 5: [rid('Leg Day'), rid('Pull Day')] }
+    S.rotation = { id: 'r1', sequence: [rid('Pull Day'), 'rest', rid('Push Day')], label: '', at: 0 }
+    S.queue = { ids: [rid('Pull Day')], since: SINCE(), startsOn: FAKE_TODAY_ISO, label: '', rotationId: 'r1' }
+    const r = call('get_week_plan')
+    expect(r.days.map(d => d.routine_names)).toEqual([['Pull Day'], [], [], [], ['Leg Day'], [], []])
+    expect(r.days.map(d => d.planned_by)).toEqual(['coach', 'open', 'open', 'open', 'weekday', 'open', 'open'])
+    expect(r.weekdays[3].routine_names).toEqual(['Pull Day'])
+    S.queue = null
+    expect(call('get_week_plan').days[2].routine_names).toEqual(['Pull Day'])
+  })
+
   test('a weekday holding several routines (combine routines) lists them all; the singular fields keep the first', () => {
     S.week[2] = [rid('Pull Day'), rid('Leg Day')]
     const r = call('get_week_plan')

@@ -33,6 +33,47 @@ public class WidgetContentTest {
         assertEquals("forklift://home", WidgetContent.of("next", snap(), "2026-10-20", "").link);
     }
 
+    /** A loop after today's session: Push done, Pull next whenever it is trained, Core on Fridays beside it. */
+    private static JSONObject loop(String next) throws Exception {
+        return new JSONObject("{\"v\":2,\"today\":\"2026-10-14\","
+                + "\"days\":[{\"iso\":\"2026-10-14\",\"name\":null},"
+                + "{\"iso\":\"2026-10-15\",\"name\":null,\"next\":{\"name\":\"Pull\",\"iso\":\"2026-10-15\",\"weekday\":\"Thursday\",\"ids\":[\"r2\"]}},"
+                + "{\"iso\":\"2026-10-16\",\"name\":\"Core\",\"ids\":[\"r3\"],\"weekday\":\"Friday\","
+                + "\"next\":{\"name\":\"Pull + Core\",\"iso\":\"2026-10-16\",\"ids\":[\"r2\",\"r3\"]}},"
+                + "{\"iso\":\"2026-10-17\",\"name\":null,\"next\":" + PULL + "},"
+                + "{\"iso\":\"2026-10-18\",\"name\":\"Legs\",\"ids\":[\"r4\"],\"weekday\":\"Sunday\",\"next\":null}],"
+                + "\"next\":" + next + "}");
+    }
+
+    private static final String PULL = "{\"name\":\"Pull\",\"iso\":null,\"weekday\":null,\"ids\":[\"r2\"]}";
+
+    @Test
+    public void nextInALoopHasNoDayAndIsTheNextDaysOwn() throws Exception {
+        JSONObject snap = loop(PULL);
+        WidgetContent c = WidgetContent.of("next", snap, TODAY, "");
+        assertEquals("Pull", c.value);
+        assertEquals("", c.caption);
+        assertEquals("forklift://start?r=r2", c.link);
+        // The app was not opened since: what Home would say on that day.
+        c = WidgetContent.of("next", snap, "2026-10-15", "");
+        assertEquals("Pull", c.value);
+        assertEquals("Today", c.caption);
+        assertEquals("forklift://start?r=r2", c.link);
+        assertEquals("forklift://start?r=r2,r3", WidgetContent.of("next", snap, "2026-10-16", "").link);
+        // A day off keeps the next one, without a day.
+        c = WidgetContent.of("next", snap, "2026-10-17", "");
+        assertEquals("Pull", c.value);
+        assertEquals("", c.caption);
+        assertEquals("Nothing planned", WidgetContent.of("next", snap, "2026-10-18", "").value);
+    }
+
+    @Test
+    public void nothingNextOnTheDayOfTheSnapshotIsNothingPlanned() throws Exception {
+        WidgetContent c = WidgetContent.of("next", loop("null"), TODAY, "");
+        assertEquals("Nothing planned", c.value);
+        assertEquals("forklift://home", c.link);
+    }
+
     @Test
     public void weightWeekRecordsVolume() throws Exception {
         WidgetContent w = WidgetContent.of("weight", snap(), TODAY, "");

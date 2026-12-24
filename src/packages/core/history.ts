@@ -86,7 +86,7 @@ const workRowsForMode = (entry: unknown = {}, mode: string = 'reps'): Row[] => {
 }
 import { t } from './i18n.ts'
 import { gymSplitView } from './gym-split.ts'
-import { queueNext, pinState, queueLiveOn, queueOf } from './queue.ts'
+import { queueNext, pinState, queueLiveOn, queueOf, runningLoopIds } from './queue.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.ts'
 import { isDay, noonOf, weekdayOf } from './time.ts'
 
@@ -727,7 +727,9 @@ export function bestWeightFor(S: State, exId: string, as?: Maybe<DbLoad>): numbe
  * A coach week (`S.queue`, queue.ts) has no weekdays: its sessions are done in order, and
  * the first undone one is today's session — so it goes in front of whatever the weekday
  * holds. The planner's own weekday pointers (a week applied before the queue existed) are
- * hidden behind it; routines you planned yourself ride along as a combined day. `today` is a
+ * hidden behind it; routines you planned yourself ride along as a combined day. While your own
+ * loop runs (rotation.ts), the weekdays do not name its routines on any date: they come in its
+ * order. What is saved stays, so the weekdays are back once the loop is off. `today` is a
  * parameter so tests and the reminder builder can pin the clock; the override still wins.
  *
  * An override naming a queue session is a PIN (queue.ts): the session is that day's, with the
@@ -747,7 +749,8 @@ export function effectiveRoutineIds(S: State, iso: string, today: string = today
   // The planner's weekday pointers stay hidden on the queue's day even when it has no session for
   // it (every remaining one pinned to another day): those sessions have their days.
   const queued = q || queueLiveOn(S, iso, today) ? queueOf(S)?.ids : null
-  const own = queued ? weekday.filter(id => !queued.includes(id)) : weekday
+  const loop = weekday.length ? runningLoopIds(S) : null
+  const own = weekday.filter(id => !loop?.has(id) && !queued?.includes(id))
   return q ? [q, ...own] : own
 }
 export function effectiveRoutines(S: State, iso: string): Routine[] {
