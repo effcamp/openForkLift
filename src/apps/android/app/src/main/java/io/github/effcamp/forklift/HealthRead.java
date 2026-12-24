@@ -4,7 +4,9 @@ import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.metadata.Metadata;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -21,6 +23,18 @@ final class HealthRead {
     static final long BPM_MAX = 250;
     // A workout of a few hours at one sample a second is well under this.
     static final int MAX_SAMPLES = 50000;
+
+    // How long before a workout a record may have begun that still has readings in it.
+    static final Duration LOOK_BACK = Duration.ofHours(6);
+
+    /** The records with a sample in [from, to]. */
+    static List<HeartRateRecord> withSamples(List<HeartRateRecord> records, long from, long to) {
+        List<HeartRateRecord> out = new ArrayList<>();
+        for (HeartRateRecord r : records) {
+            if (r.getEndTime().toEpochMilli() >= from && !samples(Collections.singletonList(r), from, to).isEmpty()) out.add(r);
+        }
+        return out;
+    }
 
     /** The samples of these records that lie in [from, to], oldest first. */
     static List<long[]> samples(List<HeartRateRecord> records, long from, long to) {

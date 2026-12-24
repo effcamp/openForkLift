@@ -88,6 +88,14 @@ B="adb shell am broadcast -n io.github.effcamp.forklift.test/io.github.effcamp.f
 pnpm phone $=B --es code 4006381333931                 # --es format EAN_8, UPC_A or UPC_E for the others
 ```
 
+It wears no watch either. This one writes made-up heart rate for the last so many minutes to the phone's own Health
+Connect, going up and down between two rates, for what the app reads there and sends to the server:
+
+```sh
+H="adb shell am broadcast -n io.github.effcamp.forklift.test/io.github.effcamp.forklift.FakeWatchReceiver"
+pnpm phone $=H --ei minutes 40 --ei low 95 --ei high 155
+```
+
 How it works, and what it leaves alone:
 
 - **The phone** is a throwaway copy of the AVD `forklift` (made the first time; `E2E_AVD` takes another), so
