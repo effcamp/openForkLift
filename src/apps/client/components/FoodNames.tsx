@@ -2,7 +2,7 @@
 // only says "pois chiches"). The food keeps its real name; a search finds it by these too, for them alone.
 import { useState, type ChangeEvent } from 'react'
 import { t } from '@forklift/core/i18n'
-import { alsoCalled, namesTyped } from '../lib/food-names.ts'
+import { alsoCalled, namesTyped, savedNames } from '../lib/food-names.ts'
 import { useUnsaved } from '../lib/unsaved.ts'
 import { nameFood, useFoodNames, useNamesWaiting } from '../store/useFoodNames.ts'
 import { useUI } from '../store/useUI.ts'
@@ -13,13 +13,15 @@ const COMMA = ', '
 const LINE = 34
 
 export function FoodNamesField({ foodId }: { foodId: string }) {
-  const { names: all, known, served } = useFoodNames()
+  const { names: all, known, served } = useFoodNames(true)
   const waits = useNamesWaiting(s => s.waiting.some(w => w.foodId === foodId))
-  const [typed, setTyped] = useState<string | null>(null)
-  const was = (all.get(foodId)?.names ?? []).join(COMMA)
-  const text = typed ?? was
-  const { names, problem } = namesTyped(text)
-  const changed = typed !== null && names.join(COMMA) !== was
+  // what is typed, and the names there were when that began
+  const [typed, setTyped] = useState<{ text: string; before: readonly string[] } | null>(null)
+  const now = all.get(foodId)?.names ?? []
+  const text = typed?.text ?? now.join(COMMA)
+  const own = namesTyped(text).names
+  const { names, problem } = namesTyped((typed ? savedNames(own, typed.before, now) : own).join(COMMA))
+  const changed = typed !== null && names.join(COMMA) !== now.join(COMMA)
   useUnsaved(changed)
   // Only once the server said which there are, or this phone holds some: none is written over unseen.
   if (!served || (!known && !waits && typed === null)) return null
@@ -41,18 +43,21 @@ export function FoodNamesField({ foodId }: { foodId: string }) {
         value={text}
         placeholder={t('chickpeas, garbanzos')}
         aria-describedby="fnames-help"
-        onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setTyped(e.target.value)}
+        onChange={(e: ChangeEvent<HTMLTextAreaElement>) => {
+          const { value } = e.target
+          setTyped(was => ({ text: value, before: was?.before ?? now }))
+        }}
       />
       <p id="fnames-help" className="muted small fnames-help">
         {t('Your own names, with commas between. You find it by them too, and only you see them.')}
       </p>
       {same.map(o => (
         <p key={o.name + o.called} className="muted small fnames-help">
-          {t('You call {0} “{1}” too. A search shows both, first the one you eat more.', o.name, o.called)}
+          {t('You call {0} “{1}” too. A search shows the one you eat more first.', o.name, o.called)}
         </p>
       ))}
       {problem && (
-        <p className="small food-miss" role="alert">
+        <p className="small food-miss fnames-help" role="alert">
           {problem}
         </p>
       )}

@@ -521,7 +521,7 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
   )
   const ownName = useFoodNames().names
   const atHome = inPantryLike(usePantry().home, words, ownName)
-  const others = withNamed(items, ownName, words)?.filter(f => !atHome.some(x => x.id === f.id))
+  const others = withNamed(items, ownName, words, byProtein)?.filter(f => !atHome.some(x => x.id === f.id))
   const names = listNames(others ?? [])
   const busy = isFetching || asked !== words
   const own = recipes.length + meals.length + atHome.length + (others?.length ?? 0) > 0

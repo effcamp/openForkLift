@@ -33,11 +33,17 @@ export const nameKey = (s: string): string =>
     .replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim()
 
-/** The words that have to match, each as one thing of it. */
+/** A word as two are compared: "cherries" is "cherry", and "cookies" "cookie". Not for the catalogue's own text. */
+const alike = (w: string): string => {
+  const one = singular(w)
+  return one.length > 3 && one.endsWith('ie') ? one.slice(0, -2) + 'y' : one
+}
+
+/** The words that have to match. */
 function wordsOf(s: string): string[] {
   const all = nameKey(s).split(' ').filter(Boolean)
   const content = all.filter(w => !CONNECTING.has(w))
-  return (content.length ? content : all).map(singular)
+  return content.length ? content : all
 }
 
 /** Names as they are kept: trimmed, and one that differs only in capitals or accents once. */
@@ -69,15 +75,20 @@ export interface Called {
  */
 export function calledBy(names: readonly string[], q: string, line = q): Called | null {
   const asked = wordsOf(q)
-  const written = new Set([...asked, ...wordsOf(line)])
+  const written = new Set([...asked, ...wordsOf(line)].map(alike))
   if (!asked.length) return null
   let best: Called | null = null
   for (const name of names) {
     const own = wordsOf(name)
     if (!own.length) continue
-    const said = own.every(w => written.has(w))
-    if (!said && !asked.every(w => own.some(o => o.startsWith(w)))) continue
-    const found = { name, said, rank: said ? own.length + 1 : 1, rest: said ? asked.filter(w => !own.includes(w)) : [] }
+    const said = own.every(w => written.has(alike(w)))
+    if (!said && !asked.every(w => own.some(o => o.startsWith(w) || alike(o).startsWith(alike(w))))) continue
+    const found = {
+      name,
+      said,
+      rank: said ? own.length + 1 : 1,
+      rest: said ? asked.filter(w => !own.some(o => alike(o) === alike(w))) : []
+    }
     if (!best || found.rank > best.rank) best = found
   }
   return best
@@ -87,5 +98,5 @@ export function calledBy(names: readonly string[], q: string, line = q): Called 
 export const hasRest = ({ rest }: Called, text: string): boolean => {
   if (!rest.length) return true
   const key = nameKey(text)
-  return rest.every(w => key.includes(w))
+  return rest.every(w => key.includes(singular(w)))
 }

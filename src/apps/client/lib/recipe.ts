@@ -6,6 +6,7 @@
 import { t } from '@forklift/core/i18n'
 import { basisOf, defaultAmount, equivalentOf, nutrientsFor, toBasis } from './food-amount.ts'
 import { measuredBy, type VolumeWeight } from './food-weights.ts'
+import { sameNameText } from './food-names.ts'
 import type {
   DiaryEntry,
   Food,
@@ -28,6 +29,8 @@ export interface Ingredient {
   unit: string
   /** the recipe's own words for it, when imported */
   line?: string
+  /** other foods that line may mean, in words: they are called the same */
+  also?: string | null
 }
 
 export interface RecipeResult {
@@ -231,6 +234,7 @@ export function placeDraft(
     const ing = ingredientOf(i.food, newKey(), i.line)
     const fits = i.amount && i.amount > 0 && nutrientsFor(ing.basis, i.amount, i.unit)
     ing.amount = fits ? i.amount : null
+    ing.also = sameNameText(i.sameName)
     if (fits) ing.unit = i.unit
     placed.push(ing)
   }

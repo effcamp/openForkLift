@@ -6,7 +6,7 @@ import * as z from 'zod/mini'
 import { calledBy, hasRest, nameKey, NAME_LENGTH, NAMES_PER_FOOD, tidyNames } from '@forklift/core/food-names'
 import { t } from '@forklift/core/i18n'
 import { foodOwner, loadList, saveList } from './food-waiting.ts'
-import type { Food, FoodNames } from '@forklift/contract/food/types'
+import type { Food, FoodNames, SameName } from '@forklift/contract/food/types'
 
 export interface NameWrite {
   /** its own, so that an answer never settles a later one */
@@ -37,6 +37,19 @@ export function namesTyped(text: string): { names: string[]; problem: string | n
         : null
   return { names, problem }
 }
+
+/**
+ * What a save keeps when the names changed elsewhere while these were typed (an assistant, another phone): what is
+ * typed, and what came since. `before`: the names as they were when the typing began.
+ */
+export function savedNames(typed: readonly string[], before: readonly string[], now: readonly string[]): string[] {
+  const seen = new Set([...typed, ...before].map(nameKey))
+  return [...typed, ...now.filter(n => !seen.has(nameKey(n)))]
+}
+
+/** Other foods of these words that this person calls the same as the one that was taken. */
+export const sameNameText = (same: readonly SameName[] | undefined): string | null =>
+  same?.length ? t('You call {0} that too', [...new Set(same.map(f => f.name))].join(', ')) : null
 
 /** The foods a search says by a name of one's own, best first, each with that name. */
 export function calledLike(foods: readonly Food[], names: Names, q: string): Food[] {

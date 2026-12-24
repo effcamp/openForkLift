@@ -26,9 +26,12 @@ const said = perFood<NameWrite, FoodNames>({
 })
 export const useNamesWaiting = said.useWaiting
 
-/** The names of every food that has some. `served`: an older server keeps none, so there is no field for them. */
-export function useFoodNames(): { names: Names; known: boolean; served: boolean } {
-  const q = useQuery(list.queryOptions(undefined, { staleTime: SETTLED, select: r => r.items }))
+/**
+ * The names of every food that has some. `served`: an older server keeps none, so there is no field for them.
+ * `fresh`: to change them, asked again now: an assistant may have added one.
+ */
+export function useFoodNames(fresh = false): { names: Names; known: boolean; served: boolean } {
+  const q = useQuery(list.queryOptions(undefined, { staleTime: fresh ? 0 : SETTLED, select: r => r.items }))
   const w = useNamesWaiting(s => s.waiting)
   const names = useMemo(() => withWaiting(q.data ?? [], w), [q.data, w])
   return { names, known: !!q.data, served: !q.error || !notServed(q.error as { status?: number; code?: string }) }

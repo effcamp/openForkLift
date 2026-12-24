@@ -67,13 +67,15 @@ that came up by a name says so: *You call it "chickpeas"*.
   plurals tell nothing apart, in any script.
 - **Ahead of the catalogue.** A food with the name comes before those that only the catalogue calls so, whatever was eaten. While typing, the beginning of a
   name is enough. A *line of text*, where the first food is taken, needs the whole name: "200 g chicken" is not the food called
-  "chicken soup". It then goes before the rule that rice on a plate is cooked. Other words of the line have to be the food's own: "big chickpeas".
-- **Two foods with the same name** are allowed. Both are listed, first the one eaten more in the last 120 days, then by the search's own order. A line of text takes the first; the field and an
-  assistant's answer name the other.
+  "chicken soup", nor is "200 g chicken (not soup)": what a line says after a comma or in brackets names nothing. It then goes before the rule that rice on a plate is cooked. Other words of the line have to be the food's own: "big chickpeas".
+- **Two foods with the same name** are allowed. Both are listed, first the one eaten more in the last 120 days, then by the search's own order. A line of text takes the first; the field, the line itself and an
+  assistant's answer name the other. Two that are the same product from two sources show as one, as always.
+- **Merged foods.** Names of a food that was hidden as a duplicate rest, as its note does, until that is undone.
 - **Limits**: 8 names of 60 letters per food, 1,000 foods with a name per person. A name has no comma and no line break. Two that differ only in
   capitals or accents are one.
 - **Without a connection** they wait on the phone (`store/useFoodNames.ts`) as what a cup weighs does (both `store/perFood.ts`), and find what is on this phone at
-  once. The field is only there once the names on the server are known, so that none is overwritten unseen; what a phone sends later replaces all names of that food.
+  once. The field is only there once the names on the server are known, asked again as the page opens, and
+  a save keeps a name that came in while one was typing. What waited on a phone without a connection replaces all names of that food when it is sent.
 - **Speed**: a person's names are few, so they are read whole and matched in code, and the catalogue's query is only told the ids. On 129,000 foods (the bundled ones and 113,000 made-up
   products, about a country of Open Food Facts), the middle of 15 searches each: "chickpeas" 18 ms before and 19 ms with 30 named foods, "chicken breast" 37 and 37, "milk" 183 and 186. With 1,000 named foods each search
   takes 5 to 12 ms longer.

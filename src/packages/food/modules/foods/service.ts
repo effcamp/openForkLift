@@ -191,11 +191,10 @@ const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const permutations = (w: string[]): string[][] => (w.length < 2 ? [w] : w.flatMap((x, i) => permutations(w.toSpliced(i, 1)).map((rest) => [x, ...rest])))
 
 /** The foods with a name of the person's own in this search, best first: found by it, and ahead of what only the catalogue calls so. */
-function byOwnName(called: ReadonlyMap<string, Called>, onlySaid: boolean) {
+function byOwnName(called: ReadonlyMap<string, Called>) {
   const all = [...called.keys()]
-  const ahead = [...called].filter(([, c]) => c.said || !onlySaid)
-  const ranks = [...new Set(ahead.map(([, c]) => c.rank))]
-  const is = (rank: number) => inArray(foods.id, ahead.filter(([, c]) => c.rank === rank).map(([id]) => id))
+  const ranks = [...new Set([...called.values()].map((c) => c.rank))]
+  const is = (rank: number) => inArray(foods.id, [...called].filter(([, c]) => c.rank === rank).map(([id]) => id))
   const found = all.length ? inArray(foods.id, all) : null
   return {
     found: found ? [found] : [],
@@ -206,12 +205,12 @@ function byOwnName(called: ReadonlyMap<string, Called>, onlySaid: boolean) {
 
 /**
  * `line`: the search is a line of a recipe or a meal, and its first food is taken. Then only a whole name of the
- * person's own goes ahead: "2 eggs" is not the food they call "egg salad". `called`: which name found a food.
+ * person's own counts: "2 eggs" is not the food they call "egg salad". `called`: which name found a food.
  */
 export async function searchFoods(db: Db, userId: string, input: SearchInput, line?: string): Promise<{ items: Food[]; hasMore: boolean; called: ReadonlyMap<string, Called> }> {
   const key = searchKey(input.q)
   const called = await namedLike(db, userId, input.q, line)
-  const own = byOwnName(called, line !== undefined)
+  const own = byOwnName(called)
   const where: SQL[] = [visibleTo(userId), isNull(foods.duplicateOf)]
   // their own version of a food stands in for it
   const mine = await corrected(db, userId)

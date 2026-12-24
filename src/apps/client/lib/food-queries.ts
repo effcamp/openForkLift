@@ -10,6 +10,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { queryClient, trpc } from './query.ts'
 import { trpcClient, type AppRouterInputs } from './trpc.ts'
+import { calledBy } from '@forklift/core/food-names'
 import { calledLike, type Names } from './food-names.ts'
 import { keptDay } from './food-days.ts'
 import type {
@@ -236,10 +237,14 @@ export function listed(id: string): Food | undefined {
 /**
  * What a search found, after the foods on this phone that go by a name of one's own in it: the server finds those too,
  * once it has the name and there is a connection. Nothing yet (undefined) stays that, unless there is one.
+ * `sorted`: what the server found is in an order that was asked for, and stays in it.
  */
-export function withNamed(found: Food[] | undefined, names: Names, q: string): Food[] | undefined {
+export function withNamed(found: Food[] | undefined, names: Names, q: string, sorted = false): Food[] | undefined {
+  if (sorted && found) return found
   const here = calledLike(
-    [...names.keys()].flatMap(id => (found?.some(f => f.id === id && f.called) ? [] : (listed(id) ?? []))),
+    [...names].flatMap(([id, n]) =>
+      calledBy(n.names, q) && !found?.some(f => f.id === id && f.called) ? (listed(id) ?? []) : []
+    ),
     names,
     q
   )

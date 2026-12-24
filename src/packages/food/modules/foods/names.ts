@@ -3,7 +3,7 @@
 // They are few, so a search reads all of the person's and works out in code which foods they mean; the
 // catalogue's query (service.ts) is only told those ids.
 import { calledBy, hasRest, nameKey, NAMES_PER_FOOD, tidyNames, type Called } from '@forklift/core/food-names'
-import { and, asc, count, eq, inArray, ne } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, ne } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { Db } from '@/db'
 import { foodNames, foods } from '@/db/schema'
@@ -17,23 +17,26 @@ export const NAMED_FOODS = 1000
 
 const mine = (db: Db, userId: string) => db.select({ foodId: foodNames.foodId, names: foodNames.names }).from(foodNames).where(eq(foodNames.userId, userId))
 
-/** Every food this person named, with its real name: another food with the same one is told by it. */
+/** Every food this person named, with its real name: another food with the same one is told by it. One hidden as a duplicate is not found, so its names rest. */
 export async function listNames(db: Db, userId: string): Promise<FoodNames[]> {
   return db
     .select({ foodId: foodNames.foodId, names: foodNames.names, name: foods.name, brand: foods.brand })
     .from(foodNames)
     .innerJoin(foods, eq(foods.id, foodNames.foodId))
-    .where(eq(foodNames.userId, userId))
+    .where(and(eq(foodNames.userId, userId), isNull(foods.duplicateOf)))
     .orderBy(asc(foodNames.updatedAt), foodNames.foodId)
 }
 
-/** The foods a search says by a name of this person's own. `line`: the whole line, where `q` is what is left of it. */
+/**
+ * The foods a search says by a name of this person's own. `line`: the search is a line of text, where `q` is what is
+ * left of it. Its first food is taken, so there a name has to be said whole.
+ */
 export async function namedLike(db: Db, userId: string, q: string | undefined, line?: string): Promise<Map<string, Called>> {
   const found = new Map<string, Called>()
   if (!q) return found
   for (const { foodId, names } of await mine(db, userId)) {
     const c = calledBy(names, q, line)
-    if (c) found.set(foodId, c)
+    if (c && (c.said || line === undefined)) found.set(foodId, c)
   }
   // "big chickpeas": the food itself has to be big
   const open = [...found].filter(([, c]) => c.rest.length).map(([id]) => id)
@@ -52,7 +55,7 @@ export async function sameNames(db: Db, userId: string, foodId: string, names: r
   const others = (await mine(db, userId)).filter((o) => o.foodId !== foodId)
   const same = others.flatMap((o) => o.names.flatMap((n) => (keys.has(nameKey(n)) ? [{ id: o.foodId, called: n }] : [])))
   if (!same.length) return []
-  const rows = await db.select({ id: foods.id, name: foods.name, brand: foods.brand }).from(foods).where(inArray(foods.id, same.map((s) => s.id)))
+  const rows = await db.select({ id: foods.id, name: foods.name, brand: foods.brand }).from(foods).where(and(inArray(foods.id, same.map((s) => s.id)), isNull(foods.duplicateOf)))
   return same.flatMap((s) => rows.filter((f) => f.id === s.id).map((f) => ({ ...f, called: s.called })))
 }
 

@@ -6,6 +6,7 @@ import type { Food, FoodNames } from '@forklift/contract/food/types'
 import { foodPickerSheet } from '../sheets/FoodPickerSheet.tsx'
 import { aFood } from '../test/utils/food-fixtures.ts'
 import { foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { queryClient, trpc } from '../lib/query.ts'
 import { useNamesWaiting } from '../store/useFoodNames.ts'
 import FoodDetails from '../views/FoodDetails.tsx'
 
@@ -51,6 +52,28 @@ describe('the field on the food’s page', () => {
     await screen.type('You call it', '')
     await screen.tap('Save names')
     await screen.until(() => expect(kept).toEqual([named(seeds, 'chickpeas')]))
+  })
+
+  it('keeps a name that came while it was typed, and shows one the assistant added since', async () => {
+    kept = [named(can, 'chickpeas')]
+    await open()
+    expect(await screen.value('You call it')).toBe('chickpeas')
+    await screen.type('You call it', 'my can')
+    kept = [named(can, 'chickpeas', 'garbanzos')]
+    await queryClient.invalidateQueries(trpc.food.foodNames.pathFilter())
+    await screen.tap('Save names')
+    await screen.until(() =>
+      expect(s.sent('food.foodNames.set')).toEqual([{ foodId: can.id, names: ['my can', 'garbanzos'] }])
+    )
+  })
+
+  it('asks again as it opens: an assistant may have added a name', async () => {
+    kept = [named(can, 'chickpeas')]
+    await queryClient.query(trpc.food.foodNames.list.queryOptions())
+    kept = [named(can, 'chickpeas', 'garbanzos')]
+    await open()
+    await screen.until(() => expect(s.asked().filter(p => p === 'food.foodNames.list')).toHaveLength(2))
+    expect(await screen.value('You call it')).toBe('chickpeas, garbanzos')
   })
 
   it('does not take a name that is too long', async () => {

@@ -67,6 +67,8 @@ describe('found on this phone', () => {
     expect(withNamed([seeds, can], names, 'chickpeas')?.map(f => f.id)).toEqual([can.id, seeds.id])
     const server = [{ ...can, called: 'Chickpeas' }, seeds]
     expect(withNamed(server, names, 'chickpeas')).toEqual(server)
+    // in the order that was asked for, nothing is put first
+    expect(withNamed([seeds], names, 'chickpeas', true)).toEqual([seeds])
   })
   it('says which other food has the name', () => {
     expect(alsoCalled(names, seeds.id, ['CHICKPEAS'])).toEqual([{ called: 'Chickpeas', name: 'Pois chiches' }])

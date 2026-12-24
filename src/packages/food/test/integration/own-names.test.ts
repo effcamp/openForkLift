@@ -3,6 +3,7 @@ import type { FoodOp } from '@forklift/contract/food/ops'
 import { NAME_LENGTH, NAMES_PER_FOOD } from '@forklift/core/food-names'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { upsertFoods } from '@/modules/foods/service'
+import { splitMeal } from '@/modules/foods/match'
 import { clientToday } from '@/server/today'
 import type { NormalizedFood } from '@/modules/sources/types'
 import { ask as askAs, exportedJson, freshDb, run, signUp, type Person } from '../helpers'
@@ -87,6 +88,16 @@ describe('finding a food by a name of one’s own', () => {
     await call('soup', ['chicken soup'])
     expect(await line('200 g chicken')).toEqual(['Chicken, breast, raw', null])
     expect(await line('200 g Chicken Soup')).toEqual(['Huhn mit Reis', 'chicken soup'])
+    // also when they eat the soup, and when the catalogue has nothing
+    await ask('diary.add', { date: clientToday(null), mealSlot: 'lunch', amount: 100, unit: 'g', sourceKind: 'search', foodId: ids.soup })
+    expect(await line('200 g chicken')).toEqual(['Chicken, breast, raw', null])
+    await call('mac', ['quxburger', 'нутелла'])
+    expect(await line('100 g qux')).toEqual([undefined, null])
+    expect(await line('100 g нут')).toEqual([undefined, null])
+    expect(await line('100 g нутелла')).toEqual(['Pasta dinner', 'нутелла'])
+    // what a line remarks is not what it is
+    expect(await line('200 g chicken (not soup)')).toEqual(['Chicken, breast, raw', null])
+    expect((await ask('recipes.import', { text: '200 g chicken, for the soup' })).ingredients[0].food?.name).toBe('Chicken, breast, raw')
     // "rice" on a plate is cooked, unless they said which one is their rice
     expect(await line('150 g rice')).toEqual(['Rice, white, cooked', null])
     await call('rice', ['rice'])
@@ -147,6 +158,16 @@ describe('keeping the names', () => {
     expect((await ask('foodNames.list')).items).toMatchObject([{ foodId: ids.can, names: ['chickpeas', 'the can'] }])
   })
 
+  it('rest while the food is hidden as a duplicate', async () => {
+    await call('can', ['chickpeas'])
+    await call('big', ['chickpeas'])
+    await ask('foods.markDuplicate', { id: ids.can, duplicateOf: ids.big })
+    expect((await ask('foodNames.list')).items).toMatchObject([{ foodId: ids.big }])
+    expect((await ask('foods.describe', { text: '100 g chickpeas' })).items[0]).toMatchObject({ food: { id: ids.big }, sameName: [] })
+    await ask('foods.markDuplicate', { id: ids.can, duplicateOf: null })
+    expect((await ask('foodNames.list')).items).toHaveLength(2)
+  })
+
   it('go with a food of one’s own that is deleted, and are in the export', async () => {
     const { food } = await ask('foods.create', { name: 'Granola', basisUnit: 'g', nutrients: { energy: 400 }, servings: [] })
     await call(food.id, ['crunch'])
@@ -188,5 +209,15 @@ describe('an assistant names a food', () => {
     expect(await code({ add: ['NAME 1'] })).toEqual([422, 'no_change'])
     expect(await code({ add: ['one more'] })).toEqual([422, 'too_many'])
     expect((await write({ dryRun: true })).status).toBe(400)
+  })
+})
+
+describe('a meal in words', () => {
+  it('is parted at “and”, but not inside a name, whatever its accents', () => {
+    const names = ['jambon et purée', 'mac and cheese', 'mac and cheese and ham']
+    expect(splitMeal('200 g Jambon et puree et 2 oeufs', names)).toEqual(['200 g Jambon et puree', '2 oeufs'])
+    expect(splitMeal('mac and  cheese and ham and a banana', names)).toEqual(['mac and cheese and ham', 'a banana'])
+    expect(splitMeal('smac and cheese', names)).toEqual(['smac', 'cheese'])
+    expect(splitMeal('mac, and cheese', names)).toEqual(['mac', 'cheese'])
   })
 })

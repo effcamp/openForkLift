@@ -9,7 +9,8 @@ import type {
   Food,
   MyServing,
   NutrientMap,
-  NutritionBasis
+  NutritionBasis,
+  SameName
 } from '@forklift/contract/food/types'
 
 /**
@@ -152,6 +153,8 @@ export interface DescribedItem {
   amount: number | null
   unit: string
   on: boolean
+  /** what else the line may mean: called the same */
+  sameName?: SameName[]
 }
 
 /**
@@ -167,7 +170,8 @@ export function describedItems(lines: readonly DescribedLine[]): DescribedItem[]
       food: l.food,
       amount: l.amount || null,
       unit: open ? defaultAmount(basisOf(open)).unit : l.unit,
-      on: !!l.food && !open
+      on: !!l.food && !open,
+      ...(l.sameName ? { sameName: l.sameName } : {})
     }
   })
 }

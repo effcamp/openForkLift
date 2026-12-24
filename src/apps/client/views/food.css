@@ -288,7 +288,8 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .fpic-busy{display:flex;align-items:center;justify-content:center;font-size:var(--fs-caption)}
 .fnote{margin-bottom:16px}
 .fnote .btn{margin-top:8px}
-.fnames.field.area{min-height:0;resize:none}
+/* As tall as its text, also with large letters; an older web view goes by `rows`. */
+.fnames.field.area{min-height:0;resize:none;field-sizing:content}
 .fnames-help{margin:6px 4px 0;overflow-wrap:anywhere}
 .fline{flex-wrap:wrap;gap:2px 12px}
 .fline-v{margin-inline-start:auto;text-align:end;overflow-wrap:anywhere;min-width:0}
