@@ -8,7 +8,8 @@ import type { State } from '@forklift/core/model'
 const mocks = vi.hoisted(() => ({
   S: null as unknown as State,
 
-  day: vi.fn<(iso: string, list: object[]) => void>()
+  day: vi.fn<(iso: string, list: object[], withActivities?: boolean) => void>(),
+  plan: vi.fn<(iso: string) => void>()
 }))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: mocks.S })
@@ -17,19 +18,20 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 vi.mock('../store/gym-records.ts', () => ({ useWorkouts: () => mocks.S.workouts }))
-vi.mock('../sheets.tsx', () => ({ dayWorkoutsSheet: mocks.day }))
+vi.mock('../sheets.tsx', () => ({ dayWorkoutsSheet: mocks.day, dayOverrideSheet: mocks.plan }))
 
 import LiftCalendar from './LiftCalendar.tsx'
 
 let host: HTMLDivElement
 let root: Root
-const mount = (workouts: object[]) => {
+const mount = (workouts: object[], activities: object = {}) => {
   mocks.S = {
     accent: 'yellow',
     weekStart: 1,
     week: { 1: ['a'] },
     routines: [{ id: 'a', name: 'Squat A', ex: [] }],
-    workouts
+    workouts,
+    activities
   } as unknown as State
   act(() => root.render(<LiftCalendar />))
 }
@@ -66,7 +68,42 @@ describe('LiftCalendar', () => {
     const trained = days().filter(d => !d.disabled)
     expect(trained.map(d => d.textContent)).toEqual(['15'])
     act(() => trained[0]?.click())
-    expect(mocks.day).toHaveBeenCalledWith('2026-12-15', [squat])
+    expect(mocks.day).toHaveBeenCalledWith('2026-12-15', [squat], true)
+  })
+
+  describe('walks and other activities (#602)', () => {
+    const walk = { d: '2026-12-16', sport: 'walk', min: 40, src: 'hc' }
+    const line = () => [...host.querySelectorAll('.lift-cal-key li')].find(li => li.textContent?.includes('Walks'))
+    const rings = () => days().filter(d => d.querySelector('.ring'))
+
+    it('a day has one ring beside its dots, and the key a line with when the last one was', () => {
+      const run = { d: '2026-12-15', sport: 'run', min: 30, src: 'manual' }
+      mount([squat], { a: walk, b: run, c: { ...run, sport: 'yoga' } })
+      expect(rings().map(d => d.getAttribute('aria-label'))).toEqual([
+        expect.stringMatching(/, Squat A, Run, Yoga & pilates$/),
+        expect.stringMatching(/, Walk$/)
+      ])
+      expect(host.querySelectorAll('.cal-marks i')).toHaveLength(3)
+      expect(line()?.textContent).toBe('Walks and activitiesyesterday')
+      expect(host.querySelector('.lift-cal-key')?.textContent).toContain('Squat A2 days ago')
+    })
+
+    it('a tap opens the day, or the workout with it when there was one', () => {
+      mount([squat], { a: walk, b: { ...walk, d: '2026-12-15' } })
+      act(() => rings()[1]?.click())
+      expect(mocks.plan).toHaveBeenCalledWith('2026-12-16')
+      expect(mocks.day).not.toHaveBeenCalled()
+      act(() => rings()[0]?.click())
+      expect(mocks.day).toHaveBeenCalledWith('2026-12-15', [squat], true)
+    })
+
+    it('a refused or removed one, or one before the two weeks, shows nothing', () => {
+      const at = new Date(2026, 11, 16, 9).getTime()
+      mount([squat], { a: { at, end: at + 24e5, no: true, _ts: 1 }, b: { _ts: 1 }, c: { ...walk, d: '2026-11-20' } })
+      expect(rings()).toHaveLength(0)
+      expect(line()).toBeUndefined()
+      expect(days().filter(d => !d.disabled)).toHaveLength(1)
+    })
   })
 
   it('opens to the month, back to the first workout and no further ahead than now', () => {
