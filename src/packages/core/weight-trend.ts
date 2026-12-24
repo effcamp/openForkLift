@@ -11,6 +11,9 @@ export const WEIGHT_CLAMP = 0.025
 /** The same for body fat in percent, which a scale reads far less steadily: 3 points at 20 %. */
 export const FAT_CLAMP = 0.15
 
+/** The same for one some days after the last: a gap of n days counts as n steps. */
+const pullAfter = (days: number): number => 1 - Math.pow(1 - ALPHA, Math.max(1, days))
+
 /**
  * The trend on each of some consecutive days; `null` before the first reading. 10 % a day: a gap of
  * n days counts as n steps, so the trend catches up after it, and a day without a reading keeps the
@@ -23,8 +26,7 @@ export function trendOf(days: readonly (number | null | undefined)[], clamp: num
     if (v !== undefined && v !== null) {
       if (trend === null) trend = v
       else {
-        const a = 1 - Math.pow(1 - ALPHA, Math.max(1, i - last))
-        trend += a * Math.max(-clamp * trend, Math.min(clamp * trend, v - trend))
+        trend += pullAfter(i - last) * Math.max(-clamp * trend, Math.min(clamp * trend, v - trend))
       }
       last = i
     }
@@ -45,4 +47,23 @@ export function trendAlong(readings: readonly { d: ISODate; v: number }[], clamp
   })
   const trend = trendOf(days, clamp)
   return at.map((i, n) => trend[i] ?? readings[n]?.v ?? 0)
+}
+
+/** Which of some readings in order of day makes up most of the trend at the last of them: the first one after a gap, or the
+    very first while there are few. */
+export function heaviest(readings: readonly { d: ISODate }[]): number {
+  let best = 0
+  let most = 0
+  let rest = 1
+  for (let i = readings.length - 1; i >= 0 && rest > most; i--) {
+    const at = readings[i]
+    const before = readings[i - 1]
+    const pull = at && before ? pullAfter(daysBetween(before.d, at.d)) : 1
+    if (rest * pull > most) {
+      most = rest * pull
+      best = i
+    }
+    rest *= 1 - pull
+  }
+  return best
 }

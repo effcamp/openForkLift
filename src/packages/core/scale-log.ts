@@ -393,17 +393,52 @@ export function undoTaken(log: WeighInLog, taken: Taken, goneAt?: Millis): void 
   if (back.length) log.bodyComp = { ...log.bodyComp, ...Object.fromEntries(back) }
 }
 
-/** What a scale said of the body besides the weight, by day, oldest first: of each value the day's first, from a weigh-in or
-    from the health hub. packages/db/body.ts `bodyDays` is the same for the server's queries. */
-export function bodyByDay(log: WeighInLog): { d: ISODate; values: BodyValues }[] {
+/** What a scale said of the body on a day. `ours`: which of it came with a weigh-in here, and not from the health hub. */
+export interface BodyDay {
+  d: ISODate
+  values: BodyValues
+  ours: { [K in BodyKind]?: boolean }
+}
+/**
+ * What a scale said of the body besides the weight, by day, oldest first. Of several on a day, the one that the profile's
+ * daily value picks, so that it belongs to the weight shown: the first, the last or the average (of those from the first
+ * one's source). packages/db/body.ts `bodyDays`, for the server's queries, always takes the first.
+ */
+export function bodyDaysOf(log: WeighInLog): BodyDay[] {
   const all = Object.values(log.bodyComp ?? {}).flatMap(v =>
-    v && isBodyKind(v.k) && v.d && isInstant(v.t) ? [{ d: v.d, t: v.t, values: { [v.k]: v.v } }] : []
+    v && isBodyKind(v.k) && v.d && isInstant(v.t) ? [{ d: v.d, t: v.t, values: { [v.k]: v.v }, ours: false }] : []
   )
   for (const r of allReadings(log.bodyweight))
-    if (r.body) all.push({ d: r.d, t: r.seen?.t ?? r.t ?? 0, values: r.body })
-  const days = new Map<ISODate, BodyValues>()
-  for (const { d, values } of all.sort((a, b) => a.t - b.t)) days.set(d, { ...values, ...days.get(d) })
-  return [...days].map(([d, values]) => ({ d, values })).sort((a, b) => (a.d < b.d ? -1 : 1))
+    if (r.body) all.push({ d: r.d, t: r.seen?.t ?? r.t ?? 0, values: r.body, ours: true })
+  all.sort((a, b) => a.t - b.t)
+  const mode = dailyModeOf(log)
+  const days = new Map<ISODate, Map<BodyKind, { v: number; ours: boolean }[]>>()
+  for (const { d, values, ours } of all) {
+    const day = days.get(d) ?? new Map<BodyKind, { v: number; ours: boolean }[]>()
+    days.set(d, day)
+    for (const k of BODY_KINDS) {
+      const v = values[k]
+      if (v !== undefined) day.set(k, [...(day.get(k) ?? []), { v, ours }])
+    }
+  }
+  const pick = (had: readonly { v: number; ours: boolean }[]) => {
+    const first = had[0]
+    if (mode !== 'avg' || !first) return mode === 'last' ? had.at(-1) : first
+    const same = had.filter(x => x.ours === first.ours)
+    return { v: Math.round((same.reduce((sum, x) => sum + x.v, 0) / same.length) * 100) / 100, ours: first.ours }
+  }
+  return [...days]
+    .map(([d, kinds]) => {
+      const out: BodyDay = { d, values: {}, ours: {} }
+      for (const [k, had] of kinds) {
+        const one = pick(had)
+        if (!one) continue
+        out.values[k] = one.v
+        out.ours[k] = one.ours
+      }
+      return out
+    })
+    .sort((a, b) => (a.d < b.d ? -1 : 1))
 }
 
 /* ---- the health hub, coming after us ---- */
