@@ -1,5 +1,7 @@
 // #976: a paused workout's clock stands still, the pause is not counted in its length, it
 // survives a reload (it lives in S.active), and finishing while paused ends it at the pause.
+import { workoutTimes } from '../heart-zones.ts'
+import { retimeWorkout } from '../workout-date.ts'
 import { describe, expect, it } from 'vitest'
 import { isPaused, canPause, pauseWorkout, resumeWorkout, elapsedMs, stopAt, pauseSpans, pausedBetween } from '../workout-pause.ts'
 import { buildCompletedWorkout, sessionEnd } from '../finish-workout.ts'
@@ -51,5 +53,22 @@ describe('pausing a workout (#976)', () => {
     const w = buildCompletedWorkout(A, { end: 5_000_000 })
     expect(w.end).toBe(1_600_000)
     expect(w.start).toBe(1_000_000)
+  })
+})
+
+describe('a workout that was paused, once it is finished', () => {
+  const MINUTE = 60000, T = 1_700_000_000_000
+  const done = at => ({ w: 60, r: 8, done: true, at: T + at * MINUTE })
+  it('says when it really began, and lasts as long as was trained', () => {
+    const A = { id: 'w', d: '2026-06-03', start: T, entries: [{ id: '0025', sets: [done(3), done(8), done(45)] }] }
+    pauseWorkout(A, T + 10 * MINUTE)
+    resumeWorkout(A, T + 40 * MINUTE)
+    const w = buildCompletedWorkout(A, { end: T + 55 * MINUTE })
+    expect(w.end - w.start).toBe(25 * MINUTE)
+    expect(workoutTimes(w)).toEqual({ start: T, end: T + 55 * MINUTE })
+    // Moved to another time, that time is the one it began at.
+    const moved = retimeWorkout(w, '2026-06-01', '07:30')
+    expect(workoutTimes(moved)).toEqual({ start: moved.start, end: moved.start + 25 * MINUTE })
+    expect('pausedMs' in buildCompletedWorkout({ ...A, pausedMs: 0 }, { end: T })).toBe(false)
   })
 })

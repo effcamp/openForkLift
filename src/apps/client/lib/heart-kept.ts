@@ -11,6 +11,7 @@ import type { AppRouterOutputs } from './trpc.ts'
 export type HeartAbout = AppRouterOutputs['health']['heart']
 export type HeartDays = AppRouterOutputs['health']['heartDays']
 export type HeartDayGraph = AppRouterOutputs['health']['heartDay']
+export type HeartOver = AppRouterOutputs['health']['heartLine']
 export interface Kept<T> {
   /** When it was read, ms. */
   at: number
@@ -24,11 +25,13 @@ interface File {
   /** Each with the limits it was counted with. */
   months: Record<string, Kept<HeartDays> & { limits: number[] }>
   days: Record<string, Kept<HeartDayGraph>>
+  /** The workouts looked at last, by when they were. */
+  lines?: Record<string, Kept<HeartOver>>
 }
 
 const FILE = 'forklift-heart.json'
 // A year of months, and the days looked at last.
-const MOST = { months: 14, days: 5 }
+const MOST = { months: 14, days: 5, lines: 20 }
 const three = z.array(z.number()).check(z.length(3))
 const kept = <T extends z.core.$ZodType>(data: T) => z.object({ at: z.number(), data })
 const month = z.array(
@@ -63,6 +66,20 @@ const shape = z.object({
         spans: z.array(z.looseObject({})),
         marks: z.array(z.looseObject({}))
       })
+    )
+  ),
+  lines: z.optional(
+    z.record(
+      z.string(),
+      kept(
+        z.looseObject({
+          step: z.number(),
+          at: z.array(z.number()),
+          bpm: z.array(z.number()),
+          average: z.nullable(z.number()),
+          highest: z.nullable(z.number())
+        })
+      )
     )
   )
 })
@@ -150,6 +167,12 @@ export const keptGraph = (user: string, day: string) => of(user).days[day]
 export function keepGraph(user: string, day: string, data: HeartDayGraph): void {
   const was = of(user)
   save({ ...was, days: newest({ ...was.days, [day]: { at: Date.now(), data } }, MOST.days, (_, at) => at) })
+}
+
+export const keptLine = (user: string, key: string) => of(user).lines?.[key]
+export function keepLine(user: string, key: string, data: HeartOver): void {
+  const was = of(user)
+  save({ ...was, lines: newest({ ...was.lines, [key]: { at: Date.now(), data } }, MOST.lines, (_, at) => at) })
 }
 
 /** With the account that leaves this phone. */

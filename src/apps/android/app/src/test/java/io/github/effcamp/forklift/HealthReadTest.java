@@ -38,6 +38,14 @@ public class HealthReadTest {
     }
 
     @Test
+    public void aRecordThatBeganBeforeTheWindowCountsWhenItRunsIntoIt() {
+        HeartRateRecord runsOn = hr(0, 9_000, new long[][] { { 0, 90 }, { 9_000, 100 } });
+        HeartRateRecord over = hr(0, 4_000, new long[][] { { 4_000, 90 } });
+        HeartRateRecord around = hr(0, 30_000, new long[][] { { 0, 90 }, { 30_000, 90 } });
+        assertEquals(Collections.singletonList(runsOn), HealthRead.withSamples(Arrays.asList(runsOn, over, around), 5_000, 15_000));
+    }
+
+    @Test
     public void implausibleBeatsAreLeftOut() {
         HeartRateRecord a = hr(0, 3_000, new long[][] { { 0, 10 }, { 1_000, 300 }, { 2_000, 25 }, { 3_000, 250 } });
         List<long[]> out = HealthRead.samples(Collections.singletonList(a), 0, 3_000);

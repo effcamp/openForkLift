@@ -26,6 +26,14 @@ describe('hrFromSamples', () => {
     expect(r.sets.get('0:2').restHr.avg).toBe(100)
   })
 
+  it('knows the sets from before a pause, which moved the start on', () => {
+    const w = workout([set(100), set(550)], { start: s(300), pausedMs: 300e3 })
+    const r = hrFromSamples(w, dense(0, 600, bpmFor([100, 550])))
+    expect(r.n).toBe(601)
+    expect(r.sets.get('0:0').hr.avg).toBe(150)
+    expect(r.sets.get('0:1').hr.avg).toBe(150)
+  })
+
   it('gives only the session from sparse samples (one a minute)', () => {
     const samples = []
     for (let x = 0; x <= 600; x += 60) samples.push([s(x), 120 + (x % 120 ? 10 : 0)])

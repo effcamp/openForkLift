@@ -7,7 +7,7 @@
    A minute counts by the average of its readings, one without a reading is unknown, and nothing is filled in. Lifting
    raises the heart rate more than the same effort in cardio does, so its minutes are never added to the others. */
 import type { Entry, ISODate, Millis, State } from './model.ts'
-import { addDays, addMonths, daysBetween, startOfWeek } from './time.ts'
+import { addDays, addMonths, DAY_MS, daysBetween, startOfWeek } from './time.ts'
 import { hasCompletedWork, modeForEntry } from './workout-model.ts'
 
 /** The zones, the lowest first; everywhere below a list of three is in this order. */
@@ -80,6 +80,59 @@ export function zoneAt(bpm: number, limits: ZoneLimits): number {
   return beats >= limits[2] ? 2 : beats >= limits[1] ? 1 : beats >= limits[0] ? 0 : -1
 }
 
+/* --------------------------------------------------------------------- the line of a workout ---- */
+
+/** The longest stretch a line is drawn over. A workout longer than this was forgotten, or has a wrong time. */
+export const LINE_MOST_MS = DAY_MS
+const LINE_STEPS_S = [10, 20, 30, 60, 120, 300]
+const LINE_POINTS = 600
+/** How long one point of the line is: ten seconds, so that a set shows, and more for a long stretch. */
+export function lineStep(ms: number): Millis {
+  return 1000 * (LINE_STEPS_S.find(s => ms / 1000 / s <= LINE_POINTS) ?? 300)
+}
+/** The readings of one step. */
+export interface HeartStep {
+  /** When it begins. */
+  at: Millis
+  average: number
+  max: number
+  count: number
+}
+/** Heart rate over a short stretch. A step without a reading is not in it. */
+export interface HeartLine {
+  step: Millis
+  at: Millis[]
+  /** Whole beats. */
+  bpm: number[]
+  /** Of all readings, null without any. */
+  average: number | null
+  highest: number | null
+}
+export function heartLine(step: Millis, rows: readonly HeartStep[]): HeartLine {
+  const count = rows.reduce((n, r) => n + r.count, 0)
+  return {
+    step,
+    at: rows.map(r => r.at),
+    bpm: rows.map(r => Math.round(r.average)),
+    average: count ? Math.round(rows.reduce((n, r) => n + r.average * r.count, 0) / count) : null,
+    highest: count ? Math.round(rows.reduce((n, r) => Math.max(n, r.max), 0)) : null
+  }
+}
+/** Readings ([ms, bpm], oldest first) by the step, as the server has them (packages/db/health-read.ts healthSamples). */
+export function stepsOf(readings: readonly (readonly [Millis, number])[], step: Millis): HeartStep[] {
+  const out: (HeartStep & { total: number })[] = []
+  for (const [t, bpm] of readings) {
+    const at = Math.floor(t / step) * step
+    let row = out.at(-1)
+    if (row?.at !== at) out.push((row = { at, average: 0, max: 0, count: 0, total: 0 }))
+    row.count++
+    row.total += bpm
+    row.average = row.total / row.count
+    row.max = Math.max(row.max, bpm)
+  }
+  return out.map(({ total: _, ...row }) => row)
+}
+
 /* ---------------------------------------------------------------- what the day was made of ---- */
 
 /** Which minutes are counted together. */
@@ -104,17 +157,24 @@ const nameOf = (...names: unknown[]): { name?: string } => {
   const name = names.find(n => typeof n === 'string' && n)
   return name ? { name: name as string } : {}
 }
-/** A workout with a start and an end. It is lifting unless all that was done in it is cardio. */
-function workoutSpan(w: Raw | null): HeartSpan | null {
+/** When a workout began and ended by the clock, its pauses in it, or null when it does not say. */
+export function workoutTimes(
+  w: { start?: unknown; end?: unknown; pausedMs?: unknown } | null | undefined
+): { start: Millis; end: Millis } | null {
   if (!w || !(time(w.start) > 0)) return null
   // Resuming moves a workout's start on by the pause: it began that much earlier (workout-pause.ts).
   const start = time(w.start) - Math.max(0, time(w.pausedMs))
   const end = time(w.end)
-  if (end <= start) return null
+  return end > start ? { start, end } : null
+}
+/** A workout with a start and an end. It is lifting unless all that was done in it is cardio. */
+function workoutSpan(w: Raw | null): HeartSpan | null {
+  const times = workoutTimes(w)
+  if (!w || !times) return null
   const done = (Array.isArray(w.entries) ? (w.entries as (Entry | null)[]) : []).filter(
     (e): e is Entry => !!e && (e.sets ?? []).some(hasCompletedWork)
   )
-  return { part: done.length > 0 && done.every(isCardioWork) ? 'activity' : 'lifting', start, end, ...nameOf(w.name) }
+  return { part: done.length > 0 && done.every(isCardioWork) ? 'activity' : 'lifting', ...times, ...nameOf(w.name) }
 }
 /** An activity that says when it was. Without a day it is a removed one, or a walk that was refused. */
 function activitySpan(a: Raw | null): HeartSpan | null {

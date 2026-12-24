@@ -1,30 +1,41 @@
-// Heart rate over a stretch of time (issue #603): a line through its minutes, coloured by zone and grey below them, with
-// what was done and slept marked. Where there is no reading there is no line. A finger or the mouse on it reads a minute.
+// Heart rate over a stretch of time (issue #603), a day by the minute or a workout by ten seconds: a line coloured by zone
+// and grey below them, with what was done in it marked. Where there is no reading there is no line. A finger or the mouse
+// on it reads a point.
 import { useId, useMemo, useState, type PointerEvent } from 'react'
-import { fmtClockTime } from '@forklift/core/format'
 import { HEART_ZONES, type ZoneLimits } from '@forklift/core/heart-zones'
 import { t } from '@forklift/core/i18n'
-import { SPORT_LABEL, type Sport } from '../lib/activities.ts'
 import { zoneColor } from '../lib/heart-zones.ts'
-import type { HeartDayGraph } from '../lib/heart-kept.ts'
 import './heart-graph.css'
 
-type Mark = HeartDayGraph['marks'][number]
+export interface GraphMark {
+  key: string
+  start: number
+  end: number
+  color: string
+}
 export interface HeartGraphProps {
   start: number
   end: number
-  /** Seconds east of UTC, and from when. */
-  zones: HeartDayGraph['zones']
-  /** Whole minutes since 1970 with a reading, oldest first, and the average of each. */
-  minutes: readonly number[]
+  /** The steps with a reading, oldest first: when each begins, how long all of them are, and the average of each. */
+  at: readonly number[]
+  step: number
   bpm: readonly number[]
-  marks: readonly Mark[]
+  marks: readonly GraphMark[]
+  /** What stands under it, and where. */
+  ticks: readonly { at: number; label: string }[]
+  /** Without a reading for longer than this the line breaks. For a watch that reads seldom it is longer, up to five times. */
+  hole: number
+  /** The beats it begins at, or lower where there are fewer. */
+  low: number
   limits: ZoneLimits | null
+  /** What the line above says before anything is touched, and of the step that is, after its beats. */
+  hint: string
+  say: (at: number) => string
+  /** A second line under that, for what is longer. */
+  more?: { hint: string; say: (at: number) => string }
   ariaLabel: string
 }
 
-const MINUTE = 60_000
-const HOUR = 3_600_000
 const W = 340
 const H = 200
 const LEFT = 26
@@ -33,47 +44,24 @@ const TOP = 10
 /** Under the line: a lane for the marks, and the hours. */
 const LANE = H - 30
 const BOTTOM = LANE - 6
-// A watch that reads every second or two misses a minute now and then; one that reads every ten is no row of dots.
-const LEAST_GAP = 4
-
-export const markColor = (part: Mark['part']): string =>
-  part === 'lifting' ? 'var(--acc)' : part === 'activity' ? 'var(--teal)' : 'var(--indigo)'
-
-/** The clock where it was, not where this phone is now. */
-export function clockAt(at: number, zones: HeartGraphProps['zones']): string {
-  const zone = zones.findLast(z => z.from <= at) ?? zones[0]
-  return fmtClockTime(new Date(at + (zone?.offset ?? 0) * 1000).toISOString().slice(11, 16))
-}
-/** Midnight, six, noon, six: as each stretch of the day has them. */
-function hoursOf({ start, end, zones }: Pick<HeartGraphProps, 'start' | 'end' | 'zones'>): number[] {
-  return zones.flatMap((z, i) => {
-    const from = i ? z.from : start
-    const to = zones[i + 1]?.from ?? end + 1
-    const shift = z.offset * 1000
-    const out: number[] = []
-    for (let at = Math.ceil((from + shift) / (6 * HOUR)) * 6 * HOUR - shift; at < to; at += 6 * HOUR) out.push(at)
-    return out
-  })
-}
-
-/** The minutes in rows without a hole: longer than a few minutes, and than this watch usually leaves. */
-function rowsOf(minutes: readonly number[], bpm: readonly number[]): [number, number][][] {
-  const steps = minutes.slice(1).map((m, i) => m - (minutes[i] ?? 0))
-  const usual = [...steps].sort((a, b) => a - b)[steps.length >> 1] ?? 1
-  const most = Math.max(LEAST_GAP, usual * 2.5)
+/** The points in rows without a hole: a watch that reads every few minutes is no row of dots. */
+function rowsOf({ at, step, bpm, hole }: Pick<HeartGraphProps, 'at' | 'step' | 'bpm' | 'hole'>): [number, number][][] {
+  const apart = at.slice(1).map((v, i) => v - (at[i] ?? 0))
+  const usual = [...apart].sort((a, b) => a - b)[apart.length >> 1] ?? step
+  const most = Math.min(hole * 5, Math.max(hole, usual * 2.5))
   const rows: [number, number][][] = []
-  minutes.forEach((m, i) => {
-    const at: [number, number] = [m * MINUTE + MINUTE / 2, bpm[i] ?? 0]
-    if (i === 0 || (steps[i - 1] ?? 0) > most) rows.push([at])
-    else rows.at(-1)?.push(at)
+  at.forEach((v, i) => {
+    const point: [number, number] = [v + step / 2, bpm[i] ?? 0]
+    if (i === 0 || (apart[i - 1] ?? 0) > most) rows.push([point])
+    else rows.at(-1)?.push(point)
   })
   return rows
 }
 
 /** Where a time and a heart rate are in the picture. */
-function placeOf(start: number, end: number, bpm: readonly number[], limits: ZoneLimits | null) {
-  // Without spreading a day of minutes into Math.min's arguments.
-  const least = bpm.reduce((a, b) => Math.min(a, b), 60)
+function placeOf({ start, end, bpm, limits, low }: Pick<HeartGraphProps, 'start' | 'end' | 'bpm' | 'limits' | 'low'>) {
+  // Without spreading a day of readings into Math.min's arguments.
+  const least = bpm.reduce((a, b) => Math.min(a, b), low)
   const most = bpm.reduce((a, b) => Math.max(a, b), limits ? limits[1] : 120)
   const lo = Math.floor(least / 10) * 10
   const hi = Math.ceil((most + 2) / 10) * 10
@@ -85,18 +73,18 @@ function placeOf(start: number, end: number, bpm: readonly number[], limits: Zon
 }
 
 export default function HeartGraph(p: HeartGraphProps) {
-  const { start, end, minutes, bpm, marks, limits, zones } = p
+  const { start, end, at, step, bpm, hole, limits, low } = p
   const id = useId()
   const [on, setOn] = useState<number | null>(null)
-  const { hi, X, Y } = useMemo(() => placeOf(start, end, bpm, limits), [start, end, bpm, limits])
+  const { hi, X, Y } = useMemo(() => placeOf({ start, end, bpm, limits, low }), [start, end, bpm, limits, low])
   const path = useMemo(
     () =>
-      rowsOf(minutes, bpm)
+      rowsOf({ at, step, bpm, hole })
         .map(
-          row => 'M' + row.map(([at, v]) => `${X(at).toFixed(1)} ${Y(v).toFixed(1)}`).join('L') + (row[1] ? '' : 'h.1')
+          row => 'M' + row.map(([x, v]) => `${X(x).toFixed(1)} ${Y(v).toFixed(1)}`).join('L') + (row[1] ? '' : 'h.1')
         )
         .join(''),
-    [minutes, bpm, X, Y]
+    [at, step, bpm, hole, X, Y]
   )
   // The line takes its colour from its height: hard steps where the zones begin. Averages are counted in whole beats.
   const steps = limits?.map((l, i) => ({ y: (Y(l - 0.5) - TOP) / (BOTTOM - TOP), zone: HEART_ZONES[i] ?? 'peak' }))
@@ -104,29 +92,31 @@ export default function HeartGraph(p: HeartGraphProps) {
 
   const read = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
-    const at = start + ((((e.clientX - box.left) / box.width) * W - LEFT) / (W - LEFT - RIGHT)) * (end - start)
-    const m = at / MINUTE - 0.5
+    const x = start + ((((e.clientX - box.left) / box.width) * W - LEFT) / (W - LEFT - RIGHT)) * (end - start)
+    const m = x - step / 2
     let best = -1
-    minutes.forEach((v, i) => {
-      if (best < 0 || Math.abs(v - m) < Math.abs((minutes[best] ?? 0) - m)) best = i
+    at.forEach((v, i) => {
+      if (best < 0 || Math.abs(v - m) < Math.abs((at[best] ?? 0) - m)) best = i
     })
     setOn(best < 0 ? null : best)
   }
-  const at = on === null ? null : (minutes[on] ?? null)
-  const beats = on === null ? null : (bpm[on] ?? null)
-  const during = at === null ? undefined : marks.find(m => m.start <= at * MINUTE && m.end > at * MINUTE)
+  const [touched, beats] = on === null ? [undefined, undefined] : [at[on], bpm[on]]
   return (
     <div className="hgraph">
       <p className="hgraph-read" aria-hidden="true">
-        {at !== null && beats !== null ? (
+        {touched !== undefined && beats !== undefined ? (
           <>
-            <b>{t('{0} bpm', Math.round(beats))}</b> {clockAt(at * MINUTE, zones)}
-            {during && ' · ' + markText(during)}
+            <b>{t('{0} bpm', Math.round(beats))}</b> {p.say(touched)}
           </>
         ) : (
-          t('Touch the line to read a minute.')
+          p.hint
         )}
       </p>
+      {p.more && (
+        <p className="hgraph-read" aria-hidden="true">
+          {touched === undefined ? p.more.hint : p.more.say(touched)}
+        </p>
+      )}
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
@@ -146,13 +136,13 @@ export default function HeartGraph(p: HeartGraphProps) {
             </linearGradient>
           </defs>
         )}
-        {marks.map(m => {
+        {p.marks.map(m => {
           const x = X(Math.max(m.start, start))
           const w = Math.max(1.5, X(Math.min(m.end, end)) - x)
           return (
-            <g key={m.part + m.start}>
-              <rect x={x} y={TOP} width={w} height={LANE - TOP} fill={markColor(m.part)} opacity="0.1" />
-              <rect x={x} y={LANE} width={w} height="5" rx="1.5" fill={markColor(m.part)} />
+            <g key={m.key}>
+              <rect x={x} y={TOP} width={w} height={LANE - TOP} fill={m.color} opacity="0.1" />
+              <rect x={x} y={LANE} width={w} height="5" rx="1.5" fill={m.color} />
             </g>
           )
         })}
@@ -172,14 +162,14 @@ export default function HeartGraph(p: HeartGraphProps) {
             </text>
           </g>
         ))}
-        {hoursOf(p).map((h, i, all) => (
+        {p.ticks.map((k, i, all) => (
           <text
-            key={h}
-            x={X(h)}
+            key={k.at}
+            x={X(k.at)}
             y={H - 8}
-            textAnchor={i === 0 ? 'start' : i === all.length - 1 && X(h) > W - 20 ? 'end' : 'middle'}
+            textAnchor={i === 0 ? 'start' : i === all.length - 1 && X(k.at) > W - 20 ? 'end' : 'middle'}
           >
-            {clockAt(h, zones).replace(':00', '')}
+            {k.label}
           </text>
         ))}
         <path
@@ -190,10 +180,17 @@ export default function HeartGraph(p: HeartGraphProps) {
           strokeLinejoin="round"
           strokeLinecap="round"
         />
-        {at !== null && beats !== null && (
+        {touched !== undefined && beats !== undefined && (
           <>
-            <line x1={X(at * MINUTE)} x2={X(at * MINUTE)} y1={TOP} y2={LANE} stroke="var(--label-3)" strokeWidth="1" />
-            <circle cx={X(at * MINUTE + MINUTE / 2)} cy={Y(beats)} r="3.5" fill="var(--label)" />
+            <line
+              x1={X(touched + step / 2)}
+              x2={X(touched + step / 2)}
+              y1={TOP}
+              y2={LANE}
+              stroke="var(--label-3)"
+              strokeWidth="1"
+            />
+            <circle cx={X(touched + step / 2)} cy={Y(beats)} r="3.5" fill="var(--label)" />
           </>
         )}
       </svg>
@@ -209,13 +206,4 @@ function Stop({ from, to, color }: { from: number; to: number; color: string }) 
       <stop offset={place(to)} stopColor={color} />
     </>
   )
-}
-
-/** What a mark is called: the workout's own name, or what the watch said. */
-export function markText(m: Mark): string {
-  if (m.part === 'sleep') return t('Sleep')
-  // An activity logged here says its sport by its key.
-  const sport = Object.hasOwn(SPORT_LABEL, m.name) ? SPORT_LABEL[m.name as Sport] : null
-  if (sport) return t(sport)
-  return m.name ? m.name.charAt(0).toUpperCase() + m.name.slice(1) : t('Workout')
 }

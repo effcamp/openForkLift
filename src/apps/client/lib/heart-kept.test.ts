@@ -15,10 +15,12 @@ import {
   keepAbout,
   keepBirthYear,
   keepGraph,
+  keepLine,
   keepMonth,
   keptAbout,
   keptBirthYear,
   keptGraph,
+  keptLine,
   keptMonth,
   loadHeart
 } from './heart-kept.ts'
@@ -78,6 +80,23 @@ it('holds a year of months and a few days, and lets go of months that have more 
   vi.useRealTimers()
   expect(keptGraph('ana', '2026-06-09')).toBeDefined()
   expect(keptGraph('ana', '2026-06-04')).toBeUndefined()
+})
+
+it('keeps the workouts looked at last, and reads a file from before there were any', async () => {
+  const line = { app: 'x', step: 10_000, at: [1], bpm: [120], average: 120, highest: 121 }
+  keepAbout('ana', about)
+  expect(files.get(FILE)).not.toContain('lines')
+  await restart()
+  expect(keptAbout('ana')).toBeDefined()
+  vi.useFakeTimers()
+  for (let i = 1; i <= 22; i++) {
+    vi.advanceTimersByTime(1000)
+    keepLine('ana', `w${i}`, line)
+  }
+  vi.useRealTimers()
+  await restart()
+  expect(keptLine('ana', 'w22')?.data).toEqual(line)
+  expect([keptLine('ana', 'w2'), keptLine('bea', 'w22')]).toEqual([undefined, undefined])
 })
 
 it('goes with the account, also when it is still being read, and a broken one is none', async () => {

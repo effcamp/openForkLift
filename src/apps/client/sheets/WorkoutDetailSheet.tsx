@@ -20,6 +20,7 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
 import { nav, closeThenNav } from '../lib/nav.ts'
 import { Thumb } from '../components/Media.tsx'
+import WorkoutHeart from '../components/WorkoutHeart.tsx'
 import WorkoutMediaSection from '../components/WorkoutMedia.tsx'
 import { workoutMediaOf } from '@forklift/core/media-refs'
 import Icon from '../components/Icon.tsx'
@@ -41,6 +42,7 @@ import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { sameWorkout } from '@forklift/core/workout-date'
 import { editCompletedSession } from '../lib/session-edit.ts'
 import { sanitizeHr } from '../lib/heart-rate.ts'
+import { setName } from '../lib/set-name.ts'
 import { workoutText } from '../lib/workout-text.ts'
 import { copyText } from '../lib/clipboard.ts'
 import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
@@ -155,20 +157,12 @@ function DetailSets({ st, w, e }: { st: State; w: Workout; e: Entry }) {
   })
 }
 
-// Every set's note of an entry, numbered the way the workout numbers its rows (warm-ups apart).
+// Every set's note of an entry.
 const setNotesOf = (e: Entry) =>
   (e.sets || [])
     .map((s, i) => ({ i, s }))
     .filter(x => setNoteOf(x.s) && hasCompletedWork(x.s))
-    .map(({ i, s }) => {
-      const warm = isWarmupRow(s)
-      const n = e.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-      return {
-        i,
-        label: warm ? t('Warm-up') + ' ' + n : t('Set {0}', s.side ? Math.ceil(n / 2) : n),
-        note: setNoteOf(s)
-      }
-    })
+    .map(({ i, s }) => ({ i, label: setName(e, i), note: setNoteOf(s) }))
 
 // One exercise of the workout: its picture opens its details, the rest its history. Tapping an
 // exercise opens its history (Discord 'Improvement ideas'): from one session to the curve it sits
@@ -499,6 +493,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       <div className="muted small" style={{ marginBottom: 12 }}>
         {summaryLine(st, w, kcal)}
       </div>
+      <WorkoutHeart w={w} close={close} />
       {/* What the pair of numbers beside a set is (lib/heart-rate.ts hrFromSamples). */}
       {w.entries.some(hasHr) && (
         <div className="muted small" style={{ margin: '-6px 0 12px' }}>

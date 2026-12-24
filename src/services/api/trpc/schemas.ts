@@ -6,7 +6,7 @@
    own, and clamp what needs it (a name's length, a rest's hour). Unknown fields are dropped, not
    refused, so an older server takes a newer app's calls. */
 import { z } from 'zod'
-import { isLimits, LIMIT_MAX, LIMIT_MIN } from '@forklift/core/heart-zones'
+import { isLimits, LIMIT_MAX, LIMIT_MIN, LINE_MOST_MS } from '@forklift/core/heart-zones'
 import { TOKEN_LEVELS } from '@forklift/contract/tokens'
 
 /** A short id the app makes once per install (lib/device-id), so a rest timer's push reaches only
@@ -237,6 +237,12 @@ export const heartDaysInput = z.object({
     .describe('From how many beats a minute moderate, vigorous and peak begin.')
 })
 export const heartDayInput = z.object({ date: healthDay.describe('The day.') })
+export const heartLineInput = z
+  .object({
+    from: moment.describe('Where it begins, ms since the epoch.'),
+    to: moment.describe('Where it ends, not included.')
+  })
+  .refine(s => s.to > s.from && s.to - s.from <= LINE_MOST_MS, 'from has to be before to, by a day at most')
 
 /* What a scoped token asks of the health records (trpc/token-health.ts). */
 const when = z.string().min(10).max(40)
