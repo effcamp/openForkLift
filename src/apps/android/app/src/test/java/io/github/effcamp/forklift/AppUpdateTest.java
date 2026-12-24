@@ -4,9 +4,25 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.io.IOException;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 public class AppUpdateTest {
+    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+
+    @Test
+    public void keepsOneVersionInAFileOfItsOwn() throws IOException {
+        File old = AppUpdate.apk(folder.getRoot(), 9000), now = AppUpdate.apk(folder.getRoot(), 9001);
+        assertTrue(old.createNewFile() && now.createNewFile() && folder.newFile("app.apk").isFile());
+        AppUpdate.dropOthers(folder.getRoot(), 9001);
+        assertTrue(now.isFile());
+        assertEquals(1, folder.getRoot().list().length);
+        AppUpdate.dropOthers(new File(folder.getRoot(), "gone"), 9001);
+    }
+
     @Test
     public void installsOnItsOwnOnlyWhenNobodyIsBusyWithTheApp() {
         assertTrue(AppUpdate.mayInstall(true, false, false, 7000, 100, 100));

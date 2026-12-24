@@ -2108,7 +2108,9 @@ function AboutPage({ p }: { p: PageCtx }) {
         footer={
           MOBILE
             ? selfUpdate
-              ? t('Updates install by themselves while you are not using ForkLift, never during a workout.')
+              ? t(
+                  'ForkLift downloads updates by itself, and installs them while you are not using it, never during a workout.'
+                )
               : null
             : t('The web app updates together with your server.')
         }

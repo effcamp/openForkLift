@@ -12,29 +12,29 @@ const m = vi.hoisted(() => ({
   state: {} as AppUpdateState,
   updateNow: vi.fn<() => Promise<void>>(),
   downloadUpdate: vi.fn<() => Promise<boolean>>(),
-  installUpdate: vi.fn<() => Promise<void>>()
+  lookOnOpen: vi.fn<() => void>()
 }))
 vi.mock('../lib/app-update.ts', () => ({
   useAppUpdate: () => m.state,
   updateNow: m.updateNow,
   downloadUpdate: m.downloadUpdate,
-  installUpdate: m.installUpdate
+  lookOnOpen: m.lookOnOpen
 }))
 const { default: UpdateCard, UpdateRow } = await import('./UpdateCard.tsx')
 
 const ready = (version: string): AppUpdateState => ({
   on: true,
-  release: { version, versionCode: 9000, url: '', sha256: '' },
+  release: { version, versionCode: 9000 },
   step: 'idle',
   progress: 0,
-  ready: true,
+  ready: version,
   needsTap: true,
   server: version
 })
 let host: HTMLElement
 let root: Root
 beforeEach(() => {
-  for (const fn of [m.updateNow, m.downloadUpdate, m.installUpdate]) fn.mockReset()
+  for (const fn of [m.updateNow, m.downloadUpdate, m.lookOnOpen]) fn.mockReset()
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
 })
@@ -75,14 +75,14 @@ describe('UpdateCard', () => {
 
 describe('UpdateRow', () => {
   it('says what is going on, and takes no second tap meanwhile', () => {
-    m.state = { ...ready('0.9.0'), ready: false, step: 'downloading', progress: 0.42 }
+    m.state = { ...ready('0.9.0'), ready: null, step: 'downloading', progress: 0.42 }
     draw(<UpdateRow />)
     expect(text()).toContain('Downloading… 42%')
     expect(host.querySelector('button')).toBeNull()
   })
 
   it('checks on a tap when nothing is known to be newer', () => {
-    m.state = { ...ready('0.9.0'), release: null, ready: false }
+    m.state = { ...ready('0.9.0'), release: null, ready: null }
     draw(<UpdateRow />)
     expect(text()).toContain('Check for updatesUp to date')
     act(() => host.querySelector('button')?.click())
@@ -90,18 +90,25 @@ describe('UpdateRow', () => {
   })
 
   it('downloads on one tap and installs on another', () => {
-    m.state = { ...ready('0.9.0'), ready: false }
+    m.state = { ...ready('0.9.0'), ready: null }
     draw(<UpdateRow />)
     expect(text()).toContain('Download updateVersion 0.9.0 is out')
     act(() => host.querySelector('button')?.click())
     expect(m.downloadUpdate).toHaveBeenCalledTimes(1)
-    expect(m.installUpdate).not.toHaveBeenCalled()
+    expect(m.updateNow).not.toHaveBeenCalled()
     m.state = ready('0.9.0')
     draw(<UpdateRow />)
     expect(text()).toContain('Install updateVersion 0.9.0 is ready')
     act(() => host.querySelector('button')?.click())
-    expect(m.installUpdate).toHaveBeenCalledTimes(1)
+    expect(m.updateNow).toHaveBeenCalledTimes(1)
     expect(m.downloadUpdate).toHaveBeenCalledTimes(1)
-    expect(m.updateNow).not.toHaveBeenCalled()
+  })
+
+  it('looks once when it opens, and names the newest while an older one is ready', () => {
+    m.state = { ...ready('0.9.1'), ready: '0.9.0' }
+    draw(<UpdateRow />)
+    draw(<UpdateRow />)
+    expect(m.lookOnOpen).toHaveBeenCalledTimes(1)
+    expect(text()).toContain('Install updateVersion 0.9.1 is out')
   })
 })

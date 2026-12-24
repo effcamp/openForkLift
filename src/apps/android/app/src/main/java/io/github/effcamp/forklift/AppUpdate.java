@@ -11,6 +11,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.SystemClock;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -33,6 +34,9 @@ final class AppUpdate {
     /** How long the app has to be out of sight before it may be replaced: the camera, another app or
      *  a look at a message is no reason to lose the screen someone was on. */
     static final long AWAY_MS = 15 * 60_000L;
+    /** A download that takes longer gives way to an older version that waits: whoever tapped Install then
+     *  gets that one. With nothing waiting it may take as long as it needs. */
+    private static final long SLOW_MS = 3 * 60_000L;
 
     /** The app's screen is in front (AppUpdatePlugin). False in a process started for the job alone. */
     static volatile boolean visible = false;
@@ -47,8 +51,9 @@ final class AppUpdate {
         return new File(ctx.getNoBackupFilesDir(), "update");
     }
 
-    static File apk(Context ctx) {
-        return new File(folder(ctx), "app.apk");
+    /** Each version has a file of its own, so what waits is never another version than "ready" says. */
+    static File apk(File folder, long code) {
+        return new File(folder, "app-" + code + ".apk");
     }
 
     static PackageInfo installed(Context ctx) {
@@ -67,14 +72,14 @@ final class AppUpdate {
     /** The version waiting to be installed, or 0. */
     static long ready(Context ctx) {
         long code = prefs(ctx).getLong("ready", 0);
-        return code > codeOf(installed(ctx)) && apk(ctx).isFile() ? code : 0;
+        return code > codeOf(installed(ctx)) && apk(folder(ctx), code).isFile() ? code : 0;
     }
 
-    /** Nothing waits any more: after an update, or before another download. */
+    /** Nothing waits any more: after an update. */
     static void clear(Context ctx) {
         File[] files = folder(ctx).listFiles();
         if (files != null) for (File f : files) f.delete();
-        prefs(ctx).edit().remove("ready").remove("refused").apply();
+        prefs(ctx).edit().remove("ready").remove("readyVersion").remove("refused").apply();
     }
 
     /* ---------- the download ---------- */
@@ -94,13 +99,16 @@ final class AppUpdate {
     }
 
     /** Downloads the APK and keeps it only when it is exactly the one asked for. Android itself then
-     *  refuses any APK that is not signed with this app's key. */
+     *  refuses any APK that is not signed with this app's key. The one that waits stays until this one is
+     *  complete. One at a time: AppUpdatePlugin.work. */
     static void download(Context ctx, String address, String sha256, long code, Progress progress) throws Exception {
         if (!urlAllowed(address, BuildConfig.DEBUG)) throw new IOException("not an https address");
-        clear(ctx);
+        if (ready(ctx) >= code) return; // here already: a page that was closed meanwhile had asked for it
         File dir = folder(ctx);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no folder");
         File part = new File(dir, "app.part");
+        boolean waits = ready(ctx) > 0;
+        long start = SystemClock.elapsedRealtime();
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         try {
             c.setConnectTimeout(30_000);
@@ -108,10 +116,11 @@ final class AppUpdate {
             if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
             long total = c.getContentLengthLong();
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
+            try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
                 byte[] buf = new byte[64 * 1024];
                 long done = 0, said = 0;
                 for (int n; (n = in.read(buf)) > 0; ) {
+                    if (waits && SystemClock.elapsedRealtime() - start > SLOW_MS) throw new IOException("too slow");
                     out.write(buf, 0, n);
                     digest.update(buf, 0, n);
                     done += n;
@@ -120,28 +129,42 @@ final class AppUpdate {
                         progress.at(done, total);
                     }
                 }
+                out.getFD().sync(); // on the disk before anything says it is
             }
             if (!hex(digest.digest()).equalsIgnoreCase(sha256)) throw new IOException("the download is damaged");
             PackageInfo info = ctx.getPackageManager().getPackageArchiveInfo(part.getPath(), 0);
             if (info == null || !ctx.getPackageName().equals(info.packageName) || codeOf(info) != code)
                 throw new IOException("not the app that was asked for");
-            if (!part.renameTo(apk(ctx))) throw new IOException("could not keep the download");
-            prefs(ctx).edit().putLong("ready", code).apply();
+            keep(ctx, part, code, info.versionName);
         } finally {
             c.disconnect();
             part.delete();
         }
     }
 
+    /** The new download takes the place of the one that waited. Ended anywhere in here, one of the two waits:
+     *  the older file goes last. Never while an install reads it. */
+    private static synchronized void keep(Context ctx, File part, long code, String version) throws IOException {
+        if (!part.renameTo(apk(folder(ctx), code))) throw new IOException("could not keep the download");
+        if (prefs(ctx).edit().putLong("ready", code).putString("readyVersion", version).commit()) dropOthers(folder(ctx), code);
+    }
+
+    static void dropOthers(File folder, long code) {
+        File[] files = folder.listFiles();
+        if (files != null) for (File f : files) if (!f.equals(apk(folder, code))) f.delete();
+    }
+
     /* ---------- the install ---------- */
 
     /**
-     * Hands the APK to Android. `asked`: the person tapped Update, so a question from Android may be
+     * Hands the APK that waits to Android. `asked`: the person tapped Update, so a question from Android may be
      * shown, and the app says when it is back. Otherwise it goes in silently or not at all.
      * Android closes the app to replace it. The answer goes to UpdateReceiver.
      */
-    static void install(Context ctx, boolean asked) throws IOException {
-        File apk = apk(ctx);
+    static synchronized void install(Context ctx, boolean asked) throws IOException {
+        long code = ready(ctx);
+        if (code == 0) throw new IOException("nothing to install");
+        File apk = apk(folder(ctx), code);
         PackageInstaller installer = ctx.getPackageManager().getPackageInstaller();
         // What an install that never ended left behind.
         for (PackageInstaller.SessionInfo old : installer.getMySessions()) {
@@ -162,7 +185,8 @@ final class AppUpdate {
             }
             prefs(ctx).edit().putBoolean("asked", asked).commit();
             // Mutable: the installer adds its answer to it. Explicit: it can only come back here.
-            Intent answer = new Intent(ctx, UpdateReceiver.class).setAction(UpdateReceiver.ANSWER).putExtra("asked", asked);
+            Intent answer = new Intent(ctx, UpdateReceiver.class).setAction(UpdateReceiver.ANSWER)
+                    .putExtra("asked", asked).putExtra("code", code);
             PendingIntent to = PendingIntent.getBroadcast(ctx, id, answer,
                     PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
             session.commit(to.getIntentSender());

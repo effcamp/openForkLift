@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { t } from '@forklift/core/i18n'
-import { downloadUpdate, installUpdate, updateNow, useAppUpdate, type AppUpdateState } from '../lib/app-update.ts'
+import { downloadUpdate, lookOnOpen, updateNow, useAppUpdate, type AppUpdateState } from '../lib/app-update.ts'
 import Icon from './Icon.tsx'
 import { Button, Row } from './ui.tsx'
 
@@ -10,7 +10,9 @@ export function updateLine(s: AppUpdateState): string {
   if (s.step === 'downloading') return t('Downloading… {0}%', String(Math.round(s.progress * 100)))
   if (s.step === 'checking') return t('Checking…')
   if (!s.release) return t('Up to date')
-  return s.ready ? t('Version {0} is ready', s.release.version) : t('Version {0} is out', s.release.version)
+  return s.ready === s.release.version
+    ? t('Version {0} is ready', s.release.version)
+    : t('Version {0} is out', s.release.version)
 }
 
 // Closed for this version and until the app starts again: an update that waits is worth one line a
@@ -47,9 +49,10 @@ export default function UpdateCard() {
 }
 
 /** Settings → About: what the update is doing. One tap downloads it, another installs it, so the app
-    does not close on someone who only wanted to look. */
+    does not close on someone who only wanted to look. Installing gets a newer one first, if there is. */
 export function UpdateRow() {
   const s = useAppUpdate()
+  useEffect(lookOnOpen, [])
   if (!s.on) return null
   return (
     <>
@@ -59,7 +62,7 @@ export function UpdateRow() {
         iconTint="var(--green)"
         title={!s.release ? t('Check for updates') : s.ready ? t('Install update') : t('Download update')}
         subtitle={updateLine(s)}
-        onClick={s.step === 'idle' ? () => void (s.ready ? installUpdate() : downloadUpdate()) : undefined}
+        onClick={s.step === 'idle' ? () => void (s.ready ? updateNow() : downloadUpdate()) : undefined}
       />
     </>
   )
