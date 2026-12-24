@@ -305,8 +305,8 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
 
     const asked = { name: 'Overnight pot', makes_servings: 2, ingredients: [{ text: '200 g test skyr' }, { text: 'a pinch of unicorn dust' }, { food_id: skyr.id, amount: 1, unit: 'handful' }] }
     const open = await call(c, 'create_recipe', asked)
-    expect(open).toMatchObject({ saved: false, guessed: ['"200 g test skyr" taken as Test skyr, 200 g'], per_serving_without_the_unplaced: { energy_kcal: 63 } })
-    expect(open.unplaced).toEqual([expect.stringMatching(/unicorn dust: no food found/), expect.stringMatching(/^Test skyr: 1 handful: Unknown unit/)])
+    expect(open).toMatchObject({ saved: false, guessed: ['"200 g test skyr" taken as Test skyr (Dairy Co), 200 g'], per_serving_without_the_unplaced: { energy_kcal: 63 } })
+    expect(open.unplaced).toEqual([expect.stringMatching(/unicorn dust: no food found/), expect.stringMatching(/^Test skyr \(Dairy Co\): 1 handful: Unknown unit/)])
     expect(open).not.toHaveProperty('save_key')
     expect(open).not.toHaveProperty('per_serving')
     expect(open.ingredients[2].portions).toContainEqual({ unit: expect.stringMatching(/^serving:u-/), is: 'my bowl (250 g)' })
@@ -314,7 +314,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const own = open.ingredients[2].portions.find(p => p.is.startsWith('my bowl')).unit
     const pot = { ...asked, ingredients: [asked.ingredients[0], { food_id: skyr.id, amount: 2, unit: own, estimated: true }] }
     const preview = await call(c, 'create_recipe', pot)
-    expect(preview).toMatchObject({ saved: false, name: 'Overnight pot', per_serving: { energy_kcal: 221 }, guessed: [expect.any(String), 'Test skyr, 500 g: your estimate'] })
+    expect(preview).toMatchObject({ saved: false, name: 'Overnight pot', per_serving: { energy_kcal: 221 }, guessed: [expect.any(String), 'Test skyr (Dairy Co), 500 g: your estimate'] })
     expect(await list('overnight')).toEqual([])
     expect((await call(c, 'create_recipe', { ...pot, makes_servings: 3, save_key: preview.save_key })).error).toMatch(/saved nothing/)
     const saved = await call(c, 'create_recipe', { ...pot, save_key: preview.save_key })
@@ -324,13 +324,20 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
 
     const change = { recipe_id: saved.recipe_id, ingredients: [{ food_id: skyr.id, amount: 200, unit: 'g' }] }
     const next = await call(c, 'update_recipe', change)
-    expect(next).toMatchObject({ before: { name: 'Overnight pot', per_serving: preview.per_serving }, put_in: [], taken_out: ['Test skyr, 500 g'], per_serving: { energy_kcal: 63 } })
+    expect(next).toMatchObject({ before: { name: 'Overnight pot', per_serving: preview.per_serving }, put_in: [], taken_out: ['Test skyr (Dairy Co), 500 g'], per_serving: { energy_kcal: 63 } })
     // Edited in the app in between: the preview was of another recipe.
     await food('recipes.update', { id: saved.recipe_id, name: 'Pot', servings: 2, cookedWeightG: null, ingredients: [{ foodId: skyr.id, amount: 700, unit: 'g' }] })
     expect((await call(c, 'update_recipe', { ...change, save_key: next.save_key })).error).toMatch(/has changed since the preview, so nothing was saved: call update_recipe/)
     const again = await call(c, 'update_recipe', change)
     expect(await call(c, 'update_recipe', { ...change, save_key: again.save_key })).toMatchObject({ saved: true, recipe_id: saved.recipe_id, name: 'Pot' })
 
+    // Another food of the same name is a change too, and a bare serving says how big it is.
+    const twin = (await food('foods.create', { name: 'Test skyr', brand: 'Other Co', category: null, barcode: null, basisUnit: 'g', packageQuantity: null, nutrients: { energy: 160 }, servings: [{ label: 'tub', quantity: 200, unit: 'g' }] })).food
+    const swap = await call(c, 'update_recipe', { recipe_id: saved.recipe_id, ingredients: [{ food_id: twin.id, amount: 1, unit: 'serving' }] })
+    expect(swap).toMatchObject({ put_in: [expect.stringMatching(/^Test skyr \(Other Co\)/)], taken_out: ['Test skyr (Dairy Co), 200 g'], ingredients: [{ portion: '1 serving (200 g)' }] })
+    expect(swap).not.toHaveProperty('notes')
+    await food('recipes.update', { id: saved.recipe_id, name: 'Pot', servings: 2, cookedWeightG: 180, ingredients: [{ foodId: skyr.id, amount: 200, unit: 'g' }] })
+    expect((await call(c, 'update_recipe', { recipe_id: saved.recipe_id, ingredients: [{ food_id: skyr.id, amount: 300, unit: 'g' }] })).notes).toEqual([expect.stringMatching(/cooked_weight_g is still/)])
     expect((await call(c, 'update_recipe', { recipe_id: saved.recipe_id })).error).toMatch(/nothing to change/)
     expect((await call(c, 'update_recipe', { recipe_id: crypto.randomUUID(), name: 'X' })).error).toMatch(/recipe not found/)
     expect((await call(c, 'create_recipe', { ...pot, ingredients: [{ food_id: skyr.id }] })).error).toMatch(/ingredient 1: a food needs amount and unit/)

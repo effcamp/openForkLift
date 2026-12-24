@@ -28,25 +28,31 @@ function inFoodUnits(amount: number, unit: string, mine: readonly MyServing[]) {
   return own ? { amount: Number((amount * own.quantity).toPrecision(6)), unit: own.unit } : { amount, unit }
 }
 
+/** The most of one ingredient the app takes too (recipeIngredients in the contract). */
+const MOST = 100_000
+const NOWHERE = { amount: null, unit: null, equivalent: null, nutrients: {} }
+
 /** A line with its food and amount, or with what is missing: nothing is filled in here. */
 async function placeLine(db: Db, userId: string, line: Line, held: readonly FoodSnapshot[], mine: readonly MyServing[]): Promise<RecipeLine> {
   if ('text' in line) {
     const { food, amount, unit } = await matchLine(db, userId, line.text)
-    if (!food) return { text: line.text, food: null, amount: null, unit: null, nutrients: {}, problem: 'no food found for this line' }
+    if (!food) return { text: line.text, food: null, ...NOWHERE, problem: 'no food found for this line' }
     if (amount !== null) return { ...(await placeLine(db, userId, { foodId: food.id, amount, unit }, held, mine)), text: line.text }
     const known = withMyServings({ id: food.id, name: food.name, brand: food.brand, servings: food.servings }, mine.filter((s) => s.foodId === food.id))
-    return { text: line.text, food: known, amount: null, unit: null, nutrients: {}, problem: 'no amount that this food can be measured in' }
+    return { text: line.text, food: known, ...NOWHERE, problem: 'no amount that this food can be measured in' }
   }
   const foodId = await standsFor(db, userId, line.foodId)
   const own = mine.filter((s) => s.foodId === foodId)
   const portion = inFoodUnits(line.amount, line.unit, own)
   const { snapshot } = await ingredientFood(db, userId, { foodId, ...portion }, held)
   const food = withMyServings({ id: foodId, name: snapshot.name, brand: snapshot.brand, servings: snapshot.servings }, own)
+  if (portion.amount > MOST) return { text: null, food, ...NOWHERE, problem: `${portion.amount} ${portion.unit} is more than a recipe takes` }
   try {
-    return { text: null, food, ...portion, nutrients: nutrientsFor(basisFromSnapshot(snapshot), portion).nutrients, problem: null }
+    const { nutrients, equivalent } = nutrientsFor(basisFromSnapshot(snapshot), portion)
+    return { text: null, food, ...portion, equivalent, nutrients, problem: null }
   } catch (e) {
     if (!(e instanceof ConversionError)) throw e
-    return { text: null, food, amount: null, unit: null, nutrients: {}, problem: `${line.amount} ${line.unit}: ${e.message}` }
+    return { text: null, food, ...NOWHERE, problem: `${line.amount} ${line.unit}: ${e.message}` }
   }
 }
 
@@ -62,6 +68,7 @@ const shown = (before: Dto | null, r: Dto) =>
     [r.name, r.servings, r.cookedWeightG],
     r.ingredients.map((i) => [i.foodId, i.name, i.brand, i.amount, i.unit]),
     inOrder(r.nutrition.perServing),
+    inOrder(r.nutrition.flags),
   ])
 
 /** The recipe before a change, held until the save is done, so nobody edits it between the look and the write. */

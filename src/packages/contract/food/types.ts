@@ -719,6 +719,8 @@ export interface RecipeLine {
   /** null while it is not known, or the food cannot be measured that way */
   amount: number | null
   unit: string | null
+  /** what that comes to, where it is known: a bare "serving" does not say how big one is */
+  equivalent: { quantity: number; unit: 'g' | 'ml' } | null
   nutrients: NutrientMap
   /** why it is not in the recipe; null when it is */
   problem: string | null

@@ -56,6 +56,10 @@ it('a dry run answers the recipe and keeps none; the save is that one', async ()
   expect(await mine()).toHaveLength(before + 1)
 })
 
+it('a text and an amount beside it are refused, not half read', async () => {
+  expect((await write(bowl({ ingredients: [{ text: '100 g rolled oats', amount: 5, unit: 'g' }], dryRun: true }))).status).toBe(400)
+})
+
 it('a key saves once', async () => {
   const input = bowl({ name: 'Once' })
   const { digest } = await shown(input)
@@ -85,13 +89,28 @@ it('a portion of one’s own goes in by its weight', async () => {
   const { serving } = (await run(alice, 'servings.add', { foodId: oats, label: 'my bowl', quantity: 45, unit: 'g' })).json as { serving: MyServing }
   const r = await saved(bowl({ ingredients: [{ foodId: oats, amount: 2, unit: `serving:${serving.id}` }] }))
   expect(r.ingredients).toMatchObject([{ amount: 90, unit: 'g' }])
+  // more than the app would let anybody save again
+  const heap = await shown(bowl({ ingredients: [{ foodId: oats, amount: 90000, unit: `serving:${serving.id}` }] }))
+  expect(heap).toMatchObject({ digest: null, lines: [{ problem: '4050000 g is more than a recipe takes' }] })
+  // taken away after the preview: nothing goes in unseen
+  const one = bowl({ ingredients: [{ foodId: oats, amount: 1, unit: `serving:${serving.id}` }] })
+  const { digest } = await shown(one)
+  await run(alice, 'servings.remove', { id: serving.id })
+  const before = (await mine()).length
+  expect((await write({ ...one, digest })).status).toBe(422)
+  expect(await mine()).toHaveLength(before)
 })
 
 it('a food goes for the version of one’s own that stands in for it', async () => {
   const corrected = await version(alice, 'Oats, corrected')
   const r = await saved(bowl({ ingredients: [{ foodId: corrected.copyOf, amount: 100, unit: 'g' }] }))
   expect(r.ingredients).toMatchObject([{ foodId: corrected.id, name: 'Oats, corrected' }])
+  // deleted: the original goes in again, also when only the name changes, and `before` shows the difference
+  await run(alice, 'foods.remove', { id: corrected.id })
+  const next = await shown({ id: r.id, name: 'Bowl again' })
+  expect([next.before?.nutrition.perServing.energy, next.recipe?.nutrition.perServing.energy]).toEqual([150, 175])
 })
+
 it('changes what is given, keeps the rest and what was logged', async () => {
   const { recipe } = (await run(alice, 'recipes.create', { ...bowl({ name: 'Porridge' }), cookedWeightG: 500, notes: 'https://recipes.example.com/porridge' })).json as { recipe: Recipe }
   const date = '2026-12-02'
@@ -111,6 +130,12 @@ it('refuses a save when the recipe or a food in it changed since', async () => {
   const old = await shown(input)
   await run(alice, 'foods.update', { id, name: 'Skyr', basisUnit: 'g', nutrients: { energy: 65 }, servings: [] })
   expect((await write({ ...input, digest: old.digest })).status).toBe(409)
+  // the same sum, but no longer all of it known
+  await run(alice, 'foods.update', { id, name: 'Skyr', basisUnit: 'g', nutrients: { energy: 65, fibre: 0 }, servings: [] })
+  const two = { ...input, ingredients: [...input.ingredients, { foodId: await added(alice, { name: 'Bran', basisUnit: 'g', nutrients: { energy: 200, fibre: 40 }, servings: [] }).then((f) => f.id), amount: 10, unit: 'g' }] }
+  const whole = await shown(two)
+  await run(alice, 'foods.update', { id, name: 'Skyr', basisUnit: 'g', nutrients: { energy: 65 }, servings: [] })
+  expect((await write({ ...two, digest: whole.digest })).status).toBe(409)
   const recipe = await saved(input)
   const change = { id: recipe.id, name: 'Skyr jar' }
   const seen = await shown(change)

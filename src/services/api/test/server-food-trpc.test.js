@@ -27,7 +27,7 @@ async function startServer(t, env = {}) {
     // No online lookups: a barcode nobody has stays a miss, whatever the network does.
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', OFF_ENABLED: 'false', USDA_ENABLED: 'false', ...env }
   });
-  const h = { log: '' };
+  const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -367,6 +367,9 @@ void test('a token writes a recipe it previewed, once, and never deletes one', a
   const saved = data(await write({ ...bowl, digest, key: 'r1' })).recipe;
   assert.equal(data(await write({ ...bowl, digest, key: 'r1' })).recipe.id, saved.id, 'sent twice, saved once');
   assert.deepEqual((await recipes()).map(r => r.name), ['Bowl']);
+  const audit = fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8').split('\n').filter(l => l.includes('token.write'));
+  assert.ok(audit.length >= 1 && audit.every(l => l.includes('nutrition')), 'a save is in the activity log');
+  assert.ok(!audit.some(l => l.includes('Bowl')), 'without what was saved');
   assert.equal((await write({ ...bowl, digest: 'made up', key: 'r2' })).status, 409);
   assert.equal((await write({ ...bowl, digest, key: 'r3' })).status, 429, 'saves count, previews do not');
   assert.ok(!Object.keys(appRouter._def.procedures).some(n => /^tokenFood\..*(remove|delete).+/i.test(n)), 'nothing but a diary entry is deleted');

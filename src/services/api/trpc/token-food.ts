@@ -80,6 +80,7 @@ const written = (w: Out<'recipes.write'>, mine: Out<'servings.list'>['items']) =
     food: l.food && { id: l.food.id, name: l.food.name, brand: l.food.brand, servings: l.food.servings },
     amount: l.amount,
     unit: l.unit,
+    equivalent: l.equivalent,
     nutrients: l.nutrients,
     problem: l.problem
   })),

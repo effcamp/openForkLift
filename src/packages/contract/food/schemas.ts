@@ -408,12 +408,12 @@ export const createRecipeInput = createRecipeSchema.extend({ key: retryKey })
 export const updateRecipeInput = recipeSchema.extend(recipeIdInput.shape)
 /** One line of a recipe a token writes: a food with its amount, or the words of a list, for the server to match. */
 const recipeLine = z.union([
-  z.object({
+  z.strictObject({
     foodId: z.uuid().describe('The food.'),
     amount: amount.describe('How much of it, in `unit`.'),
     unit: unit.describe(UNIT)
   }),
-  z.object({
+  z.strictObject({
     text: z.string().trim().min(1).max(200).describe('A line of an ingredient list, such as "2 cups rolled oats".')
   })
 ])

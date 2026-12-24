@@ -12,6 +12,7 @@ import { asPreviewed, digestIn, fail, saveKeyArg, saveKeyOf } from './preview.ts
 type Recipe = FoodAnswers['recipe']['recipe']
 type Written = FoodAnswers['writeRecipe']
 type Line = Written['lines'][number]
+type Body = Omit<Parameters<typeof call<'writeRecipe'>>[1] & object, 'dryRun' | 'digest' | 'key'>
 
 const ingredientSchema = z.object({
   food_id: z
@@ -55,26 +56,38 @@ function ingredientFor(i: Ingredient, n: number) {
 
 const perServing = (r: Recipe) => total({ nutrients: r.perServing, flags: r.flags }, MACROS)
 const cooked = (r: Recipe) => (r.cookedWeightG === null ? {} : { cooked_weight_g: r.cookedWeightG })
-const said = (i: Recipe['ingredients'][number]) => `${i.name}, ${portion(i.amount, i.unit, i.servings)}`
 
+type Part = Recipe['ingredients'][number]
+const said = (i: Part) => `${i.name}${i.brand ? ` (${i.brand})` : ''}, ${portion(i.amount, i.unit, i.servings)}`
+const samePart = (a: Part, b: Part) => a.foodId === b.foodId && said(a) === said(b)
 /** The ingredients of `a` that `b` does not have at the same amount, one by one. */
 function without(a: Recipe, b: Recipe) {
-  const left = b.ingredients.map(said)
-  return a.ingredients.map(said).filter(s => {
-    const at = left.indexOf(s)
-    if (at >= 0) left.splice(at, 1)
-    return at < 0
-  })
+  const left = [...b.ingredients]
+  return a.ingredients
+    .filter(i => {
+      const at = left.findIndex(j => samePart(i, j))
+      if (at >= 0) left.splice(at, 1)
+      return at < 0
+    })
+    .map(said)
+}
+
+/** "1 serving (30 g)": a bare serving does not say how big it is, so what it comes to is added. */
+function lineAmount({ amount, unit, equivalent, food }: Line): string | null {
+  if (amount === null || unit === null) return null
+  const text = portion(amount, unit, food?.servings ?? [])
+  return unit === 'serving' && equivalent ? `${text} (${+equivalent.quantity.toFixed(1)} ${equivalent.unit})` : text
 }
 
 function lineView(l: Line, estimated: boolean) {
   const { food, amount, unit } = l
+  const is = lineAmount(l)
   return {
     ...(l.text === null ? {} : { text: l.text }),
     ...(food ? { food_id: food.id, name: food.name, ...(food.brand ? { brand: food.brand } : {}) } : {}),
-    ...(amount === null || unit === null
+    ...(is === null
       ? { problem: l.problem, ...(food ? portionsView(food.servings) : {}) }
-      : { amount, unit, portion: portion(amount, unit, food?.servings ?? []), ...named(l.nutrients, MACROS) }),
+      : { amount, unit, portion: is, ...named(l.nutrients, MACROS) }),
     ...(estimated ? { estimated: true } : {})
   }
 }
@@ -84,15 +97,34 @@ function toCheck(lines: readonly Line[], estimated: (n: number) => boolean) {
   const guessed: string[] = []
   const unplaced: string[] = []
   for (const [n, l] of lines.entries()) {
-    const name = l.food?.name ?? ''
+    const name = l.food ? `${l.food.name}${l.food.brand ? ` (${l.food.brand})` : ''}` : ''
+    const is = lineAmount(l)
     if (l.problem) unplaced.push(`${l.text ?? name}: ${l.problem}${l.text && name ? ` (${name})` : ''}`)
-    else if (l.amount !== null && l.unit !== null) {
-      const at = `${name}, ${portion(l.amount, l.unit, l.food?.servings ?? [])}`
+    else if (is !== null) {
+      const at = `${name}, ${is}`
       if (l.text !== null) guessed.push(`"${l.text}" taken as ${at}`)
       else if (estimated(n)) guessed.push(`${at}: your estimate`)
     }
   }
   return { ...(guessed.length ? { guessed } : {}), ...(unplaced.length ? { unplaced } : {}) }
+}
+
+/** What changes without anybody asking for it. */
+export function notesOf(
+  { recipe, before }: Pick<Written, 'recipe' | 'before'>,
+  body: Pick<Body, 'ingredients' | 'cookedWeightG'>
+) {
+  if (!recipe || !before) return {}
+  const notes: string[] = []
+  if (before.cookedWeightG !== null && body.ingredients && body.cookedWeightG === undefined)
+    notes.push('cooked_weight_g is still the one from before this change: ask whether it holds.')
+  // A food corrected by hand and that correction deleted since: the recipe takes the original again.
+  const whole = (r: Recipe) => JSON.stringify(named(r.total, MACROS))
+  if (!body.ingredients && (without(recipe, before).length || whole(recipe) !== whole(before)))
+    notes.push(
+      'Nobody asked for other ingredients, but a food in this recipe has changed since, so saving changes its nutrition too. Tell the user.'
+    )
+  return notes.length ? { notes } : {}
 }
 
 /** What a preview or a save answers. */
@@ -120,7 +152,6 @@ function writtenView(w: Written, asked: readonly Ingredient[] | undefined) {
   }
 }
 
-type Body = Omit<Parameters<typeof call<'writeRecipe'>>[1] & object, 'dryRun' | 'digest' | 'key'>
 async function previewOrSave(tool: string, body: Body, asked: Ingredient[] | undefined, key: string | undefined) {
   // What the assistant marked as its estimate is part of what the user agreed to.
   const what = [body, asked?.map(i => !!i.estimated)]
@@ -130,11 +161,10 @@ async function previewOrSave(tool: string, body: Body, asked: Ingredient[] | und
     return { saved: true, recipe_id: w.recipe?.id, ...writtenView(w, asked) }
   }
   const w = await call('writeRecipe', { ...body, dryRun: true })
-  const weighed = w.before?.cookedWeightG && body.ingredients && body.cookedWeightG === undefined
   return {
     saved: false,
     ...writtenView(w, asked),
-    ...(weighed ? { note: 'cooked_weight_g is still the one from before this change: ask whether it holds.' } : {}),
+    ...notesOf(w, body),
     ...(w.digest
       ? {
           save_key: saveKeyOf(what, w.digest),

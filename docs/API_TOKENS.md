@@ -90,12 +90,13 @@ the usage counts with `tokenReports.usage` (`days`, 30 if left out).
 again is done once. Each save counts as one write (below), however many foods it holds; a dry run
 is none. Targets, check-in decisions, foods and supplements are changed in the app only.
 
-`tokenFood.writeRecipe` always goes in two steps. With `dryRun` it saves nothing and answers the recipe it would
-save, its `lines` and a `digest`. The save is the same call with that `digest` instead of `dryRun`, and is a `409
-changed` when the recipe or a food in it was edited since. An ingredient is a `foodId` with `amount` and `unit`, or a `text` such
-as "2 cups rolled oats", matched to a food by the server's search as in the app's recipe import. A line
-with no food or no amount has a `problem`, there is no `digest` then, and a save is a `422 unplaced`. When
-changing a recipe, what is left out stays, `ingredients` replaces the whole list, and days it was logged on keep their values. No
+`tokenFood.writeRecipe` always goes in two steps. With `dryRun` it saves nothing and answers the recipe it
+would save, its `lines` and a `digest`. The save is the same call with that `digest` instead of `dryRun`, and
+is a `409 changed` when the recipe or a food in it was edited since. Give it a `key` too, so that a save sent
+again is done once. An ingredient is a `foodId` with `amount` and `unit`, or a `text` such as "2 cups rolled
+oats", matched to a food by the server's search as in the app's recipe import. A line with no food or no
+amount has a `problem`, there is no `digest` then, and a save is a `422 unplaced`. When changing a recipe,
+what is left out stays, `ingredients` replaces the whole list, and days it was logged on keep their values. No
 page is fetched from the internet: send the ingredients.
 
 Without a tRPC client they are plain HTTP. The answer is in `result.data`; a refusal has its message
