@@ -68,7 +68,7 @@ export const PROFILE = {
   theme: { setting: 'dark' },
   body: { setting: 'male' },
   targetW: { setting: null, token: 'bodyweight' },
-  // The weekly-rate corridor on the body-weight card (#759, bodyweight.ts rateCorridor).
+  // The weekly-rate corridor on the body-weight card (#759, weight-rate.ts rateCorridor).
   rateGoal: { setting: null, token: 'bodyweight' },
   // One entry a day with its readings, and a record for each reading (weigh-ins.ts).
   bodyweight: { list: 'weigh_in', days: 'readings', token: 'bodyweight' },
