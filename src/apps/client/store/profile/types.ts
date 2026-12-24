@@ -144,7 +144,7 @@ export interface StoreState {
   setUnit: (to: 'kg' | 'lb', opts?: { convert?: boolean }) => Promise<UnitAnswer>
   resetEverything: () => void
   importConflict: (backup: Partial<State> | null | undefined) => Promise<ImportConflict>
-  importBackup: (backup: Partial<State>, opts?: { merge?: boolean; asked?: ImportConflict }) => void
+  importBackup: (backup: Partial<State>, opts?: { merge?: boolean; asked?: ImportConflict; unread?: string[] }) => void
   autoBackupNow: () => void
   isGuest: () => boolean
   setGuest: (v: boolean) => void
