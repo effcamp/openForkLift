@@ -22,6 +22,8 @@ export interface ChartPoint {
   note?: string
   /** On a trend: which of several lines it is on. Points of two are not joined, and the last one's is the clear one. */
   part?: number
+  /** Nothing is known between the point before it and this one, so the two are not joined. */
+  hole?: boolean
 }
 
 /** One of several lines: its points, colour and spoken name. */
@@ -572,6 +574,17 @@ function partsOf(line: ChartPoint[]): ChartPoint[][] {
   return [...parts].sort(([a], [b]) => Number(a === last) - Number(b === last)).map(([, ps]) => ps)
 }
 
+/** A line without what is drawn over its holes. */
+function piecesOf(line: ChartPoint[]): ChartPoint[][] {
+  const pieces: ChartPoint[][] = []
+  for (const p of line) {
+    const piece = p.hole ? undefined : pieces.at(-1)
+    if (piece) piece.push(p)
+    else pieces.push([p])
+  }
+  return pieces
+}
+
 // The one line: its fill, the line, the marked points, the readings behind a trend, the last dot.
 function MainLine({
   g,
@@ -592,10 +605,7 @@ function MainLine({
   const lines = smooth ? partsOf(smooth) : [pts]
   const line = lines.at(-1) ?? pts
   const drawn = (ps: ChartPoint[]) => ps.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
-  const poly = drawn(line)
-  const last = pts[pts.length - 1] ?? first
-  const start = line[0] ?? first,
-    end = line[line.length - 1] ?? last
+  const end = line[line.length - 1] ?? pts[pts.length - 1] ?? first
   const marked = points.some(p => p.m != null)
   const banded = points.some(p => p.e != null)
   return (
@@ -603,31 +613,40 @@ function MainLine({
       {banded ? (
         <ErrorBand g={g} color={color} />
       ) : (
-        <polygon
-          points={`${X(start.t).toFixed(1)},${H - P.b} ${poly} ${X(end.t).toFixed(1)},${H - P.b}`}
-          fill={`url(#${gid})`}
-        />
+        piecesOf(line).map((ps, i) => (
+          <polygon
+            key={'f' + i}
+            points={`${X((ps[0] ?? first).t).toFixed(1)},${H - P.b} ${drawn(ps)} ${X((ps.at(-1) ?? end).t).toFixed(1)},${H - P.b}`}
+            fill={`url(#${gid})`}
+          />
+        ))
       )}
-      {lines.slice(0, -1).map((ps, i) => (
+      {lines
+        .slice(0, -1)
+        .flatMap(piecesOf)
+        .map((ps, i) => (
+          <polyline
+            key={'l' + i}
+            points={drawn(ps)}
+            fill="none"
+            stroke={color}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            opacity=".5"
+          />
+        ))}
+      {piecesOf(line).map((ps, i) => (
         <polyline
-          key={'l' + i}
+          key={'p' + i}
           points={drawn(ps)}
           fill="none"
           stroke={color}
           strokeWidth="2.5"
           strokeLinejoin="round"
           strokeLinecap="round"
-          opacity=".5"
         />
       ))}
-      <polyline
-        points={poly}
-        fill="none"
-        stroke={color}
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
       {marked &&
         pts.map((p, i) =>
           p.m == null ? null : (

@@ -22,6 +22,21 @@ export function restingOf(rows: readonly HealthDayValue[], order: readonly strin
   return values.length ? round(values[values.length >> 1] as number) : null
 }
 
+/** Each day's resting heart rate, the oldest first, and which app said so. Lists beside each other: it is years of them. */
+export function restingDays(rows: readonly HealthDayValue[], order: readonly string[]) {
+  const days = pickApp(rows, order)
+    .filter(r => r.value > 0)
+    .sort((a, b) => a.day - b.day)
+  const apps = [...new Set(days.map(r => r.origin))]
+  return {
+    apps,
+    day: days.map(r => dayFrom(r.day)),
+    bpm: days.map(r => round(r.value)),
+    /** For each day, which of `apps`. */
+    app: days.map(r => apps.indexOf(r.origin))
+  }
+}
+
 /** Workouts another app saved. ForkLift's own are in the profile, as they are now. */
 const others = (sessions: readonly HealthSession[]) => sessions.filter(s => s.origin !== FORKLIFT)
 const spanOf = (s: HealthSession): HeartSpan => ({

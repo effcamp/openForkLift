@@ -11,6 +11,7 @@ import type { AppRouterOutputs } from './trpc.ts'
 export type HeartAbout = AppRouterOutputs['health']['heart']
 export type HeartDays = AppRouterOutputs['health']['heartDays']
 export type HeartDayGraph = AppRouterOutputs['health']['heartDay']
+export type HeartResting = AppRouterOutputs['health']['heartResting']
 export type HeartOver = AppRouterOutputs['health']['heartLine']
 export interface Kept<T> {
   /** When it was read, ms. */
@@ -20,6 +21,8 @@ export interface Kept<T> {
 interface File {
   user: string
   about?: Kept<HeartAbout>
+  /** The resting heart rate of every day. */
+  resting?: Kept<HeartResting>
   /** The year of birth, when only the food setup knows it. */
   born?: number
   /** Each with the limits it was counted with. */
@@ -49,6 +52,16 @@ const shape = z.object({
         resting: z.nullable(z.number()),
         first: z.nullable(z.string()),
         lastUpload: z.nullable(z.number())
+      })
+    )
+  ),
+  resting: z.optional(
+    kept(
+      z.looseObject({
+        apps: z.array(z.string()),
+        day: z.array(z.string()),
+        bpm: z.array(z.number()),
+        app: z.array(z.number())
       })
     )
   ),
@@ -140,6 +153,10 @@ const same = (a: readonly number[], b: readonly number[]) => a.join() === b.join
 
 export const keptAbout = (user: string) => of(user).about
 export const keepAbout = (user: string, data: HeartAbout) => save({ ...of(user), about: { at: Date.now(), data } })
+
+export const keptResting = (user: string) => of(user).resting
+export const keepResting = (user: string, data: HeartResting) =>
+  save({ ...of(user), resting: { at: Date.now(), data } })
 
 export const keptBirthYear = (user: string) => of(user).born ?? null
 export const keepBirthYear = (user: string, born: number) => {

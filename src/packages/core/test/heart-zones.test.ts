@@ -8,6 +8,7 @@ import {
   lineStep,
   loggedSpans,
   noMinutes,
+  restingLine,
   stepsOf,
   workoutTimes,
   zoneAt,
@@ -134,6 +135,39 @@ describe('the line of a workout', () => {
       end: at(18)
     })
     for (const w of [null, {}, { start: at(17) }, { start: at(17), end: at(17) }]) expect(workoutTimes(w)).toBeNull()
+  })
+})
+
+describe('the resting heart rate over months', () => {
+  const days = (from: number, bpm: number[], app = 0) =>
+    bpm.map((b, i) => ({ day: `2026-06-${String(from + i).padStart(2, '0')}`, bpm: b, app }))
+  const lines = (d: Parameters<typeof restingLine>[0]) => restingLine(d).map(p => p.line)
+  it('is the average of a week, from three days on, in whatever order they come', () => {
+    expect(lines(days(1, [60, 62, 58, 60]))).toEqual([null, null, 60, 60])
+    // The eighth day has let go of the first.
+    expect(lines(days(1, [130, 60, 60, 60, 60, 60, 60, 60])).at(-1)).toBe(60)
+    expect(restingLine(days(1, [60, 62, 58]).reverse()).map(p => p.day.slice(-2))).toEqual(['01', '02', '03'])
+  })
+  it('begins anew after a week without any, and fills nothing in', () => {
+    const got = restingLine([...days(1, [60, 60, 60]), ...days(12, [50, 50, 50])])
+    expect(got.map(p => p.line)).toEqual([null, null, 60, null, null, 50])
+    expect(got.map(p => p.hole)).toEqual([false, false, false, false, false, true])
+    // A few days without the watch are still in the week it is the average of.
+    expect(restingLine([...days(1, [60, 60, 60]), ...days(7, [56])]).at(-1)).toMatchObject({ line: 59, hole: false })
+    expect(lines([...days(1, [60]), ...days(8, [60]), ...days(15, [60])])).toEqual([null, null, null])
+    expect(lines([])).toEqual([])
+  })
+  it('never averages two apps together', () => {
+    const got = restingLine([...days(1, [60, 60, 60]), ...days(4, [70, 70, 70], 1), ...days(7, [60])])
+    expect(got.map(p => [p.app, p.line])).toEqual([
+      [0, null],
+      [0, null],
+      [0, 60],
+      [1, null],
+      [1, null],
+      [1, 70],
+      [0, 60]
+    ])
   })
 })
 

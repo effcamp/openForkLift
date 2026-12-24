@@ -1,4 +1,4 @@
-/* health.heart, heartDays, heartDay and heartLine over the real server.ts (docs/HEALTH_DATA.md, Heart rate zones): what the app's
+/* health.heart, heartDays, heartDay, heartResting and heartLine over the real server.ts (docs/HEALTH_DATA.md, Heart rate zones): what the app's
    own pages get, one app for each day, lifting counted once, and that nobody but the owner's session gets anything.
    All data is made up. */
 import { test } from 'node:test';
@@ -51,7 +51,7 @@ async function startServer(t, records, profile = {}) {
   return h;
 }
 /** @type {[string, object | undefined][]} */
-const CALLS = [['heart', undefined], ['heartDays', { from: '2026-06-01', to: '2026-06-30', limits: LIMITS }], ['heartDay', { date: '2026-06-04' }], ['heartLine', { from: at(4, 12), to: at(4, 13) }]];
+const CALLS = [['heart', undefined], ['heartResting', undefined], ['heartDays', { from: '2026-06-01', to: '2026-06-30', limits: LIMITS }], ['heartDay', { date: '2026-06-04' }], ['heartLine', { from: at(4, 12), to: at(4, 13) }]];
 const LIFT = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true }] };
 const workout = (start, end, over) => ({ id: 'w1', d: '2026-06-04', name: 'Push day', start, end, entries: [LIFT], ...over });
 
@@ -151,10 +151,30 @@ test('without readings there is nothing, not zeros; and what makes no sense is r
   const h = await startServer(t, []);
   assert.deepEqual((await h.ask('heart')).body, { resting: null, first: null, lastUpload: null });
   assert.deepEqual(await h.days('2026-06-01', '2026-06-30'), []);
+  assert.deepEqual((await h.ask('heartResting')).body, { apps: [], day: [], bpm: [], app: [] });
   const day = (await h.ask('heartDay', { date: '2026-06-04' })).body;
   assert.deepEqual([day.app, day.measured, day.lowest, day.minutes, day.start, day.end], [null, 0, null, [], at(4, 0), at(5, 0)]);
   for (const bad of [{ limits: [130, 110, 160] }, { limits: [1, 2, 3] }, { from: '2026-07-01' }, { from: '2020-01-01' }, { from: '0001-01-01', to: '0001-01-02' }])
     assert.equal((await h.ask('heartDays', { from: '2026-06-01', to: '2026-06-30', limits: LIMITS, ...bad })).status, 400, JSON.stringify(bad));
+});
+
+test('the resting heart rate day by day: one app for each, by where it was, and a day without one is left out', async t => {
+  const h = await startServer(t, [
+    ...[4, 5, 9].map(d => rec('RestingHeartRate', at(d, 7), null, { bpm: 50 + d })),
+    // The band has fewer days, so it says something only where the watch has nothing.
+    rec('RestingHeartRate', at(5, 8), null, { bpm: 90 }, { origin: BAND }), rec('RestingHeartRate', at(7, 8), null, { bpm: 71 }, { origin: BAND }),
+    // Late in the evening in Halifax, the next day in UTC; and early in Tokyo, the day before in UTC.
+    rec('RestingHeartRate', at(10, 23, 30), null, { bpm: 60 }), rec('RestingHeartRate', Date.UTC(2026, 5, 11, 20), null, { bpm: 62 }, { zoneOffset: 32400 }),
+    // Years ago.
+    rec('RestingHeartRate', Date.UTC(2023, 0, 5, 12), null, { bpm: 66 }, { zoneOffset: 0 }),
+    rec('RestingHeartRate', at(14, 7), null, { bpm: 0 }), rec('RestingHeartRate', at(13, 7), null, {}),
+  ]);
+  const got = (await h.ask('heartResting')).body;
+  assert.deepEqual(got, {
+    apps: [WATCH, BAND],
+    day: ['2023-01-05', '2026-06-04', '2026-06-05', '2026-06-07', '2026-06-09', '2026-06-10', '2026-06-12'],
+    bpm: [66, 54, 55, 71, 59, 60, 62], app: [0, 0, 0, 1, 0, 0, 0],
+  });
 });
 
 test('the line of a workout: one app’s readings by ten seconds, its gap left out, and nothing from outside it', async t => {

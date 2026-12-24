@@ -160,6 +160,9 @@ export const appRouter = router({
       .meta({ description: 'The minutes in each heart rate zone, day by day. A day without readings is left out.' })
       .input(heartDaysInput)
       .query(({ ctx, input }) => ctx.ops.healthHeart(ctx.req, ctx.user).days(input)),
+    heartResting: sessionProcedure
+      .meta({ description: 'The resting heart rate of each day there is one, from one app a day.' })
+      .query(({ ctx }) => ctx.ops.healthHeart(ctx.req, ctx.user).resting()),
     heartDay: sessionProcedure
       .meta({ description: 'The heart rate of one day by the minute, with its workouts, activities and sleep.' })
       .input(heartDayInput)

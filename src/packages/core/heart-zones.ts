@@ -224,6 +224,47 @@ export function countZones(
   return out
 }
 
+/* ------------------------------------------------------------------------- resting, over months ---- */
+
+/** The resting heart rate of one day as an app gave it. A day without one is left out, not filled in. */
+export interface RestingDay {
+  day: ISODate
+  bpm: number
+  /** Which app it is from. */
+  app: number
+}
+export interface RestingPoint extends RestingDay {
+  /** The average of this app's days in the week up to this one, or null when there are too few of them. */
+  line: number | null
+  /** Whether the line begins anew here: a week or more before it was not measured. */
+  hole: boolean
+}
+/** Seven days, so that every weekday is in it once, and at least three of them, or it would be the wobble of one night. */
+export const RESTING_WEEK = 7
+export const RESTING_LEAST = 3
+
+/** The days with the line through them, the oldest first. Two apps work it out in ways of their own, so none of their
+    days are averaged together: each has its own line. */
+export function restingLine(days: readonly RestingDay[]): RestingPoint[] {
+  const week = new Map<number, RestingDay[]>()
+  const lastOf = new Map<number, ISODate>()
+  return [...days]
+    .sort((a, b) => (a.day < b.day ? -1 : 1))
+    .map(d => {
+      const since = addDays(d.day, 1 - RESTING_WEEK)
+      const own = [...(week.get(d.app) ?? []).filter(x => x.day >= since), d]
+      week.set(d.app, own)
+      if (own.length < RESTING_LEAST) return { ...d, line: null, hole: false }
+      const last = lastOf.get(d.app)
+      lastOf.set(d.app, d.day)
+      return {
+        ...d,
+        line: own.reduce((n, x) => n + x.bpm, 0) / own.length,
+        hole: last !== undefined && daysBetween(last, d.day) > RESTING_WEEK
+      }
+    })
+}
+
 /* --------------------------------------------------------------------------- weeks and months ---- */
 
 /** A day as the server counts it. A day without any reading is left out, not 0. */
