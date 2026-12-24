@@ -8,17 +8,22 @@
 //     ('import');
 //   - typed in by hand on the day sheet or in History ('manual').
 //
+// A walk is the exception: another app's walk is never added by itself, only offered on Home
+// (lib/walks.ts, docs/design/WALKS.md).
+//
 // They show in History and the month calendar, they load the muscles they use in the recovery
 // model (lib/recovery.ts `activities`).
 //
 // Stored one entry per session, keyed by its id, like recovery sessions:
 //
 //   S.activities = { '<id>': { d: '2026-11-06', sport: 'run', min: 42, km?: 8.1, at?: ms, title?: '…',
+//                              kcal?: 120, kcalWithRest?: 170 (one of the two, from a watch),
 //                              src: 'hc' | 'ah' | 'import' | 'manual' | 'or', _ts }, … }
 //
 // A removal is a stamped empty entry (`{ _ts }`), never a deleted key, so it syncs. An entry that
 // came from the health store keeps its id (derived from the store's own id), so reading it again
-// never makes a second one, and a removed one is never brought back (the stamp stays).
+// never makes a second one, and a removed one is never brought back (the stamp stays). A walk that was
+// refused or removed also keeps when it was: `{ at, end, no: true, _ts }`, which reads as no activity.
 import { NOTE_MAX } from '@forklift/core/history'
 import { hashId } from '@forklift/core/weigh-ins'
 import type { State } from '@forklift/core/model'
@@ -26,6 +31,7 @@ import { DAY_MS, dayOf, isDay, noonOf } from '@forklift/core/time'
 
 export const SPORTS = [
   'run',
+  'walk',
   'ride',
   'swim',
   'hike',
@@ -46,6 +52,7 @@ type Maybe<T> = T | null | undefined
 type Tr = (s: string, ...args: unknown[]) => string
 export const SPORT_LABEL: Record<Sport, string> = {
   run: 'Run',
+  walk: 'Walk',
   ride: 'Ride',
   swim: 'Swim',
   hike: 'Hike',
@@ -62,6 +69,7 @@ export const SPORT_LABEL: Record<Sport, string> = {
 }
 export const SPORT_ICON: Record<Sport, string> = {
   run: 'figureRun',
+  walk: 'figureWalk',
   ride: 'bike',
   swim: 'swim',
   hike: 'tree',
@@ -91,6 +99,8 @@ const TITLE_MAX = 80
 // per muscle, like a workout.
 export const SPORT_LOAD: Record<Sport, { sets: number; muscles: Record<string, number> }> = {
   run: { sets: 3, muscles: { calves: 0.8, quadriceps: 0.6, hamstring: 0.5, gluteal: 0.5, 'hip-flexors': 0.3 } },
+  // Nothing: a walk a day would keep the legs from ever reading as rested, and "last trained" on yesterday.
+  walk: { sets: 0, muscles: {} },
   ride: { sets: 2.5, muscles: { quadriceps: 0.9, gluteal: 0.5, hamstring: 0.3, calves: 0.3 } },
   swim: { sets: 2, muscles: { lats: 0.7, 'front-delts': 0.4, 'side-delts': 0.3, triceps: 0.3, 'upper-back': 0.3 } },
   hike: { sets: 1.5, muscles: { quadriceps: 0.6, gluteal: 0.6, calves: 0.5, hamstring: 0.3 } },
@@ -131,10 +141,19 @@ export interface Activity {
   at?: number
   title?: string
   note?: string
+  /** What the watch estimates was burned above rest. */
+  kcal?: number
+  /** The same with the energy of resting in it, where the part above rest is not known. Never both. */
+  kcalWithRest?: number
   src: ActivitySource
 }
 /** One in the list, with its id and when it was written. */
 export type ListedActivity = Activity & { id: string; _ts: number }
+
+const kcalOf = (v: unknown): number => {
+  const n = Math.round(Number(v))
+  return n > 0 && n < 20000 ? n : 0
+}
 
 /** One stored entry read back: { d, sport, min, km?, at?, title?, src } or null for a cleared or broken one. */
 export function readActivity(entry: unknown): Activity | null {
@@ -146,6 +165,8 @@ export function readActivity(entry: unknown): Activity | null {
   const at = Number(entry.at)
   const title = typeof entry.title === 'string' ? entry.title.trim().slice(0, TITLE_MAX) : ''
   const note = typeof entry.note === 'string' ? entry.note.trim().slice(0, NOTE_MAX) : ''
+  const kcal = kcalOf(entry.kcal)
+  const kcalWithRest = kcal ? 0 : kcalOf(entry.kcalWithRest)
   return {
     d: entry.d,
     sport,
@@ -154,8 +175,29 @@ export function readActivity(entry: unknown): Activity | null {
     ...(at > 0 ? { at } : {}),
     ...(title ? { title } : {}),
     ...(note ? { note } : {}),
+    ...(kcal ? { kcal } : {}),
+    ...(kcalWithRest ? { kcalWithRest } : {}),
     src: isSource(entry.src) ? entry.src : 'manual'
   }
+}
+
+// One walk that two phones added while they knew it with another start, from two apps: only the longer one counts.
+function withoutDoubleWalks(list: ListedActivity[]): ListedActivity[] {
+  const walks = list.flatMap(a => {
+    const span = a.id === (a.at && walkId(a.at)) ? spanOf(a) : null
+    return span ? [{ id: a.id, ...span }] : []
+  })
+  if (walks.length < 2) return list
+  walks.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
+  const double = new Set<string>()
+  let last = walks[0]
+  for (const w of walks.slice(1)) {
+    const same = last && sameTime(last, w) ? last : null
+    const longer = same && same.end - same.at >= w.end - w.at ? same : w
+    if (same) double.add(longer === same ? w.id : same.id)
+    last = longer
+  }
+  return double.size ? list.filter(a => !double.has(a.id)) : list
 }
 
 /** Every activity, newest day first, as { id, d, sport, min, … }. */
@@ -166,7 +208,9 @@ export function activitiesOf(S: Maybe<Partial<State>>): ListedActivity[] {
     const a = readActivity(e)
     if (a) out.push({ id, ...a, _ts: Number((e as { _ts?: unknown })._ts) || 0 })
   }
-  return out.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (b.at || 0) - (a.at || 0) || b._ts - a._ts))
+  return withoutDoubleWalks(out).sort((a, b) =>
+    a.d < b.d ? 1 : a.d > b.d ? -1 : (b.at || 0) - (a.at || 0) || b._ts - a._ts
+  )
 }
 
 /** The activities on `iso`. */
@@ -176,9 +220,27 @@ export const activitiesOn = (S: Maybe<Partial<State>>, iso: string): ListedActiv
 /** The days that hold one, as a Set of ISO dates. */
 export const activityDays = (S: Maybe<Partial<State>>): Set<string> => new Set(activitiesOf(S).map(a => a.d))
 
+/** The id a walk from the health store is kept under, by its start: the same on every phone (lib/walks.ts). */
+export const walkId = (start: number): string => 'hc' + hashId('walk|' + start)
+
+export interface Span {
+  at: number
+  end: number
+}
+// A walk ends some minutes after one has arrived, and the next thing has begun by then.
+const TOUCH_MS = 5 * 60e3
+/** Whether two spans are of the same time, and don't only touch. */
+export const sameTime = (a: Span, b: Span): boolean => Math.min(a.end, b.end) - Math.max(a.at, b.at) > TOUCH_MS
+
+/** When a stored activity was, for one whose start is known. */
+export function spanOf(a: Activity | null): Span | null {
+  return a?.at ? { at: a.at, end: a.at + a.min * 60e3 } : null
+}
+
 /**
  * S.activities with `id` set to `activity`, stamped `now`. Null (or an unusable one) clears it with
- * a stamped empty entry, so the removal syncs.
+ * a stamped empty entry, so the removal syncs. A walk another app noticed leaves its time behind, so
+ * that it isn't offered again under another id (lib/walks.ts).
  */
 export function withActivity(
   map: unknown,
@@ -186,13 +248,23 @@ export function withActivity(
   activity: unknown,
   now: number = Date.now()
 ): Record<string, unknown> {
+  const all = isMap(map) ? map : {}
   const clean = activity ? readActivity(activity) : null
-  return { ...(isMap(map) ? map : {}), [String(id)]: clean ? { ...clean, _ts: now } : { _ts: now } }
+  const had = clean ? null : spanOf(readActivity(all[String(id)]))
+  const gone = had && id === walkId(had.at) ? had : null
+  const entry = clean ? { ...clean, _ts: now } : gone ? { ...gone, no: true, _ts: now } : { _ts: now }
+  return { ...all, [String(id)]: entry }
 }
 
 /** What a row calls it: its own title when it came with one, else the sport. */
 export const activityName = (a: Maybe<{ title?: string; sport?: unknown }>, tr: Tr = s => s): string =>
   a?.title ? a.title : tr(isSport(a?.sport) ? SPORT_LABEL[a.sport] : SPORT_LABEL.other)
+
+/** The watch's calories in words, or null without any: an estimate, and whether resting is in it. */
+export function kcalText(a: Maybe<{ kcal?: number; kcalWithRest?: number }>, tr: Tr = s => s): string | null {
+  if (a?.kcal) return tr('about {0} kcal above rest', a.kcal)
+  return a?.kcalWithRest ? tr('about {0} kcal, rest included', a.kcalWithRest) : null
+}
 
 /** Minutes, sessions and km per sport in the days [from, to], for a month or a report line. */
 export interface SportTotal {
@@ -247,6 +319,7 @@ export function activityStimuli(
     if (!(ts <= now) || now - ts > windowMs) continue
     const load = SPORT_LOAD[a.sport] || SPORT_LOAD.other
     const scale = (load.sets * a.min) / 30
+    if (!load.sets) continue
     const sets: Record<string, number> = {}
     for (const [slug, w] of Object.entries(load.muscles)) sets[slug] = scale * w
     out.push({ timestamp: ts, sets })
@@ -259,7 +332,7 @@ export function activityStimuli(
 // The names the native readWorkouts answer with (HealthConnectPlugin.java
 // sportName): the sports above, plus three that are not activities. 'strength' and 'gym' (an
 // elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where ForkLift
-// logs them itself; 'walk' would bring every stroll a watch noticed.
+// logs them itself; 'walk' would bring every stroll a watch noticed, so Home asks (lib/walks.ts).
 export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
 
 // ForkLift's own records in the hub: never read back as activities.
@@ -358,12 +431,16 @@ export function mergeHealthActivities(
 ): string[] {
   const map: Record<string, unknown> = isMap(S.activities) ? S.activities : {}
   const added: string[] = [],
-    starts = startsBySport(map)
+    starts = startsBySport(map),
+    walks = activitiesOf(S).flatMap(a => (a.sport === 'walk' && a.src === src ? (spanOf(a) ?? []) : []))
   for (const rec of Array.isArray(records) ? (records as HealthRecord[]) : []) {
     const a = activityFromHealth(rec, S, src, now)
     if (!a) continue
     const id = healthActivityId(rec, src)
     if (Object.hasOwn(map, id) || sameSession(starts, a)) continue
+    // A walk that was added is that time's answer, also when another app calls it a hike later.
+    const span = spanOf(a)
+    if (span && walks.some(w => sameTime(w, span))) continue
     map[id] = { ...a, _ts: now }
     added.push(id)
   }
