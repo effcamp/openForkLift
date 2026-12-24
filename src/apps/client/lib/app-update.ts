@@ -26,6 +26,15 @@ const CHECK_EVERY = 3 * HOUR
 /** At most one silent install a day: a little less, so it does not creep later every day. */
 const INSTALL_EVERY = 20 * HOUR
 
+/** How long a look may take: a dead network never answers. Less when something waits to be installed,
+ *  because whoever taps Install then gets that. */
+const LOOK_MS = 30000
+const LOOK_READY_MS = 6000
+/** Opening Settings, About looks too, but not again this soon. */
+const LOOK_AGAIN = 60000
+/** Android closes the app within seconds. After this long it never answered: its question was left open. */
+const INSTALL_MS = 120000
+
 /** A release's android.json: the app that goes with that server version. */
 export interface AppRelease {
   version: string
@@ -41,6 +50,8 @@ interface PhoneState {
   updatedAt: number
   /** The downloaded version that waits to be installed, or 0. */
   ready: number
+  /** The same as people know it ("0.9.0"). */
+  readyVersion?: string
   /** Android would not install that one without asking. */
   refused: boolean
   /** Android lets ForkLift install apps. */
@@ -61,13 +72,13 @@ interface AppUpdatePlugin {
 export interface AppUpdateState {
   /** This build updates itself. */
   on: boolean
-  /** The newer app the server goes with, once found. */
-  release: AppRelease | null
+  /** The newest app there is for this phone: the one the server goes with, or the one that waits here. */
+  release: Pick<AppRelease, 'version' | 'versionCode'> | null
   step: 'idle' | 'checking' | 'downloading' | 'installing'
   /** 0 to 1 while downloading. */
   progress: number
-  /** It is on the phone, checked. */
-  ready: boolean
+  /** The version that is on the phone, checked. It can be an older one than `release`. */
+  ready: string | null
   /** Android will not put it in silently: somebody has to tap. */
   needsTap: boolean
   /** The server's version, as it last said. */
@@ -78,7 +89,7 @@ const IDLE: AppUpdateState = {
   release: null,
   step: 'idle',
   progress: 0,
-  ready: false,
+  ready: null,
   needsTap: false,
   server: null
 }
@@ -100,12 +111,36 @@ export const notBefore = (updatedAt: number, syncWaits: boolean): number => (syn
 
 let plugin: AppUpdatePlugin | null = null
 let checkedAt = 0
+let triedAt = 0
 let running: Promise<boolean> | null = null
+let tapped: Promise<void> | null = null
 // Update was tapped, and Android's page with the switch is open: carry on when it is on.
 let afterAllow = false
 
+/** A workout is open, or a rest runs. */
+const busy = () => !!useStore.getState().S.active || !!useUI.getState().timer
 const syncWaits = () => useStore.getState().sync.lastError?.code === 'app-old'
 const toast = (m: string) => useUI.getState().toast(m)
+
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('no answer in time')), ms)
+  })
+  return Promise.race([work, late]).finally(() => clearTimeout(timer))
+}
+
+/** What there is to install, from what the phone has and what a look found. A server that names an older
+ *  app than the one that waits changes nothing. */
+function show(phone: PhoneState, found: AppRelease | null): void {
+  const waits = phone.ready ? { version: phone.readyVersion ?? '', versionCode: phone.ready } : null
+  const release = found && found.versionCode >= phone.ready ? found : waits
+  set({
+    release,
+    ready: release?.versionCode === phone.ready ? release.version : (waits?.version ?? null),
+    needsTap: !phone.allowed || phone.refused
+  })
+}
 
 async function look(phone: PhoneState): Promise<AppRelease | null> {
   const { version } = await api<{ version?: unknown }>('/api/health')
@@ -120,31 +155,34 @@ async function look(phone: PhoneState): Promise<AppRelease | null> {
 
 async function update(byHand: boolean): Promise<boolean> {
   if (!plugin) return false
-  set({ step: 'checking' })
+  triedAt = Date.now()
+  // A look nobody asked for leaves an update that is known as it stands, with its button.
+  if (byHand || !useAppUpdate.getState().release) set({ step: 'checking' })
   try {
     let phone = await plugin.state()
-    const release = await look(phone)
+    const release = await within(phone.ready ? LOOK_READY_MS : LOOK_MS, look(phone))
     checkedAt = Date.now()
-    set({ release, ready: false, needsTap: false })
-    if (!release) return true
-    if (phone.ready !== release.versionCode && (byHand || !phone.metered)) {
+    show(phone, release)
+    if (release && release.versionCode > phone.ready && (byHand || !phone.metered)) {
       set({ step: 'downloading', progress: 0 })
       // Past the WebView, like nativeFetch: the network log shows it.
       logRequest(release.url, { via: 'native' })
       await plugin.download({ url: release.url, sha256: release.sha256, versionCode: release.versionCode })
       phone = await plugin.state()
+      show(phone, release)
     }
-    const ready = phone.ready === release.versionCode
-    set({ ready, needsTap: !phone.allowed || (ready && phone.refused) })
     await plan(phone)
     return true
   } finally {
-    set({ step: 'idle' })
+    // Not over an install that was started meanwhile (back from Android's switch).
+    if (useAppUpdate.getState().step !== 'installing') set({ step: 'idle' })
   }
 }
 
-/** Looks for a newer app and downloads it; true when it could look. One at a time. */
+/** Looks for a newer app and downloads it; true when it could. One at a time. */
 export function checkForUpdate(byHand = false): Promise<boolean> {
+  // Android is about to close the app.
+  if (useAppUpdate.getState().step === 'installing') return Promise.resolve(false)
   running ??= update(byHand)
     .catch((e: unknown) => {
       note(`app update: ${errorText(e)}`)
@@ -156,18 +194,23 @@ export function checkForUpdate(byHand = false): Promise<boolean> {
   return running
 }
 
+/** Settings, About was opened: it names the newest version. Mobile data is left alone. */
+export function lookOnOpen(): void {
+  if (plugin && Date.now() - triedAt > LOOK_AGAIN) void checkForUpdate()
+}
+
 // Whether the app may be replaced while nobody looks, kept by the phone (AppUpdate.plan).
 async function plan(phone?: PhoneState): Promise<void> {
   if (!plugin) return
   const { updatedAt } = phone ?? (await plugin.state())
-  const busy = !!useStore.getState().S.active || !!useUI.getState().timer
-  await plugin.plan({ allowed: !busy, notBefore: notBefore(updatedAt, syncWaits()) })
+  await plugin.plan({ allowed: !busy(), notBefore: notBefore(updatedAt, syncWaits()) })
 }
 
-/** Looks for a newer app and downloads it, without installing it; true when one is ready. Says so when
- *  there is none. */
+/** Looks for a newer app and downloads it, without installing it; true when one is ready, which is the one
+ *  from before when there was no getting a newer one. Says so when there is none. */
 export async function downloadUpdate(): Promise<boolean> {
   if (!plugin) return false
+  if (useAppUpdate.getState().step === 'idle') set({ step: 'checking' })
   // A check that is running may have left the download out (mobile data): it is asked for now.
   await running
   const looked = await checkForUpdate(true)
@@ -181,12 +224,26 @@ export async function downloadUpdate(): Promise<boolean> {
     return false
   }
   if (!ready) toast(t('The update could not be downloaded. Try again later.'))
-  return ready
+  return !!ready
 }
 
-/** "Install": puts in the one that is ready. Android closes the app for that, and may first want to
- *  know whether ForkLift may install apps. */
-export async function installUpdate(): Promise<void> {
+/** "Install" in Settings, and "Update" on Home and on the paused-sync line: puts in the newest there is, in
+ *  one tap. A second tap meanwhile changes nothing. */
+export function updateNow(): Promise<void> {
+  if (useAppUpdate.getState().step === 'installing') return Promise.resolve()
+  if (tapped) return tapped
+  const wasBusy = busy()
+  tapped = downloadUpdate()
+    // A workout that was started during the download is not cut off: the update waits.
+    .then(ready => (ready && (wasBusy || !busy()) ? installReady() : undefined))
+    .finally(() => {
+      tapped = null
+    })
+  return tapped
+}
+
+// Android closes the app for it, and may first want to know whether ForkLift may install apps.
+async function installReady(): Promise<void> {
   if (!plugin) return
   if (!(await plugin.state()).allowed) {
     afterAllow = true
@@ -199,16 +256,14 @@ export async function installUpdate(): Promise<void> {
   await install()
 }
 
-/** "Update" on Home and on the paused-sync line: both in one tap. */
-export async function updateNow(): Promise<void> {
-  if (await downloadUpdate()) await installUpdate()
-}
-
 async function install(): Promise<void> {
   if (!plugin) return
   set({ step: 'installing' })
   try {
     await plugin.install()
+    setTimeout(() => {
+      if (useAppUpdate.getState().step === 'installing') set({ step: 'idle' })
+    }, INSTALL_MS)
   } catch {
     set({ step: 'idle' })
     toast(t('The update could not be installed.'))
@@ -241,6 +296,11 @@ export async function startAppUpdates(): Promise<void> {
     set({ step: 'idle', needsTap: true })
     if (asked && !cancelled) toast(t('Android did not install the update.'))
   })
+  // One from an earlier start may wait: it can go in without a network too.
+  await p.state().then(
+    phone => show(phone, null),
+    () => {}
+  )
 
   // After the first sync of this start: the server is there and knows this phone (lastSynced alone is
   // kept from the last start, when there is no server to ask yet). And at once when the server says
@@ -257,11 +317,11 @@ export async function startAppUpdates(): Promise<void> {
     }
     old = tooOld
   }
-  let busy: boolean | null = null
+  let was: boolean | null = null
   const onBusy = () => {
-    const now = !!useStore.getState().S.active || !!useUI.getState().timer
-    if (now === busy) return
-    busy = now
+    const now = busy()
+    if (now === was) return
+    was = now
     plan().catch(() => {})
   }
   useStore.subscribe(() => {

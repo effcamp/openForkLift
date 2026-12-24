@@ -21,7 +21,8 @@ import java.util.concurrent.Executors;
 @CapacitorPlugin(name = "AppUpdate")
 public class AppUpdatePlugin extends Plugin {
     private static WeakReference<AppUpdatePlugin> live = new WeakReference<>(null);
-    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    /** One download or install at a time, also when Android makes the screen, and this with it, anew. */
+    private static final ExecutorService work = Executors.newSingleThreadExecutor();
 
     @Override
     public void load() {
@@ -39,6 +40,7 @@ public class AppUpdatePlugin extends Plugin {
         ret.put("versionCode", AppUpdate.codeOf(info));
         ret.put("updatedAt", info.lastUpdateTime);
         ret.put("ready", ready);
+        if (ready > 0) ret.put("readyVersion", AppUpdate.prefs(ctx).getString("readyVersion", ""));
         ret.put("refused", ready > 0 && AppUpdate.prefs(ctx).getLong("refused", 0) == ready);
         ret.put("allowed", ctx.getPackageManager().canRequestPackageInstalls());
         ret.put("metered", net == null || net.isActiveNetworkMetered());
@@ -80,7 +82,6 @@ public class AppUpdatePlugin extends Plugin {
     public void install(PluginCall call) {
         work.execute(() -> {
             try {
-                if (AppUpdate.ready(getContext()) == 0) throw new IllegalStateException("nothing to install");
                 AppUpdate.install(getContext(), true);
                 call.resolve();
             } catch (Exception e) {
