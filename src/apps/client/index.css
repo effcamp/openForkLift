@@ -3341,6 +3341,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card h2 .dim{text-transform:none;letter-spacing:0}
 .stats-list-h{margin-bottom:10px}
 .stats-links{margin-bottom:12px}
+/* the way to everything the scale says, at the foot of the body weight card */
+.bw-scale{margin:6px -16px -10px;padding-inline:16px;width:calc(100% + 32px)}
 .effort-card h4.sec{margin:16px 0 6px;padding:0}
 /* A phone under 360px: three cells of about 90px; the figure a step smaller so "-1.6 kg" stays on
    one line (it broke as "-1.6 / kg" at 320). */

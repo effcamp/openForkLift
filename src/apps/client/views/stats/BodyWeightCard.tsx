@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useWeighIns } from '../../store/gym-records.ts'
 import { fmtNum } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
@@ -7,7 +8,8 @@ import LineChart from '../../components/LineChart.tsx'
 import WeightRate from '../../components/WeightRate.tsx'
 import { weightTrendPoints } from '../../lib/weight-trend.ts'
 import { weighInAt } from '@forklift/core/bodyweight'
-import { Button, Segmented } from '../../components/ui.tsx'
+import { Button, Row, Segmented } from '../../components/ui.tsx'
+import { scaleGlance } from '../../lib/scale-course.ts'
 import type { State } from '@forklift/core/model'
 import { rangeOptions, type WeighIn } from './common.ts'
 import { DAY_MS } from '@forklift/core/time'
@@ -15,6 +17,9 @@ import { DAY_MS } from '@forklift/core/time'
 /** The range is the page's, so folding the card does not lose it. */
 export function BodyWeightCard({ S, range, setRange }: { S: State; range: number; setRange: (days: number) => void }) {
   const weighIns = useWeighIns() as WeighIn[]
+  const nav = useNavigate()
+  const { bodyweight, bodyComp, bwDaily } = S
+  const glance = useMemo(() => scaleGlance({ bodyweight, bodyComp, bwDaily }), [bodyweight, bodyComp, bwDaily])
   const now = Date.now()
   const bwPts = weighIns
     .filter(b => range === 0 || weighInAt(b) > now - range * DAY_MS)
@@ -58,6 +63,15 @@ export function BodyWeightCard({ S, range, setRange }: { S: State; range: number
             {t('All weigh-ins')}
           </Button>
         </div>
+      )}
+      {glance !== null && (
+        <Row
+          className="bw-scale"
+          title={t('Everything from your scale')}
+          subtitle={glance || undefined}
+          accessory="chevron"
+          onClick={() => void nav('/stats/scale')}
+        />
       )}
     </div>
   )

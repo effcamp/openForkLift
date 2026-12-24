@@ -43,6 +43,10 @@ export interface LineChartProps {
   yHint?: { hi?: string } | null
   tickPrefix?: string
   ariaLabel?: string | null
+  /** The smallest span the scale may show, in the points' unit. */
+  least?: number
+  /** A moment from which the values are not to be compared with those before, and what begins there. */
+  cut?: { t: number; label: string } | null
 }
 
 interface Tick {
@@ -126,6 +130,8 @@ export function axisValues(min: number, max: number): number[] {
 //   the y axis spans every series. A `label` names that line to a screen reader.
 //   right draws a second line with a scale and unit of its own, ticks on the right edge (body fat
 //   beside body weight). Without points in it the chart is drawn as if it was not given.
+//   least keeps the scale from zooming in on next to nothing, so a small wobble is not drawn as a cliff.
+//   cut draws an upright line where the values begin to come from somewhere else.
 //   ariaLabel names the whole chart out loud (role="img"), the way StackBar names its bar. Without
 //   it the chart is shapes and axis ticks: the numbers only come out of a hover, which needs a
 //   pointer. Same prop name and same reading as StackBar, so the two chart kinds say themselves
@@ -153,8 +159,9 @@ function geometry(o: {
   right: RightLine | null
   trend: ChartPoint[] | null
   yHint: { hi?: string } | null
+  least: number
 }) {
-  const { points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix } = o
+  const { points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix, least } = o
   const H = h
   const rightPts = right?.points ?? []
   const P = padding(axes, tickPrefix, rightPts.length > 0, !!yHint?.hi)
@@ -166,7 +173,7 @@ function geometry(o: {
   const ys = multi ? lines.flatMap(s => s.points.map(p => p.y)) : [...pts, ...(smooth ?? [])].map(p => p.y)
   for (const p of pts) if (p.e) ys.push(p.y - p.e, p.y + p.e)
   if (goal != null && isFinite(goal)) ys.push(goal)
-  const [ymin, ymax] = paddedRange(ys)
+  const [ymin, ymax] = paddedRange(ys, least)
   const t0 = first.t,
     t1 = (pts[pts.length - 1] ?? first).t || t0 + 1
   const X = (t: number) => (t1 === t0 ? (P.l + W - P.r) / 2 : P.l + ((t - t0) / (t1 - t0)) * (W - P.l - P.r))
@@ -187,7 +194,7 @@ function geometry(o: {
 }
 
 // The month ticks along the bottom: a month each, or start, middle and end on a short span.
-function timeTicks(t0: number, t1: number, single: boolean): Tick[] {
+export function timeTicks(t0: number, t1: number, single: boolean): Tick[] {
   const ticks: Tick[] = []
   if (!isInstant(t0) || !isInstant(t1)) return ticks
   const monthOf = (day: string) => t(MONTHS[+day.slice(5, 7) - 1] ?? '')
@@ -456,6 +463,27 @@ function GoalLine({ g, goal }: { g: Geo; goal: number }) {
   )
 }
 
+// Where the values begin to come from somewhere else.
+function CutLine({ g, cut }: { g: Geo; cut: { t: number; label: string } }) {
+  const { P, H, X } = g
+  const x = X(cut.t)
+  const late = x > W / 2
+  return (
+    <>
+      <line className="ccut" x1={x} y1={P.t} x2={x} y2={H - P.b} stroke="var(--label-2)" strokeDasharray="2 3" />
+      <text
+        x={late ? x - 4 : x + 4}
+        y={P.t + 8}
+        textAnchor={late ? 'end' : 'start'}
+        fontSize="9.5"
+        fill="var(--label-2)"
+      >
+        {cut.label}
+      </text>
+    </>
+  )
+}
+
 // The second line, on its own scale.
 function RightPolyline({ g, right }: { g: Geo; right: RightLine }) {
   const { X, YR, rightPts } = g
@@ -685,13 +713,15 @@ function chartDefaults({
   trend = null,
   yHint = null,
   tickPrefix = '',
-  ariaLabel = null
+  ariaLabel = null,
+  least = 0,
+  cut = null
 }: LineChartProps) {
-  return { points, h, unit, color, axes, goal, invert, series, right, trend, yHint, tickPrefix, ariaLabel }
+  return { points, h, unit, color, axes, goal, invert, series, right, trend, yHint, tickPrefix, ariaLabel, least, cut }
 }
 
 export default function LineChart(props: LineChartProps) {
-  const { points, h, unit, color, axes, goal, invert, series, right, trend, yHint, tickPrefix, ariaLabel } =
+  const { points, h, unit, color, axes, goal, invert, series, right, trend, yHint, tickPrefix, ariaLabel, least, cut } =
     chartDefaults(props)
   const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -707,7 +737,7 @@ export default function LineChart(props: LineChartProps) {
 
   const first = points?.[0]
   if (!points || !first) return <div className="empty small">{t('No data yet')}</div>
-  const g = geometry({ points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix })
+  const g = geometry({ points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix, least })
   const { H, multi } = g
   const gridlines = axes ? gridLines(g, right, tickPrefix) : []
   const gid = 'g' + Math.round(g.t0 % 1e7) + '_' + H
@@ -760,6 +790,7 @@ export default function LineChart(props: LineChartProps) {
           </text>
         )}
         {goal != null && isFinite(goal) && <GoalLine g={g} goal={goal} />}
+        {cut && cut.t >= g.t0 && cut.t <= g.t1 && <CutLine g={g} cut={cut} />}
         {right && g.rightPts.length > 0 && <RightPolyline g={g} right={right} />}
         {multi ? (
           <SeriesLines g={g} />
