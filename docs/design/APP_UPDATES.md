@@ -36,8 +36,9 @@ the app does not close on someone who only wanted to look. *Update* on Home and 
 does both at once.
 
 *Install update* and *Update* put in the newest (#600): the tap looks first, downloads a newer version if
-there is one, and installs it. When the look gets no answer (6 seconds when an update waits) or the
-download fails, the one that waits goes in.
+there is one, and installs it. The one that waits goes in when the look gets no answer in 6 seconds (12 when
+the app was already looking), or when the download fails or takes over 3 minutes. A workout started during
+the download is not cut off: the update then goes in later, by itself or on the next tap.
 
 ## What Android asks
 

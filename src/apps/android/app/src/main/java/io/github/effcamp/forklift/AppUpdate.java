@@ -11,6 +11,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.SystemClock;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -33,6 +34,9 @@ final class AppUpdate {
     /** How long the app has to be out of sight before it may be replaced: the camera, another app or
      *  a look at a message is no reason to lose the screen someone was on. */
     static final long AWAY_MS = 15 * 60_000L;
+    /** A download that takes longer gives way to an older version that waits: whoever tapped Install then
+     *  gets that one. With nothing waiting it may take as long as it needs. */
+    private static final long SLOW_MS = 3 * 60_000L;
 
     /** The app's screen is in front (AppUpdatePlugin). False in a process started for the job alone. */
     static volatile boolean visible = false;
@@ -103,6 +107,8 @@ final class AppUpdate {
         File dir = folder(ctx);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no folder");
         File part = new File(dir, "app.part");
+        boolean waits = ready(ctx) > 0;
+        long start = SystemClock.elapsedRealtime();
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         try {
             c.setConnectTimeout(30_000);
@@ -114,6 +120,7 @@ final class AppUpdate {
                 byte[] buf = new byte[64 * 1024];
                 long done = 0, said = 0;
                 for (int n; (n = in.read(buf)) > 0; ) {
+                    if (waits && SystemClock.elapsedRealtime() - start > SLOW_MS) throw new IOException("too slow");
                     out.write(buf, 0, n);
                     digest.update(buf, 0, n);
                     done += n;

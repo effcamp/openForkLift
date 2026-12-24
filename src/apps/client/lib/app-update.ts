@@ -32,6 +32,8 @@ const LOOK_MS = 30000
 const LOOK_READY_MS = 6000
 /** Opening Settings, About looks too, but not again this soon. */
 const LOOK_AGAIN = 60000
+/** Android closes the app within seconds. After this long it never answered: its question was left open. */
+const INSTALL_MS = 120000
 
 /** A release's android.json: the app that goes with that server version. */
 export interface AppRelease {
@@ -115,6 +117,8 @@ let tapped: Promise<void> | null = null
 // Update was tapped, and Android's page with the switch is open: carry on when it is on.
 let afterAllow = false
 
+/** A workout is open, or a rest runs. */
+const busy = () => !!useStore.getState().S.active || !!useUI.getState().timer
 const syncWaits = () => useStore.getState().sync.lastError?.code === 'app-old'
 const toast = (m: string) => useUI.getState().toast(m)
 
@@ -199,8 +203,7 @@ export function lookOnOpen(): void {
 async function plan(phone?: PhoneState): Promise<void> {
   if (!plugin) return
   const { updatedAt } = phone ?? (await plugin.state())
-  const busy = !!useStore.getState().S.active || !!useUI.getState().timer
-  await plugin.plan({ allowed: !busy, notBefore: notBefore(updatedAt, syncWaits()) })
+  await plugin.plan({ allowed: !busy(), notBefore: notBefore(updatedAt, syncWaits()) })
 }
 
 /** Looks for a newer app and downloads it, without installing it; true when one is ready, which is the one
@@ -228,8 +231,11 @@ export async function downloadUpdate(): Promise<boolean> {
  *  one tap. A second tap meanwhile changes nothing. */
 export function updateNow(): Promise<void> {
   if (useAppUpdate.getState().step === 'installing') return Promise.resolve()
-  tapped ??= downloadUpdate()
-    .then(ready => (ready ? installReady() : undefined))
+  if (tapped) return tapped
+  const wasBusy = busy()
+  tapped = downloadUpdate()
+    // A workout that was started during the download is not cut off: the update waits.
+    .then(ready => (ready && (wasBusy || !busy()) ? installReady() : undefined))
     .finally(() => {
       tapped = null
     })
@@ -255,6 +261,9 @@ async function install(): Promise<void> {
   set({ step: 'installing' })
   try {
     await plugin.install()
+    setTimeout(() => {
+      if (useAppUpdate.getState().step === 'installing') set({ step: 'idle' })
+    }, INSTALL_MS)
   } catch {
     set({ step: 'idle' })
     toast(t('The update could not be installed.'))
@@ -308,11 +317,11 @@ export async function startAppUpdates(): Promise<void> {
     }
     old = tooOld
   }
-  let busy: boolean | null = null
+  let was: boolean | null = null
   const onBusy = () => {
-    const now = !!useStore.getState().S.active || !!useUI.getState().timer
-    if (now === busy) return
-    busy = now
+    const now = busy()
+    if (now === was) return
+    was = now
     plan().catch(() => {})
   }
   useStore.subscribe(() => {

@@ -318,6 +318,28 @@ describe('an older version is ready, and a newer one is out', () => {
     expect(calls).toEqual(['download', 'install'])
   })
 
+  it('leaves a workout alone that was started during the download', async () => {
+    const m = await oneReady()
+    const tap = m.updateNow()
+    app.S = { active: { entries: [] } }
+    await tap
+    expect(calls).toEqual(['download'])
+    expect(m.useAppUpdate.getState()).toMatchObject({ step: 'idle', ready: '0.9.1' })
+    await m.updateNow() // asked for in the workout
+    expect(calls).toEqual(['download', 'install'])
+  })
+
+  it('takes a tap again when Android never answered the install', async () => {
+    const m = await oneReady()
+    vi.useFakeTimers()
+    await m.updateNow()
+    expect(m.useAppUpdate.getState().step).toBe('installing')
+    await vi.advanceTimersByTimeAsync(121000)
+    expect(m.useAppUpdate.getState().step).toBe('idle')
+    await m.updateNow()
+    expect(installed).toEqual([9001, 9001])
+  })
+
   it('looks when the page opens, not again within a minute, and leaves mobile data alone', async () => {
     const m = await oneReady()
     phone.metered = true
