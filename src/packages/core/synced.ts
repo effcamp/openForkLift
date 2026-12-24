@@ -3,7 +3,8 @@
    and the defaults, the basic checks, the order of a list, what a backup or a sign-in brings along and what an API token
    may read all follow from it.
 
-   A new one takes two places: its line here and its type in model.ts.
+   A new one takes two places: its line here and its type in model.ts. A map whose values are no objects takes a third, their
+   shape in the app's lib/saved-data.ts (MAP_SCHEMAS), which doesn't compile without it.
 
      injuries:  { list: true, token: 'workouts' },   items { id, ... }, in the order the app keeps them
      exMoods:   { map: true, token: 'none' },        values by key, each with `_ts` when it is an object
@@ -74,6 +75,9 @@ export const PROFILE = {
   routines: { list: 'routine', token: 'plans' },
   week: { setting: {}, token: 'plans', join: 'plan' },
   dayPlan: { setting: {}, token: 'plans', join: 'plan' },
+  // Beside a day of `dayPlan` that names a routine of the loop: { '<iso>:<routine id>': ms }, from when a workout counts
+  // for it (day-plans.ts).
+  planSince: { map: true, token: 'plans', kept: 'app' },
   // A note per day off (#261): { [iso]: { tag, text, _ts } } (day-notes.ts). A noted day is
   // excused from the missed-day nudge; each day is a record of its own.
   dayNotes: { map: 'day_note', token: 'notes' },

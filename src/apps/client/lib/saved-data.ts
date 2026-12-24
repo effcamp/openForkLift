@@ -18,7 +18,7 @@
    The types at the end tie these schemas to types/model.ts instead. */
 import * as z from 'zod/mini'
 import { itemsOf, listOf, namesIn, placeOf } from './profile-records.ts'
-import { declared, isList, isMany, isMapped } from '@forklift/core/synced'
+import { type PROFILE, declared, isList, isMany, isMapped } from '@forklift/core/synced'
 import type { TimedRecord } from './edit-list.ts'
 import type {
   CustomMeasurement,
@@ -30,6 +30,7 @@ import type {
   Rotation,
   Routine,
   SetRow,
+  State,
   Workout
 } from '@forklift/core/model'
 import type { StoredReading } from '@forklift/core/weigh-ins'
@@ -204,7 +205,7 @@ const listed = z.looseObject({ id })
 
 // One value of a map. Most are objects that say when they were written.
 const stamped = z.nullable(z.looseObject({ _ts: num }))
-const MAP_VALUES: Record<string, Schema> = {
+const MAP_SCHEMAS = {
   exNotes: z.nullable(z.string()),
   exShownName: z.nullable(z.string()),
   barWeights: z.nullable(z.number()),
@@ -220,10 +221,14 @@ const MAP_VALUES: Record<string, Schema> = {
       picked: z.array(z.string()),
       spots: z.record(z.string(), z.looseObject({ tries: z.optional(z.array(z.number())) }))
     })
-  )
+  ),
+  planSince: z.nullable(z.number())
 }
+const MAP_VALUES: Record<string, Schema> = MAP_SCHEMAS
 
-const queue = z.nullable(z.looseObject({ ids: z.array(z.string()) }))
+const queue = z.nullable(
+  z.looseObject({ ids: z.array(z.string()), from: z.optional(z.nullable(z.record(z.string(), num))) })
+)
 const rotation = z.nullable(z.looseObject({ sequence: z.array(z.string()) }))
 const customMeasurements = z.nullable(z.array(z.looseObject({ id: z.string(), name: text })))
 const SETTINGS: Record<string, Schema> = {
@@ -496,3 +501,15 @@ export const _fits: [
   Takes<typeof rotation, Rotation>,
   Takes<typeof customMeasurements, CustomMeasurement[]>
 ] = [true, true, true, true, true, true, true, true, true, true, true]
+
+/* And so does each value of every map that core/synced.ts declares: one that is no object needs a line in MAP_SCHEMAS, or the
+   app would throw it away at its next start. A map named here is one without it. */
+type Maps = { [K in keyof typeof PROFILE]: 'map' extends keyof (typeof PROFILE)[K] ? K : never }[keyof typeof PROFILE]
+type ValueOf<K> = K extends keyof State ? NonNullable<NonNullable<State[K]>[keyof NonNullable<State[K]>]> : never
+type Fits<K> = K extends keyof typeof MAP_SCHEMAS
+  ? Takes<(typeof MAP_SCHEMAS)[K], ValueOf<K>>
+  : [ValueOf<K>] extends [object] // TypeScript takes a number for `stamped`, whose fields may all be missing
+    ? Takes<typeof stamped, ValueOf<K>>
+    : false
+type Unfit = { [K in Maps]: Fits<K> extends true ? never : K }[Maps]
+export const _mapsFit: [Unfit] extends [never] ? true : Unfit = true

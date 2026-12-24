@@ -140,7 +140,7 @@ test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => 
 test('what each category covers is what it was before it was declared with the field', () => {
   const by = {
     workouts: ['workouts', 'exWeights', 'customEx', 'recoverySessions', 'activities'],
-    plans: ['sessionTargets', 'customEx', 'routines', 'week', 'dayPlan', 'queue', 'rotation', 'scheduleMode', 'programmes', 'programme', 'loadKind', 'plateUse', 'liftKind', 'barWeights'],
+    plans: ['sessionTargets', 'customEx', 'routines', 'week', 'dayPlan', 'planSince', 'queue', 'rotation', 'scheduleMode', 'programmes', 'programme', 'loadKind', 'plateUse', 'liftKind', 'barWeights'],
     bodyweight: ['bodyweight', 'targetW', 'rateGoal', 'heightCm', 'birthYear', 'sex'],
     measurements: ['measurements', 'customMeasurements', 'measureRounds', 'measurementEnabled', 'bodyComp', 'heightCm', 'birthYear', 'sex'],
     notes: ['dayNotes', 'exNotes', 'gymNotes', 'journalFolders'],

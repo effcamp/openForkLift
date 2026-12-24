@@ -18,6 +18,8 @@ import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { editCompletedSession } from '../lib/session-edit.ts'
 import { recordServer } from './record-server.test-helper.js'
+import { effectiveRoutineIds } from '@forklift/core/history'
+import { planDay } from '@forklift/core/day-plans'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const routine = id => ({ id, name: id, ex: [] })
@@ -316,5 +318,56 @@ describe('a rotation pass the other device\'s workout leaves complete', () => {
     expect(q.ids).toEqual(['a', 'b'])
     expect(q.startsOn).toBe('2026-09-12')
     expect(q.since).toBeGreaterThanOrEqual(now)
+  })
+})
+
+// #586: whether a planned day is done is read from the log on every device, and no sync takes a plan away.
+describe('a day planned for a routine of the loop', () => {
+  const now = Date.parse('2026-09-12T10:00:00') // a Saturday
+  const plan = {
+    routines: [routine('a'), routine('b'), routine('c')],
+    scheduleMode: 'rotation',
+    rotation: { id: 'rot', sequence: ['a', 'b', 'c'], label: '' },
+    queue: { ids: ['a', 'b', 'c'], since: now - 5 * 86400000, startsOn: '2026-09-07', label: '', rotationId: 'rot' },
+  }
+  const done = (id, rid, d) => ({ id, d, start: Date.parse(d + 'T18:00:00'), end: Date.parse(d + 'T19:00:00'), routineIds: [rid], routineId: rid, name: rid, entries: [] })
+  const on = iso => [useStore.getState().S, server.doc()].map(S => effectiveRoutineIds(S, iso, iso)[0])
+  let server
+  const start = async (S = {}) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(now)
+    server = recordServer(api, { ...clone(DEF), ...clone(plan), ...S })
+    await inStep(server)
+  }
+  const both = async () => {
+    await useStore.getState().pullState()
+    await vi.advanceTimersByTimeAsync(3000)
+  }
+
+  it.each(['that signs in afresh', 'that was away and hears of both at once'])(
+    'after an assistant logged the routine keeps its plan on a device %s', async which => {
+      const S = { ...clone(plan), workouts: [done('mw1', 'a', '2026-09-10')] }
+      planDay(S, '2026-09-14', 'a', '2026-09-12')
+      await start()
+      server.write({ ...server.doc(), ...S })
+      if (which === 'that signs in afresh') {
+        uid += '-new'
+        localStorage.clear()
+        signedIn(clone(DEF))
+      }
+      await both()
+      expect(server.doc().dayPlan).toEqual({ '2026-09-14': 'a' })
+      expect(on('2026-09-14')).toEqual(['a', 'a'])
+    })
+
+  it('trained early on another device while this one plans another day: it is done, though the plan is still there', async () => {
+    await start()
+    useStore.getState().update(s => planDay(s, '2026-09-14', 'a'))
+    await both()
+    server.write({ ...server.doc(), workouts: [done('w1', 'a', '2026-09-12')] })
+    useStore.getState().update(s => planDay(s, '2026-09-16', 'rest'))
+    await both()
+    expect(server.doc().dayPlan).toEqual({ '2026-09-14': 'a', '2026-09-16': 'rest' })
+    expect(on('2026-09-14')).toEqual(['b', 'b'])
   })
 })

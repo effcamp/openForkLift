@@ -1,6 +1,7 @@
 // "Rest today" (rest-day.ts): the day goes free, the plan stays where it was, and it can be undone.
 import { describe, expect, it } from 'vitest'
 import { canRestOn, plannedWithoutRest, setDayPlan } from '../rest-day.ts'
+import { donePlans, planDay } from '../day-plans.ts'
 import { effectiveRoutineIds } from '../history.ts'
 import { queueView } from '../queue.ts'
 import type { State, Workout } from '../model.ts'
@@ -32,6 +33,17 @@ describe('rest today', () => {
     expect(effectiveRoutineIds(S, TODAY, TODAY)).toEqual([])
     expect(queueView(S, TODAY)?.items.find(i => i.state === 'next')?.id).toBe('ba')
     expect(effectiveRoutineIds(S, TOMORROW, TOMORROW)).toEqual(['ba'])
+  })
+
+  it('on a day whose routine was trained ahead: the workout does no other planned day, and Undo makes it done again', () => {
+    const S = rotation()
+    for (const iso of [TODAY, '2026-12-18']) planDay(S, iso, 'sa', '2026-12-13')
+    S.workouts = [{ ...trained('sa', '2026-12-14'), start: Date.parse('2026-12-14T18:00:00') }]
+    expect([...donePlans(S, 'sa').keys()]).toEqual([TODAY])
+    setDayPlan(S, TODAY, 'rest')
+    expect([...donePlans(S, 'sa').keys()]).toEqual([])
+    setDayPlan(S, TODAY, 'sa')
+    expect([...donePlans(S, 'sa').keys()]).toEqual([TODAY])
   })
 
   it('passes over a fixed weekday for that date only', () => {

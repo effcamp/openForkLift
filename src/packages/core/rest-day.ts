@@ -5,6 +5,7 @@
 // the plan moves: a rotation's next session is the first one not trained yet (queue.ts), so it is
 // still next tomorrow, and a fixed weekday's session is passed over for this date alone. Taking
 // the override away brings the day's plan back.
+import { holdPlans, plannedSince } from './day-plans.ts'
 import { todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
 import type { State } from './model.ts'
@@ -25,8 +26,9 @@ export function plannedWithoutRest(S: State, iso: string, today: string = todayI
   return effectiveRoutineIds({ ...S, dayPlan }, iso, today)
 }
 
-/** Writes the override of one date, or with undefined takes it away. */
+/** Writes the override of one date, or with undefined takes it away. The note of a planned day stays, for the Undo. */
 export function setDayPlan(s: Partial<State>, iso: string, v: string | undefined): void {
-  const { [iso]: _was, ...rest } = s.dayPlan ?? {}
+  const { [iso]: was, ...rest } = s.dayPlan ?? {}
+  if (was !== undefined && was !== v && plannedSince(s, iso, was) != null) holdPlans(s, was)
   s.dayPlan = v === undefined ? rest : { ...rest, [iso]: v }
 }

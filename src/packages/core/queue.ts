@@ -15,6 +15,8 @@
 //     rotationId?: string   set only by the in-app rotation editor (rotation.ts): this pass
 //                           is managed here and refills itself when complete. A planner's queue
 //                           omits it and is never rewritten by the app.
+//     from?: {id: ms}       only on a part of such a loop: the clock of the DONE RULE per routine,
+//                           `since` for one it does not name (rotation.ts, "TRAINED AHEAD").
 //   }
 //
 // The app writes `S.queue` itself only for the in-app rotation feature (rotation.ts, marked
@@ -31,6 +33,9 @@
 // was picked for it, unless that routine was trained in the pin's own calendar week (the
 // profile's week start), on or before its day. Such a pin is not an active pin for the floating
 // rule (the pass has nothing left of it to skip); it is read through pinState with the pin's date.
+// In this app's own loop a day set by hand has a note of when it was planned, and the log since then says
+// whether it is done (day-plans.ts): trained on the day, or in the days before it. That holds for every
+// routine of the loop, also one of another part. Without the note the rule above reads it.
 // Pins change which session is NEXT, never what counts as DONE, so weekTally, the reminders'
 // tally and whatever a planner reads back are untouched.
 //
@@ -55,6 +60,7 @@ import { todayISO, weekKey, weekStartOf } from './format.ts'
 import { dayOf, isInstant } from './time.ts'
 import { textOf } from './text.ts'
 import type { Queue, State, Workout } from './model.ts'
+import { donePlans, plannedSince } from './day-plans.ts'
 
 export type { Queue }
 /** A queue as queueOf reads it: deduplicated, with a start day. */
@@ -62,7 +68,12 @@ export interface LiveQueue extends Queue {
   startsOn: string
 }
 /** What the queue reads of the profile. */
-export type QueueState = Pick<State, 'workouts' | 'routines' | 'week' | 'dayPlan' | 'weekStart'> & { queue?: unknown }
+export type QueueState = Pick<
+  State,
+  'workouts' | 'routines' | 'week' | 'dayPlan' | 'planSince' | 'weekStart' | 'rotation'
+> & {
+  queue?: unknown
+}
 /** One session of the progress row (queueView). */
 export interface QueueItem {
   id: string
@@ -123,10 +134,20 @@ export const queueOf = (S: QueueState | null | undefined): LiveQueue | null => {
   return { ...q, ids, startsOn }
 }
 
+/** Since when a workout counts for the routine `id` in this pass, by the clock. */
+export const countsSince = (q: Queue, id: string): number => {
+  const own = q.from?.[id]
+  return typeof own === 'number' && own > 0 ? own : (q.since ?? 0)
+}
+
+/** Whether the pass is one this app manages: a part of the profile's own loop (rotation.ts, OWNERSHIP). */
+export const isOwnPass = (S: { rotation?: State['rotation'] } | null | undefined, q: Queue | null): boolean =>
+  !!q?.rotationId && q.rotationId === S?.rotation?.id
+
 // The DONE RULE for one workout and one session, as of `today` — `isDone` asks it across the log.
 const countsFor = (S: QueueState, q: LiveQueue, w: QueueWorkout, id: string, today: string): boolean =>
   routineIdsOf(w).includes(id) &&
-  (((q.since ?? 0) > 0 && (w.start ?? 0) >= (q.since ?? 0)) ||
+  ((countsSince(q, id) > 0 && (w.start ?? 0) >= countsSince(q, id)) ||
     (q.strict !== true &&
       textOf(w.d || '') >= q.startsOn &&
       textOf(w.d || '') <= today &&
@@ -162,18 +183,25 @@ export function queueNext(S: QueueState, iso: string, today: string): string | n
   return nextOn(S, queueRemaining(S, today), on, today)
 }
 
-/** Active pins, `[{ iso, id }]`: dayPlan entries naming a session still to do, dated today or later. */
+/** Active pins, `[{ iso, id }]`: dayPlan entries naming a session still to do, dated today or later and not done early. */
 const activePins = (S: QueueState, remaining: readonly string[], today: string): { iso: string; id: string }[] =>
   Object.entries(S.dayPlan ?? {})
-    .filter(([iso, id]) => iso >= today && remaining.includes(id))
+    .filter(([iso, id]) => iso >= today && remaining.includes(id) && pinState(S, id, today, iso) === 'open')
     .map(([iso, id]) => ({ iso, id }))
 
 /** The queue's session for the date `on`: the one pinned there, else the first undone one not pinned to another day. */
 const nextOn = (S: QueueState, remaining: readonly string[], on: string, today: string): string | null => {
   const pins = activePins(S, remaining, today)
   const here = pins.find(p => p.iso === on)
-  if (here) return here.id
-  return remaining.find(id => !pins.some(p => p.id === id)) ?? null
+  return here ? here.id : unpinned(remaining, pins)
+}
+const unpinned = (remaining: readonly string[], pins: readonly { id: string }[]): string | null =>
+  remaining.find(id => !pins.some(p => p.id === id)) ?? null
+
+/** The session that comes up on a day nothing is set for: the first undone one that has no day of its own. */
+export function floatingNext(S: QueueState, today: string): string | null {
+  const remaining = queueRemaining(S, today)
+  return unpinned(remaining, activePins(S, remaining, today))
 }
 
 /**
@@ -190,8 +218,8 @@ export function queueLiveOn(S: QueueState, iso: string, today: string): boolean 
  * What a per-date override pointing at `id` on the date `iso` means for the queue as of `today`:
  * 'open': the day trains the session (a session still to do, skipped elsewhere; or one the pass
  * already did, picked again for a day from today on). 'done': a fulfilled pin, to be read as no
- * override. null: not a queue session (or no queue), the plain override rules apply. Without
- * `iso` a done session's pin is fulfilled, the rule for a pin before today.
+ * override. null: not a queue session (or no queue), the plain override rules apply; of this app's
+ * own loop a routine of another part, still to do. Without `iso` a done session's pin is fulfilled, the rule for a pin before today.
  */
 export function pinState(
   S: QueueState,
@@ -200,7 +228,12 @@ export function pinState(
   iso?: string | null
 ): 'open' | 'done' | null {
   const q = queueOf(S)
-  if (!q || !id || !q.ids.includes(id)) return null
+  if (!q || !id) return null
+  if (iso && iso >= today && isOwnPass(S, q) && plannedSince(S, iso, id) != null) {
+    if (donePlans(S, id).has(iso)) return 'done'
+    return q.ids.includes(id) ? 'open' : null
+  }
+  if (!q.ids.includes(id)) return null
   if (!isDone(S, q, id, today)) return 'open'
   if (!iso || iso < today) return 'done'
   // Planned for today or later: fulfilled only by training it in that day's own week, up to the day.
