@@ -93,10 +93,16 @@ describe('in the amount sheet', () => {
   it('changes and forgets an answer', async () => {
     said = [{ foodId: BEANS.id, amount: 0.5, unit: 'cup', grams: 87 }]
     await log(BEANS)
+    await screen.tap('cup')
     await screen.tap('0.5 cup weighs 87 g')
     expect(await screen.value('Weight in grams')).toBe('87')
+    const inCups = await screen.value('Amount')
+    await screen.tap('Cancel')
+    expect(await screen.value('Amount')).toBe(inCups)
+    await screen.tap('0.5 cup weighs 87 g')
     await screen.tap('Forget it')
     await screen.until(() => expect(said).toEqual([]))
+    expect(await screen.value('Amount')).toBe('100')
     expect(screen.has('Use cups or ml')).toBe(true)
     expect(screen.has('cup')).toBe(false)
   })

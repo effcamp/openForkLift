@@ -154,8 +154,8 @@ function Weigh({
   basis: NutritionBasis
   unit: string
   said: VolumeWeight | undefined
-  /** not answered: the amount goes back to a unit that works, if this one does not */
-  onLeft: () => void
+  /** not answered, or `forgotten`: the amount goes back to a unit that works, if this one does not any more */
+  onLeft: (forgotten: boolean) => void
 }) {
   const [asking, setAsking] = useState(false)
   if (asking || needsWeight(basis, unit))
@@ -169,7 +169,7 @@ function Weigh({
         picked={unit}
         done={how => {
           setAsking(false)
-          if (how !== 'said') onLeft()
+          if (how !== 'said') onLeft(how === 'forgotten')
         }}
       />
     )
@@ -334,8 +334,8 @@ function AmountSheet({
     setUnit(to)
   }
   // the way out of a unit that can't be worked out: what the food is measured in
-  const useOwnUnit = () => {
-    if (!needsWeight(b0, unit)) return
+  const useOwnUnit = (forgotten: boolean) => {
+    if (!needsWeight(forgotten ? b0 : basis, unit)) return
     setAmount(100)
     setUnit(b0.basisUnit)
   }
