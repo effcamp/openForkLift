@@ -31,7 +31,7 @@ export interface WaterEntry extends Amount {
   name?: string | null
   /** the names of the food's portions, as one text; else they are read from the snapshot */
   servingLabels?: string | null
-  snapshot?: { servings?: { label: string }[] | undefined } | null
+  snapshot?: { servings?: { label: string }[] | undefined; density?: number | null | undefined } | null
 }
 
 /** How much of an entry is liquid, in ml: from a volume unit, or from the ml a serving stands for. */
@@ -42,6 +42,8 @@ export function volumeMl(e: Amount): number {
   return 0
 }
 
+/** Lighter than this (g per ml) is not a drink either: a cup of rice, oats or chickpeas has air in it. */
+const DRINK_MIN_DENSITY = 0.9
 /** Thicker than this (kcal per ml) is not a drink: oil, cream, syrup, a sauce measured in spoons. */
 const DRINK_MAX_KCAL_PER_ML = 1.5
 
@@ -81,12 +83,13 @@ function weighedMl(e: WaterEntry): number {
  * without alcohol counts. In a meal, anything logged as a liquid counts the same way (the can of
  * energy drink scanned with lunch, the glass of milk at breakfast), and so does a drink the
  * catalogue only knows by weight. What is no drink at all (oil, cream, syrup, milk chocolate) is
- * left out by how much energy it packs.
+ * left out by how much energy it packs, or by how light a cup of it is.
  */
 export function waterMl(e: WaterEntry): number {
   if ((e.nutrients.alcohol ?? 0) > 0) return 0
   const ml = volumeMl(e) || weighedMl(e)
   if (ml <= 0) return 0
   if (e.mealSlot === DRINKS_SLOT) return ml
+  if ((e.snapshot?.density ?? 1) < DRINK_MIN_DENSITY) return 0
   return (e.nutrients.energy ?? 0) / ml > DRINK_MAX_KCAL_PER_ML ? 0 : ml
 }

@@ -30,7 +30,7 @@ export async function listPantry(db: Db, userId: string) {
     if (await settle(db, userId, item, item.barcode)) found = true
   }
   if (found) rows = await read()
-  const last = await lastPortions(db, userId, rows.flatMap((r) => (r.food ? [r.food.id] : [])))
+  const last = await lastPortions(db, userId, rows.flatMap((r) => r.food ?? []))
   return rows
     .filter((r) => r.food !== null || r.item.barcode !== null)
     .map(({ item, food }) => ({

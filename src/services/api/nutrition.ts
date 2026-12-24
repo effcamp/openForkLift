@@ -32,6 +32,8 @@ interface Bundle {
   useBodySource(source: object): void
   useTrainingSource(source: object): void
   loadCatalogue(log: (line: string) => void): Promise<boolean>
+  /** Puts right what an earlier version stored wrong, once; how many foods, or null when that was done before. */
+  fixCatalogue(): Promise<number | null>
   refreshProducts(url: string, settings: FoodConfig, log: (line: string) => void): Promise<void>
   /** One operation, for the owner, its input already parsed (src/packages/food/ops.ts). */
   callFood(op: FoodOp, input?: unknown): Promise<unknown>
@@ -87,12 +89,23 @@ export async function openNutrition({ config, body, training, log = console }: N
   // works without a one-off job. On in the image (NODE_ENV=production); NUTRITION_SEED_ON_START=1 or 0
   // says so elsewhere. Then the products of OFF_COUNTRY, looked at again every day.
   const seed = config.NUTRITION_SEED_ON_START ?? config.NODE_ENV === 'production'
-  if (seed) void fillCatalogue(mod, config, log)
+  void fixCatalogue(mod, log).then(() => (seed ? fillCatalogue(mod, config, log) : undefined))
   return true
 }
 
+const why = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+// Before the products are read again, so that the two don't write the same ones at once.
+async function fixCatalogue(mod: Bundle, log: Log): Promise<void> {
+  try {
+    const n = await mod.fixCatalogue()
+    if (n) log.log(`gym-api: corrected the servings of ${n} stored products`)
+  } catch (e) {
+    log.error(`gym-api: stored products were not corrected (next start tries again): ${why(e)}`)
+  }
+}
+
 async function fillCatalogue(mod: Bundle, config: ApiConfig, log: Log): Promise<void> {
-  const why = (e: unknown) => (e instanceof Error ? e.message : String(e))
   try {
     await mod.loadCatalogue(line => log.log(`gym-api: seeded ${line}`))
   } catch (e) {

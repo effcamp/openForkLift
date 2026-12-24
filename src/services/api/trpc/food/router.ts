@@ -57,7 +57,8 @@ import {
   updateStackInput,
   updateSupplementInput,
   userServingSchema,
-  userSupplementSchema
+  userSupplementSchema,
+  volumeWeightInput
 } from '@forklift/contract/food/schemas'
 
 /** The signed-in owner, with nutrition's operations at hand: a 403 for anyone else, a 503 until it
@@ -304,6 +305,18 @@ export const foodRouter = router({
       .meta({ description: 'Deletes a portion. Entries logged with it keep it.' })
       .input(servingIdInput)
       .mutation(({ ctx, input }) => ctx.food('servings.remove', input))
+  }),
+  // What a cup of a food weighs, in the person's own words.
+  volumeWeights: router({
+    list: food
+      .meta({ description: 'What volumes of foods weigh, as this person said, for every food.' })
+      .query(({ ctx }) => ctx.food('volumeWeights.list')),
+    set: food
+      .meta({
+        description: 'Says what a volume of a food weighs, so g, ml and cups of it convert. Diary entries keep theirs.'
+      })
+      .input(volumeWeightInput)
+      .mutation(({ ctx, input }) => ctx.food('volumeWeights.set', input))
   }),
   // Recipes.
   recipes: router({

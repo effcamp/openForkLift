@@ -3,7 +3,7 @@
 import { and, desc, eq, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { diaryEntries, favouriteFoods, foodBarcodes, foodNotes, foodPictures, foods, pantryItems, recentSearches, userServings, type FoodSource } from '@/db/schema'
+import { diaryEntries, favouriteFoods, foodBarcodes, foodNotes, foodPictures, foods, pantryItems, recentSearches, userServings, volumeWeights, type FoodSource } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@forklift/contract/food/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
@@ -13,6 +13,7 @@ import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { leaveRecipes } from '../recipes/ingredients'
+import { keepUnitsInUse } from './inUse'
 import { englishFor } from './terms'
 import { dedupeKey, sameFoodKey, searchKey } from './text'
 import { corrected, foundLike, mealsWith, moveFood, portionsOf, standsFor } from './version'
@@ -86,7 +87,7 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
   // de-duplicate within the batch: ON CONFLICT cannot touch the same row twice
   const byKey = new Map<string, NormalizedFood>()
   for (const f of list) byKey.set(`${f.source}:${f.sourceId}`, f)
-  const rows = [...byKey.values()].map((f) => toRow(f, importRunId))
+  const rows = (await keepUnitsInUse(db, [...byKey.values()])).map((f) => toRow(f, importRunId))
   const excluded = (col: string) => sql.raw(`excluded."${col}"`)
   const out = await db
     .insert(foods)
@@ -615,6 +616,7 @@ export async function deleteContribution(db: Db, user: User, id: string) {
     await tx.delete(favouriteFoods).where(eq(favouriteFoods.foodId, id))
     await tx.delete(userServings).where(eq(userServings.foodId, id))
     await tx.delete(pantryItems).where(eq(pantryItems.foodId, id))
+    await tx.delete(volumeWeights).where(eq(volumeWeights.foodId, id))
     await tx.delete(foodNotes).where(eq(foodNotes.foodId, id))
     await tx.delete(foodPictures).where(eq(foodPictures.foodId, id))
     await tx.update(diaryEntries).set({ foodId: null }).where(eq(diaryEntries.foodId, id))

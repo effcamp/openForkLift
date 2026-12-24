@@ -119,6 +119,14 @@ export interface MyServing extends Serving {
   foodId: string
 }
 
+/** What a volume of a food weighs, as this person said it: 0.5 cup is 87 g. */
+export interface FoodVolumeWeight {
+  foodId: string
+  amount: number
+  unit: 'ml' | 'cl' | 'dl' | 'l' | 'fl_oz' | 'cup' | 'tbsp' | 'tsp'
+  grams: number
+}
+
 /** Something at home, or used up (pantry.list). Without a food it is a scanned barcode nobody knows yet. */
 export interface PantryItem {
   id: string

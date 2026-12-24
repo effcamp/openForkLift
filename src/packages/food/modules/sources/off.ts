@@ -7,10 +7,10 @@
 import { allBarcodeKeys, normalizeBarcode } from '@forklift/contract/food/barcode'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
 import type { NutrientCode, NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
-import type { Serving } from '@/lib/nutrients/calc'
 import { config } from '@/server/config'
 import { fetchJson, ProviderThrottle } from './http'
 import { LICENSES } from './licenses'
+import { fitServing, saysVolume } from './serving'
 import type { FoodSourceAdapter, NormalizedFood } from './types'
 import { ProviderError } from './types'
 import type { FoodScores } from '@/db/schema'
@@ -147,10 +147,15 @@ function labelValue(out: Record<string, number>, name: string, raw: any, suffix:
   else out[name + suffix] = unit === 'mg' ? v / 1000 : unit === 'µg' || unit === 'mcg' || unit === 'ug' ? v / 1e6 : v
 }
 
-export function nutrimentsFromInputSets(p: any): Record<string, number> | null {
+/** The label's own values, as they were typed: per 100 g, else per 100 ml, else per serving. */
+function labelSet(p: any): any {
   const sets: any[] = Array.isArray(p?.nutrition?.input_sets) ? p.nutrition.input_sets : []
   const label = sets.filter((x) => x && x.source === 'packaging' && (x.preparation ?? 'as_sold') === 'as_sold' && x.nutrients && typeof x.nutrients === 'object')
-  const set = label.find((x) => x.per === '100g') ?? label.find((x) => x.per === '100ml') ?? label.find((x) => x.per === 'serving')
+  return label.find((x) => x.per === '100g') ?? label.find((x) => x.per === '100ml') ?? label.find((x) => x.per === 'serving')
+}
+
+export function nutrimentsFromInputSets(p: any): Record<string, number> | null {
+  const set = labelSet(p)
   if (!set) return null
   const suffix = set.per === 'serving' ? '_serving' : '_100g'
   const out: Record<string, number> = {}
@@ -164,7 +169,7 @@ function isLiquid(p: any): boolean {
   if (u === 'g' || u === 'kg') return false
   // without a pack size (the CSV export has many), the serving says it
   const { quantity, serving_size: serving } = p as { quantity?: string; serving_size?: string }
-  return /\d\s*(ml|cl|dl|l)\b/i.test(quantity || serving || '')
+  return saysVolume(quantity || serving || '')
 }
 
 function offName(p: any): string {
@@ -190,37 +195,54 @@ function offImage(p: any) {
 }
 
 // The nutrients per 100 g (or ml), else per serving: converted to 100 when the serving's size is
-// known, else kept per serving with a serving of 1 added. And what looks wrong about them.
-function offValues(p: any, nm: Record<string, unknown>, baseUnit: 'g' | 'ml', servingQty: number | null, servings: Serving[]) {
+// known, else kept per serving. And what looks wrong about them.
+function offValues(nm: Record<string, unknown>, servingQty: number | null) {
   let { nutrients, flags } = readNutrients(nm, '_100g')
-  let basisUnit: 'g' | 'ml' | 'serving' = baseUnit
+  let per: '100' | 'serving' | 'only serving' = '100'
   const quality: string[] = []
   if (Object.keys(nutrients).length === 0) {
     const perServing = readNutrients(nm, '_serving')
     if (Object.keys(perServing.nutrients).length > 0) {
       quality.push('per_serving_only')
       flags = perServing.flags
-      if (servingQty) {
-        const f = 100 / servingQty
-        nutrients = Object.fromEntries(Object.entries(perServing.nutrients).map(([k, v]) => [k, (v as number) * f]))
-      } else {
-        basisUnit = 'serving'
-        nutrients = perServing.nutrients
-        servings.push({ id: 'serving', label: String(p.serving_size || '1 serving').slice(0, 80), quantity: 1, unit: 'serving' })
-      }
+      per = servingQty ? 'serving' : 'only serving'
+      const f = servingQty ? 100 / servingQty : 1
+      nutrients = Object.fromEntries(Object.entries(perServing.nutrients).map(([k, v]) => [k, (v as number) * f]))
     } else quality.push('no_nutrition_data')
   }
   if (energyLooksInconsistent(nutrients)) quality.push('energy_inconsistent')
   // kJ typed as kcal, or a pack's values typed as per 100 g: nothing has more than 900 kcal or 100 g protein in 100 g
-  if (basisUnit !== 'serving' && implausible(nutrients)) quality.push('implausible')
-  return { nutrients, flags, basisUnit, quality }
+  if (per !== 'only serving' && implausible(nutrients)) quality.push('implausible')
+  return { nutrients, flags, per, quality }
 }
 
 const implausible = (n: Record<string, number | undefined>) =>
   (n.energy ?? 0) > 900 || (n.protein ?? 0) > 100 || (n.fat ?? 0) > 100 || (n.carbohydrate ?? 0) > 100
 
-const offServings = (p: any, baseUnit: 'g' | 'ml', servingQty: number | null): Serving[] =>
-  servingQty && servingQty > 0 ? [{ id: 'serving', label: String(p.serving_size || `${servingQty} ${baseUnit}`).slice(0, 80), quantity: servingQty, unit: baseUnit }] : []
+interface LabelFields {
+  serving_size?: string
+  serving_quantity?: string | number
+  serving_quantity_unit?: string
+  nutrition_data_per?: string
+  set?: { per?: string } | undefined
+}
+
+/** What the values are per, where Open Food Facts says so for certain. Its "100g" is no such thing (serving.ts). */
+function offPer(p: LabelFields, fromSets: boolean, per: '100' | 'serving' | 'only serving'): 'ml' | 'serving' | null {
+  const set = fromSets ? (labelSet(p) as LabelFields['set']) : null
+  const said = String((set ? set.per : p.nutrition_data_per) ?? '').toLowerCase()
+  if (said === '100ml') return 'ml'
+  return said === 'serving' || per === 'serving' ? 'serving' : null
+}
+
+const offUnit = (u: unknown): 'g' | 'ml' | null => (u === 'g' || u === 'ml' ? u : null)
+
+/** The product's serving and what its values are for; without a size, values per serving stay that. */
+function offServing(p: LabelFields, pack: 'g' | 'ml', nutrients: NutrientMap, per: ReturnType<typeof offPer>, only: boolean) {
+  const label = String(p.serving_size ?? '')
+  if (only) return { basisUnit: 'serving' as const, servings: [{ id: 'serving', label: (label || '1 serving').slice(0, 80), quantity: 1, unit: 'serving' as const }], defaultServingId: 'serving', density: null }
+  return fitServing({ label, quantity: num(p.serving_quantity), unit: offUnit(p.serving_quantity_unit), pack, nutrients, per })
+}
 
 const offBrand = (p: any): string | null => (String(p.brands ?? '').split(',')[0]?.trim() || null)?.slice(0, 120) ?? null
 
@@ -241,10 +263,9 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
 
   const legacy = p.nutriments && Object.keys(p.nutriments).length ? p.nutriments : null
   const nm = legacy ?? nutrimentsFromInputSets(p) ?? {}
-  const baseUnit: 'g' | 'ml' = isLiquid(p) ? 'ml' : 'g'
-  const servingQty = num(p.serving_quantity)
-  const servings = offServings(p, baseUnit, servingQty)
-  const { nutrients, flags, basisUnit, quality } = offValues(p, nm, baseUnit, servingQty, servings)
+  const pack: 'g' | 'ml' = isLiquid(p) ? 'ml' : 'g'
+  const { nutrients, flags, per, quality } = offValues(nm, num(p.serving_quantity))
+  const { basisUnit, servings, defaultServingId, density } = offServing(p as LabelFields, pack, nutrients, offPer(p as LabelFields, !legacy, per), per === 'only serving')
   const pq = positive(num(p.product_quantity))
   return {
     source: 'off',
@@ -259,11 +280,11 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     basisUnit,
     nutrients,
     nutrientFlags: flags,
-    density: null,
+    density,
     servings,
-    defaultServingId: servings[0]?.id ?? null,
+    defaultServingId,
     packageQuantity: pq,
-    packageUnit: pq ? baseUnit : null,
+    packageUnit: pq ? pack : null,
     ingredientsText: offIngredients(p),
     ...offImage(p),
     license: LICENSES.off.id,

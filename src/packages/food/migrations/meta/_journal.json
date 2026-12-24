@@ -253,6 +253,13 @@
       "when": 1798038990703,
       "tag": "0035_body_in_records",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798098356388,
+      "tag": "0036_volume_weights",
+      "breakpoints": true
     }
   ]
 }

@@ -2,25 +2,20 @@
 // still has its name and numbers once the food is deleted. While the food is there and is one of this
 // person's own, the recipe goes by the food as it is now: a corrected label is right in every recipe,
 // also in one saved before. What was logged has its own copy (diary/snapshot.ts) and never changes.
+import { weighed } from '@forklift/core/food-volume'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { diaryEntries, foods, recipeIngredients, recipes, type FoodSnapshot } from '@/db/schema'
-import { equivalentAmount, resolveToBasis } from '@/lib/nutrients/calc'
+import { canMeasure, equivalentAmount } from '@/lib/nutrients/calc'
 import { HttpError } from '@/server/http'
 import { getFood, type Food } from '../foods/service'
+import { volumeWeightOf, volumeWeightsOf } from '../foods/volume'
 import { basisFromSnapshot, snapshotFromFood } from '../diary/snapshot'
 
 export type RecipeIngredient = typeof recipeIngredients.$inferSelect
 type Portion = Pick<RecipeIngredient, 'amount' | 'unit'>
 
-const fits = (s: FoodSnapshot, { amount, unit }: Portion): boolean => {
-  try {
-    resolveToBasis(basisFromSnapshot(s), { amount, unit })
-    return true
-  } catch {
-    return false
-  }
-}
+const fits = (s: FoodSnapshot, { amount, unit }: Portion): boolean => canMeasure(basisFromSnapshot(s), { amount, unit })
 
 /** Whether a portion means the same in both copies of a food: a corrected size does, another portion under its id does not. */
 const samePortion = (was: FoodSnapshot, now: FoodSnapshot, unit: string): boolean => {
@@ -45,18 +40,20 @@ export function withFood<T extends Portion & { snapshot: FoodSnapshot }>(i: T, f
 export async function currentIngredients(db: Db, userId: string, list: RecipeIngredient[]): Promise<RecipeIngredient[]> {
   const ids = [...new Set(list.flatMap((i) => i.foodId ?? []))]
   if (!ids.length) return list
+  const said = await volumeWeightsOf(db, userId, ids)
   const own = await db.select().from(foods).where(and(inArray(foods.id, ids), eq(foods.source, 'user'), eq(foods.createdBy, userId)))
   const by = new Map(own.map((f) => [f.id, f]))
   return list.map((i) => {
-    const food = by.get(i.foodId ?? '')
-    return food ? withFood(i, food) : i
+    const [food, weight] = [by.get(i.foodId ?? ''), said.get(i.foodId ?? '')]
+    return food ? withFood(i, weighed(food, weight)) : weight ? { ...i, snapshot: weighed(i.snapshot, weight) } : i
   })
 }
 
 /** A food that is about to be deleted leaves its recipes the numbers it has now, and `to`, the food it stood in for. */
 export async function leaveRecipes(tx: Db, food: Food, to: string | null = null) {
+  const said = food.createdBy ? await volumeWeightOf(tx, food.createdBy, food.id, food.copyOf) : null
   for (const i of await tx.select().from(recipeIngredients).where(eq(recipeIngredients.foodId, food.id))) {
-    const { amount, unit, snapshot } = withFood(i, food)
+    const { amount, unit, snapshot } = withFood(i, weighed(food, said))
     await tx.update(recipeIngredients).set({ foodId: to, amount, unit, snapshot }).where(eq(recipeIngredients.id, i.id))
   }
 }
@@ -94,7 +91,7 @@ export async function ingredientFood(
   let live: Food | null = null
   let gone: unknown
   try {
-    live = await getFood(db, userId, want.foodId)
+    live = weighed(await getFood(db, userId, want.foodId), await volumeWeightOf(db, userId, want.foodId))
   } catch (e) {
     if (!(e instanceof HttpError) || e.status !== 404) throw e
     gone = e

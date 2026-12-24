@@ -28,6 +28,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
+import type { VolumeUnit } from '@forklift/core/food-volume'
 
 /** The food side's own data, in the one Postgres's `nutrition` schema (root docs/ARCHITECTURE.md). */
 export const nutrition = pgSchema('nutrition')
@@ -332,6 +333,21 @@ export const userServings = nutrition.table(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('user_servings_uq').on(t.userId, t.foodId, t.label), index('user_servings_user_idx').on(t.userId)],
+)
+
+/** "1/2 cup is 87 g": what a volume of a food weighs, as one person said it (@forklift/core/food-volume). */
+export const volumeWeights = nutrition.table(
+  'volume_weights',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** a food's id (catalogue or own): no foreign key, see foodCatalogue */
+    foodId: uuid('food_id').notNull(),
+    amount: real('amount').notNull(),
+    unit: text('unit').$type<VolumeUnit>().notNull(),
+    grams: real('grams').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
 )
 
 export const recentSearches = nutrition.table(

@@ -85,6 +85,16 @@ function measuredToBasis(food: NutritionBasis, grams: number | null, ml: number 
   return (grams ?? ml!) / sv.quantity
 }
 
+/** Whether an amount in this unit can be worked out for this food. */
+export function canMeasure(food: NutritionBasis, q: QuantityInput): boolean {
+  try {
+    resolveToBasis(food, q)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Multiply every known value. Unknowns stay unknown; zero stays zero. */
 export function scaleNutrients(n: NutrientMap, factor: number): NutrientMap {
   const out: NutrientMap = {}
