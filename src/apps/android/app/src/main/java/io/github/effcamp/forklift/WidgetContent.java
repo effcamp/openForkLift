@@ -1,7 +1,6 @@
 package io.github.effcamp.forklift;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -118,8 +117,8 @@ final class WidgetContent {
     }
 
     /**
-     * The next workout. On the day the snapshot was written that is what Home says (`next`). On a later day nothing was
-     * trained since: that day's own (`due`), else the next day with a plan.
+     * The next workout on `today`, as Home says it: `next` of the snapshot on the day it was written, and that day's own
+     * `next` later on, since nothing was trained without the app. A snapshot from before has the days' plans only.
      */
     static JSONObject nextDay(JSONObject snap, String today) {
         boolean written = today.equals(snap.optString("today"));
@@ -131,21 +130,12 @@ final class WidgetContent {
             if (d == null) continue;
             String iso = d.optString("iso", "");
             if (iso.compareTo(today) < 0) continue;
-            JSONObject due = iso.equals(today) ? d.optJSONObject("due") : null;
-            if (due != null) return withDay(due, iso);
+            if (iso.equals(today) && d.has("next")) return d.optJSONObject("next");
             // `done` is only right on the day the snapshot was written.
             if (str(d, "name") == null || (iso.equals(today) && written && d.optBoolean("done", false))) continue;
             return d;
         }
         return null;
-    }
-
-    private static JSONObject withDay(JSONObject session, String iso) {
-        try {
-            return new JSONObject(session.toString()).put("iso", iso);
-        } catch (JSONException e) {
-            return session;
-        }
     }
 
     static String startLink(JSONArray ids) {

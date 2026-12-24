@@ -641,14 +641,14 @@ h4.sec{
 /* ------------------------------------------------------------ week strip -- */
 .week{display:flex;justify-content:space-between;gap:4px}
 .wday{
-  flex:1;text-align:center;padding:8px 2px 9px;border-radius:10px;
+  flex:1;text-align:center;padding:8px 0 9px;border-radius:10px;
   background:none;border:none;transition:background var(--fast);
 }
 /* The weekday initials in the readable grey and in their own case (Mo, Tu), as the Plan list writes
    them: the tiny tracked capitals in the faint grey were 2.6:1 (design review 1.4.5). */
 .wday .lbl{font-size:var(--fs-caption);color:var(--label-2);font-weight:500;letter-spacing:0}
 /* With large text the number stops growing where today's circle, which is as wide as its day at most, would cut it off. */
-.wday .num{font-size:min(var(--fs-body),6.4vw);font-weight:400;margin:4px 0;letter-spacing:-.012em}
+.wday .num{font-size:min(var(--fs-body),6vw);font-weight:400;margin:4px 0;letter-spacing:-.012em}
 .wday .dot{width:5px;height:5px;border-radius:50%;background:transparent;margin:0 auto}
 .wday .dot.plan{background:var(--label-3)}
 .wday .dot.ovr{background:var(--orange)}

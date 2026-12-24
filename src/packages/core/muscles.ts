@@ -17,7 +17,7 @@ import { liveRows } from './cut-sets.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { EXIDX, smOf, isBuiltinEx } from './exercises.ts'
 import { todayISO, weekKey, MONDAY } from './format.ts'
-import { queueOf } from './queue.ts'
+import { queueOf, runningLoopIds } from './queue.ts'
 import { sequenceOf, REST } from './rotation.ts'
 import { weekTargetOf } from './week-left.ts'
 import { workoutAt } from './history.ts'
@@ -556,9 +556,10 @@ function loadOfRotation(
   return load
 }
 
-// The routines of the week: those on weekdays, then the queue's (each once).
+// The routines of the week: those on weekdays that the queue or your own loop does not cover (as queue.ts weekTally counts
+// them), then the queue's (each once).
 function plannedIds(S: State | null | undefined, q: ReturnType<typeof queueOf>): string[] {
-  const queued = new Set<string>(q ? q.ids || [] : [])
+  const queued = new Set<string>(S && q ? [...q.ids, ...runningLoopIds(S)] : [])
   return [
     ...Object.values(S?.week || {})
       .flatMap(value => ([] as string[]).concat(value || []))

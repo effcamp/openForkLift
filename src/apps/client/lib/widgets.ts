@@ -23,7 +23,7 @@ import { effectiveRoutineIds, exLine, bestWeightForEntry, sessionVolume, lastBW 
 import { deriveSessionName } from './session-merge.ts'
 import { queueOf, weekTally } from '@forklift/core/queue'
 import { workoutsLeft } from '@forklift/core/week-left'
-import { nextUp, todaysRoutineIds, type NextUp } from '@forklift/core/next-up'
+import { nextUp, todaysRoutineIds } from '@forklift/core/next-up'
 import {
   todayISO,
   isoOf,
@@ -48,7 +48,7 @@ interface Session {
   name: string
   ids: string[]
 }
-/** One day of the plan on the widget; exercises and done only for today, `due` only for the days after it. */
+/** One day of the plan on the widget; exercises and done only for today, `next` only for the days after it. */
 export interface WidgetDay {
   iso: string
   weekday: string
@@ -57,8 +57,15 @@ export interface WidgetDay {
   count: number
   exercises?: { name: string; line: string }[]
   done?: boolean
-  /** What Home says is that day's once it is there and nothing was trained before it: in a loop, whatever is next. */
-  due?: Session | null
+  /** The next workout as that day will have it when nothing was trained before it. */
+  next?: NextWorkout | null
+}
+/** `iso` and `weekday` are null for one without a day: it is next in the loop whenever you train. */
+interface NextWorkout extends Session {
+  iso: string | null
+  weekday: string | null
+  today: boolean
+  count: number
 }
 export interface WidgetPR {
   name: string
@@ -92,12 +99,12 @@ const routineIdsOf = (w: Partial<Workout> | null | undefined): string[] =>
   Array.isArray(w?.routineIds) ? w.routineIds : w?.routineId ? [w.routineId] : []
 const shift = (iso: string, days: number) => addDays(iso, days)
 
-// The routines `ids` answers that have something to train; none when the profile cannot be read.
-function routinesOf(S: State, ids: () => string[]): Routine[] {
+const routinesOf = (S: State, ids: string[]): Routine[] =>
+  ids.map(id => S.routines.find(r => r.id === id)).filter((r): r is Routine => !!r)
+// Those with something to train; none when the profile cannot be read.
+function withExercises(S: State, ids: () => string[]): Routine[] {
   try {
-    return ids()
-      .map(id => S.routines.find(r => r.id === id))
-      .filter((r): r is Routine => !!r?.ex?.length)
+    return routinesOf(S, ids()).filter(r => r.ex?.length)
   } catch {
     return []
   }
@@ -107,19 +114,42 @@ const sessionOf = (routines: Routine[]): Session => ({
   ids: routines.map(r => r.id).filter(Boolean)
 })
 const weekdayName = (iso: string) => new Date(noonOf(iso)).toLocaleDateString(dateLocale(), { weekday: 'long' })
-const countOf = (routines: Routine[]) => routines.reduce((n, r) => n + r.ex.length, 0)
+const countOf = (routines: Routine[]) => routines.reduce((n, r) => n + (r.ex?.length ?? 0), 0)
+
+// Logged already (as the Home screen's today row says it): every routine of the day covered
+// by a workout from today. A coach-queue session is never covered that way.
+function trainedAlready(S: State, routines: Routine[], today: string): boolean {
+  const queueIds = queueOf(S)?.ids ?? []
+  const logged = (S.workouts || []).filter(w => w && w.d === today)
+  return routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
+}
+
+// The next workout on the day `today`: that day's when it is not done yet, else what Home says is next up.
+function nextOf(S: State, today: string): NextWorkout | null {
+  const due = withExercises(S, () => todaysRoutineIds(S, today))
+  if (due.length && !trainedAlready(S, due, today))
+    return { ...sessionOf(due), iso: today, weekday: weekdayName(today), today: true, count: countOf(due) }
+  try {
+    const next = nextUp(S, today)
+    const routines = routinesOf(S, next?.ids ?? [])
+    if (!next || !routines.length) return null
+    const { iso } = next
+    // From a week from now on the weekday would be read as this week's (as Home's dayWord).
+    const weekday = iso && (iso < addDays(today, 7) ? weekdayName(iso) : fmtDate(iso, true))
+    return { ...sessionOf(routines), iso, weekday, today: false, count: countOf(routines) }
+  } catch {
+    return null
+  }
+}
 
 // One day of the plan as the widget shows it. The exercises only for today: the other days are a
 // name and a count, which is all a widget has room for. Today's are those Home shows for it (core/next-up.ts).
 function dayOf(S: State, iso: string, today: string): WidgetDay {
-  const routines = routinesOf(S, () =>
+  const routines = withExercises(S, () =>
     iso === today ? todaysRoutineIds(S, today) : effectiveRoutineIds(S, iso, today)
   )
   const day: WidgetDay = { iso, weekday: weekdayName(iso), name: null, count: 0 }
-  if (iso !== today) {
-    const due = routinesOf(S, () => todaysRoutineIds(S, iso))
-    day.due = due.length ? sessionOf(due) : null
-  }
+  if (iso !== today) day.next = nextOf(S, iso)
   if (!routines.length) return day
   Object.assign(day, sessionOf(routines), { count: countOf(routines) })
   if (iso === today) {
@@ -137,11 +167,7 @@ function dayOf(S: State, iso: string, today: string): WidgetDay {
         }
         return { name: nameOfCfg(cfg), line }
       })
-    // Logged already (as the Home screen's today row says it): every routine of the day covered
-    // by a workout from today. A coach-queue session is never covered that way.
-    const queueIds = queueOf(S)?.ids ?? []
-    const logged = (S.workouts || []).filter(w => w && w.d === today)
-    day.done = routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
+    day.done = trainedAlready(S, routines, today)
   }
   return day
 }
@@ -210,25 +236,6 @@ function weightOf(S: State) {
           ? t('Goal reached')
           : t('{0} to go', `${fmtNum(toGo)} ${unit}`)
   }
-}
-
-// The next workout: today's when it is not done yet, else what Home says is next up. `iso` and `weekday` are null for
-// one without a day: it is next in the loop whenever you train.
-function nextOf(S: State, days: readonly WidgetDay[], today: string) {
-  const d = days.find(x => x.iso === today && x.name && !x.done)
-  if (d) return { name: d.name, iso: d.iso, weekday: d.weekday, today: true, ids: d.ids || [], count: d.count || 0 }
-  let next: NextUp | null
-  try {
-    next = nextUp(S, today)
-  } catch {
-    return null
-  }
-  const routines = routinesOf(S, () => next?.ids ?? [])
-  if (!next || !routines.length) return null
-  const iso = next.iso
-  // From a week from now on the weekday would be read as this week's (as Home's dayWord).
-  const weekday = iso && (iso < addDays(today, 7) ? weekdayName(iso) : fmtDate(iso, true))
-  return { ...sessionOf(routines), iso, weekday, today: false, count: countOf(routines) }
 }
 
 // PRs this calendar month, and the last one.
@@ -331,7 +338,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
     // v 2: the configurable widget's blocks.
     // A build without the Body area (core/modules.ts) leaves the weight block empty (the widget skips a null).
     weight: isOn(st, 'body') ? weightOf(st) : null,
-    next: nextOf(st, days, today),
+    next: nextOf(st, today),
     records: recordsOf(st, today),
     volume: volumeOf(st, today),
     labels: {

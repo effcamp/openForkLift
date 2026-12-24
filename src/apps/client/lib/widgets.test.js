@@ -122,14 +122,18 @@ describe('buildWidgetSnapshot: the configurable widget\'s blocks', () => {
       const snap = snapOf({ workouts: [did('r1')] })
       expect(snap.days[0]).toMatchObject({ name: null, count: 0 })
       expect(snap.next).toEqual({ name: 'Pull', iso: null, weekday: null, today: false, ids: ['r3'], count: 2 })
-      expect(snap.days[1].due).toEqual({ name: 'Pull', ids: ['r3'] })
-      expect(snap.days[2].due).toEqual({ name: 'Pull + Core', ids: ['r3', 'r4'] })
+      expect(snap.days[1].next).toMatchObject({ name: 'Pull', iso: '2026-10-15', today: true, ids: ['r3'] })
+      expect(snap.days[2].next).toMatchObject({ name: 'Pull + Core', iso: '2026-10-16', ids: ['r3', 'r4'] })
     })
 
     it('a day set by hand comes with its day', () => {
       const snap = snapOf({ workouts: [did('r1')], dayPlan: { '2026-10-15': 'rest', '2026-10-17': 'r3' } })
-      expect(snap.days[1].due).toBeNull()
       expect(snap.next).toMatchObject({ name: 'Core', iso: '2026-10-16', weekday: 'Friday' })
+    })
+
+    it('a day off keeps what is next, also when the app is not opened on it', () => {
+      const snap = snapOf({ week: {}, workouts: [did('r1')], dayPlan: { '2026-10-15': 'rest' } })
+      expect(snap.days[1]).toMatchObject({ name: null, next: { name: 'Pull', iso: null, today: false } })
     })
 
     it('a coach week answers the same way', () => {
