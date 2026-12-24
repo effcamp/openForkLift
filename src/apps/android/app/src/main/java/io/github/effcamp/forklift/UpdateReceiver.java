@@ -40,7 +40,7 @@ public class UpdateReceiver extends BroadcastReceiver {
                 ctx.getPackageManager().getPackageInstaller().abandonSession(id);
             } catch (Exception ignored) { /* already over */ }
         }
-        AppUpdate.prefs(ctx).edit().putLong("refused", AppUpdate.ready(ctx)).remove("asked").apply();
+        AppUpdate.prefs(ctx).edit().putLong("refused", intent.getLongExtra("code", 0)).remove("asked").apply();
         AppUpdatePlugin.failed(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
     }
 

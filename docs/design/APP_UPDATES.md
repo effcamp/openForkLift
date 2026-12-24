@@ -11,9 +11,15 @@ than the installed one. So the phone is never offered an app its server does not
 changed nothing in the app points at the app before it ([RELEASES.md](../RELEASES.md#the-apk)), so it
 brings nothing to install.
 
-The app looks after the first sync of each start, when it comes back to the front after three hours, and
-at once when the server pauses syncing because the app is too old ([API_CONTRACT.md](../API_CONTRACT.md)).
-The download (about 26 MB) waits for a connection that is not metered, unless someone taps *Update*.
+The app looks after the first sync of each start, when it comes back to the front after three hours, when
+Settings → About is opened (not again within a minute), and at once when the server pauses syncing because
+the app is too old ([API_CONTRACT.md](../API_CONTRACT.md)). The download (about 26 MB) waits for a
+connection that is not metered, unless someone taps *Update*, *Download update* or *Install update*.
+
+A downloaded update stays until the next one is complete and checked (#600). Each version has a file of its
+own, and the older one is deleted last, so the version the app names is always the one in the file, also
+when Android ends the app halfway. A server that names an older version than the one that waits changes
+nothing.
 
 ## When it goes in
 
@@ -28,6 +34,10 @@ Android closes an app to replace it, so this happens when nobody is using it:
 About downloads an update on one tap (*Download update*) and puts it in on another (*Install update*), so
 the app does not close on someone who only wanted to look. *Update* on Home and on the paused-sync line
 does both at once.
+
+*Install update* and *Update* put in the newest (#600): the tap looks first, downloads a newer version if
+there is one, and installs it. When the look gets no answer (6 seconds when an update waits) or the
+download fails, the one that waits goes in.
 
 ## What Android asks
 
