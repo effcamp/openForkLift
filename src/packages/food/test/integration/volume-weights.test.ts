@@ -133,6 +133,15 @@ describe('what a volume weighs', () => {
     expect(await line()).toMatchObject({ amount: 1, unit: 'cup', food: { id: beans, density: 0.7 } })
   })
 
+  it('counts in a recipe an assistant writes', async () => {
+    const input = { name: 'Chili', servings: 1, ingredients: [{ foodId: beans, amount: 1, unit: 'cup' }], dryRun: true }
+    expect((await ask('recipes.write', input)).lines[0].problem).toMatch(/^1 cup: /)
+    await say(87.5)
+    const { lines, recipe } = await ask('recipes.write', input)
+    expect(lines[0]).toMatchObject({ amount: 1, unit: 'cup', problem: null })
+    expect(recipe?.nutrition.total.energy).toBeCloseTo(165.6, 1)
+  })
+
   it('moves along with "Correct it", and back', async () => {
     await say(87.5)
     const { recipe } = await ask('recipes.create', { name: 'Chili', servings: 1, ingredients: [{ foodId: beans, amount: 1, unit: 'cup' }] })

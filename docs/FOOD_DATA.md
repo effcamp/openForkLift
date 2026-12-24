@@ -77,8 +77,30 @@ Misspelt matches are looked for only when the exact ones don't fill the page.
 - **Licence duties**: ODbL requires attribution (shown on every product) and that a *publicly distributed*
   derived database is shared under ODbL. Product photos are CC BY-SA and load from OFF's servers; the app shows
   the image licence next to the photo.
-- Values per 100 g are used; liquids are detected from the package unit and stored per 100 ml. kcal derived
-  from kJ and sodium derived from salt are flagged `derived`.
+- Values per 100 are used. kcal derived from kJ and sodium derived from salt are flagged `derived`.
+
+### Per 100 g or per 100 ml, and servings in ml
+
+A label can give the pack in grams and the serving in ml ("1/2 cup (125 ml)" on a 540 g can). Open Food Facts works the
+values per 100 out from the serving's when a person typed those, and divides by the serving's number whatever its unit is, so what
+it calls "per 100 g" is then per 100 ml. `modules/sources/serving.ts` sorts that out:
+
+- **A serving keeps the unit the label gives.** A label that gives both ("2 tbsp (30 ml / 32 g)") says what the food weighs: its density.
+- **Values typed per serving of a serving in ml** are per 100 ml, also for a pack in grams. Hummus, 80 kcal in 30 ml, is 267 kcal per
+  100 ml. Before, 30 "g" of it was right and 100 g on a scale was not.
+- **Values typed per 100 g** are per 100 g, also with a serving in ml. A can with 90 kcal per 100 g and a serving of 125 ml: 100 g on a
+  scale was right, and the serving, taken as 125 g, was not. That serving can be used once somebody says what it weighs
+  ([design/FOOD_DETAILS.md](design/FOOD_DETAILS.md#what-a-cup-of-it-weighs)).
+
+Foods stored before that are put right once per database (`jobs/import/fix-servings.ts`, the run `fix/off-serving-units` in
+`food_catalogue.import_runs`), in the background when the API starts: the label's text, the serving's size and the values that are
+stored are enough to do it. On the Canadian products it changes about 560 of 113,000 rows, and 71 end up other than a new import would have
+them (packs of "1 litre" or in fl oz, whose text is not stored); those are right with their next change at Open Food Facts.
+
+- **What was logged is not touched.** Entries, recipes and saved meals have copies of their own.
+- **A food in use keeps what its values are per** (`modules/foods/inUse.ts`), in the repair and in later imports: one that was logged, is
+  in a recipe or a saved meal, or has a portion of somebody's own. Else "150 g" in a recipe would be of a food that takes no grams any more. Its
+  portion is right then and its grams are only about right, as they were; *Correct it* puts one right.
 
 ## Canadian Nutrient File
 
