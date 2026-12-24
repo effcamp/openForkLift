@@ -32,6 +32,7 @@ import type { AppRouterInputs } from './trpc.ts'
 import type { Exercise, State, Workout } from '@forklift/core/model'
 import { dateBodyComp } from './body-fat.ts'
 import { addDays, DAY_MS, dayOf } from '@forklift/core/time'
+import { workoutTimes } from '@forklift/core/heart-zones'
 
 type Maybe<T> = T | null | undefined
 type GetState = () => Maybe<State>
@@ -97,7 +98,12 @@ export interface HealthPlugin {
     weights: SessionRecord[]
   }): Promise<{ skipped?: unknown; failed?: unknown } | null>
   remove(o: { sessions: string[]; weights: string[] }): Promise<unknown>
-  readHeartRate(o: { from: number; to: number }): Promise<{ samples?: unknown } | null>
+  // `origin`: only that app's. Without it all there are, and `origins` says from which.
+  readHeartRate(o: {
+    from: number
+    to: number
+    origin?: string
+  }): Promise<{ samples?: unknown; origins?: unknown } | null>
   readWeights(o: { since: number }): Promise<{ records?: unknown } | null>
   readBody(o: { since: number }): Promise<{ records?: unknown } | null>
   readVitals(o: { from: string }): Promise<VitalsRead | null>
@@ -667,8 +673,7 @@ async function readHeartRates(r: ReadPass) {
   for (const [wid, at] of Object.entries(h.hrTried || {})) if (now - Number(at) < HR_WINDOW_MS * 2) tried[wid] = at
   for (const w of S?.workouts || []) {
     if (!wantsHeartRate(w, now) || (tried[w.id] && now - Number(tried[w.id]) < r.every)) continue
-    const end = Number(w.end),
-      start = Number(w.start)
+    const { start, end } = workoutTimes(w) ?? { start: Number(w.start), end: Number(w.end) }
     try {
       const res = await p.HC.readHeartRate({ from: start, to: end + 5 * 60e3 })
       tried[w.id] = now

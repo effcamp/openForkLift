@@ -1,5 +1,6 @@
-/* Heart rate over a day (components/HeartGraph.tsx) */
+/* Heart rate over a day or a workout (components/HeartGraph.tsx) */
 .hgraph svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
 .hgraph svg text{font-size:11px;fill:var(--label-2)}
-.hgraph-read{margin:0 0 6px;min-height:1.4em;font-size:var(--fs-footnote);color:var(--label-2)}
-.hgraph-read b{color:var(--label);font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+.hgraph-read{margin:0 0 6px;min-height:1.6em;font-size:var(--fs-footnote);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--label-2)}
+.hgraph-read:has(+.hgraph-read){margin-bottom:0}
+.hgraph-read b{color:var(--label);font-size:var(--fs-body);line-height:1;font-variant-numeric:tabular-nums}

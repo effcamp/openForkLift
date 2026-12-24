@@ -15,6 +15,7 @@
 //                                 n: how many samples it was worked out from
 import { modeOf } from '@forklift/core/history'
 import { isSideSet, dropsOf } from '@forklift/core/workout-model'
+import { workoutTimes } from '@forklift/core/heart-zones'
 import type { Entry, SetRow } from '@forklift/core/model'
 
 /** A heart-rate reading over a set or a rest: whole beats per minute. */
@@ -103,6 +104,26 @@ function tickedSets(w: { entries?: (Entry | null)[] | null } | null | undefined)
   return out.sort((a, b) => a.tick - b.tick)
 }
 
+/** A set that was done and ticked, and since when. */
+export interface SetWindow {
+  key: string
+  from: number
+  tick: number
+}
+/** When each set of a workout between `start` and `end` was done, in the order they were ticked. */
+export function setWindows(w: Parameters<typeof tickedSets>[0], start: number, end: number): SetWindow[] {
+  let prevTick = start
+  return tickedSets(w)
+    .filter(x => x.tick >= start - SLACK_MS && x.tick <= end + SLACK_MS)
+    .map(({ key, tick, len }) => {
+      const from = Math.max(prevTick, tick - len)
+      prevTick = Math.max(prevTick, tick)
+      return { key, from, tick }
+    })
+}
+/** Whether it says when the set was done: sets ticked in one go afterwards don't. */
+export const isTimed = (x: SetWindow): boolean => x.tick - x.from >= WINDOW_MIN_MS
+
 // The samples in [from, to], or (from, to] with `open`: a set's window and the rest after it
 // share their boundary, the tick, which belongs to the set.
 function stats(
@@ -150,13 +171,14 @@ export interface HrRead {
   sets: Map<string, { hr?: Hr; restHr?: Hr }>
 }
 export function hrFromSamples(
-  w: { start?: unknown; end?: unknown; entries?: (Entry | null)[] | null } | null | undefined,
+  w: { start?: unknown; end?: unknown; pausedMs?: unknown; entries?: (Entry | null)[] | null } | null | undefined,
   samples: unknown
 ): HrRead {
-  const start = Number(w?.start),
-    end = Number(w?.end)
   const out: HrRead = { session: null, n: 0, sets: new Map() }
-  if (!(start > 0) || !(end > start)) return out
+  // From before its pauses: the sets done by then keep their ticks (core/workout-pause.ts).
+  const times = workoutTimes(w)
+  if (!times) return out
+  const { start, end } = times
   const all = cleanSamples(samples).filter(([t]) => t >= start && t <= end + LAST_REST_MS)
   const inSession = stats(all, start, end)
   out.session = inSession.n >= 2 ? inSession.hr : null
@@ -169,17 +191,10 @@ export function hrFromSamples(
   })
   gaps.sort((a, b) => a - b)
   if (!gaps.length || (gaps[gaps.length >> 1] ?? 0) > SPARSE_GAP_MS) return out
-  const items = tickedSets(w).filter(x => x.tick >= start - SLACK_MS && x.tick <= end + SLACK_MS)
-  let prevTick = start
-  const windows = items.map(x => {
-    const from = Math.max(prevTick, x.tick - x.len)
-    prevTick = Math.max(prevTick, x.tick)
-    return { ...x, from }
-  })
+  const windows = setWindows(w, start, end)
   windows.forEach((x, i) => {
     const got: { hr?: Hr; restHr?: Hr } = {}
-
-    if (x.tick - x.from >= WINDOW_MIN_MS) {
+    if (isTimed(x)) {
       const s = stats(all, x.from, x.tick, true)
       if (s.hr) got.hr = s.hr
     }
