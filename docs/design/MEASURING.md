@@ -50,6 +50,7 @@ The words say roughly where; an arm or a thigh has no mark on it. So a spot can 
 
 - **One picture per spot, the first one.** Compared with the last one, the place would move a little each time and nobody would
   see it. It can be replaced, after a tap that says so, and removed in the full view.
+  Of two that are taken in a row, the later one stays, whichever is ready first.
 - **This is not progress photos** (cut, FEATURES.md §7). There is one per spot, of the place, with no series, no comparison and no
   look at the body. Nothing in the app lists them elsewhere.
 - **Made small on the phone first** (`lib/media-ingest.ts`, 1600 px), which also leaves out where it was taken. Then it is sent like
