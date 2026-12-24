@@ -2,6 +2,7 @@
 // (60 kg became "60 lb", issue #22); this walks every stored weight once. Rounded to what a gym
 // can load: lb to the nearest 0.5, kg to the nearest 0.25 — enough that a value converted there
 // and back lands where it started for any plate-loadable number.
+import { numberOf } from './any-value.ts'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
@@ -18,8 +19,8 @@ const objOf = (v: unknown): Obj | null => (v && typeof v === 'object' ? (v as Ob
 
 /** A number left as it is when it is not one (null, '', junk), else converted. */
 export function convertWeight<V>(value: V, from: unknown, to: unknown): V | number {
-  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value
-  const v = Number(value)
+  if (from === to || value == null || value === '' || !Number.isFinite(numberOf(value))) return value
+  const v = numberOf(value)
   if (to === 'lb') return Math.round(v * LB_PER_KG * 2) / 2
   return Math.round((v / LB_PER_KG) * 4) / 4
 }
@@ -32,8 +33,8 @@ export const LB_KG = 0.45359237
 export const EXACT_STORE = 4
 export const EXACT_VIEW = 3
 export function convertExact<V>(value: V, from: unknown, to: unknown, places: number = EXACT_STORE): V | number {
-  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value
-  const v = Number(value)
+  if (from === to || value == null || value === '' || !Number.isFinite(numberOf(value))) return value
+  const v = numberOf(value)
   const p = 10 ** places
   return Math.round((to === 'lb' ? v / LB_KG : v * LB_KG) * p) / p
 }
@@ -52,8 +53,8 @@ const STEP_PAIRS: [number, number][] = [
 ]
 /** An increment in the other unit: its usual counterpart (STEP_PAIRS), else converted exactly. */
 export function convertStep<V>(value: V, from: unknown, to: unknown, places: number = EXACT_STORE): V | number {
-  if (from === to || !(Number(value) > 0)) return value
-  const v = Number(value)
+  if (from === to || !(numberOf(value) > 0)) return value
+  const v = numberOf(value)
   const pair = STEP_PAIRS.find(p => Math.abs(p[from === 'kg' ? 0 : 1] - v) < 1e-6)
   return pair ? pair[to === 'kg' ? 0 : 1] : convertExact(v, from, to, places)
 }
@@ -68,8 +69,8 @@ export function exUnitPin(S: Partial<State> | null | undefined, exId: string | n
 // rounding would move most weigh-ins on a kg → lb → kg round trip (78.6 → 173.5 → 78.75; QA C15).
 // A tenth in either unit is fine enough that kg → lb → kg comes home for every 0.1-kg value.
 export function convertBodyWeight<V>(value: V, from: unknown, to: unknown): V | number {
-  if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value
-  const v = Number(value)
+  if (from === to || value == null || value === '' || !Number.isFinite(numberOf(value))) return value
+  const v = numberOf(value)
   return Math.round((to === 'lb' ? v * LB_PER_KG : v / LB_PER_KG) * 10) / 10
 }
 
@@ -108,9 +109,9 @@ export const mapTargetWeights = <T extends ExCfg | null | undefined>(
   const out: Obj = { ...cfg }
   if (out.weight != null) out.weight = c(out.weight, p.weight)
   // A per-exercise increment is a load too — 2.5 kg is 5 lb, not 2.5 lb.
-  if (Number(out.inc) > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc)
+  if (numberOf(out.inc) > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc)
   // The step a session's back-off sets were built with is that same increment.
-  if (Number(out.backoffStep) > 0) out.backoffStep = cInc(out.backoffStep, p.backoffStep)
+  if (numberOf(out.backoffStep) > 0) out.backoffStep = cInc(out.backoffStep, p.backoffStep)
   const warmup = listOf(out.warmup)
   if (warmup)
     out.warmup = warmup.map((w, i) => {
@@ -126,7 +127,7 @@ export const mapTargetWeights = <T extends ExCfg | null | undefined>(
     })
   // A pyramid's own weight per set; 0 ("no plan for this set") stays 0.
   const pw = listOf(out.pyramidWeight)
-  if (pw) out.pyramidWeight = pw.map((w, i) => (Number(w) > 0 ? c(w, listOf(p.pyramidWeight)?.[i]) : w))
+  if (pw) out.pyramidWeight = pw.map((w, i) => (numberOf(w) > 0 ? c(w, listOf(p.pyramidWeight)?.[i]) : w))
   return out as T
 }
 export const mapEntryWeights = <T extends Partial<Entry> | null | undefined>(
@@ -151,7 +152,7 @@ export const mapEntryWeights = <T extends Partial<Entry> | null | undefined>(
             ...e.optional,
             sets: e.optional.sets.map((s, i) => mapSetWeights(s, c, p.optional?.sets?.[i])),
             ...(Array.isArray(e.optional.lighter)
-              ? { lighter: e.optional.lighter.map(x => ({ w: Number(c(x.w)), from: Number(c(x.from)) })) }
+              ? { lighter: e.optional.lighter.map(x => ({ w: numberOf(c(x.w)), from: numberOf(c(x.from)) })) }
               : {})
           }
         }
@@ -248,7 +249,7 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
   // week is 0.55 lb, and a tenth would make it 0.6. One in percent of body weight holds no weight.
   const goal = objOf(S.rateGoal)
   if (goal && goal.by === 'w') {
-    const r = (v: unknown) => Math.round((to === 'lb' ? Number(v) * LB_PER_KG : Number(v) / LB_PER_KG) * 100) / 100
+    const r = (v: unknown) => Math.round((to === 'lb' ? numberOf(v) * LB_PER_KG : numberOf(v) / LB_PER_KG) * 100) / 100
     out.rateGoal = { ...goal, lo: r(goal.lo || 0), hi: r(goal.hi || 0) }
   }
   if (S.exWeights)

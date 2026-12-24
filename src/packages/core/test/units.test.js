@@ -15,6 +15,14 @@ describe('convertWeight', () => {
     expect(convertWeight('', 'kg', 'lb')).toBe('')
     expect(convertWeight('abc', 'kg', 'lb')).toBe('abc')
   })
+  it('leaves what has no number alone, wherever a profile keeps one', () => {
+    const none = JSON.parse('{"toString":1}')
+    expect(convertWeight(none, 'kg', 'lb')).toBe(none)
+    const ex = [{ id: 'x', sets: 3, inc: none, backoffStep: none, weight: none, pyramidWeight: [none, 60] }]
+    const out = convertStateUnit({ unit: 'kg', targetW: none, routines: [{ id: 'r', ex }] }, 'lb')
+    expect(out.targetW).toBe(none)
+    expect(out.routines[0].ex[0]).toEqual({ ...ex[0], pyramidWeight: [none, 132.5] })
+  })
   it('round-trips plate-loadable numbers', () => {
     for (const kg of [20, 42.5, 60, 100, 142.5]) {
       expect(convertWeight(convertWeight(kg, 'kg', 'lb'), 'lb', 'kg')).toBe(kg)

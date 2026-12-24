@@ -11,7 +11,7 @@
 //     has none, and where it is later it is kept beside the other, for the person to look at.
 //
 // What was deleted here and not sent yet may come back with some of these, and that is said.
-import { isUnit, recordsIn, type Confirmed } from '../../lib/edit-list.ts'
+import { isUnit, recordsIn, type Confirmed, type Times } from '../../lib/edit-list.ts'
 import { dropFile, readFile } from '../../lib/save-file.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { keepToken } from '../../lib/remote.ts'
@@ -21,8 +21,9 @@ import { hasData } from './defaults.ts'
 import { deletedDays, listsInFixedIds } from './fixed-ids.ts'
 import { saveNow } from './save.ts'
 import { ownBase } from './session.ts'
-import { oldRecsShape, recsShape } from './shapes.ts'
+import { oldRecsShape, recsShape, withNumbers } from './shapes.ts'
 import type { Doc, Recs, Save, Stash, Stashes } from './types.ts'
+import { numberOf } from '@forklift/core/any-value'
 import { t } from '@forklift/core/i18n'
 import type { State } from '@forklift/core/model'
 import * as z from 'zod/mini'
@@ -48,11 +49,16 @@ export function standing(sync: unknown, S: Doc): Standing {
   return old.success ? ofNotes(old.data, S) : { sync: null, brought: false, undone: false }
 }
 
-const lastChange = (S: Doc) => Number(S._ts) || 1
+const lastChange = (S: Doc) => numberOf(S._ts) || 1
+
+/** What is read of a record's times beside `at`, which recsShape asks for. */
+const withPlaces = <T extends Times>(map: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(map).map(([key, t]) => [key, withNumbers(t, ['ord', 'movedAt', 'brought'])]))
 
 /** From v0.70 on. Until all was read once, some of its times were only the latest they could be: those say nothing. */
 function ofLists(lists: Recs & { days?: object; before?: unknown }, S: Doc): Standing {
-  const { days, before: _, ...r } = lists
+  const { days, before: _, ...was } = lists
+  const r = { ...was, confirmed: withPlaces(was.confirmed), pending: withPlaces(was.pending) }
   const known = Object.keys(r.confirmed).filter(key => !r.confirmed[key]?.deleted)
   const sure = Object.entries(r.confirmed).filter(([, c]) => !(c as Confirmed & { guess?: true }).guess)
   const met = known.length > 0 && !sure.length ? { met: lastChange(S) } : {}
@@ -240,7 +246,7 @@ function withFile(raw: Raw, file: Doc, of: Doc | null): Raw {
       sync: notesLost(owner, base)
     }
   if (!S && !owner && !raw.user && !base) return { ...raw, S: file }
-  if (Number(S?._ts) >= Number(file._ts)) return raw
+  if (numberOf(S?._ts) >= numberOf(file._ts)) return raw
   return { ...raw, stashes: { ...raw.stashes, ['|' + OLD_FILE]: fromFile(file) } }
 }
 

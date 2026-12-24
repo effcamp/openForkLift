@@ -1,6 +1,13 @@
 // What the parts of a save have to look like to be read (loading.ts). One that does not counts as missing.
 import * as z from 'zod/mini'
 
+/** `o` without those of these fields that hold an object where a number belongs, on which comparing would throw. The very
+    same one when none does. */
+export function withNumbers<T extends object>(o: T, fields: readonly (keyof T)[]): T {
+  const bad = fields.filter(k => o[k] && typeof o[k] === 'object')
+  return bad.length ? (Object.fromEntries(Object.entries(o).filter(([k]) => !bad.includes(k as keyof T))) as T) : o
+}
+
 export const userShape = z.looseObject({ id: z.string() })
 
 export const adoptShape = z.looseObject({ uid: z.string() })

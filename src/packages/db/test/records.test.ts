@@ -19,6 +19,23 @@ test('split: one record per list item, map key and setting; the running workout 
   assert.ok(!recs.some(r => r.id === 'active' || r.id === '_rev'))
 })
 
+test('a record with a value that is no number does not keep the others from being read', () => {
+  const none = JSON.parse('{"toString":1}') as object
+  const rec = (kind: 'weigh_in' | 'measurement', id: string, data: object) => ({ kind, id, ord: null, data })
+  const S = joinProfile([
+    rec('weigh_in', 'a', { id: 'a', d: '2026-12-01', w: none, t: none }),
+    rec('weigh_in', 'b', { id: 'b', d: '2026-12-01', w: 80, t: 5 }),
+    rec('measurement', 'm', { id: 'm', d: '2026-12-01', t: none }),
+    rec('measurement', 'n', { id: 'n', d: '2026-12-01', t: 5 })
+  ])
+  assert.deepEqual(
+    [(S.bodyweight as { w: number }[]).map(x => x.w), (S.measurements as { id: string }[]).map(x => x.id)],
+    [[80], ['m', 'n']]
+  )
+  const after = { ...S, bodyweight: [{ d: '2026-12-01', w: none }] }
+  assert.equal(withDayEdits(S, after, 9), after)
+})
+
 test('a duplicate id in a list keeps both items', () => {
   const recs = splitProfile({
     routines: [

@@ -10,8 +10,9 @@ import { isOldThere, oldFromPhone, oldFromStorage, standing, type Raw } from './
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { inFixedIds } from './fixed-ids.ts'
 import { NO_DEVICE } from './save.ts'
-import { adoptShape, latelyShape, stashShape, takenShape, userShape } from './shapes.ts'
+import { adoptShape, latelyShape, stashShape, takenShape, userShape, withNumbers } from './shapes.ts'
 import { type AdoptMark, type Recs, type Save, type Stashes } from './types.ts'
+import { numberOf } from '@forklift/core/any-value'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
 import { declaredNow } from '@forklift/core/synced'
@@ -100,13 +101,13 @@ export function opened(raw: Raw): Start {
     stashes: kept.stashes,
     pairing: raw.pairing?.base ? { base: raw.pairing.base } : null,
     logoutOwed: !!raw.logoutOwed,
-    lastSynced: Number(raw.lastSynced) || 0,
-    skew: Number(raw.skew) || 0,
+    lastSynced: numberOf(raw.lastSynced) || 0,
+    skew: numberOf(raw.skew) || 0,
     taken: fits(takenShape, raw.taken) ?? []
   }
   for (const { owner: whose, key, why, data } of fits(latelyShape, raw.lately) ?? [])
     setAside([{ key, why, data, lost: true, gone: true }], 'lost', whose)
-  return { save, aside: aside + kept.aside + (raw.aside ?? 0), moved: isOldThere(), undone }
+  return { save, aside: aside + kept.aside + (numberOf(raw.aside) || 0), moved: isOldThere(), undone }
 }
 
 function openedCopy(raw: Raw, owner: string) {
@@ -120,7 +121,7 @@ function openedCopy(raw: Raw, owner: string) {
   if (sync && raw.knows !== declaredNow()) sync.cursor = 0
   const aside = broken.length ? setAside(broken, 'device', owner) : 0
   const S = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), state))), doc)
-  const skew = Number(raw.skew) || 0
+  const skew = numberOf(raw.skew) || 0
   return { S: inNewDays(S), sync: sync && mended(S, sync, broken, brought ? Date.now() + skew : 0), aside, undone }
 }
 
@@ -148,11 +149,14 @@ export function mended(S: State, r0: Recs, broken: Broken[], brought = 0): Recs 
 // A kept copy without an account or a profile in it cannot be given back to anyone.
 function wholeStashes(all: Stashes, owner: string): { stashes: Stashes; aside: number } {
   const bad = Object.entries(all).filter(([, e]) => !z.safeParse(stashShape, e).success)
-  if (!bad.length) return { stashes: all, aside: 0 }
+  const isDated = Object.values(all).every(e => typeof e?.at !== 'object')
+  if (!bad.length && isDated) return { stashes: all, aside: 0 }
   const lost = bad.map(([key, data]) => ({ key: 'kept:' + key, data, why: 'value: object', lost: true, gone: true }))
   const keys = new Set(bad.map(([key]) => key))
   return {
-    stashes: Object.fromEntries(Object.entries(all).filter(([key]) => !keys.has(key))),
-    aside: setAside(lost, 'kept', owner)
+    stashes: Object.fromEntries(
+      Object.entries(all).flatMap(([key, e]) => (keys.has(key) || !e ? [] : [[key, withNumbers(e, ['at'])] as const]))
+    ),
+    aside: lost.length ? setAside(lost, 'kept', owner) : 0
   }
 }

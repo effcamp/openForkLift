@@ -269,7 +269,7 @@ const SETTINGS: Record<string, Schema> = {
   wc: maybeObj,
   hints: maybeObj,
   prefs: maybeObj,
-  unitSet: maybeObj,
+  unitSet: z.optional(z.nullable(z.looseObject({ at: num }))),
   barDefaults: map,
   // What versions before the lists (lib/edit-list.ts) kept in the profile: an old save or backup may still have it.
   deleted: map,
