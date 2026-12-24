@@ -950,11 +950,12 @@ body.chips-dragging *{cursor:inherit}
 .dfc-spot.on{background:var(--acc);color:var(--on-acc);font-weight:600}
 .dfc-spot.more{grid-column:1/-1;min-height:44px;background:none;color:var(--label-2)}
 .dfc-spot:focus-visible,.dfc-line:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-/* On Home a question sits beside its choices, or above them where both don't fit (large text). */
+/* On Home a question sits beside its choices, or above them where both don't fit (large text). The words are a size
+   smaller there: at 360 px the longest one filled its box (#585). 24px is the icon and its gap, 6px the track's padding. */
 .dfc-tight .dfc-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:8px}
-.dfc-tight .dfc-q{flex:1 0 6.2em;gap:6px;margin:0}
-.dfc-tight .dfc-scale{flex:999 1 12.4em;font-size:var(--fs-subhead)}
-.dfc-tight .dfc-pip{flex-basis:calc((12.3em - 100%) * 999);font-weight:500}
+.dfc-tight .dfc-q{flex:1 0 calc(4em + 24px);gap:6px;margin:0}
+.dfc-tight .dfc-scale{flex:999 1 calc(14.4em + 6px);gap:2px;font-size:var(--fs-footnote)}
+.dfc-tight .dfc-pip{flex-basis:calc((14.3em - 100%) * 999);font-weight:500}
 .dfc-tight .dfc-pip.on{font-weight:600}
 .dfc-tight .dfc-pip.suggested{font-weight:400}
 .dfc-tight .dfc-hint{margin:-4px 0 8px;text-align:end}
