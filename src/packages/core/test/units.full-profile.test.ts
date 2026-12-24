@@ -156,6 +156,7 @@ const profile = {
   week: { 1: ['r'] },
   weekApart: { 1: true },
   dayPlan: { '2026-12-02': 'r' },
+  planSince: { '2026-12-02:r': 1 },
   active,
   wc: { rpe: true },
   customEx: [{ id: 'own', n: 'Own', media: { m: 'photo', w: 640, h: 480 } }],
@@ -253,6 +254,8 @@ const OWN_UNIT = [
   'weighInsGone',
   'measurements',
   'measureRounds',
+  // From when a workout can count for a planned day.
+  'planSince',
   // An entry's `plan` is the reason for today's weight, with the unit in the sentence.
   'plan'
 ]

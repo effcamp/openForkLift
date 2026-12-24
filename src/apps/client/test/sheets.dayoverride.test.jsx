@@ -160,6 +160,7 @@ describe('Day sheet list in a coach week', () => {
       mine()
       pick(open(day), 'US W1 D2')
       expect(useStore.getState().S.dayPlan).toEqual({ [day]: 'd2' })
+      expect(Object.keys(useStore.getState().S.planSince)).toEqual([day + ':d2'])
       expect(checked(open(day))).toEqual(['US W1 D2'])
       expect(rowOf(open(todayISO()), 'US W1 D2').querySelector('.ss').textContent).toBe(fmtDate(day, true))
     })

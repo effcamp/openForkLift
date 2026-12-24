@@ -44,6 +44,7 @@ import {
   chooseRotation,
   sequenceOf,
   isSimpleSequence,
+  placeOfPass,
   segmentAt,
   trainedAhead,
   REST
@@ -81,7 +82,7 @@ const weekDay = (S: State, d: number) => S.week?.[d]
 type RoutineSnap = RoutineSnapshot
 /** The loop, its round and the day plan around a change to them, for its Undo. */
 interface LoopChange {
-  snap: { rotation: Rotation | null; queue: Queue | null; dayPlan: Record<string, string> }
+  snap: { rotation: Rotation | null; queue: Queue | null } & Required<Pick<State, 'dayPlan' | 'planSince'>>
   mark: string
 }
 /** What taking a routine out of the loop changed, for its Undo. */
@@ -157,7 +158,8 @@ function changeLoop(change: () => void): LoopChange {
   const snap = structuredClone({
     rotation: before.rotation ?? null,
     queue: before.queue ?? null,
-    dayPlan: before.dayPlan ?? {}
+    dayPlan: before.dayPlan ?? {},
+    planSince: before.planSince ?? {}
   })
   change()
   const after = useStore.getState().S
@@ -169,7 +171,10 @@ function putLoopBack(s: State, { snap, mark }: LoopChange) {
   s.rotation = snap.rotation
   s.queue = snap.queue
   const pins = Object.entries(snap.dayPlan).filter(([iso]) => s.dayPlan?.[iso] == null)
-  if (pins.length) s.dayPlan = { ...(s.dayPlan || {}), ...Object.fromEntries(pins) }
+  if (!pins.length) return true
+  s.dayPlan = { ...s.dayPlan, ...Object.fromEntries(pins) }
+  const notes = Object.entries(snap.planSince).filter(([key]) => pins.some(([iso, id]) => key === `${iso}:${id}`))
+  s.planSince = { ...s.planSince, ...Object.fromEntries(notes) }
   return true
 }
 
@@ -385,7 +390,7 @@ function loopOf(S: State) {
   const ownLoop = !liveQ || (!!S.rotation && liveQ.rotationId === S.rotation.id)
   const looped = ownLoop && fullSeq.length > 0 && !isSimpleSequence(fullSeq)
   const seq = looped ? fullSeq : (liveQ?.ids ?? rotationIds(S))
-  const seg = looped && liveQ ? segmentAt(fullSeq, S.rotation?.at) : null
+  const seg = looped && liveQ ? segmentAt(fullSeq, placeOfPass(S)) : null
   // A loop the app makes has no name of its own: Home shows it as 'Rotation'.
   const seqLabel = liveQ?.label || S.rotation?.label || ''
   // Ownership, not presence: a planner's queue has no rotationId, or one that does not match the

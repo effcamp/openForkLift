@@ -39,7 +39,10 @@ export function comingDay(S: State, iso: string, today: string = todayISO()): Om
   const trained = iso === today ? (S.workouts ?? []).filter(w => w.d === iso) : []
   // Something else was trained today: what was set for it is still to do.
   const stillSet =
-    !!set && S.routines.some(r => r.id === set) && !trained.some(w => (w.routineIds ?? [w.routineId]).includes(set))
+    !!set &&
+    S.routines.some(r => r.id === set) &&
+    pinState(S, set, today, iso) !== 'done' &&
+    !trained.some(w => (w.routineIds ?? [w.routineId]).includes(set))
   if (trained.length && !stillSet) return { kind: 'done', by: null, ids: [] }
   if (set === 'rest') return { kind: 'rest', by: 'you', ids: [] }
   const ids = effectiveRoutineIds(S, iso, today)

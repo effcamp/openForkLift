@@ -2,8 +2,9 @@
 // deleteRoutine is about to remove, restoreRoutine puts each pointer back where it was.
 import { describe, expect, it } from 'vitest'
 import { effectiveRoutineIds } from '../history.ts'
-import { queueOf, queueView } from '../queue.ts'
-import { refillAfter } from '../rotation.ts'
+import { queueOf, queueRemaining, queueView } from '../queue.ts'
+import { refillAfter, segmentAt, startPass, trainedAhead } from '../rotation.ts'
+import { addDays } from '../time.ts'
 import { deleteRoutine, restoreRoutine, routineSnapshot } from '../routines.ts'
 
 const state = () => ({
@@ -26,6 +27,7 @@ describe('routineSnapshot', () => {
       queueAt: 1,
       queue: { ids: ['b', 'a'] },
       at: 1,
+      logged: [],
     })
   })
   it('copies the routine, so editing the state later does not change the snapshot', () => {
@@ -159,7 +161,7 @@ describe('deleting the last routine still to do in a round of the loop', () => {
 
   it('goes round to the start when nothing comes after it, and stops with no routine left', () => {
     const S = loop(['push', 'rest', 'pull', 'rest'], ['pull'], ['push'], 2)
-    S.queue.startsOn = '2026-12-04'
+    Object.assign(S.queue, { startsOn: '2026-12-04', since: 3000 }) // began when Push was done
     deleteRoutine(S, 'pull', '2026-12-04')
     expect(queueOf(S)).toMatchObject({ ids: ['push'], startsOn: '2026-12-04' })
     deleteRoutine(S, 'push', '2026-12-04')
@@ -199,6 +201,63 @@ describe('deleting the last routine still to do in a round of the loop', () => {
     restoreRoutine(S, snap)
     expect(S.queue.since).toBe(since)
     expect(S.queue.ids).toContain('pull')
+  })
+
+  // #586: the next part can hold what was trained ahead, which is no workout of the new round.
+  const day = i => addDays('2026-09-07', i)
+  const running = (sequence, trained, from) => {
+    const S = { ...loop(sequence, [], []), queue: null }
+    S.routines.push({ id: 'core', name: 'Core', ex: [] })
+    startPass(S, day(0), Date.parse(day(0) + 'T06:00:00'))
+    trained.forEach((id, i) => finish(S, id, i))
+    if (!from) delete S.queue.from
+    return S
+  }
+  const finish = (S, id, i) => {
+    const w = { id: id + i, d: day(i), start: Date.parse(day(i) + 'T18:00:00'), name: id, routineIds: [id], entries: [] }
+    S.workouts.push(w)
+    refillAfter(S, w, day(i), w.start + 1)
+  }
+  const LOOP = ['push', 'pull', 'rest', 'legs', 'core', 'rest']
+
+  it('Undo brings the round back as it was with a routine trained ahead, and the loop goes on', () => {
+    for (const from of [true, false]) {
+      const S = running(LOOP, ['push', 'legs'], from)
+      const before = structuredClone(S)
+      const snap = routineSnapshot(S, 'pull')
+      deleteRoutine(S, 'pull', day(2))
+      expect(queueRemaining(S, day(2))).toEqual(['core'])
+      expect(restoreRoutine(S, snap)).toBe(true)
+      expect(S).toEqual(before)
+      finish(S, 'pull', 2)
+      finish(S, 'core', 4)
+      expect([S.queue.ids, S.queue.startsOn]).toEqual([['push', 'pull'], day(6)])
+    }
+  })
+
+  it('Undo after a workout of the new round puts the routine where the loop has it, so the round can end', () => {
+    const S = running(['push', 'pull', 'rest', 'legs', 'rest'], ['push'], true)
+    const snap = routineSnapshot(S, 'pull')
+    deleteRoutine(S, 'pull', day(1))
+    finish(S, 'legs', 2)
+    finish(S, 'push', 4)
+    restoreRoutine(S, snap)
+    expect(S.queue.ids).toEqual(segmentAt(S.rotation.sequence, S.rotation.at).ids)
+    const plain = running(['push', 'pull', 'legs'], ['legs', 'push'], true)
+    const was = routineSnapshot(plain, 'pull')
+    deleteRoutine(plain, 'pull', day(1))
+    finish(plain, 'legs', 2)
+    restoreRoutine(plain, was)
+    for (const [i, id] of queueRemaining(plain, day(2)).entries()) finish(plain, id, 3 + i)
+    expect(queueRemaining(plain, day(9))).toHaveLength(3)
+  })
+
+  it('the only routine of the running part deleted: what was trained ahead is remembered', () => {
+    const S = running(['push', 'rest', 'pull', 'rest', 'legs', 'rest'], ['legs'], true)
+    deleteRoutine(S, 'push', day(1))
+    expect([queueOf(S).ids, trainedAhead(S)]).toEqual([['pull'], ['legs']])
+    finish(S, 'pull', 1)
+    expect([S.queue.ids, S.queue.startsOn]).toEqual([['pull'], day(3)])
   })
 
   // Left over from #524: the running part is remembered by its place in the loop, which the delete moved.

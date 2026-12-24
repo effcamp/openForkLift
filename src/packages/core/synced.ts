@@ -74,6 +74,9 @@ export const PROFILE = {
   routines: { list: 'routine', token: 'plans' },
   week: { setting: {}, token: 'plans', join: 'plan' },
   dayPlan: { setting: {}, token: 'plans', join: 'plan' },
+  // Beside a day of `dayPlan` that names a routine of the loop: { '<iso>:<routine id>': ms }, from when a workout counts
+  // for it (day-plans.ts).
+  planSince: { map: true, token: 'plans', kept: 'app' },
   // A note per day off (#261): { [iso]: { tag, text, _ts } } (day-notes.ts). A noted day is
   // excused from the missed-day nudge; each day is a record of its own.
   dayNotes: { map: 'day_note', token: 'notes' },

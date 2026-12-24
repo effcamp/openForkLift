@@ -14,6 +14,7 @@ import { floatingNext, isOwnPass, queueOf, queueRemaining, pinState } from '@for
 import { comingDay, daysOfLoop } from '@forklift/core/coming-days'
 import { rotationIds } from '@forklift/core/rotation'
 import { DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, canNoteDay } from '@forklift/core/day-notes'
+import { planDay } from '@forklift/core/day-plans'
 import type { Routine, State } from '@forklift/core/model'
 import { dayNoteSheet } from './DayNoteSheet.tsx'
 import { logPastWorkoutSheet } from './LogPastWorkoutSheet.tsx'
@@ -219,14 +220,11 @@ function DayOverride({ iso, close }: { iso: string; close: () => void }) {
   // Active pins straight from the plan (earliest day per session, today or later) — not the
   // row's 'pinned' items, which leave out the session pinned to today itself.
   const pinnedOn = Object.entries(dayPlan)
-    .filter(([d, id]) => d >= todayISO() && first.includes(id))
+    .filter(([d, id]) => d >= todayISO() && first.includes(id) && pinState(st, id, todayISO(), d) !== 'done')
     .sort()
     .reduce<Record<string, string>>((m, [d, id]) => (m[id] ? m : { ...m, [id]: d }), {})
   const set = (v: string) => {
-    update(s => {
-      if (!v) delete s.dayPlan![iso]
-      else s.dayPlan![iso] = v
-    })
+    update(s => planDay(s, iso, v || undefined))
     close()
     toast(setMessage(st, v, iso))
   }

@@ -55,7 +55,7 @@ import {
   type QueueState
 } from './queue.ts'
 import { addDays, isDay } from './time.ts'
-import { textOf } from './text.ts'
+import { donePlans, dropNotes } from './day-plans.ts'
 
 /** What the rotation reads and writes of the profile. */
 export type RotationState = QueueState & Partial<Pick<State, 'rotation' | 'scheduleMode' | 'active'>>
@@ -134,13 +134,36 @@ export function segmentAt(seq: readonly string[], at: number | undefined = 0): S
   return { start, ids, rest, next: k }
 }
 
+const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id, i) => id === b[i])
+
+/**
+ * Where the running part of a loop with rest days or repeats starts: `at`, unless the pass is another part of the loop.
+ * Two devices that each trained can leave the place of the one with the pass of the other, since the two are synced apart;
+ * then the pass says where the loop stands. A pass that is no part of the loop leaves `at`.
+ */
+export function placeOfPass(s: RotationState): number {
+  const at = s.rotation?.at ?? 0
+  const q = queueOf(s)
+  const seq = sequenceOf(s)
+  if (!q || !isOwnPass(s, q) || isSimpleSequence(seq)) return at
+  const places = seq.map((_, i) => (at + i) % seq.length).filter(i => seq[i] !== REST)
+  return places.find(i => sameIds(segmentAt(seq, i)?.ids ?? [], q.ids)) ?? at
+}
+
+/** Puts `at` right where it is not the place of the running part (placeOfPass). */
+export function settlePlace(s: RotationState): void {
+  const at = placeOfPass(s)
+  if (s.rotation && (s.rotation.at ?? 0) !== at) s.rotation = { ...s.rotation, at }
+}
+
 /** Workouts that could have credited `q`'s pass: on one of its ids, dated on/after its startsOn or trained ahead. */
 const creditWindow = (s: RotationState, q: Queue): Workout[] =>
   (s.workouts ?? []).filter(w =>
     routineIdsOf(w).some(
       id =>
         q.ids.includes(id) &&
-        ((w.d || '') >= (q.startsOn ?? '') || (q.from?.[id] != null && (w.start ?? 0) >= countsSince(q, id)))
+        ((w.d || '') >= (q.startsOn ?? '') || (countsSince(q, id) > 0 && (w.start ?? 0) >= countsSince(q, id)))
     )
   )
 
@@ -156,7 +179,12 @@ const sinceAfter = (s: RotationState, q: Queue, now: number): number =>
 const dropPlans = (s: RotationState, drop: (iso: string, id: string) => boolean): void => {
   const plan = Object.entries(s.dayPlan ?? {})
   const kept = plan.filter(([iso, id]) => !drop(iso, id))
-  if (kept.length < plan.length) s.dayPlan = Object.fromEntries(kept)
+  if (kept.length === plan.length) return
+  s.dayPlan = Object.fromEntries(kept)
+  dropNotes(
+    s,
+    plan.filter(([iso, id]) => drop(iso, id))
+  )
 }
 
 /**
@@ -222,7 +250,28 @@ export function startWith(s: RotationState, id: string, at: number, was: number 
  */
 export function passAfterRemoval(s: RotationState, was: LiveQueue, today = todayISO()): void {
   if (queueOf(s) || !was.rotationId || was.rotationId !== s.rotation?.id) return
-  startPass(s, was.startsOn > today ? was.startsOn : today)
+  if (startPass(s, was.startsOn > today ? was.startsOn : today))
+    s.queue = { ...(s.queue as Queue), from: clocksOf(s, was) }
+}
+
+/** Since when a workout counts for each routine of the loop, as the pass `q` has it (TRAINED AHEAD). */
+const clocksOf = (s: RotationState, q: Queue): Record<string, number> =>
+  Object.fromEntries(rotationIds(s).map(id => [id, countsSince(q, id)]))
+
+/**
+ * A deleted routine is back in the loop, and the round has gone on since (routines.ts restoreRoutine): the running
+ * pass has it again where the loop has it. A pass that is no part of the loop is left alone, with the routine at `place`.
+ */
+export function passWithRestored(s: RotationState, q: Queue, id: string, place: number): void {
+  const seq = sequenceOf(s)
+  const without = seq.filter(x => x !== id)
+  const own = isOwnPass(s, q)
+  if (own && !isSimpleSequence(seq)) s.queue = { ...q, ids: segmentAt(seq, s.rotation?.at)?.ids ?? q.ids }
+  else if (own && isCircular(q.ids, without)) {
+    const first = seq.indexOf(q.ids[0] ?? '')
+    s.queue = { ...q, ids: [...seq.slice(first), ...seq.slice(0, first)] }
+  } else if (place >= 0 && !q.ids.includes(id))
+    s.queue = { ...q, ids: [...q.ids.slice(0, place), id, ...q.ids.slice(place)] }
 }
 
 /** The places of the rest days that stand right before the place `at` of the loop, round its end too. */
@@ -345,6 +394,7 @@ export function saveRotation(
 ): void {
   // A loop has a session in it: rest days alone are nothing to run.
   if (!ids.some(id => id !== REST)) return
+  settlePlace(s)
   const prev = queueOf(s)
   const old = sequenceOf(s)
   const own = isOwnPass(s, prev)
@@ -439,8 +489,7 @@ function advanceLoop(s: RotationState, q: Queue, bound: string | null | undefine
   // An edit can close a part that was trained ahead, while the loop still waits after the part before it: that wait stays.
   const early = !routineIdsOf(loopWorkouts(s, seq).at(-1)).some(id => q.ids.includes(id))
   const startsOn = early && q.startsOn && q.startsOn > day ? q.startsOn : day
-  const from: Record<string, number> = {}
-  for (const id of seq) if (id !== REST) from[id] = countsSince(q, id)
+  const from = clocksOf(s, q)
   let closed: Queue = q
   for (let i = 0; i < seq.length; i++) {
     const since = sinceAfter(s, closed, now)
@@ -579,7 +628,8 @@ const rotate = (seq: string[], afterId: string | null): string[] => {
  * the pass over from that session: the rotation rotated to begin with it (the earliest in
  * sequence order when it credits several), strict from this workout's start and dated from its
  * day, so this workout counts for its first session and nothing logged before it does. Plans are
- * kept. One that was planned for its day (S.dayPlan) is an extra beside the loop, which keeps its place.
+ * kept. One that did a day set by hand, its own (S.dayPlan) or one of the next (day-plans.ts), is an extra beside the
+ * loop, which keeps its place.
  * A loop with rest days or repeats (#536) keeps its segments, and a pass that no longer
  * matches its rotation is left for the editor. Returns true when it replaced `s.queue`.
  */
@@ -598,46 +648,13 @@ export function restartOnRedo(s: RotationState, w: RotWorkout | null | undefined
   if (others.some(x => (x.start ?? 0) >= wStart && routineIdsOf(x).some(id => q.ids.includes(id)))) return false
   const before = queueDone({ ...s, workouts: others }, wDay > today ? wDay : today)
   const credited = routineIdsOf(w)
-  const redo = seq.find(id => credited.includes(id) && before.includes(id) && s.dayPlan?.[wDay] !== id)
+  const planned = (id: string): boolean =>
+    s.dayPlan?.[wDay] === id || [...donePlans(s, id).values()].some(x => x === w || (w.id != null && x.id === w.id))
+  const redo = seq.find(id => credited.includes(id) && before.includes(id) && !planned(id))
   if (!redo) return false
   const i = seq.indexOf(redo)
   s.queue = { ...newPass([...seq.slice(i), ...seq.slice(0, i)], rot.label || '', rot.id, wDay, wStart), strict: true }
   return true
-}
-
-/** How many days after an early session its planned day may be to be the one it was done for. */
-const EARLY_DAYS = 6
-
-/**
- * Called with the state a finished workout has just been written into, before restartOnRedo and refillAfter. A
- * routine of this app's own loop that was planned for one of the next days, and trained now instead, was done early:
- * its plan (the nearest one) is taken away, so that day is open again. A plan for the workout's own day is the one it
- * did, and leaves the others alone. In the past a day is not looked at.
- */
-export function fulfilPlan(s: RotationState, w: RotWorkout | null | undefined, today = todayISO()): void {
-  const plan = s.dayPlan
-  const day = w?.d ?? ''
-  if (!w || !plan || !isDay(day) || !isOwnPass(s, queueOf(s))) return
-  const last = addDays(day, EARLY_DAYS)
-  for (const id of routineIdsOf(w)) {
-    if (plan[day] === id || !rotationIds(s).includes(id)) continue
-    const early = Object.keys(plan)
-      .filter(d => d > day && d >= today && d <= last && plan[d] === id)
-      .sort()[0]
-    if (early) dropPlans(s, iso => iso === early)
-  }
-}
-
-/**
- * fulfilPlan for workouts that came in without a finish: those an assistant logged (the MCP server's log_workout, whose
- * ids start with 'mw'). It may be allowed to log and not to touch the plan, so the device they reach does this. `had`:
- * the workouts that were here before.
- */
-export function fulfilPlansOf(s: RotationState, had: ReadonlySet<string>, today = todayISO()): boolean {
-  const plan = s.dayPlan
-  // Read as text: a damaged record can come in without its id.
-  for (const w of s.workouts ?? []) if (textOf(w.id).startsWith('mw') && !had.has(w.id)) fulfilPlan(s, w, today)
-  return s.dayPlan !== plan
 }
 
 /**
@@ -651,6 +668,7 @@ export function fulfilPlansOf(s: RotationState, had: ReadonlySet<string>, today 
  */
 export function refillAfter(s: RotationState, w: RotWorkout, today = todayISO(), now = Date.now()): boolean {
   const q = queueOf(s)
+  settlePlace(s)
   const rot = s.rotation
   if (!q?.rotationId || !rot?.id || q.rotationId !== rot.id) return false
   if (!queueView(s, today)?.complete) return false
@@ -659,7 +677,7 @@ export function refillAfter(s: RotationState, w: RotWorkout, today = todayISO(),
     // A loop with rest days or repeats (#536): the pass must be the segment at `at`, or the
     // editor resyncs it on its next save, as for a simple loop that no longer matches.
     const seg = segmentAt(full, rot.at)
-    if (!seg || seg.ids.length !== q.ids.length || seg.ids.some((id, i) => id !== q.ids[i])) return false
+    if (!seg || !sameIds(seg.ids, q.ids)) return false
     advanceLoop(
       s,
       q,

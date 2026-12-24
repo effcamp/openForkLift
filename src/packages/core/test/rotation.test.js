@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { fulfilPlan, fulfilPlansOf, trainedAhead, scheduleModeOf, queueRecovery, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
+import { placeOfPass, trainedAhead, scheduleModeOf, queueRecovery, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
 import { queueNext, queueRemaining, queueView } from '../queue.ts'
 import { effectiveRoutineIds } from '../history.ts'
+import { planDay } from '../day-plans.ts'
 import { addDays } from '../time.ts'
 
 const routines = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }, { id: 'own', name: 'Core' }]
@@ -635,10 +636,26 @@ describe('rest days and repeats (#536)', () => {
     expect(s.rotation.sequence).toEqual(['a', 'b', 'own', REST, 'c', 'a'])
   })
 
-  it('a refill only takes a pass that is the segment at `at`; a mismatch waits for the editor', () => {
-    const s = loop(['a', 'b', REST, 'c'], { rotation: { at: 0 }, queue: pass(['c'], { rotationId: 'r1', startsOn: TODAY, since: NOW - 1 }) })
-    s.workouts = [w('c', TODAY, NOW)]
+  it('a refill only takes a pass that is a part of the loop; another waits for the editor', () => {
+    const s = loop(['a', 'b', REST, 'c'], { rotation: { at: 0 }, queue: pass(['b', 'c'], { rotationId: 'r1', startsOn: TODAY, since: NOW - 1 }) })
+    s.workouts = [w('b', TODAY, NOW), w('c', TODAY, NOW)]
     expect(refillAfter(s, s.workouts[0], TODAY, NOW + 1)).toBe(false)
+  })
+
+  // Two devices trained: the place of the one came with the pass of the other.
+  it('the pass says where the loop stands when `at` is another place (#586)', () => {
+    const s = loop(['a', 'b', REST, 'c'], { rotation: { at: 0 }, queue: pass(['c'], { rotationId: 'r1', startsOn: TODAY, since: NOW - 1 }) })
+    expect(placeOfPass(s)).toBe(3)
+    s.workouts = [w('c', TODAY, NOW)]
+    expect(refillAfter(s, s.workouts[0], TODAY, NOW + 1)).toBe(true)
+    expect([s.queue.ids, s.rotation.at]).toEqual([['a', 'b'], 0])
+  })
+
+  it('a part that two devices finished during the rest before it goes on, also without `from` (#586)', () => {
+    const s = loop(['a', REST, 'b', 'c'], { rotation: { at: 2 }, queue: pass(['b', 'c'], { rotationId: 'r1', startsOn: '2026-09-14', since: NOW - 5 }) })
+    s.workouts = [w('b', TODAY, NOW - 3), w('c', TODAY, NOW - 2)]
+    expect(refillIfComplete(s, TODAY, NOW)).toBe(true)
+    expect(s.queue.ids).toEqual(['a'])
   })
 
   it('Start the loop over begins at the first segment, strict', () => {
@@ -673,10 +690,11 @@ describe('planning ahead and changing a loop (#586)', () => {
   const train = (s, id, i) => {
     const done = { id: `${id}${i}`, d: day(i), start: at(i), routineIds: [id], name: id.toUpperCase(), entries: [] }
     s.workouts = [...s.workouts, done]
-    fulfilPlan(s, done, day(i))
     restartOnRedo(s, done, day(i))
     refillAfter(s, done, day(i), at(i) + 1)
   }
+  // What the day sheet does, on day `i`: { day: routine }.
+  const plan = (s, days, i = 0) => Object.entries(days).forEach(([d, v]) => planDay(s, day(Number(d)), v, day(i)))
   const edit = (s, seq, i) => saveRotation(s, seq, '', day(i), at(i))
   const days = (s, i, n = 4) =>
     Array.from({ length: n }, (_, k) => effectiveRoutineIds(s, day(i + k), day(i + k)).join('+') || '-').join(' ')
@@ -692,7 +710,7 @@ describe('planning ahead and changing a loop (#586)', () => {
   describe('days set in advance', () => {
     it('a rest for a later day is that day only, and the loop goes on after it', () => {
       const s = start(LOOP)
-      s.dayPlan = { [day(2)]: REST }
+      plan(s, { 2: REST })
       expect(days(s, 0)).toBe('a a - a')
       train(s, 'a', 0)
       expect(days(s, 1)).toBe('b - b b')
@@ -700,7 +718,7 @@ describe('planning ahead and changing a loop (#586)', () => {
 
     it('a routine of a later part is trained on its day, and counts when its part comes up', () => {
       const s = start(LOOP)
-      s.dayPlan = { [day(5)]: 'c' }
+      plan(s, { 5: 'c' })
       train(s, 'a', 0)
       expect(days(s, 4)).toBe('b c b b')
       train(s, 'c', 5)
@@ -715,33 +733,22 @@ describe('planning ahead and changing a loop (#586)', () => {
 
     it('trained before its day, the day is open again: in the running part, a later one, and over a week\'s end', () => {
       const s = start(LOOP)
-      s.dayPlan = { [day(3)]: 'b', [day(5)]: 'c', [day(20)]: 'c' }
+      plan(s, { 3: 'b', 5: 'c', 20: 'c' })
       train(s, 'b', 1)
+      expect(days(s, 2)).toBe('a a a c')
       train(s, 'c', 4)
-      expect(s.dayPlan).toEqual({ [day(20)]: 'c' })
+      expect(days(s, 5)).toBe('a a a a')
+      expect(days(s, 20, 1)).toBe('c')
+      expect(Object.keys(s.dayPlan)).toEqual([day(3), day(5), day(20)]) // nothing takes a plan away
       const sunday = start(LOOP)
-      sunday.dayPlan = { [day(7)]: 'a' }
+      plan(sunday, { 7: 'a' })
       train(sunday, 'a', 6)
       expect(days(sunday, 7)).toBe('b b b b')
     })
 
-    it('an assistant logs it without a finish: the device the workout reaches opens the day again, once', () => {
-      const s = start(LOOP)
-      s.dayPlan = { [day(4)]: 'b' }
-      expect(fulfilPlansOf({ ...s, workouts: [{ d: day(1) }] }, new Set(), day(1))).toBe(false) // a damaged one
-      const log = id => ({ id, d: day(1), start: at(1), routineIds: ['b'], name: 'B', entries: [] })
-      s.workouts = [log('w1')]                     // from another device, whose finish saw to it
-      expect(fulfilPlansOf(s, new Set(), day(1))).toBe(false)
-      s.workouts = [log('mw1')]
-      expect(fulfilPlansOf(s, new Set(['mw1']), day(1))).toBe(false)
-      expect(s.dayPlan).toEqual({ [day(4)]: 'b' })
-      expect(fulfilPlansOf(s, new Set(), day(1))).toBe(true)
-      expect(s.dayPlan).toEqual({})
-    })
-
     it('trained later than planned, it comes up as if it had not been planned', () => {
       const s = start(LOOP)
-      s.dayPlan = { [day(1)]: 'b' }
+      plan(s, { 1: 'b' })
       expect(days(s, 0)).toBe('a b a a')
       train(s, 'b', 2)
       expect(days(s, 3)).toBe('a a a a')
@@ -751,7 +758,7 @@ describe('planning ahead and changing a loop (#586)', () => {
       const s = start(['a', 'b', 'c', 'd'])       // one pass, where a redo starts the round over
       train(s, 'a', 0)
       train(s, 'b', 1)
-      s.dayPlan = { [day(4)]: 'a' }
+      plan(s, { 4: 'a' })
       expect(days(s, 2)).toBe('c c a c')
       train(s, 'a', 4)
       expect(days(s, 5)).toBe('c c c c')
@@ -759,12 +766,12 @@ describe('planning ahead and changing a loop (#586)', () => {
 
     it('a rest by hand on the loop\'s own rest day is one day off; on the day after it, a second', () => {
       const same = start(LOOP)
-      same.dayPlan = { [day(2)]: REST }
+      plan(same, { 2: REST })
       train(same, 'a', 0)
       train(same, 'b', 1)
       expect(days(same, 2)).toBe('- c c c')
       const after = start(LOOP)
-      after.dayPlan = { [day(3)]: REST }
+      plan(after, { 3: REST })
       train(after, 'a', 0)
       train(after, 'b', 1)
       expect(days(after, 2)).toBe('- - c c')
@@ -772,14 +779,14 @@ describe('planning ahead and changing a loop (#586)', () => {
 
     it('a change of mind on the day: another routine, training on a rest, or nothing', () => {
       const other = start(LOOP)
-      other.dayPlan = { [day(0)]: 'c' }
+      plan(other, { 0: 'c' })
       train(other, 'a', 0)
       expect(days(other, 1)).toBe('b b b b')
       const rest = second()                        // trains on the loop's rest day
       train(rest, 'c', 2)
       expect(days(rest, 3)).toBe('d d d d')
       const none = start(LOOP)
-      none.dayPlan = { [day(0)]: 'd' }
+      plan(none, { 0: 'd' })
       expect(days(none, 1)).toBe('a a a a')
     })
   })
@@ -934,7 +941,7 @@ describe('planning ahead and changing a loop (#586)', () => {
 
     it('the planned day of a routine that is still in the loop stays, whatever part it is in now', () => {
       const s = start(LOOP)
-      s.dayPlan = { [day(5)]: 'b', [day(6)]: 'd' }
+      plan(s, { 5: 'b', 6: 'd' })
       edit(s, ['a', REST, 'b', 'c', REST], 0)
       expect(s.dayPlan).toEqual({ [day(5)]: 'b' })
     })

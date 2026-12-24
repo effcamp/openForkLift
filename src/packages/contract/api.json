@@ -164,6 +164,7 @@
 "measurements": {"type":"array","items":{"type":"object","properties":{"d":{"type":"string"},"id":{"type":"string"},"note":{"type":"string"},"other":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"unit":{"type":"string"},"value":{"anyOf":[{"type":"null"},{"type":"number"}]}},"required":["id","name","value"]}},"t":{"type":"number"}},"required":["d","other","t"]}},
 "nextRestSec": {"type":"number"},
 "offerUnfinished": {"type":"boolean"},
+"planSince": {"type":"object","additionalProperties":{"type":"number"}},
 "plateUse": {"type":"object","additionalProperties":{"anyOf":[{"type":"object","properties":{"_ts":{"type":"number"},"sizes":{"type":"array","items":{"type":"number"}},"unit":{"enum":["kg","lb"]}}},{"type":"undefined"}]}},
 "prefs": {"type":"object","properties":{"display":{}}},
 "progDefault": {"type":"string"},

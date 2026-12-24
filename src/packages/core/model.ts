@@ -340,6 +340,8 @@ export interface State {
   weekApart?: Record<string, unknown>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
+  /** From when a workout counts for the day its routine was planned for, by '<iso>:<routine id>' (day-plans.ts). */
+  planSince?: Record<string, Millis>
   /** The running session, if any. */
   active?: Workout | null
   /** Water tracking on Food and Home (Settings → Food); false hides it, the drinks stay. */
