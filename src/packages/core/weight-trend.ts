@@ -1,6 +1,6 @@
 // The trend behind readings that jump about (body weight, the scale's body fat): an exponentially
 // smoothed average. One copy for the weight charts, the weekly check-in and the food and weight
-// comparison, so every screen draws the same line.
+// comparison. The charts (trendAlong) begin it at the middle of the first week, the check-in at the first weigh-in.
 import type { ISODate } from './model.ts'
 import { daysBetween } from './time.ts'
 
@@ -20,14 +20,18 @@ const clampAfter = (days: number, clamp: number): number => clamp * (1 + (Math.m
 /**
  * The trend on each of some consecutive days; `null` before the first reading. 10 % a day: a gap of
  * n days counts as n steps, so the trend catches up after it, and a day without a reading keeps the
- * trend it had.
+ * trend it had. It begins at the first reading, or at `start`.
  */
-export function trendOf(days: readonly (number | null | undefined)[], clamp: number = WEIGHT_CLAMP): (number | null)[] {
+export function trendOf(
+  days: readonly (number | null | undefined)[],
+  clamp: number = WEIGHT_CLAMP,
+  start?: number
+): (number | null)[] {
   let trend: number | null = null
   let last = 0
   return days.map((v, i) => {
     if (v !== undefined && v !== null) {
-      if (trend === null) trend = v
+      if (trend === null) trend = start ?? v
       else {
         const most = clampAfter(i - last, clamp) * trend
         trend += pullAfter(i - last) * Math.max(-most, Math.min(most, v - trend))
@@ -38,8 +42,26 @@ export function trendOf(days: readonly (number | null | undefined)[], clamp: num
   })
 }
 
-/** The trend at each of some readings in order of day (a gap between two counts as its days). */
-export function trendAlong(readings: readonly { d: ISODate; v: number }[], clamp: number = WEIGHT_CLAMP): number[] {
+/** The middle one of some values; of an even number, the mean of the two in the middle. */
+export function median(xs: readonly number[]): number {
+  const s = [...xs].sort((a, b) => a - b)
+  const mid = s.length >> 1
+  return s.length % 2 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2
+}
+
+/** The readings of the first seven days, which say where a line begins. */
+export const firstWeek = <T extends { d: ISODate }>(readings: readonly T[]): T[] =>
+  readings.filter(r => daysBetween(readings[0]?.d ?? r.d, r.d) < 7)
+
+/**
+ * The trend at each of some readings in order of day (a gap between two counts as its days), as the charts draw it. It begins
+ * at the middle one of the first week's readings: from the very first one, an odd morning would keep the line under or over
+ * all others for weeks, and draw a climb where there is none.
+ */
+export function trendAlong(
+  readings: readonly { d: ISODate; v: number | null }[],
+  clamp: number = WEIGHT_CLAMP
+): number[] {
   const first = readings[0]?.d
   if (!first) return []
   const days: (number | null)[] = []
@@ -49,7 +71,8 @@ export function trendAlong(readings: readonly { d: ISODate; v: number }[], clamp
     days[i] = r.v
     return i
   })
-  const trend = trendOf(days, clamp)
+  const start = median(firstWeek(readings).flatMap(r => r.v ?? []))
+  const trend = trendOf(days, clamp, start)
   return at.map((i, n) => trend[i] ?? readings[n]?.v ?? 0)
 }
 

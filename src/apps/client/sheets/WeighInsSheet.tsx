@@ -4,7 +4,11 @@ import { fmtDate, fmtNum, weekStartOf } from '@forklift/core/format'
 import { t, tn } from '@forklift/core/i18n'
 import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
-import { readingsOf, allReadings, dailyModeOf } from '@forklift/core/weigh-ins'
+import { readingsOf, allReadings, dailyModeOf, type Reading } from '@forklift/core/weigh-ins'
+import { saidWith } from '@forklift/core/scale-log'
+import { hubName, saidBy, saidLines } from '../lib/scale-course.ts'
+import { weightUnitOf } from '../lib/food-body.ts'
+import { useScalePerson } from '../lib/scale-person.ts'
 import { weeklyWeights } from '@forklift/core/bodyweight'
 import { bwDeltaColor } from './GoalSheet.tsx'
 import { WeighInRow } from './WeighInRow.tsx'
@@ -16,7 +20,7 @@ import { isDay, noonOf } from '@forklift/core/time'
 // moved from the week before, the numbers behind the curve on the card. The chart plots the
 // weekly means, since the swing from one morning to the next is what makes a single weigh-in
 // hard to read. The weeks start on the profile's first day of the week. A day with several
-// weigh-ins (#859) lists them all with their times, under the day's value.
+// weigh-ins (#859) lists them all with their times, under the day's value. One from a scale opens to all it said (#587).
 function WeighIns() {
   const st = useStore(s => s.S)
   const ws = weekStartOf(st)
@@ -31,6 +35,19 @@ function WeighIns() {
   )
   const n = useMemo(() => allReadings(st.bodyweight).length, [st.bodyweight])
   const mode = dailyModeOf(st)
+  const { person } = useScalePerson()
+  const heightCm = Number(st.heightCm) || person?.heightCm
+  const { bodyweight, bodyComp, weighInsGone } = st
+  const unit = weightUnitOf(st)
+  const all = useMemo(
+    () => saidWith({ bodyweight, bodyComp, weighInsGone, unit }),
+    [bodyweight, bodyComp, weighInsGone, unit]
+  )
+  const hub = useMemo(() => hubName(bodyComp), [bodyComp])
+  const saidOf = (r: Reading) => {
+    const said = all.get(r.id)
+    return said && (() => ({ lines: saidLines(r, said, unit, heightCm), from: saidBy(said, hub) }))
+  }
   if (!n)
     return (
       <>
@@ -81,7 +98,9 @@ function WeighIns() {
               {w.entries.map(b => {
                 const rs = readingsOf(b)
                 if (rs.length <= 1)
-                  return rs.map(r => <WeighInRow key={b.d + '|' + r.id} d={b.d} r={r} unit={st.unit} confirm />)
+                  return rs.map(r => (
+                    <WeighInRow key={b.d + '|' + r.id} d={b.d} r={r} unit={st.unit} said={saidOf(r)} confirm />
+                  ))
                 return (
                   <div key={b.d} data-day={b.d}>
                     <div className="row between bw-day">
@@ -89,7 +108,15 @@ function WeighIns() {
                       <span className="small dim">{dailyLabel(mode, fmtNum(b.w) + ' ' + st.unit)}</span>
                     </div>
                     {rs.map(r => (
-                      <WeighInRow key={b.d + '|' + r.id} d={b.d} r={r} unit={st.unit} confirm dayShown={false} />
+                      <WeighInRow
+                        key={b.d + '|' + r.id}
+                        d={b.d}
+                        r={r}
+                        unit={st.unit}
+                        said={saidOf(r)}
+                        confirm
+                        dayShown={false}
+                      />
                     ))}
                   </div>
                 )

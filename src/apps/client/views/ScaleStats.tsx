@@ -2,6 +2,7 @@
 // weight is made of. What counts as a change is decided in core/scale-course.ts; this page only says it. No verdicts: a
 // scale measures weight and resistance, and the rest is a formula (docs/design/SCALE.md).
 import { useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
 import { addDays, noonOf } from '@forklift/core/time'
@@ -34,7 +35,6 @@ import { useScalePerson } from '../lib/scale-person.ts'
 import { useToday } from '../lib/today.ts'
 import LineChart from '../components/LineChart.tsx'
 import Sparkline from '../components/Sparkline.tsx'
-import WeightMakeup from '../components/WeightMakeup.tsx'
 import { ChartLegend } from '../components/StatBars.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { Segmented } from '../components/ui.tsx'
@@ -157,58 +157,47 @@ function ValueRow({
   )
 }
 
-/** Fat and everything else, from the trends of both. */
+/** The kilos that fill the height of the two small graphs at least, so that one of them is seen and a tenth is no cliff. */
+const PART_SPAN_KG = 3
+
+/** Fat and everything else, from the trends of both: a graph each, and a kilo is as high in one as in the other. */
 function Makeup({ courses, from, unit }: { courses: Courses; from: string | null; unit: WeightUnit }) {
   const { lean, fatKg } = courses
-  const points = useMemo(() => {
-    const fat = new Map(fatKg?.map(p => [p.d, p.trend]))
-    return latestSource(lean ?? []).flatMap(p => {
-      const f = fat.get(p.d)
-      return f === undefined || (from && p.d < from)
-        ? []
-        : [{ t: noonOf(p.d), rest: inUnit('lean', p.trend, unit), fat: inUnit('fatKg', f, unit) }]
+  const { parts, span } = useMemo(() => {
+    const parts = (
+      [
+        { kind: 'fatKg', label: t('Fat'), color: 'var(--fat-line)', course: fatKg },
+        { kind: 'lean', label: t('Everything else'), color: 'var(--acc)', course: lean }
+      ] as const
+    ).flatMap(({ course, ...part }) => {
+      const last = course?.at(-1)
+      if (!course || !last) return []
+      const shown = latestSource(course).filter(p => !from || p.d >= from)
+      const points = chartPoints(part.kind, shown, unit).trend
+      return [{ ...part, last, points, change: changeSince(course, part.kind, from) }]
     })
+    const ranges = parts.map(p => Math.max(...p.points.map(q => q.y)) - Math.min(...p.points.map(q => q.y)))
+    return { parts, span: Math.max(inUnit('lean', PART_SPAN_KG, unit), ...ranges.filter(Number.isFinite)) }
   }, [lean, fatKg, from, unit])
-  const [first, last] = [points[0], points.at(-1)]
-  const parts = [
-    { kind: 'fatKg', label: t('Fat'), color: 'var(--fat-line)', opacity: 0.7, course: fatKg },
-    { kind: 'lean', label: t('Everything else'), color: 'var(--acc)', opacity: 0.35, course: lean }
-  ] as const
-  // Already in the unit shown.
-  const mass = (v: number) => courseText('lean', v / inUnit('lean', 1, unit), unit)
   return (
     <div className="card sc-chart">
-      {lean && <h2>{t('What your weight is made of')}</h2>}
-      {first && last && first !== last && (
-        <div className="chart">
-          <WeightMakeup
-            points={points}
-            label={t(
-              'Fat from {0} to {1}, everything else from {2} to {3}',
-              mass(first.fat),
-              mass(last.fat),
-              mass(first.rest),
-              mass(last.rest)
-            )}
-          />
+      {parts.length > 0 && <h2>{t('What your weight is made of')}</h2>}
+      {parts.map(p => (
+        <div className="sc-part" key={p.kind}>
+          <div className="sc-head">
+            <h3>{p.label}</h3>
+            <span>
+              <span className="muted small">{changeText(p.kind, p.change, unit) ?? dayText(p.last.d)}</span>
+              <b>{courseText(p.kind, p.last.trend, unit)}</b>
+            </span>
+          </div>
+          {p.points.length > 1 && (
+            <div className="chart">
+              <LineChart points={p.points} h={110} unit={unit} color={p.color} least={span} ariaLabel={p.label} />
+            </div>
+          )}
         </div>
-      )}
-      {lean && (
-        <ChartLegend
-          items={parts.map(p => {
-            const change = changeText(p.kind, changeSince(p.course, p.kind, from), unit)
-            const now = p.course?.at(-1)
-            return {
-              color: p.color,
-              opacity: p.opacity,
-              label: p.label,
-              value: [now && courseText(p.kind, now.trend, unit), change ?? (now && dayText(now.d))]
-                .filter(Boolean)
-                .join(' · ')
-            }
-          })}
-        />
-      )}
+      ))}
       <p className="muted small">
         {t(
           'A scale measures two things: your weight and the electrical resistance of your body. The rest is worked out from those with your height, age and sex. So it can’t tell whether lost weight was fat or muscle.'
@@ -225,7 +214,7 @@ function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: string
       <summary>{t('How this is worked out')}</summary>
       <p>
         {t(
-          'The line is the trend. A weigh-in moves it by a tenth of the way to its own value, more after a break, so one odd morning hardly shows.'
+          'The line is the trend. It begins in the middle of the first week’s weigh-ins. Each one moves it by a tenth of the way to its own value, more after a break, so one odd morning hardly shows.'
         )}
       </p>
       <p>
@@ -249,6 +238,7 @@ function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: string
 }
 
 export default function ScaleStats() {
+  const fromMeasurements = useSearchParams()[0].get('from') === 'measurements'
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
   const today = useToday()
@@ -273,7 +263,11 @@ export default function ScaleStats() {
   }
   return (
     <div className="narrow">
-      <PageHeader back="/stats" from={t('Stats')} title={t('From your scale')} />
+      <PageHeader
+        back={fromMeasurements ? '/measurements' : '/stats'}
+        from={fromMeasurements ? t('Body measurements') : t('Stats')}
+        title={t('From your scale')}
+      />
       {!big ? (
         <div className="empty">{t('Nothing from a scale yet. Its values come with your weigh-ins.')}</div>
       ) : (

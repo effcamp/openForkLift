@@ -44,6 +44,21 @@ describe('whether it is a change', () => {
   it.each([0, 6, 13])('one odd morning in two weeks (day %i) is none', odd => {
     expect(beyond(course(every(1, 14), i => (i === odd ? 83 : 80)))).not.toBe(true)
   })
+  it.each([
+    [[0, 3, 10, 17, 24, 31, 38, 45], 3],
+    [every(3, 60), 3],
+    [every(3, 60), 6],
+    [[0, 4, 7, 11, 14, 18, 21, 25, 28, 32], 4]
+  ])('nor is one in a first week with few of them (days %j, day %i odd)', (days, odd) => {
+    for (const kg of [77, 83])
+      for (const from of [0, 6])
+        expect(
+          beyond(
+            course(days, i => (i === odd ? kg : 80)),
+            from
+          )
+        ).not.toBe(true)
+  })
   it('one odd morning at the start of months is none either', () => {
     expect(beyond(course(every(1, 90), i => (i === 0 ? 83 : 80)))).toBe(false)
   })
@@ -115,11 +130,14 @@ describe('how often it is wrong', () => {
     }
     return changed / n
   }
+  const twice = every(7, 60).flatMap(i => [i, i + 3])
   it('calls a steady weight changed less than one time in ten', () => {
     expect(people(every(1, 14), () => 80)).toBeLessThan(0.1)
     expect(people(every(1, 100), () => 80, 70)).toBeLessThan(0.1)
     expect(people(every(3, 100), () => 80, 10)).toBeLessThan(0.1)
     expect(people(every(7, 100), () => 80, 10)).toBeLessThan(0.1)
+    // Twice a week, and the second one odd.
+    expect(people(twice, i => (i === 3 ? 83 : 80))).toBeLessThan(0.1)
   })
   it('sees 2 kg in two months nearly always, and in most who step on it once a week', () => {
     expect(people(every(1, 61), i => 80 - i / 30)).toBeGreaterThan(0.9)
