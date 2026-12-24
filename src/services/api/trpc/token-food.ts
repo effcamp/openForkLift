@@ -19,6 +19,7 @@ import {
   recipeIdInput,
   searchFoodsInput,
   updateEntryInput,
+  writeFoodInput,
   writeRecipeInput
 } from '@forklift/contract/food/schemas'
 import type { FoodOps } from '@forklift/contract/food/ops'
@@ -110,6 +111,31 @@ const food = (f: Food, mine: Out<'servings.list'>['items']) => ({
   servings: portions(f.id, f.servings, mine),
   defaultServingId: f.defaultServingId,
   last: f.last ? { amount: f.last.amount, unit: f.last.unit } : null
+})
+
+/** A food as it is changed: with what a list of foods leaves out. */
+const wholeFood = (f: Food) => ({
+  id: f.id,
+  name: f.name,
+  brand: f.brand,
+  barcode: f.barcode ?? null,
+  basisUnit: f.basisUnit,
+  nutrients: f.nutrients,
+  servings: f.servings,
+  packageQuantity: f.packageQuantity,
+  packageUnit: f.packageUnit,
+  /** The person's own version of a catalogue food, which nobody else sees. Any other food is there for every account. */
+  version: !!f.copyOf
+})
+const writtenFood = (w: Out<'foods.write'>) => ({
+  food: wholeFood(w.food),
+  before: w.before && wholeFood(w.before),
+  checks: w.checks,
+  alike: w.alike.map(f => ({ id: f.id, name: f.name, brand: f.brand, basisUnit: f.basisUnit, nutrients: f.nutrients })),
+  portion: w.portion && { now: w.portion.now, before: w.portion.before, nutrients: w.portion.nutrients },
+  volume: w.volume && { density: w.volume.density, before: w.volume.before, nutrients: w.volume.nutrients },
+  used: w.used.map(u => ({ kind: u.kind, id: u.id, name: u.name, before: u.before, after: u.after })),
+  digest: w.digest
 })
 
 function day(d: Out<'diary.day'>, targets: Out<'targets.get'>, intakes: Out<'intakes.list'>, scopes: Holds) {
@@ -437,6 +463,19 @@ export const tokenFoodRouter = router({
         : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('recipes.write', input))
       return written(w, mine.items)
     }),
+  writeFood: write
+    .meta({
+      description:
+        'Adds a food, corrects one, adds a portion of the person’s own, or says what a volume of a food weighs. With dryRun it saves nothing and answers what it would save, with what it changes in recipes and saved meals; a save needs the digest of that. An added food is there for every account on the server. Days that were logged keep their values.'
+    })
+    .input(writeFoodInput)
+    .mutation(async ({ ctx, input }) =>
+      writtenFood(
+        input.dryRun
+          ? await ctx.food('foods.write', { ...input, key: undefined })
+          : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('foods.write', input))
+      )
+    ),
   // POST /foods/describe: a mutation, so a meal is never in an address or a log of them
   match: read
     .meta({ description: 'Reads a meal in words into foods and amounts. Nothing is logged and nothing goes online.' })

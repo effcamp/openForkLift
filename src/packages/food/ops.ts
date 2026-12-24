@@ -27,6 +27,7 @@ import {
 import { addPicture, foodDetails, pictureHashes as hashes, removePicture, setNote } from '@/modules/foods/details'
 import { listPantry, putInPantry, takeFromPantry } from '@/modules/foods/pantry'
 import { standsFor } from '@/modules/foods/version'
+import { writeFood } from '@/modules/foods/write'
 import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/servings'
 import { listVolumeWeights, setVolumeWeight } from '@/modules/foods/volume'
 import { recipeReplacingEntries } from '@/modules/recipes/fromMeal'
@@ -148,6 +149,7 @@ export const ops = {
     await deleteContribution(db, user, id)
     return { ok: true }
   },
+  'foods.write': async ({ db, user }: OpCtx, input: In<'foods.write'>) => writeFood(db, user, input),
   'foods.duplicates': async ({ db, user }: OpCtx, { id }: In<'foods.duplicates'>) => ({ candidates: (await findDuplicates(db, user.id, id)).map(foodDto) }),
   'foods.markDuplicate': async ({ db }: OpCtx, { id, duplicateOf }: In<'foods.markDuplicate'>) => ({ food: foodDto(await markDuplicate(db, id, duplicateOf)) }),
   'foods.external': async ({ db, user }: OpCtx, { provider, q, inCountry }: In<'foods.external'>) => {
@@ -303,8 +305,9 @@ const SCOPE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> 
   'savedMeals.duplicate': (i) => `savedMeals.duplicate/${i.id}`,
   'savedMeals.log': (i) => `POST /api/v1/saved-meals/${i.id}/log`,
   'recipes.create': () => 'POST /api/v1/recipes',
-  // never a route either: only a token's
+  // never routes either: only a token's
   'recipes.write': () => 'recipes.write',
+  'foods.write': () => 'foods.write',
 }
 
 /** Runs one operation, once per key when the input has one. */

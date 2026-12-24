@@ -2,6 +2,7 @@
 // Canadian (English, French, both) and US tables. It only says what it read: a line it could not
 // read is left out, never guessed as zero, and a number that looks wrong is kept and marked for
 // the person to check.
+import { heavierThan, partsOver } from '@forklift/core/label-sums'
 import type { LabelKey } from './own-food.ts'
 import type { Quad, TextBox } from './ocr.ts'
 
@@ -256,16 +257,8 @@ function servingsIn(text: string): Serving[] {
 
 /** The numbers that do not fit together. They stay as read; the form points at them. */
 function oddOnes(v: LabelReading['values'], serving: LabelReading['serving']): LabelReading['check'] {
-  const odd: LabelReading['check'] = []
+  const odd: LabelReading['check'] = partsOver(v)
   const { energy, fat, carbohydrate: carbs, protein } = v
-  const part = (whole: LabelKey, parts: LabelKey[]) => {
-    const w = v[whole]
-    // each line is rounded by itself, so the parts may be a little over
-    if (w !== undefined && parts.reduce((n, k) => n + (v[k] ?? 0), 0) > w + 1)
-      odd.push(whole, ...parts.filter(k => v[k]))
-  }
-  part('fat', ['saturated_fat', 'trans_fat'])
-  part('carbohydrate', ['fibre', 'sugars'])
   // tables round calories: to 5 up to 50, then to 10
   if (energy !== undefined && energy > 5 && energy % (energy > 50 ? 10 : 5)) odd.push('energy')
   if (energy !== undefined && fat !== undefined && carbs !== undefined && protein !== undefined) {
@@ -275,8 +268,7 @@ function oddOnes(v: LabelReading['values'], serving: LabelReading['serving']): L
     if (energy > most + slack || energy < least - slack) odd.push('energy')
   }
   // more food in the serving than it weighs: the size was misread, or one of the three
-  const heaviest = (fat ?? 0) + (carbs ?? 0) + (protein ?? 0)
-  if (serving?.unit === 'g' && heaviest > serving.size + 2) odd.push('serving')
+  if (serving?.unit === 'g' && heavierThan(v, serving.size)) odd.push('serving')
   return odd
 }
 

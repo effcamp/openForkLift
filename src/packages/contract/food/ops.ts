@@ -38,6 +38,7 @@ import type {
   StackItem,
   Supplement,
   TargetsInfo,
+  WrittenFood,
   WrittenRecipe
 } from './types.ts'
 import type * as schemas from './schemas.ts'
@@ -107,6 +108,8 @@ export interface FoodOps {
   'foods.create': Op<Parsed<'contributionSchema'>, { food: Food }>
   'foods.update': Op<Parsed<'updateFoodInput'>, { food: Food }>
   'foods.remove': Op<Parsed<'foodIdInput'>, Ok>
+  /** only a token's: shown first, then saved as it was shown */
+  'foods.write': Op<Parsed<'writeFoodInput'>, WrittenFood>
   'foods.duplicates': Op<Parsed<'foodIdInput'>, { candidates: Food[] }>
   'foods.markDuplicate': Op<Parsed<'markDuplicateInput'>, { food: Food }>
   'foods.external': Op<Parsed<'externalSearchInput'>, { items: Food[] }>

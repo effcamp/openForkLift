@@ -5,7 +5,7 @@
 // server's for everyone on it. ProviderThrottle enforces that. Read there on 2026-12-23.
 
 import { allBarcodeKeys, normalizeBarcode } from '@forklift/contract/food/barcode'
-import { energyLooksInconsistent } from '@/lib/nutrients/calc'
+import { energyLooksInconsistent, implausible } from '@/lib/nutrients/calc'
 import type { NutrientCode, NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import { config } from '@/server/config'
 import { fetchJson, ProviderThrottle } from './http'
@@ -211,13 +211,9 @@ function offValues(nm: Record<string, unknown>, servingQty: number | null) {
     } else quality.push('no_nutrition_data')
   }
   if (energyLooksInconsistent(nutrients)) quality.push('energy_inconsistent')
-  // kJ typed as kcal, or a pack's values typed as per 100 g: nothing has more than 900 kcal or 100 g protein in 100 g
   if (per !== 'only serving' && implausible(nutrients)) quality.push('implausible')
   return { nutrients, flags, per, quality }
 }
-
-const implausible = (n: Record<string, number | undefined>) =>
-  (n.energy ?? 0) > 900 || (n.protein ?? 0) > 100 || (n.fat ?? 0) > 100 || (n.carbohydrate ?? 0) > 100
 
 interface LabelFields {
   serving_size?: string | number

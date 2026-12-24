@@ -89,7 +89,7 @@ describe('API tokens page', () => {
       queryClient.clear()
       await render(<ApiTokensPage />)
       await click(byText(host, 'Claude'))
-      expect((await openSheet()).textContent.includes('creates and changes recipes')).toBe(says)
+      expect((await openSheet()).textContent.includes('one it adds can be seen by every account on this server')).toBe(says)
     }
   })
 
