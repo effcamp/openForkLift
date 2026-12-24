@@ -233,8 +233,8 @@ Nobody looks at the phone while pressing, so a press that may not be meant is no
   closed: nothing of the tape is kept anywhere. A round that is typed leaves the scale as it is.
 - **It ends by itself** after three minutes in which the length did not change, and when the app was away for more than two. So a round left
   open does not keep the scale waiting the next morning.
-- Android allows an app five searches started in half a minute. The scale and the tape are counted together, and the tape uses two fewer, so the
-  scale can start at once.
+- Android allows an app five searches started in half a minute. The scale and the tape are counted together, and the tape leaves the
+  scale two of them, or one right after it is switched on, so the scale can start at once.
 
 ### The tape's messages
 

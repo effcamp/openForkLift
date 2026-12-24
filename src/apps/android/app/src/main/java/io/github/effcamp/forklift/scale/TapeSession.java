@@ -23,6 +23,8 @@ final class TapeSession implements ScaleRadio.Listener {
 
     /** Two less than the scale may: when a round ends, the scale can look at once, and once more. */
     static final int SCANS = ScanStarts.MOST - 2;
+    /** Somebody is waiting for it: right after the start it may take one of those two. */
+    static final int FIRST_SCANS = ScanStarts.MOST - 1;
     static final long IDLE_MS = 3 * 60_000;
     static final long AWAY_MS = 2 * 60_000;
     static final long BEFORE_CONNECT_MS = 200;
@@ -59,6 +61,8 @@ final class TapeSession implements ScaleRadio.Listener {
     private boolean lastAround;
 
     private boolean scanning;
+    /** It has not looked yet since the start. */
+    private boolean first;
     private Runnable cancelNext;
     private Runnable cancelEnd;
     private Runnable cancelIdle;
@@ -97,6 +101,7 @@ final class TapeSession implements ScaleRadio.Listener {
         where = "off";
         address = null;
         inVain = 0;
+        first = true;
         trouble = "";
         others.clear();
         told.clear();
@@ -182,10 +187,11 @@ final class TapeSession implements ScaleRadio.Listener {
     }
 
     private void scan() {
-        long wait = starts.wait(SCANS);
+        long wait = starts.wait(first ? FIRST_SCANS : SCANS);
         if (wait > 0) next(wait, this::scan);
         else {
             starts.add();
+            first = false;
             scanning = true;
             trace.line("looking");
             radio.scan(null, true);

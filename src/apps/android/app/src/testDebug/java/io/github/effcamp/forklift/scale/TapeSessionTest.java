@@ -332,6 +332,18 @@ public class TapeSessionTest {
         assertEquals("connected", session.where());
     }
 
+    /** The scale has just looked, and the tape was switched off and on: nobody waits half a minute for that. */
+    @Test
+    public void switchedOnItLooksAtOnce() {
+        open();
+        starts.add();
+        session.start();
+        session.stop();
+        session.start();
+        assertTrue(radio.scanning);
+        assertEquals("one is left for the scale", 0, starts.wait(ScanStarts.MOST));
+    }
+
     /** Android's five starts are for the whole app: a tape that keeps going away leaves one for the scale. */
     @Test
     public void theScaleCanLookAtOnceAfterTheTape() {
