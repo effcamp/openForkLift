@@ -1,6 +1,7 @@
 // What was trained, at the top of Lift's Schedule (issue #369): the last two weeks, opening to the
 // month, with a dot per workout in its routine's colour. A trained day opens its workout; the whole
-// history is in Lift's ⋯ menu (views/Plan.tsx).
+// history is in Lift's ⋯ menu (views/Plan.tsx). A day with a walk or another activity has a ring (#602): it is
+// no workout, so it has no colour and counts for nothing here.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useWorkouts } from '../store/gym-records.ts'
@@ -15,8 +16,9 @@ import {
   weekStartOf
 } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
-import { weekdayOf } from '@forklift/core/time'
+import { isDay, weekdayOf } from '@forklift/core/time'
 import { dayWorkoutsSheet } from '../sheets.tsx'
+import { activitiesOf, activityName } from '../lib/activities.ts'
 import {
   OTHER_DOT,
   addMonths,
@@ -37,6 +39,8 @@ export default function LiftCalendar() {
   const workouts = useWorkouts()
   const byDay = useMemo(() => workoutsByDay(workouts), [workouts])
   const last = useMemo(() => lastDone(byDay), [byDay])
+  const { activities } = S
+  const acts = useMemo(() => activitiesOf({ activities }), [activities])
   // null: the two weeks
   const [month, setMonth] = useState<string | null>(null)
   if (!byDay.size) return null
@@ -48,6 +52,8 @@ export default function LiftCalendar() {
   const days = month ? monthDays(month) : twoWeeks(today, ws)
   const blanks = weekDayOffset(weekdayOf(days[0] ?? today), ws)
   const shown = days.flatMap(d => byDay.get(d) ?? [])
+  const actsShown = acts.filter(a => days.includes(a.d))
+  const lastAct = acts.find(a => a.d <= today && isDay(a.d))
   const dots = routineDots(S)
   const key = keyRoutines(S, dots, shown)
   const title = month ? `${t(MONTHS_LONG[Number(month.slice(5)) - 1] ?? '')} ${month.slice(0, 4)}` : t('Last two weeks')
@@ -103,21 +109,25 @@ export default function LiftCalendar() {
         ))}
         {days.map(day => {
           const list = byDay.get(day) ?? []
+          const active = actsShown.filter(a => a.d === day)
           return (
             <button
               key={day}
               type="button"
               className={'cal-d' + (day === today ? ' today' : '') + (day > today ? ' later' : '')}
-              disabled={!list.length}
-              aria-label={[fmtDate(day, true), ...list.map(w => w.name)].join(', ')}
+              disabled={!list.length && !active.length}
+              aria-label={[fmtDate(day, true), ...list.map(w => w.name), ...active.map(a => activityName(a, t))].join(
+                ', '
+              )}
               aria-current={day === today ? 'date' : undefined}
-              onClick={() => dayWorkoutsSheet(day, list)}
+              onClick={() => dayWorkoutsSheet(day, list, true)}
             >
               <span>{Number(day.slice(8))}</span>
               <span className="cal-marks" aria-hidden="true">
                 {list.slice(0, MAX_DOTS).map(w => (
                   <i key={w.id} style={{ background: dotOf(w, dots) }} />
                 ))}
+                {active.length > 0 && <i className="ring" />}
               </span>
             </button>
           )
@@ -135,6 +145,13 @@ export default function LiftCalendar() {
           <li>
             <i style={{ background: OTHER_DOT }} aria-hidden="true" />
             <span className="lift-cal-n">{t('Other workouts')}</span>
+          </li>
+        )}
+        {actsShown.length > 0 && (
+          <li className="wide">
+            <i className="ring" aria-hidden="true" />
+            <span className="lift-cal-n">{t('Walks and activities')}</span>
+            {lastAct && <span className="dim">{fmtDaysAgo(lastAct.d)}</span>}
           </li>
         )}
       </ul>
