@@ -30,21 +30,22 @@ final class HealthWalk {
     private static final double DAY_HOURS = 12;
     private static final double REST_SHARE = 0.1;
 
-    /** The energy in [from, to], or null when the records don't cover it. */
-    static Double energy(List<Span> spans, long from, long to) {
+    /** The energy in [from, to], as long as the part of it the records are of, or null when they don't cover it. */
+    static Span energy(List<Span> spans, long from, long to) {
         // One record for the whole session, if there is one: small ones beside it say the same again.
         Span one = null;
         for (Span s : spans) {
             if (shared(s, from, to) < WHOLE * (to - from) || shared(s, from, to) < WHOLE * (s.to - s.from)) continue;
             if (one == null || shared(s, from, to) > shared(one, from, to)) one = s;
         }
-        if (one != null) return part(one, from, to);
-        double sum = 0, covered = 0;
+        if (one != null) return new Span(from, from + shared(one, from, to), part(one, from, to));
+        double sum = 0;
+        long covered = 0;
         for (Span s : pieces(spans, from, to)) {
             sum += s.v;
             covered += s.to - s.from;
         }
-        return covered >= WHOLE * (to - from) && sum > 0 ? sum : null;
+        return covered >= WHOLE * (to - from) && sum > 0 ? new Span(from, from + covered, sum) : null;
     }
 
     /** The distance in [from, to], or null without any: nobody saves the minutes of standing still. */

@@ -68,7 +68,7 @@ function About({ had, sport }: { had?: Activity | null | undefined; sport: strin
         : t(
             'Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.'
           )}
-      {kcal && ' ' + t('Your watch estimates {0}.', kcal)}
+      {kcal && ' ' + t('Estimated: {0}.', kcal)}
     </>
   )
 }

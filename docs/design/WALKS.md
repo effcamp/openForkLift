@@ -11,7 +11,8 @@ walking (or wheelchair) that
 
 - took ten minutes or more, is over, and started in the last seven days;
 - was not written by ForkLift itself;
-- doesn't lie over a workout logged here, the running one included, or over another activity that has a start time;
+- isn't from the time of a workout logged here, the running one included, or of another activity that has a start time. Up to five
+  minutes in common are allowed: a watch ends the walk to the gym after the workout has begun;
 - has no answer yet.
 
 One card, the newest walk first, and the next one after an answer. Two apps that saved the same walk: the longer one. A walk
@@ -26,8 +27,9 @@ follows by itself. A browser has no Health Connect and shows no card.
 
 The answer is kept in the profile's `activities`, under an id made from the walk's start, so two phones that both add it write the same
 record. A *No* is `{ at, end, no: true }`. It has the time and not only the id because a watch app may save the same walk again
-with another id or other times: **a walk that lies over an answered one is that one**. A walk that was added and later removed
-leaves the same behind.
+with another id or other times: **a walk at the time of an answered one is that one**. A walk that was added and later removed
+leaves the same behind. Two phones that both add one before they sync, each with another start, make two records; only the longer counts and
+shows (`activitiesOf`). A hike another app saves later for the time of an added walk is left out.
 
 An app from before this reads a *No* as nothing, and an added walk as *Other sport* with its title and minutes. It keeps both as they are. Only
 editing the walk there drops the calories and makes it another sport.
@@ -45,12 +47,12 @@ and records don't change. It is never written back to Health Connect, where it c
 
 ## Calories
 
-The numbers are the watch's own estimate, from the records of the app that saved the walk. In this order:
+The numbers are an estimate, made from the records of the app that saved the walk and nothing else. In this order:
 
 1. **Active calories** that cover the walk: energy above rest.
 2. **Total calories** that cover the walk, less what resting costs. Some watches write no total for a walk but the energy of every
    minute of the day, rest included. Then the same minutes say what this body burns at rest: the quietest tenth of the 24 hours up to
-   the end of the walk, the night among them. That needs twelve hours of them.
+   the end of the walk, the night among them. That needs twelve hours of them. This part is ForkLift's arithmetic, not the watch's.
 3. **Total calories** as they are, shown as *rest included*.
 
 "Cover" is at least 90% of the walk, by one record for all of it or by short ones; a long record says nothing about the part of it in the
@@ -60,4 +62,5 @@ The activity keeps `kcal` (above rest) or `kcalWithRest`, never both, so every d
 measured for the others.
 
 Calories and distance (`km`, the sum of the app's records in the walk) have permissions of their own. The card asks with *Show calories*, once.
-Without them a walk works all the same; they can be allowed later in Health Connect.
+Without them a walk works all the same; they can be allowed later in Health Connect. They are read again until the walk is a day old, since a watch
+may send its minutes after the walk.

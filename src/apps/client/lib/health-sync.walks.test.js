@@ -46,7 +46,7 @@ describe('walks from Health Connect', () => {
   it('wait in the phone’s file with what the watch measured, and change nothing in the log', async () => {
     await hs.enableRead('sport', getState, { apply })
     expect(reads('request')).toEqual([['request', ['exercise']]])
-    expect((await file()).walks).toEqual([{ start: walk(10).start, end: walk(10).end, origin: 'com.watch.app', title: 'Walk', kcal: 121, km: 2.4 }])
+    expect((await file()).walks).toEqual([{ start: walk(10).start, end: walk(10).end, d: '2026-11-12', read: NOW, origin: 'com.watch.app', title: 'Walk', kcal: 121, km: 2.4 }])
     expect(S.activities).toEqual({})
     expect(applied).toBe(0)
   })
@@ -72,15 +72,29 @@ describe('walks from Health Connect', () => {
     expect((await file()).walks).toEqual([])
   })
 
-  it('are read again until their calories are there, then no more', async () => {
+  it('are measured again until they are a day old: the watch may send its minutes later', async () => {
     h.numbers = {}
     await hs.enableRead('sport', getState, { apply })
-    h.numbers = { kcalWithRest: 170 }
+    h.numbers = { kcalWithRest: 90, km: 1 }
     await read(5)
-    expect((await file()).walks[0].kcalWithRest).toBe(170)
-    await read(10)
-    expect(reads('readWalk')).toHaveLength(2)
-    expect((await file()).walks[0].kcalWithRest).toBe(170)
+    expect((await file()).walks[0]).toMatchObject({ kcalWithRest: 90, km: 1 })
+    h.numbers = { kcal: 121, km: 2.4 }
+    await read(25 * 60)
+    const last = (await file()).walks[0]
+    expect(last).toMatchObject({ kcal: 121, km: 2.4 })
+    expect(last).not.toHaveProperty('kcalWithRest')
+    await read(25 * 60 + 5)
+    expect(reads('readWalk')).toHaveLength(3)
+    expect((await file()).walks[0].kcal).toBe(121)
+  })
+
+  it('keep their numbers once they have an answer, for an Undo', async () => {
+    await hs.enableRead('sport', getState, { apply })
+    const { refuseWalk } = await import('./walks.ts')
+    refuseWalk(S, (await file()).walks[0], NOW)
+    await read(5)
+    expect(reads('readWalk')).toHaveLength(1)
+    expect((await file()).walks[0].kcal).toBe(121)
   })
 
   it('work without calories: not allowed, or the reading fails', async () => {

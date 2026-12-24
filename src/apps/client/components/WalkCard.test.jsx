@@ -15,7 +15,7 @@ import WalkCard from './WalkCard.tsx'
 const NOW = new Date(2026, 10, 12, 20, 0).getTime()
 const walk = (h, min, more = {}) => {
   const start = new Date(2026, 10, 12, h, 0).getTime()
-  return { start, end: start + min * 60e3, origin: 'com.watch.app', title: 'Walk', ...more }
+  return { start, end: start + min * 60e3, d: '2026-11-12', origin: 'com.watch.app', title: 'Walk', ...more }
 }
 let host, root
 const Shown = () => <WalkCard S={useStore(s => s.S)} />
@@ -39,7 +39,7 @@ describe('the walk card on Home', () => {
     show()
     expect(host.textContent).toContain('Walk · 34 min')
     expect(host.textContent).toContain('Today · 6:00\u00a0PM · 2.4 km')
-    expect(host.textContent).toContain('Your watch estimates about 121 kcal above rest.')
+    expect(host.textContent).toContain('Estimated: about 121 kcal above rest')
     expect(host.textContent).toContain('1 more')
   })
 
@@ -57,6 +57,9 @@ describe('the walk card on Home', () => {
     await tap('Add')
     expect(log()).toMatchObject([{ sport: 'walk', min: 34, kcal: 121 }])
     expect(host.textContent).toContain('Walk · 20 min')
+    await tap('No') // still the same double tap
+    expect(host.textContent).toContain('Walk · 20 min')
+    vi.setSystemTime(NOW + 1000)
     await tap('No')
     expect(log()).toHaveLength(1)
     expect(host.innerHTML).toBe('')

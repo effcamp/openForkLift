@@ -93,7 +93,7 @@ import org.json.JSONException;
  *   await HC.readWeights({ since });        // { records: [{ t, kg, id, origin, clientId }] }
  *   await HC.readBody({ since });           // { records: [{ kind, t, v, id, origin, clientId }] } (v1.4.5)
  *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.ts)
- *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId }] } (v1.4.5, lib/activities.ts)
+ *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, d, title, origin, clientId }] } (v1.4.5, lib/activities.ts)
  *   await HC.readWalk({ from, to, origin }); // { allowed, kcal | kcalWithRest, km }: what `origin` measured, each only if known (lib/walks.ts)
  * Everything, for the user's own server (issue #412, lib/health-upload.ts, HealthExport), one record
  * type at a time and only after its switch was turned on:
@@ -556,6 +556,8 @@ public class HealthConnectPlugin extends Plugin {
                         o.put("sport", HealthRead.sportName(r.getExerciseType()));
                         o.put("start", r.getStartTime().toEpochMilli());
                         o.put("end", r.getEndTime().toEpochMilli());
+                        // The day it was where it happened, when the app said so.
+                        if (r.getStartZoneOffset() != null) o.put("d", r.getStartTime().atOffset(r.getStartZoneOffset()).toLocalDate().toString());
                         if (r.getTitle() != null) o.put("title", r.getTitle());
                         o.put("origin", m.getDataOrigin().getPackageName());
                         if (m.getClientRecordId() != null) o.put("clientId", m.getClientRecordId());
@@ -599,9 +601,9 @@ public class HealthConnectPlugin extends Plugin {
                 List<HealthWalk.Span> spans = new ArrayList<>();
                 for (ActiveCaloriesBurnedRecord r : read(ActiveCaloriesBurnedRecord.class, around, origin))
                     spans.add(new HealthWalk.Span(r.getStartTime().toEpochMilli(), r.getEndTime().toEpochMilli(), r.getEnergy().getKilocalories()));
-                Double kcal = HealthWalk.energy(spans, from, to);
-                if (kcal != null) {
-                    out.put("kcal", Math.round(kcal));
+                HealthWalk.Span active = HealthWalk.energy(spans, from, to);
+                if (active != null) {
+                    out.put("kcal", Math.round(active.v));
                     return out;
                 }
             }
@@ -611,10 +613,11 @@ public class HealthConnectPlugin extends Plugin {
                 TimeRangeFilter day = TimeRangeFilter.between(Instant.ofEpochMilli(to).minus(Duration.ofDays(1)), Instant.ofEpochMilli(to + WALK_EDGE));
                 for (TotalCaloriesBurnedRecord r : read(TotalCaloriesBurnedRecord.class, day, origin))
                     spans.add(new HealthWalk.Span(r.getStartTime().toEpochMilli(), r.getEndTime().toEpochMilli(), r.getEnergy().getKilocalories()));
-                Double all = HealthWalk.energy(spans, from, to), rest = HealthWalk.restPerMinute(spans);
-                double above = all == null || rest == null ? 0 : all - rest * (to - from) / 60_000d;
+                HealthWalk.Span all = HealthWalk.energy(spans, from, to);
+                Double rest = HealthWalk.restPerMinute(spans);
+                double above = all == null || rest == null ? 0 : all.v - rest * (all.to - all.from) / 60_000d;
                 if (above >= 1) out.put("kcal", Math.round(above));
-                else if (all != null) out.put("kcalWithRest", Math.round(all));
+                else if (all != null) out.put("kcalWithRest", Math.round(all.v));
             }
             return out;
         });

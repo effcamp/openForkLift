@@ -181,6 +181,25 @@ export function readActivity(entry: unknown): Activity | null {
   }
 }
 
+// One walk that two phones added while they knew it with another start, from two apps: only the longer one counts.
+function withoutDoubleWalks(list: ListedActivity[]): ListedActivity[] {
+  const walks = list.flatMap(a => {
+    const span = a.id === (a.at && walkId(a.at)) ? spanOf(a) : null
+    return span ? [{ id: a.id, ...span }] : []
+  })
+  if (walks.length < 2) return list
+  walks.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
+  const double = new Set<string>()
+  let last = walks[0]
+  for (const w of walks.slice(1)) {
+    const same = last && sameTime(last, w) ? last : null
+    const longer = same && same.end - same.at >= w.end - w.at ? same : w
+    if (same) double.add(longer === same ? w.id : same.id)
+    last = longer
+  }
+  return double.size ? list.filter(a => !double.has(a.id)) : list
+}
+
 /** Every activity, newest day first, as { id, d, sport, min, … }. */
 export function activitiesOf(S: Maybe<Partial<State>>): ListedActivity[] {
   const map = isMap(S?.activities) ? S.activities : {}
@@ -189,7 +208,9 @@ export function activitiesOf(S: Maybe<Partial<State>>): ListedActivity[] {
     const a = readActivity(e)
     if (a) out.push({ id, ...a, _ts: Number((e as { _ts?: unknown })._ts) || 0 })
   }
-  return out.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (b.at || 0) - (a.at || 0) || b._ts - a._ts))
+  return withoutDoubleWalks(out).sort((a, b) =>
+    a.d < b.d ? 1 : a.d > b.d ? -1 : (b.at || 0) - (a.at || 0) || b._ts - a._ts
+  )
 }
 
 /** The activities on `iso`. */
@@ -199,8 +220,20 @@ export const activitiesOn = (S: Maybe<Partial<State>>, iso: string): ListedActiv
 /** The days that hold one, as a Set of ISO dates. */
 export const activityDays = (S: Maybe<Partial<State>>): Set<string> => new Set(activitiesOf(S).map(a => a.d))
 
+/** The id a walk from the health store is kept under, by its start: the same on every phone (lib/walks.ts). */
+export const walkId = (start: number): string => 'hc' + hashId('walk|' + start)
+
+export interface Span {
+  at: number
+  end: number
+}
+// A walk ends some minutes after one has arrived, and the next thing has begun by then.
+const TOUCH_MS = 5 * 60e3
+/** Whether two spans are of the same time, and don't only touch. */
+export const sameTime = (a: Span, b: Span): boolean => Math.min(a.end, b.end) - Math.max(a.at, b.at) > TOUCH_MS
+
 /** When a stored activity was, for one whose start is known. */
-export function spanOf(a: Activity | null): { at: number; end: number } | null {
+export function spanOf(a: Activity | null): Span | null {
   return a?.at ? { at: a.at, end: a.at + a.min * 60e3 } : null
 }
 
@@ -217,8 +250,8 @@ export function withActivity(
 ): Record<string, unknown> {
   const all = isMap(map) ? map : {}
   const clean = activity ? readActivity(activity) : null
-  const had = clean ? null : readActivity(all[String(id)])
-  const gone = had?.sport === 'walk' ? spanOf(had) : null
+  const had = clean ? null : spanOf(readActivity(all[String(id)]))
+  const gone = had && id === walkId(had.at) ? had : null
   const entry = clean ? { ...clean, _ts: now } : gone ? { ...gone, no: true, _ts: now } : { _ts: now }
   return { ...all, [String(id)]: entry }
 }
@@ -324,8 +357,8 @@ export const isOwnRecord = (rec: Maybe<HealthRecord>): boolean =>
 export const healthActivityId = (rec: Maybe<HealthRecord>, src: string | undefined): string =>
   `${src}` + hashId(String(rec?.id || `${String(rec?.start)}|${String(rec?.sport)}`))
 
-/** A workout logged in ForkLift over the same time (a treadmill run the watch also saved as a run). */
-export function overlapsWorkout(S: Maybe<Partial<State>>, start: number, end: number): boolean {
+// A workout logged in ForkLift over the same time (a treadmill run the watch also saved as a run).
+function overlapsWorkout(S: Maybe<Partial<State>>, start: number, end: number): boolean {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const ws = Number(w?.start),
       we = Number(w?.end) || ws
@@ -398,12 +431,16 @@ export function mergeHealthActivities(
 ): string[] {
   const map: Record<string, unknown> = isMap(S.activities) ? S.activities : {}
   const added: string[] = [],
-    starts = startsBySport(map)
+    starts = startsBySport(map),
+    walks = activitiesOf(S).flatMap(a => (a.sport === 'walk' && a.src === src ? (spanOf(a) ?? []) : []))
   for (const rec of Array.isArray(records) ? (records as HealthRecord[]) : []) {
     const a = activityFromHealth(rec, S, src, now)
     if (!a) continue
     const id = healthActivityId(rec, src)
     if (Object.hasOwn(map, id) || sameSession(starts, a)) continue
+    // A walk that was added is that time's answer, also when another app calls it a hike later.
+    const span = spanOf(a)
+    if (span && walks.some(w => sameTime(w, span))) continue
     map[id] = { ...a, _ts: now }
     added.push(id)
   }

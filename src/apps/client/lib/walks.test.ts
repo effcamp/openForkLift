@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { dayOf } from '@forklift/core/time'
 import type { State } from '@forklift/core/model'
-import { activitiesOf, activityStimuli, mergeHealthActivities, readActivity, withActivity } from './activities.ts'
+import {
+  activitiesOf,
+  activityStimuli,
+  mergeHealthActivities,
+  readActivity,
+  walkId,
+  withActivity
+} from './activities.ts'
 import { cardioWeekTotals } from './cardio-goals.ts'
 import { healthRecords } from './health-connect.ts'
 import { checkProfile } from './saved-data.ts'
-import { addWalk, askAgain, refuseWalk, waitingWalks, walkId, walksFromHealth, type Walk } from './walks.ts'
+import { addWalk, askAgain, refuseWalk, waitingWalks, walksFromHealth, type Walk } from './walks.ts'
 
 const MIN = 60e3
 const NOW = new Date(2026, 10, 12, 20, 0).getTime() // a Thursday
@@ -22,6 +29,7 @@ const rec = (start: number, min: number, more: object = {}) => ({
 const walk = (start: number, min: number, more: Partial<Walk> = {}): Walk => ({
   start,
   end: start + min * MIN,
+  d: dayOf(start),
   origin: 'com.watch.app',
   title: 'Walk',
   ...more
@@ -66,6 +74,24 @@ describe('which walks are offered', () => {
     ).toEqual([at(8)])
   })
 
+  it('offers the walk to the gym, which ends when the workout has begun', () => {
+    const logged = { id: 'w', d: '2026-11-12', start: at(8, 32), end: at(9, 30), entries: [] }
+    expect(waiting({ ...empty(), workouts: [logged] }, [rec(at(8), 34)])).toEqual([at(8)])
+    expect(waiting({ ...empty(), workouts: [{ ...logged, start: at(8, 28) }] }, [rec(at(8), 34)])).toEqual([])
+  })
+
+  it('is not put off by an old workout that is open to edit or to fill in', () => {
+    for (const how of [{ editingWorkoutId: 'w' }, { backfill: { min: 60 } }]) {
+      const S = { ...empty(), active: { start: at(7, 0, 11), entries: [], ...how } } as unknown as S
+      expect(waiting(S, [rec(at(8), 34)])).toEqual([at(8)])
+    }
+  })
+
+  it('takes the day from where it was walked', () => {
+    expect(walksFromHealth([rec(at(8), 34, { d: '2026-11-11' })], NOW)[0]?.d).toBe('2026-11-11')
+    expect(walksFromHealth([rec(at(8), 34, { d: 'x' })], NOW)[0]?.d).toBe('2026-11-12')
+  })
+
   it('leaves out one over another activity in the log', () => {
     const S = { ...empty(), activities: { a: { d: '2026-11-12', sport: 'hike', min: 60, at: at(8), src: 'hc' } } } as S
     expect(waiting(S, [rec(at(8, 10), 34)])).toEqual([])
@@ -84,7 +110,7 @@ describe('the answer', () => {
     addWalk(S, walk(at(8), 34, { km: 2.43, kcal: 121 }), NOW)
     expect(activitiesOf(S)).toEqual([
       {
-        id: walkId({ start: at(8) }),
+        id: walkId(at(8)),
         d: '2026-11-12',
         sport: 'walk',
         min: 34,
@@ -126,8 +152,17 @@ describe('the answer', () => {
   it('does not offer one again that was added and then removed', () => {
     const S = empty()
     addWalk(S, walk(at(8), 34), NOW)
-    S.activities = withActivity(S.activities, walkId({ start: at(8) }), null, NOW + 1)
+    S.activities = withActivity(S.activities, walkId(at(8)), null, NOW + 1)
     expect(activitiesOf(S)).toEqual([])
+    expect(waiting(S, [rec(at(8, 2), 34)])).toEqual([])
+  })
+
+  it('does not offer one again that was made a hike and then removed', () => {
+    const S = empty()
+    const id = walkId(at(8))
+    addWalk(S, walk(at(8), 34), NOW)
+    S.activities = withActivity(S.activities, id, { ...activitiesOf(S)[0], sport: 'hike' }, NOW + 1)
+    S.activities = withActivity(S.activities, id, null, NOW + 2)
     expect(waiting(S, [rec(at(8, 2), 34)])).toEqual([])
   })
 
@@ -151,6 +186,23 @@ describe('an added walk', () => {
     const by = cardioWeekTotals(S, { weeks: 1, today: '2026-11-12' })[0]?.by
     expect(by?.walk).toEqual({ min: 34, km: 2.4, n: 1 })
     expect(by?.any).toEqual({ min: 34, km: 2.4, n: 1 })
+  })
+
+  it('counts once when another app calls it a hike later', () => {
+    const S = empty()
+    addWalk(S, walk(at(8), 60), NOW)
+    expect(mergeHealthActivities(S, [rec(at(8, 1), 58, { sport: 'hike' })], { src: 'hc', now: NOW })).toEqual([])
+    expect(mergeHealthActivities(S, [rec(at(9), 40, { sport: 'hike' })], { src: 'hc', now: NOW })).toHaveLength(1)
+    expect(cardioWeekTotals(S, { weeks: 1, today: '2026-11-12' })[0]?.by.any).toMatchObject({ min: 100, n: 2 })
+  })
+
+  it('counts once when two phones added it with another start', () => {
+    const S = empty()
+    addWalk(S, walk(at(8), 34), NOW)
+    addWalk(S, walk(at(7, 58), 37), NOW)
+    addWalk(S, walk(at(8, 36), 20), NOW) // the next one
+    expect(cardioWeekTotals(S, { weeks: 1, today: '2026-11-12' })[0]?.by.walk).toMatchObject({ min: 57, n: 2 })
+    expect(activitiesOf(S).map(a => a.at)).toEqual([at(8, 36), at(7, 58)])
   })
 
   it('tires no muscle', () => {
@@ -207,7 +259,7 @@ describe('an app from before walks', () => {
     const { state, broken } = checkProfile(S)
     expect(broken).toEqual([])
     expect(state.activities).toBe(S.activities)
-    oldMerge(map, walkId({ start: at(8) }), { d: '2026-11-12', sport: 'other', min: 34 })
+    oldMerge(map, walkId(at(8)), { d: '2026-11-12', sport: 'other', min: 34 })
     expect(JSON.stringify(map)).toBe(before)
   })
 

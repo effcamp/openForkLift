@@ -255,7 +255,8 @@
     <!-- Everything else Health Connect holds (issue 412), asked for together with the ones above when
          "Send all Health Connect data to my server" is turned on, and read only while it is on. Each
          can be refused in Health Connect's own dialog. Foreground only. Not asked for: the routes of
-         workouts and medical records. -->
+         workouts and medical records. Distance and the two kinds of calories are also asked for by
+         "Show calories" on a walk that Home suggests, and then read for such walks (issue 594). -->
     <uses-permission android:name="android.permission.health.READ_HEIGHT" />
     <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
     <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />

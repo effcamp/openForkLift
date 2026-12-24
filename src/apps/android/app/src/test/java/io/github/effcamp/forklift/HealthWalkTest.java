@@ -24,7 +24,7 @@ public class HealthWalkTest {
 
     @Test
     public void minutesAreAddedUpAndSplitAtTheEdges() {
-        assertEquals(30 * 5.0, HealthWalk.energy(minutes(900, 1_100, 5), FROM, TO), 1e-6);
+        assertEquals(30 * 5.0, HealthWalk.energy(minutes(900, 1_100, 5), FROM, TO).v, 1e-6);
     }
 
     @Test
@@ -32,6 +32,13 @@ public class HealthWalkTest {
         assertNull(HealthWalk.energy(Collections.emptyList(), FROM, TO));
         assertNull(HealthWalk.energy(minutes(900, 1_015, 5), FROM, TO));
         assertNull(HealthWalk.energy(minutes(900, 1_100, 0), FROM, TO));
+    }
+
+    @Test
+    public void saysHowMuchOfTheWalkItIsOf() {
+        HealthWalk.Span most = HealthWalk.energy(minutes(900, 1_028, 5), FROM, TO);
+        assertEquals(27 + 2 / 3.0, (most.to - most.from) / (double) MIN, 1e-3);
+        assertEquals(5 * (27 + 2 / 3.0), most.v, 1e-3);
     }
 
     @Test
@@ -44,14 +51,14 @@ public class HealthWalkTest {
     public void oneTotalForTheSessionIsNotAddedToItsMinutes() {
         List<HealthWalk.Span> spans = minutes(900, 1_100, 5);
         spans.add(span(FROM, TO, 160));
-        assertEquals(160, HealthWalk.energy(spans, FROM, TO), 1e-6);
+        assertEquals(160, HealthWalk.energy(spans, FROM, TO).v, 1e-6);
     }
 
     @Test
     public void aMinuteThatIsThereTwiceCountsOnce() {
         List<HealthWalk.Span> spans = minutes(900, 1_100, 5);
         spans.addAll(minutes(900, 1_100, 5));
-        assertEquals(150, HealthWalk.energy(spans, FROM, TO), 1e-6);
+        assertEquals(150, HealthWalk.energy(spans, FROM, TO).v, 1e-6);
     }
 
     @Test

@@ -525,6 +525,8 @@ export async function enableRead(
   const res = await p.HC.requestPermissions({ read, write: [] }).catch(() => null)
   const ok = res && res.read?.[perm] !== false // body composition: any one of them
   if (!ok) return { ok: false, reason: 'denied' }
+  // A pass that runs writes the file as it knew it.
+  if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
   const out: HealthFile = { ...h, [readKey(kind)]: true, readError: null }
   if (kind === 'weight') out.wHistory = history && res.read?.history === true
@@ -810,23 +812,24 @@ async function readSport(r: ReadPass) {
   }
 }
 
-// The walks with what the watch measured of those that still wait. Calories are only given once they are there for the
-// whole walk, so they are final then and not read again.
+// The walks with what the watch measured. A watch app may save the walk first and its minutes later, so they are read again
+// until the walk is a day old, and for as long as nobody allowed it. An answered one keeps them for an Undo.
 async function withNumbers(r: ReadPass, walks: Walk[]): Promise<Walk[]> {
-  const { h, p } = r
-  const waiting = new Set(waitingWalks(r.getState() ?? {}, walks, r.now))
+  const { h, now, p } = r
+  const waiting = new Set(waitingWalks(r.getState() ?? {}, walks, now))
   const out: Walk[] = []
   for (const w of walks) {
     const had = h.walks.find(x => x.start === w.start && x.end === w.end && x.origin === w.origin)
-    if (!waiting.has(w)) out.push(w)
-    else if (had?.kcal || had?.kcalWithRest) out.push({ ...had, ...w })
-    else {
-      // A walk works without them.
-      const { allowed, ...numbers } =
-        (await p.HC.readWalk({ from: w.start, to: w.end, origin: w.origin }).catch(() => null)) ?? {}
-      if (allowed !== undefined) h.walkNumbers = allowed
-      out.push({ ...w, ...numbers })
+    const isDone = !waiting.has(w) || (h.walkNumbers && Number(had?.read) > w.end + DAY_MS)
+    // A walk works without them.
+    const res = isDone ? null : await p.HC.readWalk({ from: w.start, to: w.end, origin: w.origin }).catch(() => null)
+    if (!res) {
+      out.push({ ...had, ...w })
+      continue
     }
+    const { allowed = false, ...numbers } = res
+    h.walkNumbers = allowed
+    out.push({ ...w, ...numbers, ...(allowed ? { read: now } : {}) })
   }
   return out
 }
