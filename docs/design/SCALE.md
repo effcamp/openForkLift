@@ -25,12 +25,13 @@ services who reads what.
 
 ## When it listens
 
-Only with the switch on, a scale picked, ForkLift on the screen and no workout running.
+Only with the switch on, a scale picked, ForkLift on the screen, no workout running and no
+[Bluetooth tape](MEASURING.md#when-it-looks-and-when-it-stops) in use in a round of measurements.
 
 - The first minute after the app comes to the screen, and after each weigh-in, at full strength (Android's "low
   latency"). After that "balanced", about a quarter of the time: finding the scale then takes a few seconds more.
 - Android allows five scans started in 30 seconds and is silent about a sixth, so at most four are started in 31
-  seconds. It also turns a scan older than ten minutes into one that finds nothing by itself, so each
+  seconds, those for the tape included (`ScanStarts.java`). It also turns a scan older than ten minutes into one that finds nothing by itself, so each
   is started anew after nine.
 - Everything ends: the search after a minute, an attempt to connect after 15 seconds, a silent connection after 30
   seconds, any connection after five minutes. After an attempt that brought nothing the next one waits 1.5 seconds,

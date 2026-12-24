@@ -27,6 +27,9 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
     with its weights, on your clipboard and nowhere else.
   - **openScale's history**, only if you bring it in: the app reads the weigh-ins of the person you pick from openScale on
     the same phone, and saves them like the scale's own. It never changes anything in openScale.
+- **A measuring tape over Bluetooth** (Android 12 and later), only when you tap *Use a Bluetooth tape* in a round of body measurements, and
+  only for that round. It asks for *nearby devices* like the scale. The lengths you take are saved like typed ones, and nothing
+  about the tape is kept. *Copy the tape's details* puts its messages, with the lengths and without the tape's address, on your clipboard and nowhere else.
 - **Who can read that health data.** You, and a program or AI assistant you turn it on for: *Health data* is off
   for every API token and every connected assistant until you tick it, and *Cycle tracking* is a tick of its
   own. They can read it, not change it. What became part of your profile goes with the profile instead: weigh-ins with

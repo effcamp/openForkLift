@@ -181,5 +181,97 @@ newer data to show it). Therefore:
   mark every old day as edited, over what another device corrected there.
 - A value that was corrected in the form no longer fits its tries. Then the value counts and the tries don't (`triesOf`).
 
-**A number from somewhere else**, such as a tape with Bluetooth, goes in where the field's does: `take(cm)` in `MeasureRound.tsx`.
-Nothing kept says that a number was typed.
+**A number from somewhere else**, such as the tape with a button, goes in where the field's does: `take(cm)` in `MeasureRound.tsx`.
+Nothing kept says whether a number was typed.
+
+## The tape with a button
+
+A spot offers *Use a Bluetooth tape* on Android 12 and later. It reads one tape, the RENPHO RF-BMF01, without RENPHO's app.
+
+**None of this has met a real tape yet.** It was built on 2026-12-24 from what four people wrote down about theirs, and #552 stays
+open until it has been tried. What only one of them saw is in [a list below](#not-proven).
+
+| Part | Where | Job |
+|---|---|---|
+| `tape.ts` | `packages/core` | Which press is a value |
+| `useTape.ts`, `SpotTape.tsx` | `apps/client`, `store/`, `components/` | On and off, what it shows, the round's side of a press |
+| `TapeReader.java` | `apps/android`, `scale/` | The messages |
+| `TapeSession.java`, `TapeTrace.java` | | Looking, connecting, giving up, and *Copy the tape's details* |
+| `ScalePlugin.java`, `AndroidScaleRadio.java`, `ScanStarts.java` | | Shared with [the scale](SCALE.md): the permission, whether Bluetooth is on, the phone's Bluetooth, how often the app may look |
+
+### What a press does
+
+The length shows large at the top, since the phone lies on a table. The tape's button takes it as a try, by the rules of a typed
+one, with a short tone and a buzz, and the round goes on by itself. The field stays, and typing works beside it.
+
+Nobody looks at the phone while pressing, so a press that may not be meant is not taken, and the screen says why:
+
+| Press | Why not | Way on |
+|---|---|---|
+| The tape has not moved by 2 cm since the last value | A second press on the same place, or for the spot before when the round has gone on | Take it off, or tap *Take 84.2 cm* |
+| At 0 | The button was held: that sets the tape to zero | If it was pulled out then, its numbers are too small from there on: let it in and zero it again |
+| It measures straight | A length, not around you: without the hook's 2.2 cm | Hold M |
+| The very first thing heard on a connection | It may be an old press told again | Press again, or tap *Take* |
+| Under 10 or over 250 cm | As for a typed number | |
+| The spot has its value, a number is typed and not saved, or a sheet is open | It would be a second one, or for something else | *Measure again*, *Save* |
+
+- **A value taken by mistake** goes back with the cross on it. When it was the last one of its spot, the next screen has *Undo*, which
+  leads back to that spot with the tries before.
+- **Connected again within 5 seconds** of a value the tape still counts as not moved. After that it may have been off.
+- 2 cm and 5 seconds are guesses to start from.
+
+### When it looks, and when it stops
+
+- Only after the button on a spot, for this round. Nothing remembers the tape. A device is taken for one by its name (`ES-Tape`) or its maker's data, and let go,
+  for the rest of the round, when it doesn't have the tape's service.
+- **Asleep is normal**: the tape ends the connection after 10 to 45 seconds. The screen says so, and it is connected again as soon as it is
+  switched on. Tries are saved when they are taken, so nothing hangs on the connection.
+- **The scale waits while the tape is on** and is listened to again when the last spot is done, the round is left, *Without the tape* is tapped, or the app was
+  closed: nothing of the tape is kept anywhere. A round that is typed leaves the scale as it is.
+- **It ends by itself** after five minutes in which the length did not change, and when the app was away for more than two. So a round left
+  open does not keep the scale waiting the next morning.
+- Android allows an app five searches started in half a minute. The scale and the tape are counted together, and the tape uses one less, so the
+  scale can start at once.
+
+### The tape's messages
+
+It connects without pairing and needs nothing written to it. Service `0783b03e-8535-b5a0-7140-a304d2495cb7`, and all of it comes as
+notifications of `...5cb8`: lines of 20 letters, about ten a second.
+
+    *08420;00000;0001PM\n
+
+| Letters | Meaning |
+|---|---|
+| `08420` | The length in 1/100 cm: 84.2 cm. Always metric, whatever the display shows |
+| `00000`, `000` | Always zero so far |
+| `1` | 1: around something, and the hook is in the length already. 0: straight |
+| `P` | `S` for a press of the button, about four messages in a row |
+| `M` | The display: `M` cm, `I` inches. Nothing depends on it |
+
+Twenty zero bytes mean nothing. Whatever is not exactly this is no value. It is kept as it came in *Copy the tape's details*, and when nothing else comes
+the screen says to type.
+
+Written down by [DUC750](https://github.com/DUC750/renpho-tape-ble),
+[akunopaka](https://github.com/akunopaka/smart-e-tape-measure-web-bluetooth/blob/main/docs/protocol.md),
+[Keel](https://github.com/Jerrys-modz/Keel/blob/main/docs/protocol/rf-bmf01.md) and
+[ha-renpho-smart-tape](https://github.com/lapelotanodobla/ha-renpho-smart-tape/blob/main/PROTOCOL.md), all MIT, one tape each. The code is ours; some recorded
+messages are in its tests ([licenses/renpho-tape.md](../../licenses/renpho-tape.md)).
+
+### Not proven
+
+All four agree on the service, the length in 1/100 cm and `S` for the button. The rest:
+
+| What | Who says it |
+|---|---|
+| The digit before `P` or `S` is the mode | Only ha-renpho-smart-tape, with captures. Two others only ever saw `0`, and DUC750 only `1`, without a meaning. If it is wrong, the round says "straight" and takes nothing |
+| The hook is in the length | Only ha-renpho-smart-tape: 27.8 became 30.0 cm, so 2.2. The manual says 2.1 |
+| Holding the button sets it to zero and sends `S` at 0 | Only ha-renpho-smart-tape, and only measuring straight. Around, it may be another number |
+| Holding M switches between straight and around | Only ha-renpho-smart-tape, from the manual and a capture |
+| About four `S` for a press | ha-renpho-smart-tape and akunopaka, who also saw them go on for 1.1 seconds. Keel and DUC750 say 0.4 seconds. ForkLift counts one press until another message comes in between, or 1.5 seconds pass |
+| Ten messages a second, also while it lies still | DUC750 and the captures of ha-renpho-smart-tape. Keel says it is silent while it lies still. Both work here |
+| When it ends the connection | Keel: 20 to 45 seconds. akunopaka: after a short idle time. DUC750: after each measurement. One capture went on for more than a minute and a half |
+| Its name | `ES-Tape` from three, `ES_TAPE` from a forum post. Both are taken |
+| The inch display changes only the display | Three of them, with one or two lengths each |
+| What the zeros are for, the battery, what it can be told | Nobody knows. ForkLift writes nothing to it |
+| Whether the press that wakes it is sent, and whether it repeats the last one when it connects | Nobody looked. So the first thing heard is asked about |
+| How long a zero set by hand lasts | Nobody knows |
