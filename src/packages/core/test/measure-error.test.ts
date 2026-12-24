@@ -35,10 +35,10 @@ describe('with the general figures', () => {
     const S = { measurements: [typed(A, { waist: 90 }), typed(B, { waist: 84.2 })] }
     expect(changeBetween(S, 'waist', A, B)).toMatchObject({ cm: -5.8, limit: 5.8, beyond: false })
   })
-  it('measured twice says more than once, and three times more than twice', () => {
+  it('measured twice says more than once, and a third try no more than two', () => {
     const limit = (tries: number[]) =>
       changeBetween(rounds({ [A]: { waist: tries }, [B]: { waist: tries } }), 'waist', A, B)?.limit
-    expect([limit([90]), limit([90, 90]), limit([90, 92, 90])]).toEqual([5.8, 4.5, 4.3])
+    expect([limit([90]), limit([90, 90]), limit([90, 92, 90])]).toEqual([5.8, 4.5, 4.5])
   })
   it('a value corrected in the form counts as one try', () => {
     const S = rounds({ [A]: { waist: [90, 90] }, [B]: { waist: [90, 90] } })
@@ -101,6 +101,13 @@ describe('with somebody’s own tries', () => {
       beyond: false
     })
   })
+})
+
+it('a day that is still in several entries is one day', () => {
+  const S = {
+    measurements: [typed(A, { waist: 97 }), typed(B, { neck: 38 }), { ...typed(B, { waist: 88 }), id: 'browser', t: 2 }]
+  }
+  expect(changeBetween(S, 'waist', A, B)).toMatchObject({ cm: -9, beyond: true })
 })
 
 describe('nothing to say', () => {

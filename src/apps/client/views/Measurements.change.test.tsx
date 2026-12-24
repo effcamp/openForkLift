@@ -79,15 +79,50 @@ it('says the same in inches', () => {
     ],
     { measureUnit: 'in' }
   )
-  expect(card(render(<Measurements />))).toMatch(/−3\.5 in since .+, more than the measuring error of about 2\.3 in/)
+  expect(card(render(<Measurements />))).toMatch(/−3\.6 in since .+, more than the measuring error of about 2\.3 in/)
+})
+
+it('never says that something is more than itself, where inches round both to the same', () => {
+  seed(
+    [
+      [60, { waist: 90 }],
+      [0, { waist: 84.1 }]
+    ],
+    { measureUnit: 'in' }
+  )
+  expect(card(render(<Measurements />))).toMatch(/−2\.3 in since .+, more than the measuring error of about 2\.2 in/)
+})
+
+it('takes several entries of one day for one day', () => {
+  seed([
+    [60, { waist: 97 }],
+    [0, { waist: 90 }],
+    [0, { waist: 88 }]
+  ])
+  const host = render(<Measurements />)
+  const value = host.querySelector('.big')?.textContent
+  expect(card(host)).toContain(value === '88 cm' ? '−9 cm since' : '−7 cm since')
+  range(host, '1M')
+  expect(card(host)).toContain('more than the measuring error')
+})
+
+it('says the year of old values', () => {
+  seed([
+    [800, { waist: 97 }],
+    [740, { waist: 88 }]
+  ])
+  const year = (ago: number) => addDays(todayISO(), -ago).slice(0, 4)
+  const text = card(render(<Measurements />))
+  expect(text).toMatch(new RegExp(`^Waist · [^:]*${year(740)}`))
+  expect(text).toMatch(new RegExp(`since [^,]*,?[^,]*${year(800)}`))
 })
 
 it('says nothing about a first value, and draws how far it can be off', () => {
   seed([[0, { waist: 88 }]])
   const host = render(<Measurements />)
-  expect(card(host)).toBe('Waist88 cm')
+  expect(card(host)).toMatch(/^Waist · .+88 cm$/)
   expect(host.querySelector('.chart .cband')).toBeTruthy()
-  expect(host.textContent).toContain('Shaded: the measuring error, a general figure for this spot.')
+  expect(host.textContent).toContain('a general figure for this spot')
 })
 
 it('names only the value before where nobody knows the error', () => {

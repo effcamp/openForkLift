@@ -600,8 +600,8 @@ function chartFields(S: State): MeasurementField[] {
 /** The chosen field's lines over the range, its latest reading, and what became of it since the first one in the range (or the
     one before, when it is alone in there). Where nobody knows the error there is no change to name, only the one before. */
 function chartOf(
-  S: State,
-  measurements: MeasurementEntry[],
+  // Its days are one entry each (useDays); the stored ones may be several.
+  S: State & { measurements: MeasurementEntry[] },
   key: string | null,
   field: MeasurementField | undefined,
   range: number
@@ -618,8 +618,8 @@ function chartOf(
   const latest = all.at(-1)
   const previous = isBp ? undefined : all.at(-2)
   const since = points.length > 1 ? points[0] : previous
-  const change = key && error && latest && since ? changeBetween(S, key, since.d, latest.d) : null
-  const latestBp = isBp && latest ? bpOf(measurements.find(e => e.d === latest.d)) : null
+  const change = key && error && latest && since ? changeBetween(S, key, since.d, latest.d, error) : null
+  const latestBp = isBp && latest ? bpOf(S.measurements.find(e => e.d === latest.d)) : null
   return { isBp, points, bpLines, unit, lengthUnit, latest, previous, error, change, latestBp }
 }
 type Chart = ReturnType<typeof chartOf>
@@ -648,7 +648,7 @@ export default function Measurements() {
   const [selected, setSelected] = useState<string | null>(fallback)
   const key = available.some(f => f.key === selected) ? selected : fallback
   const field = available.find(f => f.key === key)
-  const c = useMemo(() => chartOf(S, measurements, key, field, range), [S, measurements, key, field, range])
+  const c = useMemo(() => chartOf({ ...S, measurements }, key, field, range), [S, measurements, key, field, range])
   const recent = [...measurements].reverse()
 
   return (
@@ -761,23 +761,27 @@ function RoundCard({ S }: { S: State }) {
   )
 }
 
-/** A day before another one, with its year when that is not the same. */
-const dayBefore = (d: string, than: string) => fmtDate(d, true, d.slice(0, 4) !== than.slice(0, 4))
+/** A day, with its year when that is not this one. */
+const dayOfReading = (d: string) => fmtDate(d, true, d.slice(0, 4) !== todayISO().slice(0, 4))
 
 /** What became of a spot, said only where it is more than the measuring error. */
 function ChangeLine({ change, unit }: { change: MeasuredChange; unit: 'cm' | 'in' }) {
-  const shown = (cm: number) => withUnit(toMeasurementDisplay(cm, unit, null) ?? 0, unit)
-  const day = dayBefore(change.from.d, change.to.d)
+  const shown = (cm: number) => toMeasurementDisplay(cm, unit, null) ?? 0
+  const day = dayOfReading(change.from.d)
+  // The difference of the two values as they are on the screen. An inch is rounded more coarsely than the centimetres it was
+  // decided in, and "2.3 in, more than 2.3 in" would be nonsense.
+  const by = Math.round((shown(change.to.value) - shown(change.from.value)) * 10) / 10
+  const limit = shown(change.limit)
   return (
     <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>
       {change.beyond
         ? t(
             '{0} since {1}, more than the measuring error of about {2}',
-            (change.cm > 0 ? '+' : '−') + shown(Math.abs(change.cm)),
+            (by > 0 ? '+' : '−') + withUnit(Math.abs(by), unit),
             day,
-            shown(change.limit)
+            withUnit(Math.min(limit, Math.abs(by) - 0.1), unit)
           )
-        : t('Since {0} no change beyond the measuring error of about {1}', day, shown(change.limit))}
+        : t('Since {0} no change beyond the measuring error of about {1}', day, withUnit(limit, unit))}
     </div>
   )
 }
@@ -786,7 +790,10 @@ function LatestReading({ c, field }: { c: Chart; field: MeasurementField | undef
   const { latest, latestBp, previous, change, unit } = c
   return (
     <div>
-      <div className="muted small">{field ? t(field.label) : t('Body measurements')}</div>
+      <div className="muted small">
+        {field ? t(field.label) : t('Body measurements')}
+        {latest && ' · ' + dayOfReading(latest.d)}
+      </div>
       <div className="big" style={{ marginTop: 3 }}>
         {latest ? (
           <>
@@ -810,7 +817,7 @@ function LatestReading({ c, field }: { c: Chart; field: MeasurementField | undef
         previous &&
         latest && (
           <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>
-            {t('Before: {0}, on {1}', withUnit(Number(previous.y), unit), dayBefore(previous.d, latest.d))}
+            {t('Before: {0}, on {1}', withUnit(Number(previous.y), unit), dayOfReading(previous.d))}
           </div>
         )
       )}
@@ -847,8 +854,12 @@ function MeasureChart({ c, field }: { c: Chart; field: MeasurementField | undefi
       {error && points.length > 0 && (
         <div className="small muted">
           {error.own
-            ? t('Shaded: the measuring error, from your own repeated measurements.')
-            : t('Shaded: the measuring error, a general figure for this spot.')}
+            ? t(
+                'Shaded: how much measuring alone can differ, from your own repeated measurements. Two days that overlap may be the same.'
+              )
+            : t(
+                'Shaded: how much measuring alone can differ, a general figure for this spot. Two days that overlap may be the same.'
+              )}
         </div>
       )}
       {isBp && (

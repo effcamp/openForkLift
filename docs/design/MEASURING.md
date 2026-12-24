@@ -78,7 +78,8 @@ a change only when it is larger than measuring alone makes it (`packages/core/me
 
 The first day of the chart's range is what it compares with, or the value before when the latest is alone in the range. The chart
 draws the error as a band around the values, and its scale makes room for it, so that half a centimetre doesn't look like a cliff.
-Where two bands touch, the two days don't differ by more than the error. Like the round, it is facts only: no praise, no warning, no
+The band is made for comparing two days: where they overlap, the two don't differ by more than the error. It is half of the smallest
+difference that counts, and not the range the true value is sure to be in. Like the round, it is facts only: no praise, no warning, no
 colour that means good or bad.
 
 ### The error of one value
@@ -86,7 +87,8 @@ colour that means good or bad.
 A value is off by two things, and they add up as squares:
 
 - **The hand**: the tape sits a little differently each time it is put on. A second try the same day shows it, and more tries
-  make it smaller. Of its variance, all is left in one try, half in the average of two, 45 % in the middle one of three.
+  make it smaller. Of its variance, all is left in one try and half in the average of two. The middle one of three counts like two:
+  a third is only asked for when the first two were apart, so it does not add much.
 - **The day**: a meal, a breath, the tape a finger higher than last month. Repeats within five minutes can't show it, and don't
   make it smaller. It always counts in full, also for somebody whose two tries are always the same.
 
@@ -99,7 +101,7 @@ A value from the long form counts as one try, and so does one that was corrected
 ### The hand: your own, or a general figure
 
 **Your own** counts from 10 repeats on, left and right together, and of those the latest 20. A second try is one repeat, a
-third another. That is about 5 months of the round. With 10, the spread is known to about a quarter; with
+third another. That is about 5 months of rounds for the waist and for what has two sides, and 9 for the neck, chest and hips. With 10, the spread is known to about a quarter; with
 fewer it would be luck. It can be smaller or larger than the general figure. It is somewhat too small: whoever has just read 84.2 is
 not free of it a minute later. That is one more reason why the day always counts.
 
@@ -116,7 +118,7 @@ not free of it a minute later. That is one more reason why the day always counts
 | Forearm, wrist, ankle | 0.6 (5) | 0.3 (3) | 1.9 | 1.4 |
 | Chest, shoulders, abdomen | 1.9 (5) | 0.9 (5) | 5.8 | 4.5 |
 
-1. **Measured.** 41 women at home, twice in a row, technical error between the two: waist 0.76 in, hips 0.38 in, neck 0.24 in. In a
+1. **Measured.** 41 women at home, each spot in duplicate, to the nearest half inch, technical error between the two: waist 0.76 in, hips 0.38 in, neck 0.24 in. In a
    laboratory with somebody watching, the same women had 0.29, 0.25 and 0.15 in
    ([Barrios 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855335), table 2). These are two tries of one occasion, so they are
    the hand alone.
@@ -128,12 +130,14 @@ not free of it a minute later. That is one more reason why the day always counts
 3. **Our estimate**: about half of the hand, or less. No study with figures for one person over several days was found.
 4. **Worked out.** 39 men measured their own legs at a hospital and again at home one or two days later: 0.8 to 2.7 cm
    ([Larsen 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11884415), table 3). The thigh is the average of the four figures above
-   the knee (1.65), the calf that of the two 10 cm below it (1.2), each without the day. They measured at a fixed distance from
+   the knee (1.65), the calf that of the two 10 cm below it (1.2), each without the day. The places 20 cm below the knee
+   (2.7 and 2.4) are left out, since that is well below the thickest part. They measured at a fixed distance from
    the knee and not at the thickest part, so this is near, not exact.
 5. **Our estimate.** No figures for self-measured arms, chest or shoulders were found. The arm is taken as the calf, forearm, wrist and
    ankle as the neck, chest, shoulders and abdomen as the waist, which breathing moves as well.
 
-For comparison: a review of nine studies has 0.7 to 9.2 cm for a waist measured by the same person
+For comparison: a review of nine studies has 0.7 to 9.2 cm as the smallest change that can be told, for a waist measured twice by
+the same person, against our 5.8 for two single tries
 ([Verweij 2013](https://www.cambridge.org/core/journals/public-health-nutrition/article/measurement-error-of-waist-circumference-gaps-in-knowledge/A92F39494EFCF5CE236AE42B9B229302),
 from its summary). And arms grew by 0.4 to 1.5 cm in 10 to 12 weeks of training, measured by a technician
 ([review](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7787222/)). With the general figures that is never enough to be seen on an
@@ -141,8 +145,9 @@ arm, and with a steady hand of one's own the upper end is. That is what a tape c
 
 ### Where nobody knows the error
 
-Body fat, blood pressure, the pulse and one's own fields. There the app names the value before and nothing else, and the chart has no
-band. What a scale works out (*From your scale*) is another device's estimate and keeps its plain difference over a month.
+Body fat, the pulse and one's own fields: the app names the value before and nothing else, and the chart has no band. Blood pressure
+has only its latest reading. What a scale works out (*From your scale*) is another device's estimate and keeps its plain difference over a month, in the app and in `scale` of
+`get_measurements`: nobody typed it, and no error of it is known.
 
 ### Where a change can appear
 
@@ -151,7 +156,7 @@ band. What a scale works out (*From your scale*) is another device's estimate an
 | *Body measurements*, under the latest value | The three answers above |
 | Its chart | The band, and one line that says what it is and where the figure is from |
 | `get_measurements`, for AI assistants | `beyond_error` with each difference (`true`, `false`, or `null` where nobody knows), the error itself, and what to say in each case |
-| The guided round, the history, the journal, the CSV export, Stats, Home, *Tools* | Values and dates, no change. That is how it stays |
+| The guided round, the history, the journal, the CSV export, Stats, Home, *Tools* | Values and dates, no change |
 | Reminders | When something is due, never a value |
 
 ## How it is kept

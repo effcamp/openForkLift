@@ -6,7 +6,7 @@
 //
 // Where the figures come from: docs/design/MEASURING.md, "Is it a change?"
 import { MEASUREMENT_FIELDS, builtinUnit, isOwnField, measurementValue } from './measurements.ts'
-import { SPOT_GROUPS, triesOf, type RoundState } from './measure-round.ts'
+import { entryOf, SPOT_GROUPS, triesOf, type RoundState } from './measure-round.ts'
 import type { ISODate } from './model.ts'
 
 /** Two standard deviations, in cm: that of one try among others of the same day, and that of what the day does to all of them. */
@@ -49,14 +49,18 @@ function ownHand(S: RoundState, key: string): number | null {
   const keys = SPOT_GROUPS.find(g => g.keys.includes(key))?.keys ?? []
   let repeats = 0
   let squares = 0
-  for (const day of Object.keys(S.measureRounds ?? {}).sort((a, b) => b.localeCompare(a)))
+  const rounds = Object.entries(S.measureRounds ?? {}).sort(([a], [b]) => b.localeCompare(a))
+  for (const [day, round] of rounds) {
+    if (repeats >= LATEST_REPEATS) break
     for (const k of keys) {
+      if ((round?.spots?.[k]?.tries?.length ?? 0) < 2) continue
       const tries = triesOf(S, day, k)
-      if (tries.length < 2 || repeats >= LATEST_REPEATS) continue
+      if (tries.length < 2) continue
       const mean = tries.reduce((sum, n) => sum + n, 0) / tries.length
       squares += tries.reduce((sum, n) => sum + (n - mean) ** 2, 0)
       repeats += tries.length - 1
     }
+  }
   return repeats >= ENOUGH_REPEATS ? Math.sqrt(squares / repeats) : null
 }
 
@@ -64,7 +68,7 @@ export interface SpotError extends Figures {
   /** Whether `hand` is from somebody's own tries. */
   own: boolean
 }
-/** How far one try at a spot can be off; null where nobody knows. */
+/** The error of one try at a spot; null where nobody knows. */
 export function errorOf(S: RoundState, key: string): SpotError | null {
   const start = startOf(key)
   if (!start) return null
@@ -72,18 +76,17 @@ export function errorOf(S: RoundState, key: string): SpotError | null {
   return { hand: hand ?? start.hand, day: start.day, own: hand !== null }
 }
 
-// What is left of the hand's variance: all of it in one try, half in the average of two, a little less in the middle one of
-// three.
-const LEFT = [1, 0.5, 0.45]
+// All of the hand's variance is left in one try, and half in the average of two. The middle one of three is no better: a third
+// is only asked for when two were apart.
 const varianceOf = (S: RoundState, key: string, day: ISODate, e: SpotError): number =>
-  e.day ** 2 + e.hand ** 2 * (LEFT[Math.min(triesOf(S, day, key).length, LEFT.length) - 1] ?? 1)
+  e.day ** 2 + e.hand ** 2 * (triesOf(S, day, key).length > 1 ? 0.5 : 1)
 
 /** Two values of a spot that did not change are less than this many standard deviations of their difference apart, 19 times
     out of 20. */
 const SURE = 1.96
 const tenth = (n: number): number => Math.round(n * 10) / 10
 
-/** Half the height of the band around a day's value, in cm. Where the bands of two days touch, they don't differ by more than
+/** Half the height of the band around a day's value, in cm: made for comparing two days, not for where the true value is. Where the bands of two days touch, they don't differ by more than
     the error. */
 export const bandOf = (S: RoundState, key: string, day: ISODate, e: SpotError): number =>
   SURE * Math.sqrt(varianceOf(S, key, day, e) / 2)
@@ -99,14 +102,14 @@ export interface MeasuredChange {
   own: boolean
 }
 /** What became of a spot between two days; null when one of them has no value or nobody knows the error. */
-export function changeBetween(S: RoundState, key: string, from: ISODate, to: ISODate): MeasuredChange | null {
-  const e = errorOf(S, key)
-  const at = (d: ISODate) =>
-    measurementValue(
-      S.measurements?.find(x => x.d === d),
-      key
-    )
-  const [a, b] = [at(from), at(to)]
+export function changeBetween(
+  S: RoundState,
+  key: string,
+  from: ISODate,
+  to: ISODate,
+  e: SpotError | null = errorOf(S, key)
+): MeasuredChange | null {
+  const [a, b] = [measurementValue(entryOf(S, from), key), measurementValue(entryOf(S, to), key)]
   if (!e || a == null || b == null || from === to) return null
   const cm = tenth(b - a)
   const limit = tenth(SURE * Math.sqrt(varianceOf(S, key, from, e) + varianceOf(S, key, to, e)))

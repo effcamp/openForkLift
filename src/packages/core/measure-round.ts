@@ -78,7 +78,8 @@ export function resultOf(tries: readonly number[]): number | null {
 export const wantsMore = (tries: readonly number[]): boolean =>
   tries.length < 2 || (tries.length === 2 && spread(tries) > APART_CM)
 
-const entryOf = (S: RoundState, day: ISODate): MeasurementEntry | undefined =>
+/** A day's measurements, also when they are still in several entries. */
+export const entryOf = (S: RoundState, day: ISODate): MeasurementEntry | undefined =>
   onePerDay((S.measurements ?? []).filter(e => e.d === day))[0]
 
 export const roundOf = (S: RoundState, day: ISODate): MeasureRound | null => S.measureRounds?.[day] ?? null

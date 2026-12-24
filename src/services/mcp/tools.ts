@@ -661,7 +661,7 @@ function dayReadings(
 /** Whether a field's readings on two days differ by more than the measuring error, and what that error is; null where nobody
     knows it (core/measure-error.ts). */
 interface Judged {
-  beyond_error: boolean | null
+  beyond_error?: boolean | null
   error?: { smallest_change: number; from: 'own repeats' | 'general figure' }
 }
 type Judge = (key: string, from: string, to: string) => Judged
@@ -670,7 +670,7 @@ type Judge = (key: string, from: string, to: string) => Judged
 function changesOf(
   entries: { date: string; values: Record<string, number> }[],
   keys: string[],
-  judge: Judge = () => ({ beyond_error: null })
+  judge: Judge = () => ({})
 ) {
   const change: Record<
     string,

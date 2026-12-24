@@ -722,6 +722,7 @@ describe('a log from a scale', () => {
     expect(scale.rows).toEqual([`${day(0)},20,,43`, `${day(1)},25,45,43`, `${day(2)},22,,43`])
     expect(scale.units).toEqual({ fat: '%', water: 'kg', muscle: '%' })
     expect(scale.change.fat.delta).toBe(2)
+    expect(scale.change.fat).not.toHaveProperty('beyond_error')
     expect(call('get_measurements', { fields: ['Muscle'], from: day(2) }).scale.rows).toEqual([`${day(2)},43`])
     expect(call('get_measurements', { fields: ['waist'] })).not.toHaveProperty('scale')
   })

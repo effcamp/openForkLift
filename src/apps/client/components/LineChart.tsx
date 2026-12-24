@@ -3,7 +3,7 @@ import { fmtNum, fmtDate, MONTHS, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { addMonths, dayOf, isInstant, startOfDay } from '@forklift/core/time'
 
-/** One point: when (ms), the value, how far it can be off, its day if known, a mark (0 to 1) and a tooltip note. */
+/** One point: when (ms), the value, its error, its day if known, a mark (0 to 1) and a tooltip note. */
 export interface ChartPoint {
   t: number
   y: number
@@ -504,7 +504,7 @@ function SeriesLines({ g }: { g: Geo }) {
   })
 }
 
-// How far each point can be off, as a band around the line; a bar when there is only one.
+// The error of each point, as a band around the line; a bar when there is only one.
 function ErrorBand({ g, color }: { g: Geo; color: string }) {
   const { pts, X, Y, single } = g
   const edge = (p: ChartPoint, side: 1 | -1) => X(p.t).toFixed(1) + ',' + Y(p.y + side * (p.e ?? 0)).toFixed(1)
