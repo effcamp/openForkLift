@@ -25,6 +25,7 @@ import {
   type MacroTargets,
   type UserSettings,
   userServings,
+  volumeWeights,
   checkIns,
 } from '@/db/schema'
 import { currentIngredients } from '../recipes/ingredients'
@@ -137,6 +138,7 @@ export async function exportUserData(db: Db, user: User) {
     foodPictures: await db.select().from(foodPictures).where(eq(foodPictures.userId, uid)).orderBy(foodPictures.createdAt),
     pantry: await db.select().from(pantryItems).where(eq(pantryItems.userId, uid)).orderBy(pantryItems.createdAt),
     servings: await db.select().from(userServings).where(eq(userServings.userId, uid)),
+    volumeWeights: await db.select().from(volumeWeights).where(eq(volumeWeights.userId, uid)),
     checkIns: await db.select().from(checkIns).where(eq(checkIns.userId, uid)).orderBy(checkIns.date),
     contributedFoods: await db.select().from(foods).where(eq(foods.createdBy, uid)),
     supplements: mySupps.map((s) => ({ ...s, ingredients: suppIngr.filter((i) => i.supplementId === s.id) })),

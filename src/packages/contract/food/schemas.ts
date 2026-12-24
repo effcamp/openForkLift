@@ -91,6 +91,7 @@ const clientSnapshot = z.object({
   nutrients: nutrients().describe(NUTRIENTS),
   servings: z.array(entryServing).max(20).default([]).describe('The food’s portions.'),
   defaultServingId: z.string().max(40).nullish().describe('The portion offered first.'),
+  density: z.number().positive().max(20).nullish().describe('What a ml of it weighs in g, if known.'),
   license: z.string().max(80).nullish().describe('The licence of the data.'),
   attribution: z.string().max(300).nullish().describe('Who to credit for the data.')
 })
@@ -383,6 +384,14 @@ export const userServingSchema = z.object({
     .describe('What to call it, such as "my scoop". The same name again replaces it.'),
   quantity: z.number().positive().max(10000).describe('How much it is, in `unit`.'),
   unit: z.enum(['g', 'ml']).describe('What `quantity` counts.')
+})
+
+/** What a volume of a food weighs, said by the person (@forklift/core/food-volume works out the rest). */
+export const volumeWeightInput = z.object({
+  foodId: z.uuid().describe('The food.'),
+  amount: z.number().positive().max(10000).describe('How much of it was weighed, in `unit`: 0.5 for half a cup.'),
+  unit: z.enum(['ml', 'cl', 'dl', 'l', 'fl_oz', 'cup', 'tbsp', 'tsp']).describe('What `amount` counts.'),
+  grams: z.number().positive().max(100_000).nullable().describe('What that weighs, in g. Null forgets the answer.')
 })
 
 // ------------------------------------------------------------------- recipes --

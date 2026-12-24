@@ -28,6 +28,7 @@ import { addPicture, foodDetails, pictureHashes as hashes, removePicture, setNot
 import { listPantry, putInPantry, takeFromPantry } from '@/modules/foods/pantry'
 import { standsFor } from '@/modules/foods/version'
 import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/servings'
+import { listVolumeWeights, setVolumeWeight } from '@/modules/foods/volume'
 import { recipeReplacingEntries } from '@/modules/recipes/fromMeal'
 import { createRecipe, deleteRecipe, getOwnRecipe, importRecipeFromText, importRecipeFromUrl, listRecipes, recipeDto, updateRecipe } from '@/modules/recipes/service'
 import { writeRecipe } from '@/modules/recipes/write'
@@ -131,7 +132,7 @@ export const ops = {
   'foods.search': async ({ db, user }: OpCtx, { remember, ...input }: In<'foods.search'>) => {
     const r = await searchFoods(db, user.id, input)
     const [last] = await Promise.all([
-      lastPortions(db, user.id, r.items.map((f) => f.id)),
+      lastPortions(db, user.id, r.items),
       input.q && input.page === 1 && remember ? rememberSearch(db, user.id, input.q) : null,
     ])
     return { items: r.items.map((f) => ({ ...foodDto(f), last: last.get(f.id) ?? null })), hasMore: r.hasMore, page: input.page }
@@ -195,6 +196,8 @@ export const ops = {
     await removeMyServing(db, user.id, id)
     return { ok: true }
   },
+  'volumeWeights.list': async ({ db, user }: OpCtx) => ({ items: await listVolumeWeights(db, user.id) }),
+  'volumeWeights.set': async ({ db, user }: OpCtx, input: In<'volumeWeights.set'>) => ({ density: await setVolumeWeight(db, user.id, await now(db, user, input)) }),
 
   'recipes.list': async ({ db, user }: OpCtx) => ({ items: await listRecipes(db, user.id) }),
   'recipes.get': async (c: OpCtx, { id }: In<'recipes.get'>) => fullRecipe(c, id),

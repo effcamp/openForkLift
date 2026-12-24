@@ -2113,7 +2113,7 @@
    "typescript(no-unsafe-argument)": 3,
    "typescript(no-unsafe-assignment)": 12,
    "typescript(no-unsafe-call)": 5,
-   "typescript(no-unsafe-member-access)": 53,
+   "typescript(no-unsafe-member-access)": 51,
    "typescript(no-unsafe-return)": 1,
    "typescript(prefer-optional-chain)": 1
   },

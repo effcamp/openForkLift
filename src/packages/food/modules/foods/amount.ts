@@ -1,6 +1,6 @@
 // The amount of a line ("2 cups", "3", "a handful") in something its food can be measured in. What cannot be
 // placed stays without an amount, for the person to fill in: a guess would be logged as if it were known.
-import { resolveToBasis, type NutritionBasis, type Serving } from '@/lib/nutrients/calc'
+import { canMeasure, type NutritionBasis, type Serving } from '@/lib/nutrients/calc'
 import { isVolumeUnit, VOLUME_UNITS } from '@/lib/nutrients/units'
 import { parseIngredientLine, type ParsedLine } from '@/lib/import/recipe'
 
@@ -14,14 +14,7 @@ const NOT_ONE = /reference serving|guideline amount/i
 // A part of one: "1 onion" is not a slice of it. It counts when the line says so ("3 onion rings").
 const PART = /\b(slice|ring|piece|drop|leaf|wedge|strip|cube|sprig|stick|segment|chunk|dash|pinch|handful)s?\b/i
 
-const fits = (food: NutritionBasis, { amount, unit }: Placed): boolean => {
-  try {
-    resolveToBasis(food, { amount, unit })
-    return true
-  } catch {
-    return false
-  }
-}
+const fits = (food: NutritionBasis, { amount, unit }: Placed): boolean => canMeasure(food, { amount, unit })
 
 /** How many of what a portion's name says: "250 ml chopped" is 250 ml, "10 rings" 10, "bar" 1. */
 const named = (s: Serving) => {

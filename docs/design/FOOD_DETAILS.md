@@ -16,7 +16,7 @@ one's own** (`foods.copy_of`), and there is then still one food, with one set of
 
 - Search, *Recent*, *Most often*, suggestions of duplicates and a scan of its barcode find the version and leave the original out.
 - Everything that hung on the original moves to it in the same transaction (`moveFood` in
-  `packages/food/modules/foods/version.ts`): note, pictures, pantry, favourite, own portions, recipes, saved meals and which food a diary entry is
+  `packages/food/modules/foods/version.ts`): note, pictures, pantry, favourite, own portions, what a cup weighs, recipes, saved meals and which food a diary entry is
   about. A portion that keeps its name or its size keeps its id, so what was logged with it is found again.
 - **What was logged keeps its numbers**: every entry has its own copy of them.
 - Recipes and saved meals take the version's numbers from then on.
@@ -26,6 +26,29 @@ one's own** (`foods.copy_of`), and there is then still one food, with one set of
 
 What the form does not show (vitamins, further portions) stays, and so does the last digit of a number nobody touched
 (`bodyFromForm` in `lib/own-food.ts`). Its label can be photographed as for a new food.
+
+## What a cup of it weighs
+
+Grams and ml of a food convert only by its density, and most labels don't say it. So the person says it once: "125 ml weighs 88 g",
+read off a scale. After that g, ml, cups and spoons all work for that food.
+
+- **Asked where it is needed**: in the amount sheet and under a recipe's ingredient, once a unit is picked that can't be worked out. Also a
+  line on the food's page, where the answer is changed or forgotten.
+- **It is the person's own** (`nutrition.volume_weights`), like their portions. The shared catalogue does not change. "Correct it"
+  takes it along, and deleting the version gives it back.
+- **One rule** (`packages/core/food-volume.ts`): the app, the API and what assistants use all call it. What comes out under 0.02 or over 3 g per ml is refused as a
+  slip. An answer goes before the catalogue's density: somebody weighed it.
+- **What was logged keeps its numbers**, as an entry has the density it was logged with. Undo after deleting one brings it back with them too. Recipes go by the answer there is now; when it is
+  forgotten, they keep what they had.
+- **Without a connection** it waits on the phone (`store/useFoodWeights.ts`), counts at once, and is sent before what is measured by it.
+  Answers that only the server has are not known after a restart without a connection.
+- A food whose values are per serving only is not asked about: it has neither grams nor ml to convert to.
+- Forgetting an answer without a connection, after logging a cup by it that still waits, makes the server refuse that cup. It is then listed
+  with what could not be saved.
+- **No estimate from a similar food.** It was looked at and left out: names don't match reliably (brands, French names, dry against
+  cooked), and beans weighed dry would be off by a third without looking wrong.
+
+The sheet's numbers and the server's are two sums; both run `packages/contract/food/amount-cases.ts`.
 
 ## Pictures: how big, and where
 

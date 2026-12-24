@@ -24,6 +24,10 @@ describe('what counts as water', () => {
   it('is what was drunk with a meal too, but not oil', () => {
     expect(waterMl(drunk({ mealSlot: 'lunch', nutrients: { energy: 105 } }))).toBe(250)
     expect(waterMl(drunk({ mealSlot: 'lunch', amount: 10, nutrients: { energy: 88 } }))).toBe(0)
+    // a cup of chickpeas, once somebody said what it weighs
+    const cup = { mealSlot: 'lunch', amount: 1, unit: 'cup', nutrients: { energy: 200 } }
+    expect(waterMl(drunk({ ...cup, snapshot: { density: 0.7 } }))).toBe(0)
+    expect(waterMl(drunk({ ...cup, snapshot: { density: 1.03 } }))).toBeCloseTo(236.6, 1)
   })
 
   it('is a drink that is only known by its weight, and no other food', () => {

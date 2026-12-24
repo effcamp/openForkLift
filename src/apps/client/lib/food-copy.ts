@@ -105,6 +105,7 @@ export function frozenOf(e: DiaryEntry): NewEntry {
       nutrients: s.nutrients,
       servings: s.servings ?? [],
       defaultServingId: s.defaultServingId ?? null,
+      density: s.density ?? null,
       license: s.license ?? null,
       attribution: s.attribution ?? null
     }

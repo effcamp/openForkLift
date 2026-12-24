@@ -2,6 +2,7 @@
 // sheet, at its own start and into the meal asked for, or at once with a row's +.
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
+import { basisNow } from '../store/useFoodWeights.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
@@ -39,15 +40,16 @@ export interface LogInto {
 
 /** A food to log, with the portions this person named for it (`mine`, once they are known). */
 export function foodToLog(f: Food, kind: NewEntry['sourceKind'], mine?: readonly MyServing[]): Loggable {
-  const basis = withOwnServings(basisOf(f), f.id, mine ?? [])
-  // a portion of one's own that was forgotten since cannot be logged again
+  const own = basisNow(f)
+  const basis = withOwnServings(own, f.id, mine ?? [])
+  // a portion of one's own that was forgotten since cannot be logged again, nor a cup nobody knows the weight of
   const gone = mine && f.last && !nutrientsFor(basis, f.last.amount, f.last.unit)
   return {
     name: f.name,
     short: shortName(f),
     brand: f.brand,
     basis,
-    start: (!gone && f.last) || defaultAmount(basisOf(f)),
+    start: (!gone && f.last) || defaultAmount(own),
     ref: { foodId: f.id },
     // one eaten before is eaten again, however it was found
     sourceKind: kind === 'search' && f.last ? 'recent' : kind,

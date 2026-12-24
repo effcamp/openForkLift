@@ -5,6 +5,7 @@
 // otherwise per portion.
 import { t } from '@forklift/core/i18n'
 import { basisOf, defaultAmount, equivalentOf, nutrientsFor, toBasis } from './food-amount.ts'
+import { measuredBy, type VolumeWeight } from './food-weights.ts'
 import type {
   DiaryEntry,
   Food,
@@ -148,10 +149,10 @@ export function startOf(b: NutritionBasis): { amount: number; unit: string } {
   return d.unit.startsWith('serving') ? { amount: 1, unit: d.unit } : d
 }
 
-/** A food picked as an ingredient. */
-export function ingredientOf(f: Food, key: string, line?: string): Ingredient {
+/** A food picked as an ingredient; `said` is what this person says a volume of it weighs. */
+export function ingredientOf(f: Food, key: string, line?: string, said?: VolumeWeight): Ingredient {
   const basis = basisOf(f)
-  const s = startOf(basis)
+  const s = startOf(measuredBy(basis, said))
   return {
     key,
     foodId: f.id,

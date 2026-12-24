@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { eq, sql } from 'drizzle-orm'
 import type { ZodType } from 'zod'
-import type { FoodOp } from '@forklift/contract/food/ops'
+import type { FoodOp, FoodOps } from '@forklift/contract/food/ops'
 import { addDays } from '@forklift/core/time'
 import { logMealInput, writeRecipeInput } from '@forklift/contract/food/schemas'
 import { createDb, getDb, useDb, type Db } from '@/db'
@@ -103,4 +103,11 @@ export async function exportedJson(who: Person): Promise<Record<string, unknown>
 export async function setOld(who: Person, change: Partial<UserSettings>): Promise<void> {
   const { settings } = await userOf(who)
   await (await getDb()).update(users).set({ settings: { ...settings, ...change } }).where(eq(users.id, who.id))
+}
+
+/** An operation that has to work, with the answer the contract says it has. */
+export async function ask<K extends FoodOp>(who: Person, op: K, input: object = {}): Promise<FoodOps[K]['out']> {
+  const r = await run(who, op, input)
+  if (r.status !== 200) throw new Error(`${op} answered ${r.status}: ${JSON.stringify(r.json).slice(0, 300)}`)
+  return r.json as FoodOps[K]['out']
 }

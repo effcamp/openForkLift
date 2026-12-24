@@ -50,6 +50,7 @@ import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
 import { detailsMoved, foodDetails, useKeepsPictures } from '../store/useFoodDetails.ts'
+import { weightsMoved } from '../store/useFoodWeights.ts'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -533,7 +534,10 @@ export default function OwnFood() {
     try {
       const body = { ...bodyFromForm(form, t('serving'), food), barcode: code || null }
       const saved = isNew ? await createFood({ ...body, ...(copy && { copyOf: copy }) }) : await updateFood(id!, body)
-      if (copy) detailsMoved(copy, saved.id)
+      if (copy) {
+        detailsMoved(copy, saved.id)
+        weightsMoved(copy, saved.id)
+      }
       photo.keep(saved.id)
       void nav(savedTo(saved, { isNew: isNew && !copy, scanned, scanCtx, params, back, details }), { replace: true })
       if (toLog) {

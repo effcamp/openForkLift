@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
+import { basisNow } from '../store/useFoodWeights.ts'
 import { diary, patchSettings } from '../store/useFood.ts'
 import { useStore } from '../store/useStore.ts'
 import type { State } from '@forklift/core/model'
@@ -49,7 +50,7 @@ export function WhatFits({
   }, [totals.count])
   if (!recent || !targets || totals.count === 0) return null
   const left = remaining(totals.totals, targets)
-  const picks = whatFits(candidatesOf(recent), left)
+  const picks = whatFits(candidatesOf(recent, basisNow), left)
   if (!picks.length) return null
   const proteinFirst = left.protein !== undefined && left.protein >= PROTEIN_GAP
   const log = async (f: Food) => {

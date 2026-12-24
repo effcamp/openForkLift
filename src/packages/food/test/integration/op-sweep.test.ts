@@ -13,7 +13,7 @@ const GOOD = {
   date: '2026-10-02', from: '2026-10-01', to: '2026-10-02', today: '2026-10-02', fromDate: '2026-10-01', toDate: '2026-10-02', effectiveFrom: '2026-10-01',
   mealSlot: 'lunch', amount: 2, unit: 'g', active: false, name: 'Bob', label: 'cup', quantity: 1, basisUnit: 'g', nutrients: { energy: 100 }, targets: { energy: 2000 },
   servings: 1, ingredients: [], category: 'other', form: 'other', servingQuantity: 1, servingUnit: 'g', schedule: { times: ['08:00'], days: [], servings: 1 },
-  nutrient: 'iron', provider: 'off', q: 'oats', text: '100 g oats', action: 'skip', on: true, code: '4006381333931',
+  grams: 80, nutrient: 'iron', provider: 'off', q: 'oats', text: '100 g oats', action: 'skip', on: true, code: '4006381333931',
 }
 const BAD: unknown[] = [
   undefined, null, [], 'text', 42,
@@ -80,6 +80,7 @@ describe('one account never reaches another', () => {
     await made('stack.add', { supplementId, schedule: { times: ['08:00'], days: [], servings: 1 } }, 'item')
     await made('intakes.take', { supplementId, servings: 1, date: '2026-10-01' }, 'intake')
     await made('servings.add', { foodId, label: 'my bowl', quantity: 60, unit: 'g' }, 'serving')
+    await run(alice, 'volumeWeights.set', { foodId, amount: 1, unit: 'cup', grams: 80 })
     await run(alice, 'pantry.put', { foodId })
   })
 
@@ -107,7 +108,7 @@ describe('one account never reaches another', () => {
 
   it('search and lists never show the other account\'s own', async () => {
     const asked = { from: '2026-09-01', to: '2026-10-31', date: '2026-10-01', today: '2026-10-02', q: 'Alice stew' }
-    for (const op of ['foods.search', 'foods.recent', 'foods.frequent', 'favourites.list', 'pantry.list', 'recipes.list', 'savedMeals.list', 'stack.list', 'intakes.list', 'servings.list', 'supplements.search', 'diary.day'] as const) {
+    for (const op of ['foods.search', 'foods.recent', 'foods.frequent', 'favourites.list', 'pantry.list', 'recipes.list', 'savedMeals.list', 'stack.list', 'intakes.list', 'servings.list', 'volumeWeights.list', 'supplements.search', 'diary.day'] as const) {
       const r = await run(bob, op, asked)
       expect(r.status, op).toBe(200)
       expect(JSON.stringify(r.json), op).not.toMatch(SECRET)

@@ -11,7 +11,9 @@ import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum } from '../lib/food-labels.ts'
 import { useSavedMeals } from '../lib/food-queries.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
+import { measuredBy } from '../lib/food-weights.ts'
 import { computeRecipe, startOf } from '../lib/recipe.ts'
+import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { askDeleteMeal } from '../components/FoodLibraryMenu.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { foodPickerSheet } from '../sheets.tsx'
@@ -31,6 +33,7 @@ interface Item {
   name: string
   brand: string | null
   basis: NutritionBasis
+  foodId: string | null
   amount: number | null
   unit: string
 }
@@ -45,16 +48,31 @@ function Editor({ m, leave }: { m: SavedMeal; leave: () => void }) {
       name: i.name,
       brand: null,
       basis: basisOf(i.snapshot),
+      foodId: i.foodId,
       amount: i.amount,
       unit: i.unit
     }))
   )
+  const { weights } = useFoodWeights()
   const add = (f: Food) =>
     setItems(s => [
       ...s,
-      { key: uid(), from: { foodId: f.id }, name: f.name, brand: f.brand, basis: basisOf(f), ...startOf(basisOf(f)) }
+      {
+        key: uid(),
+        from: { foodId: f.id },
+        name: f.name,
+        brand: f.brand,
+        basis: basisOf(f),
+        foodId: f.id,
+        ...startOf(measuredBy(basisOf(f), weights.get(f.id)))
+      }
     ])
-  const sum = computeRecipe(items, 1)
+  // a food it has keeps the numbers it was saved with; what they lack was maybe said since, or is right here
+  const measured = items.map(i => ({
+    ...i,
+    basis: measuredBy(i.basis, weights.get(i.foodId ?? ''), 'at' in i.from)
+  }))
+  const sum = computeRecipe(measured, 1)
   const ready = !!name.trim() && items.length > 0 && items.every(i => i.amount && i.amount > 0) && sum !== 'unit'
   const save = async () => {
     setBusy(true)
@@ -89,7 +107,7 @@ function Editor({ m, leave }: { m: SavedMeal; leave: () => void }) {
         </div>
       </Section>
       <Section title={t('Foods')}>
-        {items.map(i => (
+        {measured.map(i => (
           <IngredientRow
             key={i.key}
             i={i}

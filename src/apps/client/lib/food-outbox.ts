@@ -225,15 +225,18 @@ function equivalent(b: NutritionBasis, amount: number, unit: string): { quantity
 function workedOut(e: DiaryEntry, b: NutritionBasis | null): WaterEntry {
   const { name, amount, unit, mealSlot } = e
   const eq = b && equivalent(b, amount, unit)
+  const nutrients = b && nutrientsFor(b, amount, unit)
   return {
     name,
-    amount,
+    // a cup of what the entry has in grams: no water, before the server says what the cup weighs
+    amount: b && !nutrients ? 0 : amount,
     unit,
     mealSlot,
-    nutrients: (b && nutrientsFor(b, amount, unit)) ?? {},
+    nutrients: nutrients ?? {},
     equivalentQuantity: eq?.quantity ?? null,
     equivalentUnit: eq?.unit ?? null,
-    servingLabels: (b?.servings ?? []).map(s => s.label).join(' ')
+    servingLabels: (b?.servings ?? []).map(s => s.label).join(' '),
+    snapshot: { density: b?.density }
   }
 }
 

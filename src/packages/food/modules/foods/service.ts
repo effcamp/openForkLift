@@ -3,16 +3,17 @@
 import { and, desc, eq, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { diaryEntries, favouriteFoods, foodBarcodes, foodNotes, foodPictures, foods, pantryItems, recentSearches, userServings, type FoodSource } from '@/db/schema'
+import { diaryEntries, favouriteFoods, foodBarcodes, foodNotes, foodPictures, foods, pantryItems, recentSearches, userServings, volumeWeights, type FoodSource } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@forklift/contract/food/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
-import { energyLooksInconsistent } from '@/lib/nutrients/calc'
+import { energyLooksInconsistent, type Serving } from '@/lib/nutrients/calc'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/user'
 import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { leaveRecipes } from '../recipes/ingredients'
+import { keepUnitsInUse } from './inUse'
 import { englishFor } from './terms'
 import { dedupeKey, sameFoodKey, searchKey } from './text'
 import { corrected, foundLike, mealsWith, moveFood, portionsOf, standsFor } from './version'
@@ -86,7 +87,7 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
   // de-duplicate within the batch: ON CONFLICT cannot touch the same row twice
   const byKey = new Map<string, NormalizedFood>()
   for (const f of list) byKey.set(`${f.source}:${f.sourceId}`, f)
-  const rows = [...byKey.values()].map((f) => toRow(f, importRunId))
+  const rows = (await keepUnitsInUse(db, [...byKey.values()])).map((f) => toRow(f, importRunId))
   const excluded = (col: string) => sql.raw(`excluded."${col}"`)
   const out = await db
     .insert(foods)
@@ -490,6 +491,9 @@ export async function markDuplicate(db: Db, id: string, duplicateOf: string | nu
 
 // ------------------------------------------------------------- contributions --
 
+/** The portion offered first: one that can be worked out, so not "1/2 cup (125 ml)" of a food in grams. */
+const firstOf = (servings: Serving[], basisUnit: string, density: number | null | undefined) => servings.find((s) => s.unit === basisUnit || density)?.id ?? null
+
 export async function contributeFood(db: Db, user: User, input: z.infer<typeof contributionSchema>): Promise<Food> {
   const original = input.copyOf ? await getFood(db, user.id, input.copyOf) : null
   if (original?.source === 'user') throw new HttpError(400, 'own_food', 'This food is your own already')
@@ -527,7 +531,7 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
         nutrientFlags: {},
         density: input.density ?? original?.density ?? null,
         servings,
-        defaultServingId: servings[0]?.id ?? null,
+        defaultServingId: firstOf(servings, input.basisUnit, input.density ?? original?.density),
         packageQuantity: input.packageQuantity ?? null,
         packageUnit: input.packageQuantity ? input.basisUnit : null,
         ingredientsText: input.ingredientsText ?? original?.ingredientsText ?? null,
@@ -584,7 +588,7 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
       nutrients,
       density: input.density ?? before.density,
       servings,
-      defaultServingId: servings[0]?.id ?? null,
+      defaultServingId: firstOf(servings, input.basisUnit, input.density ?? before.density),
       packageQuantity: input.packageQuantity ?? null,
       packageUnit: input.packageQuantity ? input.basisUnit : null,
       ingredientsText: input.ingredientsText ?? before.ingredientsText,
@@ -615,6 +619,7 @@ export async function deleteContribution(db: Db, user: User, id: string) {
     await tx.delete(favouriteFoods).where(eq(favouriteFoods.foodId, id))
     await tx.delete(userServings).where(eq(userServings.foodId, id))
     await tx.delete(pantryItems).where(eq(pantryItems.foodId, id))
+    await tx.delete(volumeWeights).where(eq(volumeWeights.foodId, id))
     await tx.delete(foodNotes).where(eq(foodNotes.foodId, id))
     await tx.delete(foodPictures).where(eq(foodPictures.foodId, id))
     await tx.update(diaryEntries).set({ foodId: null }).where(eq(diaryEntries.foodId, id))

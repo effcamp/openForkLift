@@ -1,6 +1,7 @@
 // A person's own portions of a food ("my scoop", "my bowl"). They live next to the catalogue record,
 // so editing one never changes the food for anybody else. In a diary entry they travel inside the
 // snapshot like any other serving (id "u-<uuid>"), so old entries keep working after a delete.
+import { weighed } from '@forklift/core/food-volume'
 import { and, asc, count, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
@@ -8,6 +9,7 @@ import { userServings } from '@/db/schema'
 import type { Serving } from '@/lib/nutrients/calc'
 import { HttpError } from '@/server/http'
 import { getFood } from './service'
+import { volumeWeightOf } from './volume'
 import type { userServingSchema } from '@forklift/contract/food/schemas'
 
 export const MAX_PER_FOOD = 10
@@ -25,7 +27,8 @@ export async function listMyServings(db: Db, userId: string, foodId?: string): P
 }
 
 export async function addMyServing(db: Db, userId: string, input: z.infer<typeof userServingSchema>): Promise<MyServing> {
-  const food = await getFood(db, userId, input.foodId) // 404 unless this person can see the food
+  // 404 unless this person can see the food
+  const food = weighed(await getFood(db, userId, input.foodId), await volumeWeightOf(db, userId, input.foodId))
   if (input.unit === 'ml' && food.basisUnit === 'g' && !food.density) throw new HttpError(400, 'unit_mismatch', 'This food is measured by weight')
   if (input.unit === 'g' && food.basisUnit === 'ml' && !food.density) throw new HttpError(400, 'unit_mismatch', 'This food is measured by volume')
   const [{ n }] = await db.select({ n: count() }).from(userServings).where(and(eq(userServings.userId, userId), eq(userServings.foodId, input.foodId)))

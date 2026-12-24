@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { createDb, useDb } from '@/db'
 import { useConfig } from '@/server/config'
 import { loadMissing } from './jobs/import/seed-catalogue'
+import { fixServings } from './jobs/import/fix-servings'
 export { useBodySource } from '@/modules/body/source'
 export { useTrainingSource } from '@/modules/training/source'
 export { callFood, pictureHashes, refusal } from '@/ops'
@@ -40,6 +41,9 @@ let opened = null
 /** Loads the bundled food data (./seed) this database doesn't have yet: all of it on a new server, or one
  * restored from a backup that left the catalogue out, and on an upgrade the datasets the new version added. */
 export const loadCatalogue = (log = console.log) => loadMissing(opened.db, fileURLToPath(new URL('./seed', import.meta.url)), log)
+
+/** Puts right, once, what an earlier version stored wrong: how many products it changed, or null when that was done. */
+export const fixCatalogue = () => fixServings(opened.db)
 
 /** With OFF_COUNTRY set: that country's Open Food Facts products, when the last import is over 30 days
  * old. In a process of its own, because reading the export takes a minute or more of one core. */
