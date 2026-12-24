@@ -106,6 +106,7 @@ function LibraryRoute() {
 
 const Connect = lazyView(() => import('./views/Connect.tsx'))
 const Measurements = lazyView(() => import('./views/Measurements.tsx'))
+const MeasureRound = lazyView(() => import('./views/MeasureRound.tsx'))
 const Assistants = lazyView(() => import('./views/Assistants.tsx'))
 const StructuralBalance = lazyView(() => import('./views/StructuralBalance.tsx'))
 const Tools = lazyView(() => import('./views/Tools.tsx'))
@@ -397,14 +398,15 @@ function Shell() {
   // bottom edge in its place. Its header's ⌄ goes back to the app, where the bar above the tabs
   // (components/WorkoutBar.tsx) brings it back. Finishing stays in the workout's own header and list, not in a bottom button
   // (owner, 2026-10-14: the bottom Complete / Finish button of #563 is gone again).
-  const inWorkout = loc.pathname === '/workout' && !!S.active
+  // The guided round of measurements has it too: a phone on the table, and big text.
+  const wholeScreen = (loc.pathname === '/workout' && !!S.active) || loc.pathname === '/measurements/round'
   useEffect(() => {
-    document.body.classList.toggle('no-tabbar', inWorkout)
+    document.body.classList.toggle('no-tabbar', wholeScreen)
     return () => document.body.classList.remove('no-tabbar')
-  }, [inWorkout])
+  }, [wholeScreen])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const noTabs = inWorkout || needsMobileOnboarding || permSteps
+  const noTabs = wholeScreen || needsMobileOnboarding || permSteps
 
   const authed = user || isGuest
   // The boot screen in index.html covers the start; it goes once there is something to show.
@@ -465,6 +467,7 @@ function Shell() {
         <Route path="/tools" element={<Tools />} />
         <Route path="/journal" element={<Journal />} />
         {isOn(S, 'body') && <Route path="/measurements" element={<Measurements />} />}
+        {isOn(S, 'body') && <Route path="/measurements/round" element={<MeasureRound />} />}
         {/* The MCP connector's consent screen (services/api/grants.ts): an assistant sent the browser here. */}
         <Route path="/connect/:id" element={<Connect />} />
         {/* Use your subscription: ForkLift as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}

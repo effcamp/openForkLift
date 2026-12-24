@@ -153,6 +153,7 @@
 "lastFrom": {"type":"string"},
 "layout": {},
 "liftKind": {"type":"object","additionalProperties":{"anyOf":[{"type":"object","properties":{"_ts":{"type":"number"},"kind":{"anyOf":[{"type":"null"},{"type":"string"}]}}},{"type":"undefined"}]}},
+"measureRounds": {"type":"object","additionalProperties":{"anyOf":[{"type":"object","properties":{"_ts":{"type":"number"},"picked":{"type":"array","items":{"type":"string"}},"spots":{"type":"object","additionalProperties":{"type":"object","properties":{"skipped":{"type":"boolean"},"tries":{"type":"array","items":{"type":"number"}}}}}},"required":["_ts","picked","spots"]},{"type":"undefined"}]}},
 "measureUnit": {"anyOf":[{"type":"null"},{"type":"string"}]},
 "measurementEnabled": {"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]},
 "measurements": {"type":"array","items":{"type":"object","properties":{"d":{"type":"string"},"id":{"type":"string"},"note":{"type":"string"},"other":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"unit":{"type":"string"},"value":{"anyOf":[{"type":"null"},{"type":"number"}]}},"required":["id","name","value"]}},"t":{"type":"number"}},"required":["d","other","t"]}},

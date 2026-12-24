@@ -1,0 +1,41 @@
+/* The guided round of measurements (views/MeasureRound.tsx) and the way into it (views/Measurements.tsx). */
+.measure-round-card{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.measure-round-card>.icn{flex:none;font-size:var(--fs-title2);color:var(--teal)}
+.measure-round-card>div{flex:1 1 150px;min-width:0}
+.measure-round-card>.btn{margin-inline-start:auto}
+
+.mround .pbar{margin-bottom:14px}
+.mround .pbar i{background:var(--acc)}
+.mround-ask{display:block}
+.mround-said{min-height:1.4em;margin:-6px 2px 8px;color:var(--label-2);font-size:var(--fs-subhead);line-height:1.4}
+.mround h1:focus{outline:none}
+.tape-spot{position:relative;border-radius:var(--r-card);background:var(--surface);--bm-base:color-mix(in srgb,var(--label) 26%,var(--surface))}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.tape-spot{--bm-base:var(--surface-3)}}
+.tape-spot svg{display:block;width:100%;height:auto;max-height:min(34vh,260px)}
+.tape-spot span{position:absolute;inset-inline-start:12px;bottom:8px;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--label-2);font-size:var(--fs-footnote)}
+.tape-spot .bm-m,.tape-spot .bm-sil{stroke:var(--surface);stroke-width:2.5;stroke-linejoin:round}
+.tape path{fill:none;stroke-linecap:butt}
+.tape-edge{stroke:var(--surface)}
+.tape-band{stroke:var(--acc)}
+.tape-marks{stroke:var(--on-acc)}
+.mround-where{margin:14px 2px 0;font-size:var(--fs-title3);line-height:1.35;text-wrap:pretty}
+.mround-last{margin:8px 2px 0;color:var(--label-2);font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+.mround-tries{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.mround-tries button{min-height:44px;font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+.mround-ask{margin:14px 2px 0;font-size:var(--fs-body);line-height:1.4}
+.mround-in{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.mround-in label{flex:1 1 150px;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:var(--r-card);background:var(--surface)}
+.mround-in label:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.mround-in .num{flex:1;min-width:0;width:100%;padding:0;border:0;outline:none;background:none;color:var(--label);font-size:2.5rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.mround-in i{flex:none;font-style:normal;color:var(--label-2);font-size:var(--fs-title3)}
+.mround-in .btn{flex:1 1 110px;width:auto;min-height:64px;font-size:var(--fs-title3)}
+.mround-value{margin:14px 2px 0;font-size:2.5rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.mround-value i{font-style:normal;font-weight:400;color:var(--label-2);font-size:var(--fs-title3)}
+.mround-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mround-acts .btn{flex:1 1 110px;width:auto;min-height:52px}
+.mround-tips{margin:0 0 16px;padding-inline-start:1.2em;line-height:1.5}
+.mround-tips li+li{margin-top:4px}
+.mround-all{display:flex;gap:8px;margin:0 0 10px}
+.mround .lrow-v{font-variant-numeric:tabular-nums}
+.mround-plan{margin-top:14px}
+.mround-plan .btn{margin-top:12px}

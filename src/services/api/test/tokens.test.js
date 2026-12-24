@@ -142,7 +142,7 @@ test('what each category covers is what it was before it was declared with the f
     workouts: ['workouts', 'exWeights', 'customEx', 'recoverySessions', 'activities'],
     plans: ['sessionTargets', 'customEx', 'routines', 'week', 'dayPlan', 'queue', 'rotation', 'scheduleMode', 'programmes', 'programme', 'loadKind', 'plateUse', 'liftKind', 'barWeights'],
     bodyweight: ['bodyweight', 'targetW', 'rateGoal', 'heightCm', 'birthYear', 'sex'],
-    measurements: ['measurements', 'customMeasurements', 'measurementEnabled', 'bodyComp', 'heightCm', 'birthYear', 'sex'],
+    measurements: ['measurements', 'customMeasurements', 'measureRounds', 'measurementEnabled', 'bodyComp', 'heightCm', 'birthYear', 'sex'],
     notes: ['dayNotes', 'exNotes', 'gymNotes', 'journalFolders'],
   };
   const never = ['dayPhotos', 'exMedia', 'dayForm', 'avatar', 'sounds', 'gymCards', 'lastGymCardId', 'active', 'coach', 'integrations', '_unstamped', '_prior', 'deleted', 'edited', 'undone', 'weighInsGone'];

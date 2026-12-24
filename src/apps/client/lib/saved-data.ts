@@ -212,7 +212,14 @@ const MAP_VALUES: Record<string, Schema> = {
   // A bare id in the first builds.
   balanceOverrides: z.union([z.string(), stamped]),
   // A bare weight in some old backups; the readers pass over it.
-  exWeights: z.union([z.number(), z.nullable(z.looseObject({ w: num }))])
+  exWeights: z.union([z.number(), z.nullable(z.looseObject({ w: num }))]),
+  measureRounds: z.nullable(
+    z.looseObject({
+      _ts: num,
+      picked: z.array(z.string()),
+      spots: z.record(z.string(), z.looseObject({ tries: z.optional(z.array(z.number())) }))
+    })
+  )
 }
 
 const queue = z.nullable(z.looseObject({ ids: z.array(z.string()) }))

@@ -79,7 +79,7 @@ describe('body measurements', () => {
       customMeasurements: [{ id: 'knee', name: 'Around knees', enabled: true }],
     }
     expect(enabledMeasurementFields(state).map(f => f.key))
-      .toEqual([...DEFAULT_MEASUREMENT_KEYS, 'other:knee'])
+      .toEqual([...DEFAULT_MEASUREMENT_KEYS.flatMap(k => k === 'upperArmRight' ? [k, 'other:upperArmFlexedLeft', 'other:upperArmFlexedRight'] : [k]), 'other:knee'])
   })
 })
 

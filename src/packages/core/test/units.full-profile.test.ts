@@ -206,6 +206,7 @@ const profile = {
   foodReminders: { meals: { lunch: { on: true, time: '12:00' } } },
   measurements: [{ d: '2026-12-01', t: 1000, waist: 80, other: [{ id: 'grip', name: 'Grip', value: 40, unit: 'kg' }] }],
   customMeasurements: [{ id: 'grip', name: 'Grip', unit: 'kg' }],
+  measureRounds: { '2026-12-01': { picked: ['waist'], spots: { waist: { tries: [79.8, 80.2] } }, _ts: 1 } },
   warmupRestSec: 45,
   nextRestSec: 120,
   prefs: { display: { text: 1.1 } },
@@ -250,6 +251,7 @@ const OWN_UNIT = [
   'body',
   'weighInsGone',
   'measurements',
+  'measureRounds',
   // An entry's `plan` is the reason for today's weight, with the unit in the sentence.
   'plan'
 ]
