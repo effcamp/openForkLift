@@ -90,7 +90,7 @@ export function twoSources(course: readonly CoursePoint[]): { ours: boolean; sin
 export const hubName = (bodyComp: WeighInLog['bodyComp']): string =>
   Object.values(bodyComp ?? {}).some(v => v?.src === 'ah') ? 'Apple Health' : 'Health Connect'
 
-/** What the row in Stats says of it, or null when there is no scale: "Body fat 21.3 %, muscle 43.1 %". */
+/** What the row in Body measurements says of it, or null when there is no scale: "Body fat 21.3 %, muscle 43.1 %". */
 export function scaleGlance(log: WeighInLog): string | null {
   const { fat, muscle } = scaleCourses(log, ['fat', 'muscle'])
   const now = (c: CoursePoint[] | undefined, kind: CourseKind) => {

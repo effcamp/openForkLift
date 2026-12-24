@@ -86,6 +86,9 @@ function weightDays(log: WeighInLog): DayValue[] {
 /** The course of the weight in kg, typed in or from a scale; the same one as in allCourses. */
 export const weightCourse = (log: WeighInLog): CoursePoint[] => withTrend(weightDays(log), COURSE_RULES.weight.clamp)
 
+/** Whether a scale gave anything besides the weight, so that there is a course of it. */
+export const hasScaleValues = (log: WeighInLog): boolean => Object.keys(scaleDays(log)).length > 0
+
 /** The course of each value that a scale gave, oldest first, or of only these `kinds`. Empty without a scale. */
 export function scaleCourses(log: WeighInLog, kinds?: readonly BodyKind[]): Courses {
   const days = scaleDays(log)

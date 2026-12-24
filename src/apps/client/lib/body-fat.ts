@@ -1,12 +1,13 @@
-// Body fat % beside the weigh-ins (the Home body weight chart): one value a day, over the same days.
+// Body fat % beside the weigh-ins (components/BodyWeightCard.tsx): one value a day.
 import type { BodyCompRecord, Millis } from '@forklift/core/model'
+import { bodyValue } from '@forklift/core/body-values'
 import { bodyCompLists } from './health-read.ts'
 import { measurementSeries, type MeasurementEntry } from '@forklift/core/measurements'
 import { dayOf, isInstant } from '@forklift/core/time'
 import type { StoredReading } from '@forklift/core/weigh-ins'
 
 /** A point on the chart: its moment, its day and the value. */
-interface DayPoint {
+export interface DayPoint {
   t: Millis
   d: string
   y: number
@@ -52,31 +53,33 @@ export function dateBodyComp(S: { bodyComp?: unknown; bodyweight?: unknown }, no
 }
 
 /**
- * Body fat for a chart of `weighIns` (oldest first), clipped to their first and last day, oldest
- * first. A value you typed in Body measurements wins over the scale's on its day; of several scale
- * readings on a day, the one nearest that day's weigh-in counts, else the first. A day with a
- * weigh-in puts both at the same moment, so the two lines meet on it.
+ * Body fat of every day that has one, oldest first. A value you typed in Body measurements wins over the scale's on its day;
+ * of several scale readings on a day, the one nearest that day's weigh-in counts, else the first. A day with a weigh-in
+ * (`weighIns`, oldest first) has it at that moment, so the two lines of a chart meet on it.
  */
-export function bodyFatBeside(
+export function bodyFatDays(
   weighIns: readonly WeighedDay[],
   measurements: MeasurementEntry[] | undefined,
   bodyComp: unknown
 ): DayPoint[] {
-  const from = weighIns[0]?.d,
-    to = weighIns.at(-1)?.d
-  if (!from || !to) return []
   const weighed = new Map(weighIns.map(p => [p.d, p.t]))
   const dayAt = dayFinder(weighIns)
   const byDay = new Map<string, { t: Millis; y: number }>()
   for (const r of bodyCompLists(bodyComp, weighIns).fat ?? []) {
-    if (!isInstant(r.t)) continue
+    const v = bodyValue('fat', r.v)
+    if (v === null || !isInstant(r.t)) continue
     const d = r.d ?? dayAt(r.t)
-    if (d < from || d > to) continue
     const had = byDay.get(d),
       at = weighed.get(d)
-    if (!had || (at != null && Math.abs(r.t - at) < Math.abs(had.t - at))) byDay.set(d, { t: r.t, y: r.v })
+    if (!had || (at != null && Math.abs(r.t - at) < Math.abs(had.t - at))) byDay.set(d, { t: r.t, y: v })
   }
-  for (const p of measurementSeries({ measurements }, 'bodyFat'))
-    if (p.y != null && p.d >= from && p.d <= to) byDay.set(p.d, { t: p.t, y: p.y })
+  for (const p of measurementSeries({ measurements }, 'bodyFat')) if (p.y != null) byDay.set(p.d, { t: p.t, y: p.y })
   return [...byDay].map(([d, p]) => ({ t: weighed.get(d) ?? p.t, d, y: p.y })).sort((a, b) => a.t - b.t)
+}
+
+/** Those from the first to the last day of `weighIns` (oldest first): a chart of these has room for no others. */
+export function withinDaysOf(weighIns: readonly DayPoint[], days: readonly DayPoint[]): DayPoint[] {
+  const from = weighIns[0]?.d,
+    to = weighIns.at(-1)?.d
+  return from && to ? days.filter(p => p.d >= from && p.d <= to) : []
 }

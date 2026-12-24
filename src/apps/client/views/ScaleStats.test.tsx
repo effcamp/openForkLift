@@ -25,14 +25,14 @@ const morning = (ago: number, w: number, body?: Record<string, number>) => {
 const days = (n: number, of: (ago: number) => ReturnType<typeof morning>) =>
   Array.from({ length: n }, (_, i) => of(n - 1 - i))
 
-function show(S: Partial<State>) {
+function show(S: Partial<State>, at = '/stats/scale') {
   useStore.setState({ S: { ...useStore.getState().S, unit: 'kg', heightCm: 200, bodyComp: {}, bodyweight: [], ...S } })
   host = document.createElement('div')
   act(() => {
     root = createRoot(host)
     root.render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[at]}>
           <ScaleStats />
         </MemoryRouter>
       </QueryClientProvider>
@@ -47,6 +47,18 @@ const press = (text: string) =>
   act(() => [...host.querySelectorAll('button')].find(b => b.textContent?.startsWith(text))?.click())
 const parts = () => [...host.querySelectorAll('.sc-part')].map(p => p.querySelector('.sc-head')?.textContent)
 const chart = () => host.querySelector('.sc-chart')?.textContent ?? ''
+
+it('goes back to the page it was opened from', () => {
+  const back = (at: string) => {
+    show({}, at)
+    const to = host.querySelector('[data-back]')
+    act(() => root?.unmount())
+    return [to?.getAttribute('data-back'), to?.getAttribute('aria-label')]
+  }
+  expect(back('/stats/scale')).toEqual(['/stats', 'Stats'])
+  expect(back('/stats/scale?from=home')).toEqual(['/home', 'Home'])
+  expect(back('/stats/scale?from=measurements')).toEqual(['/measurements', 'Body measurements'])
+})
 
 it('shows every value with its trend and change, and a tap puts one in the big chart', () => {
   const wave = [0, 0.3, -0.2, 0.1, -0.3, 0.2]

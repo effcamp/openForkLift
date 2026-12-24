@@ -1,4 +1,4 @@
-// Everything the scale says, over time (Stats → Body → Body weight): one value large, all of them as a list, and what the
+// Everything the scale says, over time (the body weight card on Home and in Stats): one value large, all of them as a list, and what the
 // weight is made of. What counts as a change is decided in core/scale-course.ts; this page only says it. No verdicts: a
 // scale measures weight and resistance, and the rest is a formula (docs/design/SCALE.md).
 import { useMemo, useRef, useState } from 'react'
@@ -237,8 +237,15 @@ function How({ shown, unit, hub }: { shown: Shown; unit: WeightUnit; hub: string
   )
 }
 
+/** The page this one was opened from. */
+function backTo(from: string | null): { to: string; name: string } {
+  if (from === 'home') return { to: '/home', name: t('Home') }
+  if (from === 'measurements') return { to: '/measurements', name: t('Body measurements') }
+  return { to: '/stats', name: t('Stats') }
+}
+
 export default function ScaleStats() {
-  const fromMeasurements = useSearchParams()[0].get('from') === 'measurements'
+  const back = backTo(useSearchParams()[0].get('from'))
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
   const today = useToday()
@@ -263,11 +270,7 @@ export default function ScaleStats() {
   }
   return (
     <div className="narrow">
-      <PageHeader
-        back={fromMeasurements ? '/measurements' : '/stats'}
-        from={fromMeasurements ? t('Body measurements') : t('Stats')}
-        title={t('From your scale')}
-      />
+      <PageHeader back={back.to} from={back.name} title={t('From your scale')} />
       {!big ? (
         <div className="empty">{t('Nothing from a scale yet. Its values come with your weigh-ins.')}</div>
       ) : (

@@ -6,6 +6,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.tsx'
+import { useWeightRange } from '../store/useWeightRange.ts'
 import { pickFrom } from './stats-pick.test-util.js'
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
@@ -88,8 +89,7 @@ describe('Stats: exercise progress date range', () => {
 
   it('leaves the body weight range alone', () => {
     mount([session(400, 100), session(200, 90), session(5, 80)])
-    const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
     press(exCard(), '1M')
-    expect([...bwCard.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['3M'])
+    expect(useWeightRange.getState().range).toBe(90)
   })
 })

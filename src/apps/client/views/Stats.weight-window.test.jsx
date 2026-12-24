@@ -8,6 +8,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useWeightRange } from '../store/useWeightRange.ts'
 import Stats from './Stats.tsx'
 import { fmtNum } from '@forklift/core/format'
 
@@ -39,7 +40,7 @@ const imported = [
   { d: '2022-12-01', w: 76.3, t: stamp },
 ]
 let root, host
-afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
+afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = []; useWeightRange.setState({ range: 90 }) })
 
 function mount(bodyweight) {
   mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight, routines: [], exWeights: {}, workouts: [] }
@@ -49,15 +50,15 @@ function mount(bodyweight) {
   act(() => root.render(<Stats />))
 }
 const bwChart = () => mocks.charts.filter(c => c.h === 160).at(-1)   // the only chart drawn at 160
-const bwCard = () => [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
+const bwCard = () => [...host.querySelectorAll('.card')].find(c => c.querySelector('.card-head-title')?.textContent === 'Body weight')
 const tile = () => [...host.querySelectorAll('.tile')].find(c => c.textContent.includes('Weight 30d'))
 const press = label => act(() => [...bwCard().querySelectorAll('.seg button')].find(b => b.textContent === label).click())
 
 describe('Stats: body weight reads the weigh-in\'s own date', () => {
   it('places imported weigh-ins on their own days, not on the import moment', () => {
     mount(imported)
-    // nothing is dated inside the 3M default, so the chart is empty until All is picked
-    expect(bwChart().points).toEqual([])
+    // nothing is dated inside the 3M default, so there is no chart until All is picked
+    expect(bwChart()).toBeUndefined()
     press('All')
     expect(bwChart().points.map(p => p.t)).toEqual(imported.map(b => noonOf(b.d)))
     expect(bwChart().points.map(p => p.y)).toEqual(imported.map(b => b.w))
@@ -90,9 +91,9 @@ describe('Stats: body weight reads the weigh-in\'s own date', () => {
   it('the ranges cut by date: a 2021-2022 import has no month and no year, and All still shows it all', () => {
     mount(imported)
     press('1M')
-    expect(bwChart().points).toEqual([])
+    expect(bwChart()).toBeUndefined()
     press('1Y')
-    expect(bwChart().points).toEqual([])
+    expect(bwChart()).toBeUndefined()
     press('All')
     expect(bwChart().points).toHaveLength(5)
   })
