@@ -115,6 +115,7 @@ dependencies {
     implementation "com.google.guava:guava:$guavaVersion"
     implementation "io.github.zxing-cpp:android:$zxingCppVersion"
     implementation project(':capacitor-android')
+    // For the Java tests only. CI's Gradle cache has them because release.yml's apk job runs those tests before it saves one.
     testImplementation "junit:junit:$junitVersion"
     // The real org.json for the JVM tests (WidgetContentTest): android.jar only has stubs of it.
     testImplementation "org.json:json:20261213"

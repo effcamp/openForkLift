@@ -133,7 +133,7 @@ jobs:
           distribution: temurin
           java-version: 21 # as in release.yml's apk job
           cache: gradle
-          cache-read-only: true # the apk job needs more, and saves it for both
+          cache-read-only: true # release.yml's apk job needs more, and saves it for both
       - name: Android SDK packages (compileSdk in src/apps/android/variables.gradle)
         if: steps.touched.outputs.run == 'true'
         run: |
@@ -143,5 +143,13 @@ jobs:
       - if: steps.touched.outputs.run == 'true'
         run: pnpm install --frozen-lockfile --config.minimum-release-age=0
       - name: Java tests
+        id: tests
         if: steps.touched.outputs.run == 'true'
-        run: cd src/apps/android && ./gradlew --no-daemon :app:testDebugUnitTest
+        run: touch "$RUNNER_TEMP/before-gradle" && cd src/apps/android && ./gradlew --no-daemon :app:testDebugUnitTest
+      # 0 with a warm cache. Maven Central turns busy runners away (429), so what is missing can fail a release.
+      - name: What Gradle downloaded
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: |
+          find ~/.gradle/caches/modules-2/files-2.1 -type f -newer "$RUNNER_TEMP/before-gradle" -printf '%f\n' | sort > "$RUNNER_TEMP/downloaded"
+          echo "$(wc -l < "$RUNNER_TEMP/downloaded") files"
+          head -50 "$RUNNER_TEMP/downloaded"
