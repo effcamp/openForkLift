@@ -248,7 +248,7 @@ function DayOverride({ iso, close }: { iso: string; close: () => void }) {
       {checked.includes(r.id) && <Icon name="check" className="accent" />}
     </div>
   )
-  const restAndBack = <RestAndBack loop={!!loopDay} resting={resting} hasOvr={hasOvr} set={set} />
+  const restAndBack = <RestAndBack loop={daysOfLoop(st)} resting={resting} hasOvr={hasOvr} set={set} />
   return (
     <>
       <h3>{fmtDate(iso, true)}</h3>

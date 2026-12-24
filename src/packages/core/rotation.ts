@@ -55,6 +55,7 @@ import {
   type QueueState
 } from './queue.ts'
 import { addDays, isDay } from './time.ts'
+import { textOf } from './text.ts'
 
 /** What the rotation reads and writes of the profile. */
 export type RotationState = QueueState & Partial<Pick<State, 'rotation' | 'scheduleMode' | 'active'>>
@@ -224,21 +225,23 @@ export function passAfterRemoval(s: RotationState, was: LiveQueue, today = today
   startPass(s, was.startsOn > today ? was.startsOn : today)
 }
 
-/** How many rest days stand right before the place `at` of the loop, round its end too. */
-function restsBefore(seq: readonly string[], at: number): number {
-  let n = 0
-  while (n < seq.length && seq[(at - 1 - n + 2 * seq.length) % seq.length] === REST) n++
-  return n
+/** The places of the rest days that stand right before the place `at` of the loop, round its end too. */
+function restsBefore(seq: readonly string[], at: number): number[] {
+  const out: number[] = []
+  for (let i = 1; i <= seq.length; i++) {
+    const place = (at - i + seq.length) % seq.length
+    if (seq[place] !== REST) break
+    out.push(place)
+  }
+  return out
 }
 
 /**
- * Where the part that started at `at` in the loop `old` starts in the edited loop `seq`: right after the last
- * place that stood before it and is still there. Which places are still there is read from the longest order the
- * two have in common, so a routine that was moved counts as new where it landed. Of two that swapped, the one
- * still to do is taken as the one that stayed, and a routine rather than a rest day.
+ * Which places of the loop `old` are still there in the edited loop `seq`, and where: the longest order the two have in
+ * common, so a routine that was moved counts as new where it landed. Of two that swapped, the one still to do (from
+ * `at` on) is taken as the one that stayed, and a routine rather than a rest day.
  */
-export function placeAfterEdit(old: readonly string[], at: number, seq: readonly string[]): number {
-  if (!at || at >= old.length) return 0
+function keptPlaces(old: readonly string[], at: number, seq: readonly string[]): Map<number, number> {
   const worth = (i: number): number => 1000 + (i >= at ? 1 : 0) - (old[i] === REST ? 1 : 0)
   // best[i][j]: the most that old from i on and seq from j on have in common.
   const best = Array.from({ length: old.length + 1 }, () => Array<number>(seq.length + 1).fill(0))
@@ -247,17 +250,31 @@ export function placeAfterEdit(old: readonly string[], at: number, seq: readonly
   for (let i = old.length - 1; i >= 0; i--)
     for (let j = seq.length - 1; j >= 0; j--)
       best[i]?.splice(j, 1, Math.max(cell(i + 1, j), cell(i, j + 1), both(i, j)))
-  let start = 0
-  for (let i = 0, j = 0; i < at && j < seq.length; ) {
-    if (both(i, j) === cell(i, j)) {
-      start = j + 1
-      i++
-      j++
-    } else if (cell(i + 1, j) === cell(i, j)) i++
+  const kept = new Map<number, number>()
+  for (let i = 0, j = 0; i < old.length && j < seq.length; ) {
+    if (both(i, j) === cell(i, j)) kept.set(i++, j++)
+    else if (cell(i + 1, j) === cell(i, j)) i++
     else j++
   }
+  return kept
+}
+
+/**
+ * Where the part that started at `at` in the loop `old` starts in the edited loop `seq`: right after the last
+ * place that stood before it and is still there.
+ */
+export function placeAfterEdit(old: readonly string[], at: number, seq: readonly string[]): number {
+  if (!at || at >= old.length) return 0
+  let start = 0
+  for (const [was, is] of keptPlaces(old, at, seq)) if (was < at) start = is + 1
   return start < seq.length ? start : 0
 }
+
+/** The workouts of the loop's own routines, the latest last. */
+const loopWorkouts = (s: RotationState, seq: readonly string[]): Workout[] =>
+  (s.workouts ?? [])
+    .filter(w => isDay(w.d) && routineIdsOf(w).some(id => seq.includes(id)))
+    .sort((x, y) => (x.d === y.d ? (x.start || 0) - (y.start || 0) : x.d < y.d ? -1 : 1))
 
 // The queue a saved rotation or loop runs: the pass under way keeps its start, its clocks and its strictness.
 function savedQueue(
@@ -279,13 +296,38 @@ function savedQueue(
   }
 }
 
-// The day the pass starts after an edit. While the loop is still in a rest day, or waits for tomorrow, a rest day
-// taken out or put in right before the running part takes its day off with it, or adds it.
-function startAfterEdit(prev: LiveQueue | null, rests: number, today: string): string {
-  if (!prev) return today
-  if (prev.startsOn <= today || !rests) return prev.startsOn
-  const day = addDays(prev.startsOn, rests)
+/**
+ * The day the pass `q` starts after an edit of its loop, from `old` with the pass at `was` to `seq` with it at `at`.
+ * While the loop is in a rest day, or waits for tomorrow, a rest day taken out right before the running part takes its
+ * day off with it, and one put in there adds it. A routine put in between is no reason to end a rest. Only when those
+ * are the rest days being waited out: a part passed over (TRAINED AHEAD) leaves the ones of the part before it.
+ */
+function startAfterEdit(
+  s: RotationState,
+  q: LiveQueue,
+  { old, was, seq, at }: { old: readonly string[]; was: number; seq: readonly string[]; at: number },
+  today: string
+): string {
+  if (q.startsOn <= today) return q.startsOn
+  const rests = restsBefore(old, was)
+  const closed = loopWorkouts(s, old)
+    .filter(w => w.d < q.startsOn)
+    .at(-1)?.d
+  if (!closed || addDays(closed, 1 + rests.length) !== q.startsOn) return q.startsOn
+  const kept = keptPlaces(old, was, seq)
+  const stayed = new Set(kept.values())
+  const added = restsBefore(seq, at).filter(i => !stayed.has(i)).length
+  const day = addDays(q.startsOn, added - rests.filter(i => !kept.has(i)).length)
   return day > today ? day : today
+}
+
+/**
+ * The clocks of a pass after an edit. A routine it had done that now stands only before the running part was done in
+ * this round: it counts anew, or the next round would take it for trained ahead.
+ */
+function clocksAfterEdit(q: Queue, done: readonly string[], seq: readonly string[], at: number, now: number): Queue {
+  const behind = done.filter(id => !q.ids.includes(id) && seq.includes(id) && seq.lastIndexOf(id) < at)
+  return behind.length ? { ...q, from: { ...q.from, ...Object.fromEntries(behind.map(id => [id, now])) } } : q
 }
 
 /**
@@ -309,10 +351,10 @@ export function saveRotation(
   const was = (!prev || own ? s.rotation?.at : 0) ?? 0
   const at = segmentAt(ids, placeAfterEdit(old, was, ids))?.start ?? 0
   // The start day of somebody else's queue is theirs: only a pass of this loop waits for its own rest days.
-  const rests = own ? restsBefore(ids, at) - restsBefore(old, was) : 0
-  const startsOn = startAfterEdit(prev, rests, today)
+  const startsOn = prev && own ? startAfterEdit(s, prev, { old, was, seq: ids, at }, today) : (prev?.startsOn ?? today)
+  const done = own ? queueDone(s, today) : []
   const owned = prev ? ownedIds(s, prev) : []
-  if (!isSimpleSequence(ids)) saveLoop(s, prev, ids, label, at, startsOn, now)
+  if (!isSimpleSequence(ids)) saveLoop(s, { prev, seq: ids, label, at, startsOn, done, now })
   else {
     const rot: Rotation = { id: s.rotation?.id ?? uid(), sequence: ids, label }
     s.rotation = rot
@@ -362,18 +404,24 @@ function closeAfterEdit(s: RotationState, prev: Queue, own: boolean, today: stri
  */
 function saveLoop(
   s: RotationState,
-  prev: Queue | null,
-  seq: string[],
-  label: string,
-  at: number,
-  startsOn: string,
-  now: number
+  edit: {
+    prev: Queue | null
+    seq: string[]
+    label: string
+    at: number
+    startsOn: string
+    /** What the pass had done before the edit. */
+    done: readonly string[]
+    now: number
+  }
 ): void {
+  const { prev, seq, label, at, startsOn, done, now } = edit
   // saveRotation only sends a loop here with a session in it, so it has a segment.
   const seg = segmentAt(seq, at) as Segment
   const rot: Rotation = { id: s.rotation?.id ?? uid(), sequence: seq, label, at: seg.start }
+  const since = prev ? sinceAfter(s, prev, now) : now
   s.rotation = rot
-  s.queue = savedQueue(prev, seg.ids, label, rot.id, startsOn, now)
+  s.queue = clocksAfterEdit(savedQueue(prev, seg.ids, label, rot.id, startsOn, now), done, seq, seg.start, since)
 }
 
 /**
@@ -387,7 +435,10 @@ function advanceLoop(s: RotationState, q: Queue, bound: string | null | undefine
   let next = seg ? segmentAt(seq, seg.next) : null
   // Only called for a loop that has sessions, which always has a next segment.
   if (!rot || !seg || !next) return
-  const startsOn = addDays(bound ? dayAfter(bound) : today, seg.rest)
+  const day = addDays(bound ? dayAfter(bound) : today, seg.rest)
+  // An edit can close a part that was trained ahead, while the loop still waits after the part before it: that wait stays.
+  const early = !routineIdsOf(loopWorkouts(s, seq).at(-1)).some(id => q.ids.includes(id))
+  const startsOn = early && q.startsOn && q.startsOn > day ? q.startsOn : day
   const from: Record<string, number> = {}
   for (const id of seq) if (id !== REST) from[id] = countsSince(q, id)
   let closed: Queue = q
@@ -575,6 +626,18 @@ export function fulfilPlan(s: RotationState, w: RotWorkout | null | undefined, t
       .sort()[0]
     if (early) dropPlans(s, iso => iso === early)
   }
+}
+
+/**
+ * fulfilPlan for workouts that came in without a finish: those an assistant logged (the MCP server's log_workout, whose
+ * ids start with 'mw'). It may be allowed to log and not to touch the plan, so the device they reach does this. `had`:
+ * the workouts that were here before.
+ */
+export function fulfilPlansOf(s: RotationState, had: ReadonlySet<string>, today = todayISO()): boolean {
+  const plan = s.dayPlan
+  // Read as text: a damaged record can come in without its id.
+  for (const w of s.workouts ?? []) if (textOf(w.id).startsWith('mw') && !had.has(w.id)) fulfilPlan(s, w, today)
+  return s.dayPlan !== plan
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fulfilPlan, trainedAhead, scheduleModeOf, queueRecovery, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
+import { fulfilPlan, fulfilPlansOf, trainedAhead, scheduleModeOf, queueRecovery, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
 import { queueNext, queueRemaining, queueView } from '../queue.ts'
 import { effectiveRoutineIds } from '../history.ts'
 import { addDays } from '../time.ts'
@@ -725,6 +725,20 @@ describe('planning ahead and changing a loop (#586)', () => {
       expect(days(sunday, 7)).toBe('b b b b')
     })
 
+    it('an assistant logs it without a finish: the device the workout reaches opens the day again, once', () => {
+      const s = start(LOOP)
+      s.dayPlan = { [day(4)]: 'b' }
+      expect(fulfilPlansOf({ ...s, workouts: [{ d: day(1) }] }, new Set(), day(1))).toBe(false) // a damaged one
+      const log = id => ({ id, d: day(1), start: at(1), routineIds: ['b'], name: 'B', entries: [] })
+      s.workouts = [log('w1')]                     // from another device, whose finish saw to it
+      expect(fulfilPlansOf(s, new Set(), day(1))).toBe(false)
+      s.workouts = [log('mw1')]
+      expect(fulfilPlansOf(s, new Set(['mw1']), day(1))).toBe(false)
+      expect(s.dayPlan).toEqual({ [day(4)]: 'b' })
+      expect(fulfilPlansOf(s, new Set(), day(1))).toBe(true)
+      expect(s.dayPlan).toEqual({})
+    })
+
     it('trained later than planned, it comes up as if it had not been planned', () => {
       const s = start(LOOP)
       s.dayPlan = { [day(1)]: 'b' }
@@ -860,6 +874,62 @@ describe('planning ahead and changing a loop (#586)', () => {
       const begun = second()                       // the loop is past it: nothing starts to wait
       edit(begun, ['a', 'b', REST, REST, 'c', 'd', REST], 4)
       expect(days(begun, 4)).toBe('c c c c')
+    })
+
+    it('adding to the end of the loop, or moving a routine there, leaves the rest day it is in', () => {
+      for (const { seq, i, goesOn } of [{ seq: ['a', 'b', REST], i: 1, goesOn: 3 }, { seq: ['a', 'b', REST, REST], i: 2, goesOn: 4 }]) {
+        const s = start(seq)
+        train(s, 'a', 0)
+        train(s, 'b', 1)
+        edit(s, [...seq, 'c'], i)
+        expect(s.queue.startsOn).toBe(day(goesOn))
+        edit(s, [...seq, 'c', REST], i)            // the rest day after C is another one
+        expect(s.queue.startsOn).toBe(day(goesOn))
+      }
+      const moved = second()
+      edit(moved, ['b', REST, 'a', 'c', 'd', REST], 1)
+      expect(moved.queue.startsOn).toBe(day(3))
+    })
+
+    it('a rest day of a part that was passed over is not the one being waited out', () => {
+      const s = start(['a', REST, 'b'])
+      train(s, 'a', 0)
+      train(s, 'a', 1)
+      train(s, 'b', 2)
+      expect([s.queue.ids, s.queue.startsOn]).toEqual([['b'], day(3)])
+      edit(s, ['a', 'b'], 2)
+      expect(days(s, 3)).toBe('b b b b')
+    })
+
+    it('the last one to do taken out, the others trained ahead: the rest day stays, and nothing counts twice', () => {
+      const ahead = () => {
+        const s = start(LOOP)
+        for (const [id, i] of [['c', 0], ['a', 1], ['b', 2]]) train(s, id, i)
+        expect(days(s, 3)).toBe('- d d d')
+        return s
+      }
+      const out = ahead()
+      edit(out, ['a', 'b', REST, 'c', REST], 2)
+      const gone = ahead()
+      gone.routines = gone.routines.filter(r => r.id !== 'd')
+      refillIfComplete(gone, day(2), at(2) + 2)
+      for (const s of [out, gone]) {
+        expect([s.queue.ids, queueRemaining(s, day(4)), s.queue.startsOn]).toEqual([['a', 'b'], ['a', 'b'], day(4)])
+        expect(days(s, 3)).toBe('- a a a')
+      }
+    })
+
+    it('a routine done in the running part and moved before it comes up in the next round; moved back, it is still done', () => {
+      const s = second()
+      train(s, 'c', 3)
+      edit(s, ['a', 'c', 'b', REST, 'd', REST], 3)
+      expect(trainedAhead(s)).toEqual([])
+      const back = structuredClone(s)
+      edit(back, LOOP, 3)
+      expect(queueRemaining(back, day(3))).toEqual(['d'])
+      train(s, 'd', 4)
+      train(s, 'a', 6)
+      expect(days(s, 7)).toBe('c c c c')
     })
 
     it('the planned day of a routine that is still in the loop stays, whatever part it is in now', () => {

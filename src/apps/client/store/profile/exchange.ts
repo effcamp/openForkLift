@@ -43,7 +43,7 @@ import { say } from './say.ts'
 import type { Recs, Session } from './types.ts'
 import { t, tn } from '@forklift/core/i18n'
 import type { State } from '@forklift/core/model'
-import { refillIfComplete } from '@forklift/core/rotation'
+import { fulfilPlansOf, refillIfComplete } from '@forklift/core/rotation'
 import { convertStateUnit } from '@forklift/core/units'
 
 /** Brings this device and the server in step, as far as the connection goes. The promise covers what is edited until it is
@@ -304,14 +304,15 @@ function withSwitch(S: State, records: Answer['records']): State {
 }
 
 /** The copy an answer left, in place. A pass of this app's rotation that the records left complete (each device finished a
-    session of it) starts its next pass here, as the finish that completed it would have (core/rotation.ts), and that is an
-    edit like any other. */
+    session of it) starts its next pass here, and a workout an assistant logged takes away the day it was planned for, as a
+    finish would have (core/rotation.ts). Those are edits like any other. */
 function put(ctx: Ctx, r: Recs, S: State) {
   const next = asState({ ...clone(DEF), ...S })
   const before = { ...next, queue: next.queue && clone(next.queue), rotation: next.rotation && clone(next.rotation) }
-  const refill = refillIfComplete(next)
-  persist(ctx, next, false, refill, false)
-  if (refill) noteEdits(before, next, r, editTime(ctx, r))
+  const fulfilled = fulfilPlansOf(next, new Set(ctx.get().S.workouts.map(w => w.id)))
+  const edited = refillIfComplete(next) || fulfilled
+  persist(ctx, next, false, edited, false)
+  if (edited) noteEdits(before, next, r, editTime(ctx, r))
 }
 
 /** What the server did not weigh. By a clock that runs ahead: that edit gets the time it can have, and goes again. Any other

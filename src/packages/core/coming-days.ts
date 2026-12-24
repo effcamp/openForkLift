@@ -35,8 +35,12 @@ const loopRests = (S: State, iso: string): boolean => {
 
 /** What is set for one day, from `today` on. */
 export function comingDay(S: State, iso: string, today: string = todayISO()): Omit<ComingDay, 'iso' | 'next'> {
-  if (iso === today && (S.workouts ?? []).some(w => w.d === iso)) return { kind: 'done', by: null, ids: [] }
   const set = S.dayPlan?.[iso]
+  const trained = iso === today ? (S.workouts ?? []).filter(w => w.d === iso) : []
+  // Something else was trained today: what was set for it is still to do.
+  const stillSet =
+    !!set && S.routines.some(r => r.id === set) && !trained.some(w => (w.routineIds ?? [w.routineId]).includes(set))
+  if (trained.length && !stillSet) return { kind: 'done', by: null, ids: [] }
   if (set === 'rest') return { kind: 'rest', by: 'you', ids: [] }
   const ids = effectiveRoutineIds(S, iso, today)
   if (set && ids.includes(set) && pinState(S, set, today, iso) !== 'done') return { kind: 'planned', by: 'you', ids }

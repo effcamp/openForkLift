@@ -33,8 +33,8 @@
 // was picked for it, unless that routine was trained in the pin's own calendar week (the
 // profile's week start), on or before its day. Such a pin is not an active pin for the floating
 // rule (the pass has nothing left of it to skip); it is read through pinState with the pin's date.
-// In this app's own loop a finish takes the plan it fulfils early away (rotation.ts fulfilPlan), so
-// there a pin that is left stands until its own day has trained it, whatever else its week held.
+// In this app's own loop a finish takes the plan it fulfils early away (rotation.ts fulfilPlan; the sync does
+// it for a workout an assistant logged), so there a pin that is left stands until its own day has trained it, whatever else its week held.
 // Pins change which session is NEXT, never what counts as DONE, so weekTally, the reminders'
 // tally and whatever a planner reads back are untouched.
 //

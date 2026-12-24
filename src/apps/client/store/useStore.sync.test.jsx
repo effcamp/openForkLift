@@ -317,4 +317,26 @@ describe('a rotation pass the other device\'s workout leaves complete', () => {
     expect(q.startsOn).toBe('2026-09-12')
     expect(q.since).toBeGreaterThanOrEqual(now)
   })
+
+  it('opens the day a routine was planned for when an assistant logged it before, and sends that', async () => {
+    vi.useFakeTimers()
+    const now = Date.parse('2026-09-12T10:00:00')
+    vi.setSystemTime(now)
+    const plan = {
+      routines: [routine('a'), routine('b')],
+      rotation: { id: 'rot', sequence: ['a', 'b'], label: '' },
+      queue: { ids: ['a', 'b'], since: now - 5 * 86400000, startsOn: '2026-09-07', label: '', rotationId: 'rot' },
+      dayPlan: { '2026-09-14': 'b' },
+    }
+    const server = recordServer(api, { ...clone(DEF), ...clone(plan) })
+    await inStep(server)
+    const logged = { id: 'mw1', d: '2026-09-11', start: now - 86400000, end: now - 86000000, routineIds: ['b'], routineId: 'b', name: 'b', entries: [] }
+    server.write({ ...server.doc(), workouts: [logged] })
+
+    await useStore.getState().pullState()
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(useStore.getState().S.dayPlan).toEqual({})
+    expect(server.doc().dayPlan).toEqual({})
+  })
 })

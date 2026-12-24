@@ -66,6 +66,14 @@ describe('what is set for the days ahead of a loop', () => {
     expect(short(s).slice(0, 4)).toEqual(['done', 'rest loop', 'open c', 'open'])
   })
 
+  it('trained something else today: what was set for today is still to do', () => {
+    const s = profile({ dayPlan: { [TODAY]: 'b' } })
+    s.workouts = [logged('a', TODAY)]
+    expect(short(s)[0]).toBe('planned you b')
+    s.workouts = [logged('a', TODAY), logged('b', TODAY)]
+    expect(short(s)[0]).toBe('done')
+  })
+
   it('between two rounds of a loop without rest days nothing is called a rest day', () => {
     const s = profile({ queue: { ids: ['a', 'b'], since: NOW, startsOn: '2026-09-12', rotationId: 'r1' } }, ['a', 'b'])
     expect(short(s).slice(0, 3)).toEqual(['open', 'open', 'open a'])
