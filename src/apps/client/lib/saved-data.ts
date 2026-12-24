@@ -19,6 +19,7 @@
 import * as z from 'zod/mini'
 import { itemsOf, listOf, namesIn, placeOf } from './profile-records.ts'
 import { type PROFILE, declared, isList, isMany, isMapped } from '@forklift/core/synced'
+import { isDay } from '@forklift/core/time'
 import type { TimedRecord } from './edit-list.ts'
 import type {
   CustomMeasurement,
@@ -168,10 +169,11 @@ const routine = z.looseObject({
   ex: z.array(z.looseObject({ ...cfgFields, id }))
 })
 const exercise = z.looseObject({ id, n: text, sm: texts, st: texts, kit: texts, desc: text })
-// One reading; the days they make are worked out (core/weigh-ins.ts).
+// One reading; the days they make are worked out (core/weigh-ins.ts). The trend counts the days between them, so text that is
+// no day of the calendar is as good as none.
 const weighIn = z.looseObject({
   id,
-  d: z.string(),
+  d: z.string().check(z.refine(isDay)),
   w: z.number(),
   at: text,
   t: num,

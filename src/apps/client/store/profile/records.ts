@@ -136,12 +136,13 @@ export function standOn(ctx: Ctx, doc: ServerDoc, put: () => void, pending: Recs
 }
 
 /** After a reset, or a backup in place of everything: what the server has and this app could not read is deleted as well, or
-    it would be back once an update can. */
-export function dropUnread(ctx: Ctx) {
+    it would be back once an update can. `except`: those the backup has as well. */
+export function dropUnread(ctx: Ctx, except: ReadonlySet<string> = new Set()) {
   const r = listsOf(ctx)
   if (!r) return
   const here = recordsIn(ctx.get().S, r)
-  const unread = Object.keys(r.confirmed).filter(key => r.confirmed[key]?.unread && !r.pending[key] && !here.has(key))
+  const isUnread = (key: string) => r.confirmed[key]?.unread && !r.pending[key] && !here.has(key) && !except.has(key)
+  const unread = Object.keys(r.confirmed).filter(isUnread)
   if (!unread.length) return
   const now = editTime(ctx, r)
   r.pending = { ...r.pending, ...Object.fromEntries(unread.map(key => [key, deletion(r, key, now)])) }

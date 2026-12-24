@@ -170,7 +170,8 @@ export function backupImportError(e: unknown): string {
 
 /**
  * Reads a picked backup, .json or .zip (told apart by its first bytes, not its name):
- * { state, files: [{ hash, entry }], zip, food }. `food`: the file has food in it, which is not restored. `files` are the zip's media entries the state refers
+ * { state, unread, files: [{ hash, entry }], zip, food }. `unread`: the records of the file that no screen can read, by
+ * their names in the sync. `food`: the file has food in it, which is not restored. `files` are the zip's media entries the state refers
  * to, not yet checked or stored — storeBackupMedia does that, once the import is confirmed.
  * Throws on anything that is not a ForkLift (or openGym) backup.
  */
@@ -180,7 +181,7 @@ export interface BackupFile {
 }
 export async function readBackupFile(
   file: Blob
-): Promise<{ state: Loose; files: BackupFile[]; zip: boolean; food: boolean }> {
+): Promise<{ state: Loose; unread: string[]; files: BackupFile[]; zip: boolean; food: boolean }> {
   let state: unknown,
     files: BackupFile[] = []
   const zip = await looksLikeZip(file)
@@ -205,8 +206,10 @@ export async function readBackupFile(
   }
   // Rows no screen can read (a null among the workouts) stay out (lib/saved-data.ts); the file keeps them.
   // The food diary's export rides along in the file (lib/backup-food.ts) but is not part of the profile.
+  const read = checkProfile(withoutFood(state))
   return {
-    state: sanitizeCustomMedia(inNewDays(checkProfile(withoutFood(state)).state)),
+    state: sanitizeCustomMedia(inNewDays(read.state)),
+    unread: read.broken.filter(b => b.gone && !b.whole).map(b => b.key),
     files,
     zip,
     food: holdsFood(state)

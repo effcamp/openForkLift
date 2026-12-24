@@ -84,11 +84,12 @@ export async function importConflict(ctx: Ctx, backup: Partial<State> | null | u
 }
 
 /** A backup in the place of this copy, or, with `merge`, what only it has added to this one. `asked`: the question that was
-    answered. What came in since was not named in it, and stays. */
+    answered. What came in since was not named in it, and stays. `unread`: what the backup has too, and no screen can read:
+    the server keeps its own of those. */
 export function importBackup(
   ctx: Ctx,
   backup: Partial<State>,
-  { merge = false, asked }: { merge?: boolean; asked?: ImportConflict } = {}
+  { merge = false, asked, unread = [] }: { merge?: boolean; asked?: ImportConflict; unread?: string[] } = {}
 ) {
   const { S } = ctx.get()
   const read = inFixedIds(asState(sanitizeAccent(Object.assign(clone(DEF), backup))))
@@ -117,7 +118,7 @@ export function importBackup(
   // A workout that runs here goes on, whatever is imported: it is on this device only.
   next.active = S.active ?? goesOn(file, [next])
   persist(ctx, next)
-  dropUnread(ctx)
+  dropUnread(ctx, new Set(unread))
 }
 
 /** The workout that ran as the backup was made, unless it is finished by now: it would be in the history twice. */

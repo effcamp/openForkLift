@@ -168,6 +168,24 @@ describe('checkProfile', () => {
     ])
   })
 
+  it('sets a weigh-in aside whose day is none of the calendar, in whichever form it was kept', () => {
+    const fine = { id: 'a', d: '2024-02-29', at: null, w: 80, t: 1 }
+    const good = { d: fine.d, w: 80, t: 1, ins: [fine] }
+    expect(checkProfile({ bodyweight: [good] }).broken).toEqual([])
+    for (const d of ['x', '', '2026-02-30', '2026-2-3', '2026-02-03T10:00:00Z']) {
+      const r = { id: 'b', d, at: null, w: 79, t: 2 }
+      for (const day of [
+        { d, w: 79, t: 2, ins: [r] },
+        { d, w: 79, t: 2 },
+        { d, w: 79, t: 2, ins: [] }
+      ]) {
+        const { state, broken } = checkProfile({ bodyweight: [good, day] })
+        expect(state.bodyweight).toEqual([good])
+        expect(broken).toMatchObject([{ lost: true, gone: true }])
+      }
+    }
+  })
+
   it('a null where a list belongs is an empty list, with nothing to set aside', () => {
     const r = checkProfile({ ...good(), workouts: null })
     expect(r.state.workouts).toEqual([])
