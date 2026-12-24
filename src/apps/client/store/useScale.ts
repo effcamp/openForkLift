@@ -4,8 +4,8 @@
 // A weigh-in close to the last one is saved at once and can be taken back. One that is far off, or the very
 // first, waits for an answer: nothing of it is saved before. How it gets into the log is lib/scale-saves.ts.
 //
-// With the switch off nothing is asked of the phone: the plugin is not called, but for Settings, which
-// asks whether this phone can do it at all (refresh).
+// With the switch off nothing is asked of the phone: the plugin is not called, but for Settings and the round of
+// measurements, which ask whether this phone can do it at all (refresh).
 import { create } from 'zustand'
 import { lastWeighIn, whoseWeight, type ScalePerson } from '@forklift/core/scale'
 import { isDeleted, KG_MIN, scaleValues, type Taken } from '@forklift/core/scale-log'
@@ -37,7 +37,7 @@ export type ScaleCardState =
 
 /** What the app says about its owner and the moment (components/ScaleCard.tsx). */
 export interface ScaleContext {
-  /** A workout or the tour runs, or the app has not started yet: the scale is left alone. */
+  /** A workout, the tour or a round with the tape runs, or the app has not started yet: the scale is left alone. */
   paused: boolean
   person: ScalePerson | null
   /** The signed-in account. */
@@ -352,9 +352,10 @@ export async function forgetScale(): Promise<void> {
 export async function scaleDetails(): Promise<string | null> {
   const h = await scalePlugin()
   if (!h) return null
-  const { text, phone } = await h.p.details()
-  return text ? `ForkLift ${__APP_VERSION__}, ${phone}\n${text}` : null
+  return detailsText(await h.p.details())
 }
+export const detailsText = ({ text, phone }: { text: string; phone: string }): string | null =>
+  text ? `ForkLift ${__APP_VERSION__}, ${phone}\n${text}` : null
 
 /** For the tests. */
 export function _resetScale(): void {

@@ -3,8 +3,6 @@ package io.github.effcamp.forklift.scale;
 import static io.github.effcamp.forklift.scale.ScaleBytes.hex;
 import static io.github.effcamp.forklift.scale.ScaleBytes.shortId;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -29,8 +27,8 @@ final class ScaleSession implements ScaleRadio.Listener {
     static final long HARD_MS = 60_000;
     static final long RENEW_MS = 9 * 60_000;
     static final long FIND_MS = 60_000;
-    static final int SCANS = 4;
-    static final long SCANS_IN_MS = 31_000;
+    static final int SCANS = ScanStarts.MOST;
+    static final long SCANS_IN_MS = ScanStarts.IN_MS;
     /** openScale waits this long too between finding the scale and connecting. */
     static final long BEFORE_CONNECT_MS = 650;
     static final long LINK_MS = 15_000;
@@ -72,7 +70,7 @@ final class ScaleSession implements ScaleRadio.Listener {
     private ScaleDriver.Person person;
 
     private String where = "off";
-    private final Deque<Long> starts = new ArrayDeque<>();
+    private final ScanStarts starts;
     private final Set<String> told = new HashSet<>();
     /** The scan running now, or null. */
     private Boolean scanningHard;
@@ -92,7 +90,13 @@ final class ScaleSession implements ScaleRadio.Listener {
     private long lastAt;
 
     ScaleSession(ScaleRadio radio, ScaleClock clock, Listener page) {
+        this(radio, clock, page, new ScanStarts(clock));
+    }
+
+    /** `starts`: counted together with whatever else in the app looks for devices. */
+    ScaleSession(ScaleRadio radio, ScaleClock clock, Listener page, ScanStarts starts) {
         this.radio = radio;
+        this.starts = starts;
         this.clock = clock;
         this.page = page;
         trace = new ScaleTrace(clock);
@@ -190,7 +194,7 @@ final class ScaleSession implements ScaleRadio.Listener {
     }
 
     private void scan() {
-        long wait = quota();
+        long wait = starts.wait(SCANS);
         if (wait > 0) {
             at(wanted == Wanted.FIND ? "searching" : "listening");
             next(wait, this::scan);
@@ -198,7 +202,7 @@ final class ScaleSession implements ScaleRadio.Listener {
         }
         long now = clock.now();
         boolean hard = wanted == Wanted.FIND || now < hardUntil;
-        starts.addLast(now);
+        starts.add();
         scanningHard = hard;
         trace.line("looking" + (hard ? "" : ", balanced"));
         at(wanted == Wanted.FIND ? "searching" : "listening");
@@ -210,13 +214,6 @@ final class ScaleSession implements ScaleRadio.Listener {
         inVain = 0; // it has been quiet for a while: a scale that shows up now is a new chance
         stopScan();
         scan();
-    }
-
-    /** How long until another scan may start. */
-    private long quota() {
-        long now = clock.now();
-        while (!starts.isEmpty() && now - starts.peekFirst() >= SCANS_IN_MS) starts.removeFirst();
-        return starts.size() < SCANS ? 0 : SCANS_IN_MS - (now - starts.peekFirst());
     }
 
     private void stopScan() {

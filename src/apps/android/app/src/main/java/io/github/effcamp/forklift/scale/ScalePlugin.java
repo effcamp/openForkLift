@@ -30,6 +30,9 @@ import java.lang.ref.WeakReference;
  * and is forgotten, except for the lines of details(), in memory (ScaleTrace).
  *
  * The session runs on the main thread, and the calls come on Capacitor's own, so each is handed over.
+ *
+ * The measuring tape of a round goes through here too (TapeSession, lib/tape.ts): the same permission, the same
+ * question whether Bluetooth is on, and one count of how often the app has looked for devices.
  */
 @CapacitorPlugin(
     name = "Scale",
@@ -42,6 +45,14 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private ScaleRadio radio;
     private ScaleSession session;
+    private TapeSession tape;
+    /** Which start of the tape the page is told about: what an earlier one still had to say is not for the next. */
+    private int tapeRound;
+    /** The scale's switch, as far as the page has said. */
+    private boolean scaleOn;
+    private static final ScaleClock clock = new PhoneClock();
+    /** For the whole app, as Android counts: also when it is closed and opened again. */
+    private static final ScanStarts starts = new ScanStarts(clock);
     private BroadcastReceiver receiver;
     private boolean visible;
 
@@ -57,9 +68,11 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     public void state(PluginCall call) {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
+            scaleOn = on;
             if (on) watchBluetooth();
             // Back from the phone's settings, the permission may be there now.
             if (session != null) session.allowed(granted());
+            if (tape != null) tape.allowed(granted());
             call.resolve(stateNow());
         });
     }
@@ -105,6 +118,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
                 call.reject("not on this phone");
                 return;
             }
+            endTape();
             session().find();
             call.resolve(stateNow());
         });
@@ -125,6 +139,8 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
                 call.reject("no such scale");
                 return;
             }
+            // A page that listens to the scale has no round open: one that was loaded anew forgot its tape.
+            endTape();
             session().listen(address, kind, pounds, person);
             call.resolve(stateNow());
         });
@@ -136,7 +152,8 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
             if (session != null) session.stop();
-            if (!on) unwatchBluetooth();
+            scaleOn = on;
+            letGoOfBluetooth();
             call.resolve(stateNow());
         });
     }
@@ -146,6 +163,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     public void clear(PluginCall call) {
         main.post(() -> {
             if (session != null) session.trace.clear();
+            if (tape != null) tape.trace.clear();
             call.resolve();
         });
     }
@@ -153,13 +171,115 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     /** What the last connection did, line by line. Holds weights. */
     @PluginMethod
     public void details(PluginCall call) {
+        main.post(() -> details(call, session == null ? "" : session.trace.text()));
+    }
+
+    private static void details(PluginCall call, String text) {
+        JSObject ret = new JSObject();
+        ret.put("text", text);
+        ret.put("phone", Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE);
+        call.resolve(ret);
+    }
+
+    /* ---- the tape ---- */
+
+    /** { round }: looks for the tape and stays with it until tapeStop(), or until it says "over". */
+    @PluginMethod
+    public void tapeStart(PluginCall call) {
+        int round = call.getInt("round", 0);
         main.post(() -> {
-            JSObject ret = new JSObject();
-            ret.put("text", session == null ? "" : session.trace.text());
-            ret.put("phone", Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE);
-            call.resolve(ret);
+            if (!radio().available()) {
+                call.reject("not on this phone");
+                return;
+            }
+            tapeRound = round;
+            if (tape == null) {
+                tape = new TapeSession(ScaleRadios.tape(getContext()), clock, starts, tapeSays);
+                tape.visible(visible);
+            }
+            watchBluetooth();
+            tape.allowed(granted());
+            tape.start();
+            call.resolve();
         });
     }
+
+    @PluginMethod
+    public void tapeStop(PluginCall call) {
+        main.post(() -> {
+            endTape();
+            call.resolve();
+        });
+    }
+
+    /** All connections with the tape since the app was opened. */
+    @PluginMethod
+    public void tapeDetails(PluginCall call) {
+        main.post(() -> details(call, tape == null ? "" : tape.trace.text()));
+    }
+
+    private void endTape() {
+        if (tape != null) tape.stop();
+        letGoOfBluetooth();
+    }
+
+    /** One event for all of it, so that everything comes in the order it happened. */
+    private void tell(String is, JSObject it) {
+        // The page was loaded anew in the middle of a round, and nobody is there.
+        if (!hasListeners("tape")) {
+            // Later: the session is in the middle of a step.
+            main.post(() -> {
+                if (!hasListeners("tape")) endTape();
+            });
+            return;
+        }
+        it.put("is", is);
+        it.put("round", tapeRound);
+        notifyListeners("tape", it);
+    }
+
+    private final TapeSession.Listener tapeSays = new TapeSession.Listener() {
+        private double cm = -1;
+        private boolean around;
+
+        @Override
+        public void changed() {
+            cm = -1;
+            JSObject it = new JSObject();
+            it.put("where", tape.where());
+            it.put("trouble", tape.trouble());
+            tell("state", it);
+        }
+
+        /** Ten a second, mostly the same: the page hears what is new. */
+        @Override
+        public void live(double cm, boolean around) {
+            if (cm == this.cm && around == this.around) return;
+            this.cm = cm;
+            this.around = around;
+            tell("live", length(cm, around));
+        }
+
+        @Override
+        public void press(double cm, boolean around, boolean sure) {
+            JSObject it = length(cm, around);
+            it.put("sure", sure);
+            tell("press", it);
+        }
+
+        @Override
+        public void over() {
+            letGoOfBluetooth();
+            tell("over", new JSObject());
+        }
+
+        private JSObject length(double cm, boolean around) {
+            JSObject it = new JSObject();
+            it.put("cm", cm);
+            it.put("around", around);
+            return it;
+        }
+    };
 
     /* ---- what the page hears ---- */
 
@@ -245,8 +365,9 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     }
 
     private ScaleSession session() {
+        scaleOn = true;
         if (session == null) {
-            session = new ScaleSession(radio(), new PhoneClock(), this);
+            session = new ScaleSession(radio(), clock, this, starts);
             session.visible(visible);
         }
         session.allowed(granted());
@@ -265,6 +386,11 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
         ContextCompat.registerReceiver(getContext(), receiver, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
+    /** Nobody wants to know any more whether it is on. */
+    private void letGoOfBluetooth() {
+        if (!scaleOn && (tape == null || !tape.wanted())) unwatchBluetooth();
+    }
+
     private void unwatchBluetooth() {
         if (receiver != null) getContext().unregisterReceiver(receiver);
         receiver = null;
@@ -273,6 +399,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
     /** The page hears it also when nothing is going on: it then says so, or starts to search. */
     private void heardBluetooth() {
         if (session != null) session.bluetoothChanged();
+        if (tape != null) tape.bluetoothChanged();
         changed();
     }
 
@@ -284,6 +411,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
 
     private void end() {
         if (session != null) session.stop();
+        endTape();
         unwatchBluetooth();
     }
 
@@ -295,6 +423,10 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
             session.allowed(granted());
             session.visible(true);
         }
+        if (tape != null) {
+            tape.allowed(granted());
+            tape.visible(true);
+        }
         // Back from the phone's settings, the permission or Bluetooth may be another. The page hears it from
         // here: its own visibilitychange does not always come.
         if (hasListeners("state")) changed();
@@ -305,6 +437,7 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
         super.handleOnStop();
         visible = false;
         if (session != null) session.visible(false);
+        if (tape != null) tape.visible(false);
     }
 
     @Override
