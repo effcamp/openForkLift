@@ -239,7 +239,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const reader = await connect({ nutrition: 'view' })
     const c = await connect({ nutrition: 'apply' })
     const names = (await c.listTools()).tools.filter(t => !t.annotations.readOnlyHint).map(t => t.name).sort()
-    expect(names).toEqual(['create_recipe', 'delete_food_entry', 'log_food', 'update_food_entry', 'update_recipe'])
+    expect(names).toEqual(['add_food_portion', 'correct_food', 'create_food', 'create_recipe', 'delete_food_entry', 'log_food', 'set_volume_weight', 'update_food_entry', 'update_recipe'])
     const date = addDays(DAY, -3)
     const day = () => call(reader, 'get_food_day', { date })
     const meal = {
@@ -342,6 +342,65 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect((await call(c, 'update_recipe', { recipe_id: crypto.randomUUID(), name: 'X' })).error).toMatch(/recipe not found/)
     expect((await call(c, 'create_recipe', { ...pot, ingredients: [{ food_id: skyr.id }] })).error).toMatch(/ingredient 1: a food needs amount and unit/)
     expect((await call(c, 'create_recipe', { ...pot, ingredients: [{ text: 'milk', amount: 1 }] })).error).toMatch(/ingredient 1: a text has its amount in it/)
+  })
+
+  test('a food is added, corrected and measured as it was previewed, and says who sees it', async () => {
+    const c = await connect({ nutrition: 'apply' })
+    const label = {
+      name: 'Oat crunch', brand: 'Mill Co', values_for: { amount: 40, unit: 'g' },
+      values: { energy_kj: 732, fat_g: 5.2, carbs_g: 25, protein_g: 4 }, portions: [{ name: '1 bowl', amount: 40, unit: 'g' }]
+    }
+    const preview = await call(c, 'create_food', label)
+    expect(preview).toMatchObject({
+      saved: false, given_for: '40 g', given: { fat_g: 5.2 }, name: 'Oat crunch', values_per: '100 g', fat_g: 13, carbs_g: 62.5, protein_g: 10, portions: '1 bowl: 40 g',
+      who_sees_it: expect.stringMatching(/^Every account/), unknown: expect.arrayContaining(['fibre_g', 'sodium_mg'])
+    })
+    expect(preview.energy_kcal).toBeCloseTo(437.4, 0)
+    for (const none of ['fibre_g', 'check', 'already_there', 'food_id', 'guessed']) expect(preview).not.toHaveProperty(none)
+    const find = async q => (await call(c, 'search_foods', { query: q })).foods
+    expect(await find('oat crunch')).toEqual([])
+    expect((await call(c, 'create_food', { ...label, estimated: true, save_key: preview.save_key })).error).toMatch(/saved nothing/)
+    const saved = await call(c, 'create_food', { ...label, save_key: preview.save_key })
+    expect((await call(c, 'create_food', { ...label, save_key: preview.save_key })).food_id).toBe(saved.food_id)
+    expect((await find('oat crunch')).map(f => f.food_id)).toEqual([saved.food_id])
+    expect((await call(c, 'create_food', label)).already_there).toMatchObject([{ food_id: saved.food_id }])
+
+    // kJ said to be kcal, no energy, nothing: each refused in words; a guess is named.
+    expect((await call(c, 'create_food', { ...label, values: { energy_kcal: 732 } })).error).toMatch(/1830 kcal in 100 g.*kJ/)
+    expect((await call(c, 'create_food', { ...label, values: { fat_g: 5 } })).error).toMatch(/Energy/)
+    expect((await call(c, 'create_food', { ...label, values: { energy_kj: 700, energy_kcal: 170 } })).error).toMatch(/not both/)
+    expect((await call(c, 'correct_food', { food_id: saved.food_id, values: { fat_g: 5 } })).error).toMatch(/go together/)
+    expect((await call(c, 'correct_food', { food_id: saved.food_id })).error).toMatch(/nothing to change/)
+    expect((await call(c, 'correct_food', { food_id: crypto.randomUUID(), name: 'X' })).error).toMatch(/not found/)
+    expect((await call(c, 'create_food', { ...label, estimated: true })).guessed).toMatch(/your estimate/)
+
+    const { recipe } = await food('recipes.create', { name: 'Crunch bowl', servings: 1, cookedWeightG: null, ingredients: [{ foodId: saved.food_id, amount: 100, unit: 'g' }] })
+    const fix = { food_id: saved.food_id, brand: null, values_for: { amount: 100, unit: 'g' }, values: { energy_kcal: 450, protein_g: null, fibre_g: 8 } }
+    const next = await call(c, 'correct_food', fix)
+    expect(next).toMatchObject({
+      food: 'Oat crunch (Mill Co)', logged_days: expect.stringMatching(/keep their numbers/),
+      changes: { brand: { before: 'Mill Co', after: null }, energy_kcal: { after: 450 }, protein_g: { before: 10, after: null }, fibre_g: { before: null, after: 8 } },
+      recipes_and_saved_meals: [{ recipe: 'Crunch bowl', per_serving: { energy_kcal: { before: 437, after: 450 }, fibre_g: { before: null, after: 8 } } }]
+    })
+    expect(Object.keys(next.changes)).toHaveLength(4)
+    await food('recipes.update', { id: recipe.id, name: 'Crunch bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: saved.food_id, amount: 100, unit: 'g' }] })
+    expect((await call(c, 'correct_food', { ...fix, save_key: next.save_key })).error).toMatch(/has changed since the preview, so nothing was saved: call correct_food/)
+    const again = await call(c, 'correct_food', fix)
+    expect(await call(c, 'correct_food', { ...fix, save_key: again.save_key })).toMatchObject({ saved: true, food_id: saved.food_id })
+
+    const scoop = { food_id: saved.food_id, name: 'my scoop', amount: 30, unit: 'g' }
+    const portion = await call(c, 'add_food_portion', scoop)
+    expect(portion).toMatchObject({ saved: false, food: 'Oat crunch', portion: 'my scoop: 30 g', energy_kcal: 135, who_sees_it: 'Only this user.' })
+    expect(portion).not.toHaveProperty('unit')
+    const kept = await call(c, 'add_food_portion', { ...scoop, save_key: portion.save_key })
+    expect((await call(c, 'log_food', { meal: 'lunch', items: [{ food_id: saved.food_id, amount: 2, unit: kept.unit }] })).entries).toMatchObject([{ portion: '2 × my scoop (30 g)', energy_kcal: 270 }])
+    expect((await call(c, 'add_food_portion', { ...scoop, amount: 35 })).replaces).toBe('my scoop: 30 g')
+
+    const half = { food_id: saved.food_id, amount: 0.5, unit: 'cup', weighs_g: 50 }
+    const weight = await call(c, 'set_volume_weight', half)
+    expect(weight).toMatchObject({ said: '0.5 cup weighs 50 g', a_cup_weighs: { before: null, after: '100 g' }, 'in_0.5_cup': { energy_kcal: 225 } })
+    expect((await call(c, 'set_volume_weight', { ...half, save_key: weight.save_key })).saved).toBe(true)
+    expect((await call(c, 'set_volume_weight', { ...half, weighs_g: 5000 })).error).toMatch(/No food weighs that/)
   })
 
   test('log_food says what is wrong with an item or a meal', async () => {

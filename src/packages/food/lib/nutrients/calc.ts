@@ -250,3 +250,7 @@ export function energyLooksInconsistent(n: NutrientMap): boolean {
   const diff = Math.abs(a - n.energy)
   return diff > 40 && diff > 0.25 * Math.max(a, n.energy)
 }
+
+/** kJ typed as kcal, or a pack's values typed as per 100 g: nothing has more than 900 kcal or 100 g protein in 100 g. */
+export const implausible = (n: Partial<Record<string, number>>): boolean =>
+  (n.energy ?? 0) > 900 || (n.protein ?? 0) > 100 || (n.fat ?? 0) > 100 || (n.carbohydrate ?? 0) > 100

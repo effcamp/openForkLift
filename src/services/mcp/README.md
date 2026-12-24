@@ -37,7 +37,7 @@ Other assistants take the same `command`, `args` and `env`. Restart it, and the 
 
 ## Tools
 
-Twenty-nine read-only tools, and ten that write:
+Twenty-nine read-only tools, and fourteen that write:
 
 | Tool | What it answers |
 |---|---|
@@ -70,6 +70,10 @@ Twenty-nine read-only tools, and ten that write:
 | `delete_food_entry` | *Writes.* Only with `confirm: true`; it answers what was deleted. |
 | `create_recipe` | *Writes.* A pasted ingredient list, or foods with amounts → a recipe with its nutrition per serving. Needs Nutrition at Change directly. |
 | `update_recipe` | *Writes.* Another name, number of servings, cooked weight or list of ingredients. Days it was logged on keep their values. |
+| `create_food` | *Writes.* A product the catalogue does not have, from its label, per 100 g or per serving. Every account on the server can see it. Needs Nutrition at Change directly. |
+| `correct_food` | *Writes.* "The fibre of this bread is wrong" → my own version of a catalogue food, with what that changes in recipes and saved meals. |
+| `add_food_portion` | *Writes.* "My scoop is 32 g" → a portion of my own to log by. |
+| `set_volume_weight` | *Writes.* "Half a cup of these beans is 87 g" → g, ml, cups and spoons all work for them. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
 | `list_problem_reports` | What did I report from inside the app that is still open? |
 | `get_problem_report` | One report: the note, the device, what happened before it and the screenshot ([PROBLEM_REPORTS.md](../../../docs/PROBLEM_REPORTS.md)). |
@@ -96,6 +100,11 @@ preview is refused, and one sent twice logs once.
 line of text the server matches as the app's recipe import does. `guessed` names every line matched from text or marked
 `estimated`, and `unplaced` every line without a food or an amount: with one of those there is no `save_key`, and the server
 refuses the save too. A recipe page is not fetched: the assistant passes on the ingredients. Nothing here deletes a recipe.
+
+The four tools that write foods (`own-food-tools.ts`) are two calls each too. `values_for` says how much food the numbers are
+for, and the server works out the values per 100. A preview lists what the label did not say (`unknown`), what does not add
+up (`check`), foods that look the same (`already_there`), who will see it (`who_sees_it`) and, for a food that is in use, the
+recipes and saved meals before and after. Values no food can have are refused. Nothing here deletes a food.
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
 easiest way for a coach to give wrong advice. `get_routine` reports what the routine *stores*.

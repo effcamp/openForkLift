@@ -25,7 +25,7 @@ const LET_THROUGH = {
   'POST /api/oauth/register': 'anonymous, off unless OAUTH_REGISTRATION=on; a client can do nothing until the owner approves it',
   'POST /api/oauth/token': 'the code and its verifier, or the refresh token, in the body are the credential',
   'POST /api/oauth/revoke': 'the token in the body is the credential',
-  ...Object.fromEntries(['tokenData.put', 'tokenFood.log', 'tokenFood.match', 'tokenFood.remove', 'tokenFood.update', 'tokenFood.writeRecipe']
+  ...Object.fromEntries(['tokenData.put', 'tokenFood.log', 'tokenFood.match', 'tokenFood.remove', 'tokenFood.update', 'tokenFood.writeFood', 'tokenFood.writeRecipe']
     .map(name => [`POST /api/trpc/${name}`, 'only a scoped token in the Authorization header is read']))
 };
 

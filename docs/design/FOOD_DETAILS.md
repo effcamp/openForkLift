@@ -27,6 +27,9 @@ one's own** (`foods.copy_of`), and there is then still one food, with one set of
 What the form does not show (vitamins, further portions) stays, and so does the last digit of a number nobody touched
 (`bodyFromForm` in `lib/own-food.ts`). Its label can be photographed as for a new food.
 
+An assistant can correct a food too (`packages/food/modules/foods/write.ts`), after showing the values and the recipes and
+saved meals before and after. It gives only what changes; the rest stays, unless the values go from g to ml or back.
+
 ## What a cup of it weighs
 
 Grams and ml of a food convert only by its density, and most labels don't say it. So the person says it once: "125 ml weighs 88 g",

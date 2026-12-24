@@ -21,7 +21,7 @@ Each category is **Off**, **See** or **Change directly**:
 | Body weight | weigh-ins, goal weight, weekly rate. What a scale measured with a weigh-in (body fat, water, muscle) comes with it only when Body measurements is allowed as well | Change directly |
 | Body measurements | check-ins, your own fields, and the single tries of a guided round | Change directly |
 | Notes | day notes, standing exercise notes | See |
-| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (diary entries, and creating and changing recipes) |
+| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (diary entries, recipes and foods, as below) |
 | Problem reports and app usage | what you reported from the app, screenshots included ([PROBLEM_REPORTS.md](PROBLEM_REPORTS.md)), and how often its screens and buttons are used ([USAGE_STATS.md](USAGE_STATS.md)) | Change directly (closing one) |
 | Health data | everything the phone sent from Health Connect ([HEALTH_DATA.md](HEALTH_DATA.md)) but cycle tracking, with its history: heart rate, sleep, steps, energy, workouts, weight and body measurements, blood pressure and glucose, food and notes from other apps | See |
 | Cycle tracking | what the phone sent about your cycle: periods, flow, ovulation tests, cervical mucus, basal temperature, sexual activity | See |
@@ -34,9 +34,11 @@ Nutrition is not in the profile document: it has its own procedures (below). Wha
 to the other categories too: the day's note comes only with Notes, the weight goal, pace and trend behind
 the check-in only with Body weight, the lifts beside it only with Workouts. Your sex, age and height are in none of these (a height that another app wrote is in Health data).
 
-**What Nutrition at Change directly covers.** It logs, changes and deletes diary entries, and creates and changes
-recipes. It never deletes a recipe and never touches foods, targets, check-ins or supplements: those stay in the app.
-Recipes came later than the diary (#576), and a token or connection that already had Change directly got them without being
+**What Nutrition at Change directly covers.** It logs, changes and deletes diary entries, creates and changes
+recipes, adds and corrects foods, and keeps your own portions and what a volume of a food weighs. It never deletes a
+recipe or a food, and never touches targets, check-ins or supplements: those stay in the app.
+A food it **adds** can be seen by every account on the server, as one added in the app; a **correction** of a catalogue
+food, a portion and a weight are yours alone. Recipes and foods came later than the diary (#576), and a token or connection that already had Change directly got them without being
 asked again. See stays read only. To take it back, end the token or connection in Settings and make one with See.
 
 Settings such as units, the week start and progression defaults ride along with any token that
@@ -77,6 +79,7 @@ Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
 | `tokenFood.update` | an entry's amount, or the meal or day it is in (Change directly) |
 | `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
 | `tokenFood.writeRecipe` | creates a recipe or, with its `id`, changes one (Change directly) |
+| `tokenFood.writeFood` | adds a food or corrects one, adds a portion of your own, or says what a volume of a food weighs (Change directly) |
 
 Health (`src/services/api/trpc/token-health.ts`), for a token that holds Health data or Cycle tracking: `tokenHealth.overview`,
 `.days`, `.day`, `.samples`, `.records`, and the file `GET /api/health-records/export`. What they take and answer, with
@@ -88,7 +91,7 @@ the usage counts with `tokenReports.usage` (`days`, 30 if left out).
 
 `tokenFood.log` with `dryRun` saves nothing and answers what it would log. With a `key`, a call sent
 again is done once. Each save counts as one write (below), however many foods it holds; a dry run
-is none. Targets, check-in decisions, foods and supplements are changed in the app only.
+is none. Targets, check-in decisions and supplements are changed in the app only.
 
 `tokenFood.writeRecipe` always goes in two steps. With `dryRun` it saves nothing and answers the recipe it
 would save, its `lines` and a `digest`. The save is the same call with that `digest` instead of `dryRun`, and
@@ -98,6 +101,19 @@ oats", matched to a food by the server's search as in the app's recipe import. A
 amount has a `problem`, there is no `digest` then, and a save is a `422 unplaced`. When changing a recipe,
 what is left out stays, `ingredients` replaces the whole list, and days it was logged on keep their values. No
 page is fetched from the internet: send the ingredients.
+
+`tokenFood.writeFood` goes in the same two steps, `dryRun` and then `digest`. `what` says which of three it is:
+
+- `food`: without `id` a new food (`name` and `values`), with `id` a correction. `values` holds the `nutrients` and the
+  `amount` and `unit` they are for, such as a serving of 30 g; the server works out the values per 100. What is left out of a
+  new food is unknown, never 0, and of a correction it stays; `null` makes a value unknown. Correcting a catalogue food makes your own version of
+  it ([FOOD_DETAILS.md](design/FOOD_DETAILS.md#correct-it)). A food you added is changed for everybody, and one that another account added is a `404`.
+- `portion`: `foodId`, `label`, `quantity` and `unit`. The same label again replaces the size.
+- `volume`: `foodId`, `amount`, `unit` and the `grams` that weighs.
+
+The answer has the food `before` the change, `used` (your recipes and saved meals with that food, before and after) and
+`checks` (values that don't add up, such as an energy that looks like kJ). Values no food has, more than 900 kcal or more
+than 100 g of fat, carbohydrate and protein in 100 g, are a `422 implausible`. Days that were logged keep their numbers.
 
 Without a tRPC client they are plain HTTP. The answer is in `result.data`; a refusal has its message
 in `error.message` and its code in `error.data.appCode`:
