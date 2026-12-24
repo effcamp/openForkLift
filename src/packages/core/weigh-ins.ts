@@ -22,6 +22,7 @@
 // Up to v0.71 the day was the record, and a reading's id was unique only within it. reading-ids.ts gives those their ids,
 // wherever such a day turns up (a save, a backup, a day written by a script).
 
+import { numberOf, textOf } from './any-value.ts'
 import type { BodyValues } from './body-values.ts'
 import type { ISODate, Millis, WeighInGone } from './model.ts'
 import { dailyValue, fixedIds, isFixed } from './reading-ids.ts'
@@ -108,8 +109,8 @@ export interface WeighInUndo {
 type Obj = Record<string, unknown>
 const list = <T>(v: readonly T[] | null | undefined): readonly T[] => (Array.isArray(v) ? (v as readonly T[]) : [])
 const isMap = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
-const num = (v: unknown): number => Number(v) || 0
-const round1 = (n: unknown): number => Math.round(Number(n) * 10) / 10
+const num = (v: unknown): number => numberOf(v) || 0
+const round1 = (n: unknown): number => Math.round(numberOf(n) * 10) / 10
 const round2 = (n: number): number => Math.round(n * 100) / 100
 const p2 = (n: number): string => String(n).padStart(2, '0')
 
@@ -164,9 +165,8 @@ function clockIn(r: Obj): string | null {
   return t > 0 && r.d !== undefined && dayOf(t) === r.d ? timeOf(t) : null
 }
 function cleanReading(r: unknown): Reading | null {
-  if (!isMap(r) || r.id == null || !(Number(r.w) > 0)) return null
-  // oxlint-disable-next-line typescript/no-base-to-string -- an id is a string or a number
-  const out: Reading = { ...r, id: String(r.id), at: clockIn(r), w: Number(r.w) }
+  if (!isMap(r) || r.id == null || !(numberOf(r.w) > 0)) return null
+  const out: Reading = { ...r, id: textOf(r.id), at: clockIn(r), w: numberOf(r.w) }
   if (out.t != null) out.t = num(out.t)
   return out
 }
@@ -231,7 +231,10 @@ export function daysFrom(
     const day = dayFrom(d, readings, mode)
     const old = before.get(d)
     const same =
-      old?.w === day.w && old.ins?.length === day.ins?.length && old.ins?.every((r, i) => r === day.ins?.[i]) === true
+      old?.w === day.w &&
+      Array.isArray(old.ins) &&
+      old.ins.length === day.ins?.length &&
+      old.ins.every((r, i) => r === day.ins?.[i])
     return same && old && old.t === day.t && old.src === day.src ? old : day
   })
   return days.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
@@ -265,7 +268,7 @@ function isBack(S: WeighInState, id: string): void {
     of the same weigh-in. Of that the typed weight counts, and what the scale said stays on it. */
 function sameOf(had: readonly StoredReading[], r: Reading, unit: unknown): StoredReading | undefined {
   const isTyped = (x: StoredReading): boolean => !x.src && !!r.at && clockIn(x) === r.at
-  const same = had.find(x => String(x.id) === r.id || (!r.src && isTyped(x)))
+  const same = had.find(x => textOf(x.id) === r.id || (!r.src && isTyped(x)))
   const own = r.src ? null : measured(r, unit)
   if (same || !own) return same
   return had.find(x => {
@@ -302,7 +305,7 @@ export function addWeighIn(
   }
   const had = storedOn(S, d)
   const same = sameOf(had, r, S.unit)
-  const next = same ? { ...same, ...r, id: String(same.id) } : r
+  const next = same ? { ...same, ...r, id: textOf(same.id) } : r
   if (same && !src) {
     delete next.src
     delete next.sid
@@ -340,7 +343,7 @@ export const sameWeighIn = (a: Seen, b: Seen): boolean =>
 /** Whether a weigh-in like this was deleted here, whichever copy of it. */
 export const wasRemoved = (S: WeighInState | null | undefined, w: Seen): boolean =>
   Object.values(S?.weighInsGone ?? {}).some(
-    g => !!g && isInstant(g.t) && Number(g.kg) > 0 && sameWeighIn({ t: g.t, kg: Number(g.kg) }, w)
+    g => !!g && isInstant(g.t) && numberOf(g.kg) > 0 && sameWeighIn({ t: g.t, kg: numberOf(g.kg) }, w)
   )
 
 /**
@@ -355,7 +358,7 @@ export function removeWeighIn(
   mode: string = dailyModeOf(S)
 ): WeighInUndo | null {
   const had = storedOn(S, d)
-  const it = had.find(r => String(r.id) === String(id))
+  const it = had.find(r => textOf(r.id) === String(id))
   const reading = cleanReading(it)
   if (!S || !it || !reading) return null
   putDays(S, new Map([[d, had.filter(r => r !== it)]]), mode)
@@ -371,7 +374,7 @@ export function restoreWeighIn(
 ): boolean {
   if (!undo?.reading) return false
   const had = storedOn(S, undo.d)
-  if (had.some(r => String(r.id) === undo.reading.id)) return false
+  if (had.some(r => textOf(r.id) === undo.reading.id)) return false
   putDays(S, new Map([[undo.d, [...had, undo.reading]]]), mode)
   isBack(S, undo.reading.id)
   return true
@@ -390,7 +393,7 @@ export function editWeighIn(
   mode: string = dailyModeOf(S)
 ): { d: ISODate; id: string } | null {
   const had = storedOn(S, d)
-  const it = had.find(r => String(r.id) === String(id))
+  const it = had.find(r => textOf(r.id) === String(id))
   const old = cleanReading(it)
   if (!S || !it || !old) return null
   const seen = old.src || old.seen ? measured({ ...old, d }, S.unit) : null

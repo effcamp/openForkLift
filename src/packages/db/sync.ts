@@ -20,6 +20,7 @@
 import { randomBytes } from 'node:crypto'
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
+import { numberOf } from '@forklift/core/any-value'
 import { correctDay } from '@forklift/core/reading-ids'
 import { dailyModeOf } from '@forklift/core/weigh-ins'
 import { hasPlace, inNewForm, liftColumns, listIds, namesIn, placeList, placedLists, splitProfile } from './records.ts'
@@ -293,7 +294,7 @@ export async function switchUnit(db: Db, to: Unit, convert: boolean, madeAt?: nu
       | { at?: number }
       | null
       | undefined
-    await set('unitSet', { at: Math.max(now, (Number(before?.at) || 0) + 1), convert })
+    await set('unitSet', { at: Math.max(now, (numberOf(before?.at) || 0) + 1), convert })
     // An app that switched by itself may not have converted all of it yet. With only the label to change, what is
     // still in the other unit comes over to this one first.
     const live = rows.filter(r => !r.deleted_at).toSorted((a, b) => Number(a.seq) - Number(b.seq))
@@ -673,12 +674,12 @@ export function withDayEdits(before: Record<string, unknown>, after: Record<stri
   const mode = dailyModeOf(after)
   const days = daysOf(after).map(day => {
     const old = was.get(day?.d)
-    if (!day || !Array.isArray(old?.ins) || !(Number(day.w) > 0)) return day
+    if (!day || !Array.isArray(old?.ins) || !(numberOf(day.w) > 0)) return day
     // With no readings at all it says the weight of the day, and nothing of what else was there.
     const isBare = day.ins === undefined && !(day as { id?: unknown }).id
     if (!isBare && (day.w === old.w || !same(day.ins, old.ins))) return day
     const ins = old.ins as Record<string, unknown>[]
-    return { ...day, ins: day.w === old.w ? ins : correctDay(ins, Number(day.w), { mode, t: at }) }
+    return { ...day, ins: day.w === old.w ? ins : correctDay(ins, numberOf(day.w), { mode, t: at }) }
   })
   return days.some((day, i) => day !== daysOf(after)[i]) ? { ...after, bodyweight: days } : after
 }

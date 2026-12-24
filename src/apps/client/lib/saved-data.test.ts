@@ -193,6 +193,21 @@ describe('checkProfile', () => {
     expect(checkProfile(s)).toEqual({ state: s, broken: [] })
   })
 
+  it('a weigh-in whose weight is no number and has no text is set aside, and the others stay', () => {
+    const fine = { id: '2026-01-01.a', d: '2026-01-01', w: 80, t: 1 }
+    // The first is one that the test below came to.
+    for (const w of [Object.create(null), JSON.parse('{"toString":1}')] as unknown[]) {
+      const { state, broken } = checkProfile({
+        bodyweight: [
+          { d: '12', w },
+          { d: '2026-01-01', w: 80, t: 1, ins: [fine] }
+        ]
+      })
+      expect(state.bodyweight).toEqual([expect.objectContaining({ d: '2026-01-01', w: 80, ins: [fine] })])
+      expect(broken).toMatchObject([{ key: 'weigh_in:12.0', lost: true, gone: true }])
+    }
+  })
+
   it('whatever it is given: it ends, changes nothing it was given, and what it answers fits', () => {
     const fields = [
       ...Object.keys(SYNCED).filter(field => isMany(SYNCED[field])),
@@ -202,7 +217,23 @@ describe('checkProfile', () => {
       'unit',
       'restSec'
     ]
-    const keys = ['id', 'd', 'entries', 'sets', 'ex', 'w', 'sides', 'L', 'R', 'ins', 'drops', '_ts', 'ids', 'x']
+    const keys = [
+      'id',
+      'd',
+      'entries',
+      'sets',
+      'ex',
+      'w',
+      'sides',
+      'L',
+      'R',
+      'ins',
+      'drops',
+      '_ts',
+      'ids',
+      'x',
+      'toString'
+    ]
     const json = fc.letrec(tie => ({
       v: fc.oneof(
         { maxDepth: 5 },

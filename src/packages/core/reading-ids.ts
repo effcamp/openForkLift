@@ -10,11 +10,12 @@
 //     same weigh-in, so both stay.
 //
 // A reading that says its own day (`d`) has its id already. A measurement keeps the name it had, now written in it.
+import { numberOf } from './any-value.ts'
 import type { ISODate } from './model.ts'
 
 type Obj = Record<string, unknown>
 const isMap = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
-const num = (v: unknown): number => Number(v) || 0
+const num = (v: unknown): number => numberOf(v) || 0
 const text = (v: unknown): string => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
 
 /** The one value of a day from its readings, in the order of the day: the first, the average or the last. */
@@ -23,14 +24,14 @@ export function dailyValue(
   mode: string = 'first'
 ): number | null {
   const rs = (Array.isArray(readings) ? (readings as readonly ({ w?: unknown } | null)[]) : []).filter(
-    r => Number(r?.w) > 0
+    r => numberOf(r?.w) > 0
   )
   const first = rs[0]
   const last = rs.at(-1)
   if (!first || !last) return null
-  if (mode === 'last') return Number(last.w)
-  if (mode === 'avg') return Math.round((rs.reduce((s, r) => s + Number(r?.w), 0) / rs.length) * 100) / 100
-  return Number(first.w)
+  if (mode === 'last') return numberOf(last.w)
+  if (mode === 'avg') return Math.round((rs.reduce((s, r) => s + numberOf(r?.w), 0) / rs.length) * 100) / 100
+  return numberOf(first.w)
 }
 
 /** Whether every reading of this day has its fixed id. */
@@ -65,7 +66,7 @@ export interface Fixed {
 function withDayEdit(day: Obj, readings: Obj[], mode: string): Obj[] {
   const stamps = [...readings.map(r => num(r.t)), ...(isMap(day.gone) ? Object.values(day.gone).map(num) : [])]
   const last = Math.max(0, ...stamps)
-  const [w, t] = [Number(day.w), num(day.t)]
+  const [w, t] = [numberOf(day.w), num(day.t)]
   if (t === last || !(w > 0)) return readings
   return correctDay(readings, w, { mode, t: Math.max(t, last + 1), src: day.src })
 }
@@ -76,7 +77,7 @@ export function correctDay(
   { mode, t, src }: { mode: string; t: number; src?: unknown }
 ): Obj[] {
   const inOrder = [...readings]
-    .filter(r => Number(r.w) > 0)
+    .filter(r => numberOf(r.w) > 0)
     .sort((a, b) => (text(a.at) < text(b.at) ? -1 : text(a.at) > text(b.at) ? 1 : num(a.t) - num(b.t)))
   const pick = mode === 'last' ? inOrder.at(-1) : inOrder[0]
   if (!pick || dailyValue(inOrder, mode) === w) return readings
@@ -121,7 +122,7 @@ function readIn({ name, day }: OldDay, mode: string, goneAt: ReadonlyMap<string,
   }
   const own = (day.ins as unknown[]).filter(isMap)
   // It says a weight and no reading, and none was deleted: that weight is one.
-  if (!own.length && !isMap(day.gone) && Number(day.w) > 0) {
+  if (!own.length && !isMap(day.gone) && numberOf(day.w) > 0) {
     const { ins: _, ...data } = day
     return [{ rid: ZERO, data, from: name, d }]
   }
@@ -160,7 +161,7 @@ export function fixReadings(days: readonly OldDay[], mode: string = 'first'): Fi
   const all = read.filter(r => !isLeft(r))
   // The '0's of one day that differ are weigh-ins of their own.
   const zeros = new Map<string, Set<string>>()
-  const says = (r: Read) => `${num(r.data.t)} ${Number(r.data.w)}`
+  const says = (r: Read) => `${num(r.data.t)} ${numberOf(r.data.w)}`
   for (const r of all) if (r.rid === ZERO) zeros.set(r.d, (zeros.get(r.d) ?? new Set()).add(says(r)))
   const nameOf = (r: Read): string => {
     // One that lost its id is not to be told from another any more: it goes by its place (saved-data.ts sets it aside).

@@ -23,6 +23,7 @@ import { editTime, listsOf } from './records.ts'
 import { persist } from './saving.ts'
 import { OTHER_VERSION, keepLost } from './set-aside.ts'
 import { type LocalExtras } from './types.ts'
+import { numberOf } from '@forklift/core/any-value'
 import { readDayNote } from '@forklift/core/day-notes'
 import { type State } from '@forklift/core/model'
 import { SYNCED, declared, isMany } from '@forklift/core/synced'
@@ -154,7 +155,7 @@ export function withRecords(S: State, records: Local[]): State {
   return asState(next)
 }
 const whenOf = (x: unknown) =>
-  isMap(x) && typeof x.d === 'string' ? x.d + String(Number(x.start ?? x.t) || 0).padStart(16, '0') : ''
+  isMap(x) && typeof x.d === 'string' ? x.d + String(numberOf(x.start ?? x.t) || 0).padStart(16, '0') : ''
 
 interface From {
   /** The copy is the account's own: of what both have, the later stands, where it says when that was, and a switch of the unit
@@ -174,7 +175,7 @@ interface From {
 function editedAt(S: State, { kind, id, data }: Local): number {
   const own = isMap(data) ? data._ts || (kind === 'weigh_in' || kind === 'measurement' ? data.t : 0) : 0
   const field = kind === 'programme' ? 'programmes:' + id : id
-  return Number(own || (isMap(S.edited) ? S.edited[field.replace(':', '.')] : 0)) || 0
+  return numberOf(own || (isMap(S.edited) ? S.edited[field.replace(':', '.')] : 0)) || 0
 }
 
 /** The workout that goes on, where two copies become one: the first's. Another one of the second is lost there. */
@@ -233,7 +234,7 @@ export function addTo(
   const named = onItsDay(inFixedIds(from), S)
   const copy = own ? { ...inUnitWith(named, S), exUnit: S.exUnit } : inUnitOf(named, { unit: S.unit })
   const { joined, news, back, differ, ...found } = compare(copy, S, r, { since, backup: !!backup })
-  const at = own ? onServer(Number(from._ts) || 0) : isOfNow(r, isNow) ? now : 0
+  const at = own ? onServer(numberOf(from._ts) || 0) : isOfNow(r, isNow) ? now : 0
   const here = recordsIn(S, NOTHING)
   const timeOf = (l: Local) => onServer(editedAt(from, l))
   /** When the account's version was edited. */
