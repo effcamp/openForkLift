@@ -97,7 +97,8 @@ Foods stored before that are put right once per database (`jobs/import/fix-servi
 stored are enough to do it. On the Canadian products it changes about 560 of 113,000 rows, and 71 end up other than a new import would have
 them (packs of "1 litre" or in fl oz, whose text is not stored); those are right with their next change at Open Food Facts.
 
-- **What was logged is not touched.** Entries, recipes and saved meals have copies of their own.
+- **What was logged is not touched.** Entries, recipes and saved meals have copies of their own. A recipe that is saved again keeps
+  the numbers it shows; to have a portion by the new size, take the food out, save, and add it again.
 - **A food in use keeps what its values are per** (`modules/foods/inUse.ts`), in the repair and in later imports: one that was logged, is
   in a recipe or a saved meal, or has a portion of somebody's own. Else "150 g" in a recipe would be of a food that takes no grams any more. Its
   portion is right then and its grams are only about right, as they were; *Correct it* puts one right.

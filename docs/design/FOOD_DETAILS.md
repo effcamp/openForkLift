@@ -38,11 +38,13 @@ read off a scale. After that g, ml, cups and spoons all work for that food.
   takes it along, and deleting the version gives it back.
 - **One rule** (`packages/core/food-volume.ts`): the app, the API and what assistants use all call it. What comes out under 0.02 or over 3 g per ml is refused as a
   slip. An answer goes before the catalogue's density: somebody weighed it.
-- **What was logged keeps its numbers**, as an entry has the density it was logged with. Recipes go by the answer there is now; when it is
+- **What was logged keeps its numbers**, as an entry has the density it was logged with. Undo after deleting one brings it back with them too. Recipes go by the answer there is now; when it is
   forgotten, they keep what they had.
 - **Without a connection** it waits on the phone (`store/useFoodWeights.ts`), counts at once, and is sent before what is measured by it.
   Answers that only the server has are not known after a restart without a connection.
 - A food whose values are per serving only is not asked about: it has neither grams nor ml to convert to.
+- Forgetting an answer without a connection, after logging a cup by it that still waits, makes the server refuse that cup. It is then listed
+  with what could not be saved.
 - **No estimate from a similar food.** It was looked at and left out: names don't match reliably (brands, French names, dry against
   cooked), and beans weighed dry would be off by a third without looking wrong.
 
