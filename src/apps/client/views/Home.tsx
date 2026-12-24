@@ -1,25 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
-import { useMeasurements, useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
-import { effectiveRoutineIds, lastBW } from '@forklift/core/history'
-import { fmtNum, fmtDate, todayISO, weekStartOf, DAYS, DAYN } from '@forklift/core/format'
+import { useRoutines, useWorkouts } from '../store/gym-records.ts'
+import { effectiveRoutineIds } from '@forklift/core/history'
+import { fmtDate, todayISO, weekStartOf, DAYS, DAYN } from '@forklift/core/format'
 import { t, tn, dateLocale } from '@forklift/core/i18n'
-import {
-  bwSheet,
-  goalSheet,
-  dayOverrideSheet,
-  calendarSheet,
-  bwDeltaColor,
-  weighInsSheet,
-  workoutDetailSheet
-} from '../sheets.tsx'
+import { dayOverrideSheet, calendarSheet, workoutDetailSheet } from '../sheets.tsx'
 import { startEasy, startOrPreview, startPickerSheet, startShort } from '../components/StartSheets.tsx'
 import { daySessionsStatus } from '../lib/day-sessions.ts'
 import { rememberPlanView } from '../lib/plan-view.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'
-import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
+import BodyWeightCard from '../components/BodyWeightCard.tsx'
 import CardHead from '../components/CardHead.tsx'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { queueOf, weekTally, pinState } from '@forklift/core/queue'
@@ -35,9 +27,6 @@ import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { useUI } from '../store/useUI.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
-import { weighInAt } from '@forklift/core/bodyweight'
-import { bodyFatBeside } from '../lib/body-fat.ts'
-import WeightRate from '../components/WeightRate.tsx'
 import { programmeChip } from '@forklift/core/programmes'
 import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
@@ -48,17 +37,8 @@ import DailyFormCard from '../components/DailyFormCard.tsx'
 import WalkCard from '../components/WalkCard.tsx'
 import UpdateCard from '../components/UpdateCard.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
-import { weightTrendPoints } from '../lib/weight-trend.ts'
 import type { Routine, State, Workout } from '@forklift/core/model'
 import { addDays, startOfWeek, weekdayOf } from '@forklift/core/time'
-
-/** One weigh-in (S.bodyweight). */
-interface WeighIn {
-  d: string
-  w: number
-  t?: number
-  ins?: unknown
-}
 
 const DONE_TAG = { color: 'var(--green)', background: 'color-mix(in srgb,var(--green) 16%,transparent)' }
 
@@ -137,7 +117,7 @@ export default function Home() {
             id: 'dailyform',
             node: on('health') && <DailyFormCard S={S} compact onOpen={() => void nav('/stats')} />
           },
-          { id: 'bodyweight', node: on('body') && <BodyWeightCard S={S} /> },
+          { id: 'bodyweight', node: on('body') && <BodyWeightCard S={S} from="home" /> },
           // Today's food from the diary, against the day's targets (components/FoodHome.tsx).
           { id: 'food', node: foodOnHome() && <FoodHome /> },
           // This week against the plan, and the month calendar of planned and trained days behind it.
@@ -622,124 +602,6 @@ function TodayTag({
       </span>
     )
   return null
-}
-
-function BodyWeightCard({ S }: { S: State }) {
-  const bw = lastBW(S)
-  const weighIns = useWeighIns()
-  const measurements = useMeasurements()
-  const prevBW = weighIns.length > 1 ? weighIns[weighIns.length - 2] : null
-  const delta = bw && prevBW ? (bw.w ?? 0) - (prevBW.w ?? 0) : null
-  const bwPoints = (weighIns as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ins: b.ins }))
-  const bwTrend = useMemo(() => weightTrendPoints(weighIns as WeighIn[]).slice(-30), [weighIns])
-  const fatPoints = bodyFatBeside(bwPoints, measurements, S.bodyComp)
-  return (
-    <div className="card">
-      {/* one trailing action, Log; the goal lives with the goal line and the weigh-ins below (P2) */}
-      <CardHead
-        icon="scale"
-        tint="var(--teal)"
-        title={t('Body weight')}
-        className="bw-head"
-        action={
-          <Button size="sm" icon="plus" onClick={() => bwSheet()}>
-            {t('Log')}
-          </Button>
-        }
-      />
-      {bw ? (
-        <>
-          <div className="row" style={{ gap: 8, alignItems: 'baseline' }}>
-            <div className="big">
-              {fmtNum(bw.w)}{' '}
-              <span className="muted" style={{ fontSize: 'var(--fs-callout)' }}>
-                {S.unit}
-              </span>
-            </div>
-            {/* only when it actually moved — an unchanged weight used to read as "− 0" */}
-            {!!delta && (
-              <span className="small row" style={{ gap: 2, fontWeight: 500, color: bwDeltaColor(delta, bw.w) }}>
-                <Icon name={delta > 0 ? 'arrowUp' : 'arrowDown'} style={{ fontSize: 'var(--fs-caption)' }} />
-                {fmtNum(Math.abs(delta))}
-              </span>
-            )}
-            <span className="dim small" style={{ marginInlineStart: 'auto' }}>
-              {fmtDate(bw.d, true)}
-            </span>
-          </div>
-          {S.targetW && <GoalLine S={S} w={bw.w ?? 0} />}
-          <div className="chart" style={{ marginTop: 8 }}>
-            <LineChart
-              points={bwPoints}
-              trend={bwTrend}
-              h={130}
-              unit={S.unit}
-              goal={S.targetW}
-              right={
-                fatPoints.length
-                  ? { points: fatPoints, color: 'var(--fat-line)', unit: '%', label: t('Body fat') }
-                  : null
-              }
-              ariaLabel={fatPoints.length ? t('Body weight and body fat') : t('Body weight')}
-            />
-          </div>
-          {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
-          <WeightRate S={S} />
-          {/* every weigh-in, week by week with its average (Discord 'Weight') */}
-          <div className="row between" style={{ marginTop: 4 }}>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon="target"
-              className="bw-goal"
-              style={S.targetW ? { color: 'var(--gold-ink)' } : undefined}
-              onClick={goalSheet}
-            >
-              {S.targetW ? fmtNum(S.targetW) : t('Goal')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              trailingIcon="chevronRight"
-              data-tour="home-weighins"
-              onClick={weighInsSheet}
-            >
-              {t('All weigh-ins')}
-            </Button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="muted small">{t('No weigh-ins yet. Log your weight to start the curve.')}</div>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon="target"
-            className="bw-goal"
-            style={{ marginTop: 6, ...(S.targetW ? { color: 'var(--gold-ink)' } : {}) }}
-            onClick={goalSheet}
-          >
-            {S.targetW ? fmtNum(S.targetW) : t('Goal')}
-          </Button>
-        </>
-      )}
-    </div>
-  )
-}
-
-function GoalLine({ S, w }: { S: State; w: number }) {
-  const goal = S.targetW ?? 0
-  return (
-    <div className="small row" style={{ color: 'var(--gold-ink)', marginTop: 4, gap: 5 }}>
-      <Icon name="target" style={{ fontSize: 'var(--fs-footnote)' }} />
-      <span>
-        {t('Goal')} {fmtNum(S.targetW)} {S.unit} ·{' '}
-        {Math.abs(goal - w) < 0.05
-          ? t('reached!')
-          : t(goal > w ? '{0} to gain' : '{0} to lose', fmtNum(Math.abs(goal - w)) + ' ' + S.unit)}
-      </span>
-    </div>
-  )
 }
 
 function WeekCard({ S }: { S: State }) {

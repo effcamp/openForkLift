@@ -21,7 +21,7 @@ import { isOn } from '@forklift/core/modules'
 import type { State, Workout } from '@forklift/core/model'
 import type { ReactNode } from 'react'
 import { ActivityCard } from './stats/ActivityCard.tsx'
-import { BodyWeightCard } from './stats/BodyWeightCard.tsx'
+import BodyWeightCard from '../components/BodyWeightCard.tsx'
 import { EffortCard } from './stats/EffortCard.tsx'
 import { ExerciseTimeCard } from './stats/ExerciseTimeCard.tsx'
 import { MusclesCard } from './stats/muscles/MusclesCard.tsx'
@@ -125,7 +125,6 @@ export default function Stats() {
   const logS = useStore(s => s.S)
   const S = countedS(logS)
   const measurements = useMeasurements()
-  const [range, setRange] = useState(90)
   const planFocus = usePlanFocus()
   const progress = useProgressPick()
   const effortOn = isOn(S, 'effort')
@@ -178,7 +177,7 @@ export default function Stats() {
                   <FoodWeightCard data={foodWeight} onOpen={() => void nav('/stats/food-weight')} />
                 ) : null
               },
-              { id: 'bodyweight', node: <BodyWeightCard S={S} range={range} setRange={setRange} /> },
+              { id: 'bodyweight', node: <BodyWeightCard S={S} from="stats" /> },
               { id: 'links', node: links }
             ]}
           />

@@ -134,9 +134,15 @@ weight*, which goes with body measurements as it always did; the masses there ne
 
 ## Over time
 
-*Stats → Body weight → Everything from your scale* (`/stats/scale`, `views/ScaleStats.tsx`): one value large with its trend, all
+*Body weight → Everything from your scale*, on Home and in Stats (`/stats/scale`, `views/ScaleStats.tsx`): one value large with its trend, all
 of them as a list, and what the weight is made of, for 1M, 3M, 1Y or All. The row is there only when a scale, or another one
 through Health Connect, gave something besides the weight. The rules are `packages/core/scale-course.ts`; nothing is stored for it.
+
+**The body weight card** (`components/BodyWeightCard.tsx`) is the same one on Home and in Stats, with one choice of days for both.
+It shows the last weight and the last body fat as measured, each with its day; the dots of the chart are those values and its line is
+their trend. This page shows the trend of each, so the two can differ by a little. On a day with several readings the card takes the
+body fat nearest that day's weigh-in, this page the one your *daily value* setting asks for. The card also counts body fat typed in Body measurements, which wins on its day (`lib/body-fat.ts`); this page has only what a scale
+gave. Body fat from after the last weigh-in is on the card with its date, but not yet in the chart, which ends with that weigh-in.
 
 **A scale measures two things: weight and resistance.** The rest is worked out from those and height, age and sex. For a
 made-up man of 175 cm, 75 kg, 35 years and 500 Ω, `TrisaBody` moves the body fat by −0.55 points for 1 kg less, and by +0.11

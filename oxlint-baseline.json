@@ -1683,9 +1683,6 @@
   "src/apps/client/views/stats/ActivityCard.tsx": {
    "typescript(no-non-null-assertion)": 1
   },
-  "src/apps/client/views/stats/BodyWeightCard.tsx": {
-   "react(purity)": 1
-  },
   "src/apps/client/views/stats/EffortCard.tsx": {
    "react(immutability)": 1,
    "react(memo-dependencies)": 1,

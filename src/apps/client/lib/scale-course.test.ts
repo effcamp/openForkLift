@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { hasScaleValues } from '@forklift/core/scale-course'
 import { hubName, saidBy, saidLines, scaleGlance, twoSources } from './scale-course.ts'
 
 const day = (body?: Record<string, number>) => ({
@@ -11,13 +12,15 @@ const day = (body?: Record<string, number>) => ({
   ]
 })
 
-it('the row in Stats has what there is, and is not there without a scale', () => {
+it('the row in Body measurements has what there is, and is not there without a scale', () => {
   expect(scaleGlance({})).toBeNull()
   expect(scaleGlance(day())).toBeNull()
   expect(scaleGlance(day({ fat: 21.34, muscle: 43.1 }))).toBe('Body fat 21.3 %, muscle 43.1 %')
   expect(scaleGlance(day({ fat: 21.34 }))).toBe('Body fat 21.3 %')
   expect(scaleGlance(day({ muscle: 43.1 }))).toBe('Muscle 43.1 %')
   expect(scaleGlance(day({ ohm: 500 }))).toBe('')
+  // The row of the body weight card is there by the same rule.
+  expect([{}, day(), day({ ohm: 500 })].map(hasScaleValues)).toEqual([false, false, true])
 })
 
 it('two sources: which one the latest is from, and from when on', () => {
