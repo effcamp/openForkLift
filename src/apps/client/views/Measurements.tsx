@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useMeasurements } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import DateField from '../components/DateField.tsx'
 import {
-  MEASUREMENT_FIELDS,
+  SHOWN_FIELDS,
+  isFieldOn,
+  isOwnField,
   MEASUREMENT_KEYS,
   emptyMeasurement,
   enabledMeasurementFields,
@@ -34,6 +37,7 @@ import {
   onePerDay,
   type MeasurementField
 } from '@forklift/core/measurements'
+import { moveRound, roundSpots } from '@forklift/core/measure-round'
 import { newReadingId } from '@forklift/core/weigh-ins'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '@forklift/core/format'
@@ -46,6 +50,7 @@ import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField }
 import { PageHeader } from '../components/PageHeader.tsx'
 import { confirmSheet } from '../sheets.tsx'
 import type { BodyCompRecord, State } from '@forklift/core/model'
+import './measure-round.css'
 
 /** A field's value as the form holds it, in display units; null for empty. */
 type FormValues = Record<string, number | null | undefined>
@@ -79,8 +84,8 @@ const shownValue = (entry: MeasurementEntry | null | undefined, field: Measureme
 function formFields(S: State, source: MeasurementEntry | null | undefined): MeasurementField[] {
   const fields = [...enabledMeasurementFields(S)]
   if (!source) return fields
-  for (const f of MEASUREMENT_FIELDS) {
-    if (source[f.key] != null && !fields.some(x => x.key === f.key)) fields.push(f)
+  for (const f of SHOWN_FIELDS) {
+    if (measurementValue(source, f.key) != null && !fields.some(x => x.key === f.key)) fields.push(f)
   }
   for (const o of source.other || []) {
     if (o.value != null && !fields.some(x => x.key === 'other:' + o.id)) {
@@ -123,11 +128,12 @@ function percentProblem(field: MeasurementField, value: number | null, shown: st
 
 function putReading(base: MeasurementEntry, field: MeasurementField, value: number | null, lengths: string) {
   if (field.custom) {
-    const item = base.other.find(o => o.id === field.key.slice(6))
-    if (item) {
-      item.value = fromMeasurementDisplay(value, lengths, field)
-      if (field.unit) item.unit = field.unit
-    }
+    const id = field.key.slice(6)
+    let item = base.other.find(o => o.id === id)
+    // One of the app's own (the flexed arms) before the profile has it.
+    if (!item) base.other.push((item = { id, name: field.label, value: null }))
+    item.value = fromMeasurementDisplay(value, lengths, field)
+    if (field.unit) item.unit = field.unit
   } else if (field.key === 'bodyFat') base.bodyFat = value
   else base[field.key] = value == null ? null : fromMeasurementDisplay(value, lengths, field)
 }
@@ -184,7 +190,10 @@ function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; clos
     if (typeof base === 'string') return toast(base)
     update(state => {
       state.measurements ??= []
-      if (sourceDate) state.measurements = state.measurements.filter(e => e.d !== sourceDate)
+      if (sourceDate) {
+        state.measurements = state.measurements.filter(e => e.d !== sourceDate)
+        moveRound(state, sourceDate, date)
+      }
       state.measurements.push(base)
     })
     close()
@@ -300,8 +309,20 @@ const removeCustom = (field: CustomMeasurement) =>
   })
 const switchKeys = (keys: readonly string[], on: boolean) =>
   update(state => {
+    // The flexed arms go with the relaxed ones until they are switched themselves: said here, so that they stay as they are.
+    for (const f of SHOWN_FIELDS) {
+      const id = f.key.slice(6)
+      if (!f.custom || state.customMeasurements?.some(c => c.id === id)) continue
+      if (keys.some(k => k === f.key || k === id.replace('Flexed', '')))
+        (state.customMeasurements ??= []).push({ id, name: f.label, enabled: isFieldOn(state, f.key) })
+    }
     const set = new Set(state.measurementEnabled ?? [])
     for (const k of keys) {
+      const own = state.customMeasurements?.find(c => 'other:' + c.id === k)
+      if (own) {
+        own.enabled = on
+        continue
+      }
       if (on) set.add(k)
       else set.delete(k)
     }
@@ -320,8 +341,8 @@ const setCustomUnit = (id: string, value: string) =>
   })
 const nameTaken = (S: State, clean: string, id: string | null) =>
   (S.customMeasurements ?? []).some(c => c.id !== id && c.name.toLowerCase() === clean.toLowerCase()) ||
-  MEASUREMENT_FIELDS.some(f => f.label.toLowerCase() === clean.toLowerCase())
-const groups = [...new Set(MEASUREMENT_FIELDS.map(f => f.group))]
+  SHOWN_FIELDS.some(f => f.label.toLowerCase() === clean.toLowerCase())
+const groups = [...new Set(SHOWN_FIELDS.map(f => f.group))]
 
 function ManageMeasurements({ close }: { close: () => void }) {
   const S = useStore(s => s.S)
@@ -384,29 +405,28 @@ function ManageMeasurements({ close }: { close: () => void }) {
         <Section title={t(group)} key={group} className="measure-options">
           {/* A pair is one switch for all of its keys: blood pressure and the pulse beside it (#313). */}
           {group === 'Health' && <BpSwitch S={S} />}
-          {MEASUREMENT_FIELDS.filter(f => f.group === group && !f.pair).map(field => (
+          {SHOWN_FIELDS.filter(f => f.group === group && !f.pair).map(field => (
             <div className="lrow" key={field.key}>
               <span className="lrow-m">
                 <span className="lrow-t">{t(field.label)}</span>
               </span>
-              <Switch
-                checked={(S.measurementEnabled ?? []).includes(field.key)}
-                onChange={(on: boolean) => switchKeys([field.key], on)}
-              />
+              <Switch checked={isFieldOn(S, field.key)} onChange={(on: boolean) => switchKeys([field.key], on)} />
             </div>
           ))}
           {group === 'Other' &&
-            (S.customMeasurements ?? []).map(field => (
-              <CustomFieldRow
-                key={field.id}
-                S={S}
-                field={field}
-                measurements={measurements}
-                renaming={renaming === field.id}
-                setRenaming={setRenaming}
-                rename={rename}
-              />
-            ))}
+            (S.customMeasurements ?? [])
+              .filter(field => !isOwnField(field.id))
+              .map(field => (
+                <CustomFieldRow
+                  key={field.id}
+                  S={S}
+                  field={field}
+                  measurements={measurements}
+                  renaming={renaming === field.id}
+                  setRenaming={setRenaming}
+                  rename={rename}
+                />
+              ))}
         </Section>
       ))}
       <div className="muted small" style={{ marginBottom: 12 }}>
@@ -561,7 +581,7 @@ const chartPoints = (points: { t: number; d: string; y: number | null }[] = []) 
 // What the chart can show: the fields switched on, any with a reading, and blood pressure as one.
 function chartFields(S: State): MeasurementField[] {
   const out = enabledMeasurementFields(S)
-  for (const field of MEASUREMENT_FIELDS) {
+  for (const field of SHOWN_FIELDS) {
     if (latestMeasurement(S, field.key) && !out.some(f => f.key === field.key)) out.push(field)
   }
   // Systolic and diastolic chart as one: blood pressure, both lines (#313). The pulse stays its own.
@@ -606,6 +626,7 @@ const removeEntry = (entry: MeasurementEntry) =>
     onConfirm: () => {
       update(state => {
         state.measurements = (state.measurements ?? []).filter(e => e.d !== entry.d)
+        moveRound(state, entry.d, null)
       })
       toast(t('Measurements deleted'))
     }
@@ -630,6 +651,8 @@ export default function Measurements() {
           <Icon name="gear" />
         </button>
       </PageHeader>
+
+      <RoundCard S={S} />
 
       <div className="card">
         <div className="row between" style={{ marginBottom: 10 }}>
@@ -703,6 +726,30 @@ export default function Measurements() {
       ) : (
         <div className="empty small">{t('No measurements yet')}</div>
       )}
+    </div>
+  )
+}
+
+/** The way into the guided round (views/MeasureRound.tsx), and back into the one of today that was left halfway. */
+function RoundCard({ S }: { S: State }) {
+  const nav = useNavigate()
+  const spots = roundSpots(S, todayISO())
+  const done = spots.filter(s => s.state === 'done').length
+  const open = spots.some(s => s.state === 'open')
+  return (
+    <div className="card measure-round-card">
+      <Icon name="ruler" />
+      <div>
+        <b>{t('Measure step by step')}</b>
+        <div className="small muted">
+          {spots.length
+            ? t('{0} of {1} spots measured today', done, spots.length)
+            : t('One spot at a time, with a picture of where the tape goes.')}
+        </div>
+      </div>
+      <Button size="sm" variant="primary" onClick={() => void nav('/measurements/round')}>
+        {open ? t('Go on') : spots.length ? t('Open') : t('Start')}
+      </Button>
     </div>
   )
 }

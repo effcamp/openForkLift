@@ -44,8 +44,8 @@ export const MEASUREMENT_FIELDS: readonly MeasurementField[] = [
   { key: 'waist', label: 'Waist', group: 'Torso' },
   { key: 'hips', label: 'Hips', group: 'Torso' },
   { key: 'abdomen', label: 'Abdomen', group: 'Torso', optional: true },
-  { key: 'upperArmLeft', label: 'Left upper arm', group: 'Arms' },
-  { key: 'upperArmRight', label: 'Right upper arm', group: 'Arms' },
+  { key: 'upperArmLeft', label: 'Left upper arm, relaxed', group: 'Arms' },
+  { key: 'upperArmRight', label: 'Right upper arm, relaxed', group: 'Arms' },
   { key: 'forearmLeft', label: 'Left forearm', group: 'Arms' },
   { key: 'forearmRight', label: 'Right forearm', group: 'Arms' },
   { key: 'wristLeft', label: 'Left wrist', group: 'Arms', optional: true },
@@ -79,6 +79,27 @@ export const MEASUREMENT_FIELDS: readonly MeasurementField[] = [
   },
   { key: 'pulse', label: 'Resting pulse', group: 'Health', kind: 'bpm', optional: true, pair: 'bp', csv: 'pulse_bpm' }
 ]
+
+// The flexed upper arms came later (#552). A version that does not know a built-in field drops it from every day at its next
+// save, but leaves the custom fields alone. So these are kept as custom fields with ids of their own, and shown as built-in ones.
+export const FLEXED_ARM_FIELDS: readonly MeasurementField[] = [
+  { key: 'other:upperArmFlexedLeft', label: 'Left upper arm, flexed', group: 'Arms', custom: true },
+  { key: 'other:upperArmFlexedRight', label: 'Right upper arm, flexed', group: 'Arms', custom: true }
+]
+const FLEXED = new Map(FLEXED_ARM_FIELDS.map(f => [f.key.slice(6), f]))
+/** Whether a custom field is one of the app's own (FLEXED_ARM_FIELDS): it is not renamed, deleted or given a unit. */
+export const isOwnField = (id: string): boolean => FLEXED.has(id)
+/** Whether the form asks for a built-in field. A flexed arm that nobody switched on or off goes with the relaxed one. */
+export function isFieldOn(state: MeasurementState, key: string): boolean {
+  const enabled = state.measurementEnabled ?? DEFAULT_MEASUREMENT_KEYS
+  if (!key.startsWith('other:')) return enabled.includes(key)
+  const said = state.customMeasurements?.find(c => c.id === key.slice(6))
+  return said ? said.enabled !== false : enabled.includes(key.replace('other:', '').replace('Flexed', ''))
+}
+/** The built-in fields and those kept as custom ones, in the order they are shown. */
+export const SHOWN_FIELDS: readonly MeasurementField[] = MEASUREMENT_FIELDS.flatMap(f =>
+  f.key === 'upperArmRight' ? [f, ...FLEXED_ARM_FIELDS] : [f]
+)
 
 export const MEASUREMENT_KEYS: readonly string[] = MEASUREMENT_FIELDS.map(f => f.key)
 const BUILTIN = new Map(MEASUREMENT_FIELDS.map(f => [f.key, f]))
@@ -245,6 +266,11 @@ export function normalizeMeasurementsState<S extends MeasurementState>(state: S)
       return { id, name: textOf(c.name).trim().slice(0, 60), enabled: c.enabled !== false, ...withUnit(c) }
     })
     .filter(c => c !== null)
+  // Once one of them has a reading the profile says what it is called, for the versions that know it as any custom field.
+  const others = Array.isArray(state.measurements) ? state.measurements.flatMap(e => e?.other ?? []) : []
+  for (const [id, f] of FLEXED)
+    if (!ids.has(id) && others.some(o => o?.id === id && o.value != null))
+      custom.push({ id, name: f.label, enabled: true })
   state.customMeasurements = custom
 
   const enabled: unknown[] = Array.isArray(state.measurementEnabled)
@@ -289,14 +315,13 @@ export function measurementValue(entry: MeasurementEntry | null | undefined, key
   return valid(row?.value, unitOf(row))
 }
 
-// Order comes from MEASUREMENT_FIELDS, not from measurementEnabled: that array is a set the
+// Order comes from SHOWN_FIELDS, not from measurementEnabled: that array is a set the
 // toggles append to, so reading it in stored order would move a field to the end of the logging
 // form the moment you switched it off and on again, interleaving the Torso/Arms/Legs groups.
 export function enabledMeasurementFields(state: MeasurementState): MeasurementField[] {
-  const enabled = new Set(state.measurementEnabled ?? DEFAULT_MEASUREMENT_KEYS)
-  const builtins = MEASUREMENT_FIELDS.filter(f => enabled.has(f.key))
+  const builtins = SHOWN_FIELDS.filter(f => isFieldOn(state, f.key))
   const custom = (state.customMeasurements ?? [])
-    .filter(c => c.enabled !== false)
+    .filter(c => c.enabled !== false && !isOwnField(c.id))
     .map(c => ({ key: 'other:' + c.id, label: c.name, group: 'Other', custom: true, ...withUnit(c) }))
   return [...builtins, ...custom]
 }

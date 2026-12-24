@@ -158,7 +158,7 @@ saves the weigh-in with all its values (Settings, *Your scale*; PLAN decision 25
 | Weigh-in before a workout | Prompt for weight when starting | `gym/lib/weigh-in-check.ts` | cut | Decided 2026-12-13: cut; openScale feeds weight. Removed in Wave 1 |
 | Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.tsx`, `views/Stats.tsx` | rewrite | Merge with nutrition's trend weight |
 | Trend weight, goal ETA | Smoothed trend over weigh-ins | `nut/src/lib/expenditure.ts`, `nut/src/app/(app)/stats` | keep | Drives the weekly check-in |
-| Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.ts`, `views/Measurements.tsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate |
+| Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.ts`, `views/Measurements.tsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate. New since: a guided round, one spot per screen (#552, docs/design/MEASURING.md) |
 | Body composition from the scale | Body fat, lean mass from Health Connect | `gym/components/HealthBodyCard.tsx` | rewrite | openScale → Health Connect → health-api (PLAN §Health Connect) |
 | Progress photos | Timeline, before/after slider, compare | `views/ProgressPhotos.jsx`, `lib/photo-compare.js` | cut | Decided 2026-12-13: cut, won't be used. Removed in Wave 1 |
 

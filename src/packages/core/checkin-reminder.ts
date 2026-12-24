@@ -14,7 +14,7 @@
 // for the coming weeks and requeued after every save (so logging drops a queued one); in a browser
 // signed in to a server, as a web push from the server's reminder tick, which needs the browser's
 // push switch (Settings → Notifications). Both read this rule.
-import { measurementValue, MEASUREMENT_FIELDS, BP_KEY, type MeasurementEntry } from './measurements.ts'
+import { measurementValue, SHOWN_FIELDS, BP_KEY, type MeasurementEntry } from './measurements.ts'
 import { workoutMediaOf, normalizeMediaRef } from './media-refs.ts'
 import { addDays, dayOf, daysBetween, instantAt, isDay } from './time.ts'
 import { textOf } from './text.ts'
@@ -188,16 +188,21 @@ export function checkinLabel(S: CheckinState, key: string, t: Translate = s => s
   if (key === 'weight') return t('Body weight')
   if (key === 'photos') return t('Progress photo')
   if (key === BP_KEY) return t('Blood pressure')
+  const f = SHOWN_FIELDS.find(x => x.key === key)
+  if (f) return t(f.label)
   if (key.startsWith('other:')) {
     const c = list(S?.customMeasurements).find(c => isMap(c) && c.id === key.slice(6))
     return (isMap(c) && typeof c.name === 'string' && c.name) || null
   }
-  const f = MEASUREMENT_FIELDS.find(x => x.key === key)
-  return f ? t(f.label) : null
+  return null
 }
 
+/** How many names the line says before it counts the rest: with a whole round due there are fourteen. */
+const NAMES_SAID = 4
 /** The line that says what is due: "Waist, Body weight, Progress photo." */
 export function checkinNames(S: CheckinState, keys: readonly string[], t: Translate = s => s): string {
   const names = keys.map(k => checkinLabel(S, k, t)).filter((n): n is string => !!n)
-  return names.length ? names.join(', ') + '.' : ''
+  if (!names.length) return ''
+  if (names.length <= NAMES_SAID + 1) return names.join(', ') + '.'
+  return `${names.slice(0, NAMES_SAID).join(', ')} ${t('and {0} more').replace('{0}', String(names.length - NAMES_SAID))}.`
 }

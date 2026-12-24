@@ -14,7 +14,7 @@ import { regionLevel } from '../lib/body-geometry-level.ts'
 // renders nothing but keeps its height, so nothing below it jumps on arrival.
 
 /** One view of the body: its viewBox and each region's SVG paths (lib/body-geometry.ts). */
-interface BodyView {
+export interface BodyView {
   vb: string
   p: Record<string, string[] | undefined>
   /** Heads that light up with a neighbour (lib/body-geometry.ts, regionLevel). */
@@ -25,7 +25,8 @@ type BodyPaths = Record<string, { front: BodyView; back: BodyView } | undefined>
 let CACHE: BodyPaths | null = null // shared across every mounted map
 let PENDING: Promise<BodyPaths> | null = null
 
-function useBodyPaths() {
+/** The body's shapes, null until they are loaded (components/TapeSpot.tsx draws with them too). */
+export function useBodyPaths() {
   const [paths, setPaths] = useState(CACHE)
   useEffect(() => {
     if (CACHE) return undefined

@@ -49,17 +49,19 @@ export function reminderKeys(S: State): string[] {
 const everyLabel = (d: number) =>
   d === 7 ? t('Every week') : d === 14 ? t('Every 2 weeks') : d === 28 ? t('Every 4 weeks') : t('Every {0} days', d)
 
+/** Changes the reminder. On the phones the notifications are queued right away, asking for permission once. */
+export function saveCheckinReminder(patch: ReminderPatch): void {
+  useStore.getState().update((s: State) => {
+    s.checkinReminder = { ...withReminder(s, patch), tz: zone() }
+  })
+  if (MOBILE) syncReminder({ ...useStore.getState().S }, !!patch.on).catch(() => {})
+}
+
 function CheckinReminder({ close }: { close: () => void }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const r = reminderOf(S)
-  const save = (patch: ReminderPatch) => {
-    update((s: State) => {
-      s.checkinReminder = { ...withReminder(s, patch), tz: zone() }
-    })
-    // On the phones the notifications are queued right away, asking for permission once.
-    if (MOBILE) syncReminder({ ...useStore.getState().S }, !!patch.on).catch(() => {})
-  }
+  const save = saveCheckinReminder
   const setEvery = (key: string, every: number) => {
     const items = { ...r.items }
     // oxlint-disable-next-line typescript/no-dynamic-delete -- the item map is keyed by what you track

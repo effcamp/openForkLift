@@ -57,6 +57,7 @@ Why a feature works the way it does.
 | [PANTRY](design/PANTRY.md) | What is at home: putting shopping away with the scanner, logging and cooking from it, and what "used up" keeps |
 | [FOOD_DETAILS](design/FOOD_DETAILS.md) | A food's own page: note, pictures (how big, where they are kept), and "Correct it", a version of one's own of a catalogue food |
 | [SCALE](design/SCALE.md) | Reading a body scale over Bluetooth: when it listens, what it shows and saves, openScale's history, and how to add a scale |
+| [MEASURING](design/MEASURING.md) | The guided round of body measurements: where the tape goes, two tries, and how an older app keeps the data |
 | [FOOD_SEARCH_SCRIPTS](design/FOOD_SEARCH_SCRIPTS.md) | Searching foods named in Chinese, and adding another script |
 | [EXERCISE_MUSCLES](design/EXERCISE_MUSCLES.md) | How the catalogue says what an exercise trains: patterns and muscle shares |
 | [APP_UPDATES](design/APP_UPDATES.md) | How the Android app updates itself, and when |
