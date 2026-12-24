@@ -197,7 +197,7 @@ describe('Settings — photos and videos', () => {
     expect(await media.get(HASH)).toMatchObject({ mime: 'image/jpeg', pending: true })
     expect(mocks.importBackup).toHaveBeenCalledTimes(1)
     expect(mocks.importBackup.mock.calls[0][0].customEx[0].media.hash).toBe(HASH)
-    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ merge: false, asked: mocks.conflict })   // the replace
+    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ merge: false, asked: mocks.conflict, unread: [] })   // the replace
   })
 
   // QA, v1.3.9: the import replaced a workout another device had synced meanwhile, unsaid.
@@ -217,9 +217,9 @@ describe('Settings — photos and videos', () => {
     expect(sheet.items.map(i => i.label)).toEqual(['Replace anyway', 'Merge them in', 'Cancel'])
     await act(async () => { await sheet.items[1].onClick() })
     expect(mocks.importBackup).toHaveBeenCalledTimes(1)
-    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ merge: true, asked: mocks.conflict })
+    expect(mocks.importBackup.mock.calls[0][1]).toEqual({ merge: true, asked: mocks.conflict, unread: [] })
     await act(async () => { await sheet.items[0].onClick() })
-    expect(mocks.importBackup.mock.calls[1][1]).toEqual({ merge: false, asked: mocks.conflict })
+    expect(mocks.importBackup.mock.calls[1][1]).toEqual({ merge: false, asked: mocks.conflict, unread: [] })
   })
 
   it('Reset, signed in: pushes, asks the server to sweep, and keeps only what a stash refers to', async () => {
