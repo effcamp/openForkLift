@@ -40,9 +40,13 @@ export default function WalkCard({ S }: { S: State }) {
   return (
     <div className="card" data-walk-card>
       <CardHead
-        icon="person"
+        icon="figureWalk"
         tint="var(--blue)"
-        eyebrow={t('From Health Connect')}
+        eyebrow={
+          waiting.length > 1
+            ? tn('From Health Connect · {0} more', 'From Health Connect · {0} more', waiting.length - 1)
+            : t('From Health Connect')
+        }
         title={activityName({ ...w, sport: 'walk' }, t) + ' · ' + t('{0} min', Math.round((w.end - w.start) / 60e3))}
         sub={
           <>
@@ -69,11 +73,6 @@ export default function WalkCard({ S }: { S: State }) {
           <Button size="sm" variant="ghost" className="dim" disabled={asking} onClick={() => void ask()}>
             {t('Show calories')}
           </Button>
-        )}
-        {waiting.length > 1 && (
-          <span className="small dim" style={{ marginInlineStart: 'auto', alignSelf: 'center' }}>
-            {tn('{0} more', '{0} more', waiting.length - 1)}
-          </span>
         )}
       </div>
     </div>

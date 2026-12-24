@@ -69,7 +69,7 @@ export const SPORT_LABEL: Record<Sport, string> = {
 }
 export const SPORT_ICON: Record<Sport, string> = {
   run: 'figureRun',
-  walk: 'person',
+  walk: 'figureWalk',
   ride: 'bike',
   swim: 'swim',
   hike: 'tree',

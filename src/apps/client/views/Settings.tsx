@@ -3453,7 +3453,7 @@ function ReadRows({
         iconTint="var(--blue)"
         title={t('Runs, rides and matches from other apps')}
         subtitle={t(
-          'Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume. A walk is only suggested on Home, for you to add or not.'
+          'Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume. Walks are only suggested, on Home.'
         )}
       >
         <Switch checked={!!h.readSport} disabled={busy} onChange={toggleRead('sport')} />

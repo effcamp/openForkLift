@@ -93,7 +93,7 @@ export const KIND_ICON: Record<string, string> = {
   run: 'figureRun',
   ride: 'bike',
   swim: 'swim',
-  walk: 'person',
+  walk: 'figureWalk',
   hike: 'tree',
   row: 'arm',
   elliptical: 'machine',
