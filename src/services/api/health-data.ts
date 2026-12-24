@@ -27,7 +27,14 @@ import {
 } from './health-days.ts'
 import type { HealthDay } from './health-days.ts'
 import { heartDay, heartDays, pickApp, restingOf } from './health-heart.ts'
-import { loggedSpans, type ZoneLimits } from '@forklift/core/heart-zones'
+import {
+  heartLine,
+  lineStep,
+  loggedSpans,
+  type HeartLine,
+  type HeartStep,
+  type ZoneLimits
+} from '@forklift/core/heart-zones'
 import {
   addDays,
   dayFrom,
@@ -387,6 +394,42 @@ function heartReads(read: ReturnType<typeof healthReads>) {
           workouts: { rows: workouts, order: await order('ExerciseSession', workouts) },
           logged: loggedSpans(S)
         })
+      })
+    },
+
+    /** For the app: the heart rate over a workout, from the first app that has any of it. */
+    async heartLine(who: HealthReader, span: HealthSpan): Promise<HeartLine & { app: string | null }> {
+      const step = lineStep(span.to - span.from)
+      return read(who, async sql => {
+        const apps = await mod.healthAppsIn(sql, who.user, 'HeartRate', span)
+        const order = await ranked(
+          sql,
+          who,
+          'HeartRate',
+          apps.map(origin => ({ origin }))
+        )
+        const { phones } = await mod.healthUploads(sql, who.user)
+        // A record that touches the stretch may still have no reading in it.
+        for (const origin of order.filter(a => apps.includes(a))) {
+          const rows: HeartStep[] = []
+          let from: number | null = span.from
+          while (from !== null) {
+            const page = await mod.healthSamples(sql, {
+              user: who.user,
+              type: 'HeartRate',
+              origin,
+              from,
+              to: span.to,
+              phones,
+              bucket: step,
+              limit: 1000
+            })
+            rows.push(...page.rows)
+            from = page.next
+          }
+          if (rows.length) return { app: origin, ...heartLine(step, rows) }
+        }
+        return { app: null, ...heartLine(step, []) }
       })
     }
   }

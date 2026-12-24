@@ -1,4 +1,4 @@
-/* health.heart, heartDays and heartDay over the real server.ts (docs/HEALTH_DATA.md, Heart rate zones): what the app's
+/* health.heart, heartDays, heartDay and heartLine over the real server.ts (docs/HEALTH_DATA.md, Heart rate zones): what the app's
    own pages get, one app for each day, lifting counted once, and that nobody but the owner's session gets anything.
    All data is made up. */
 import { test } from 'node:test';
@@ -51,7 +51,7 @@ async function startServer(t, records, profile = {}) {
   return h;
 }
 /** @type {[string, object | undefined][]} */
-const CALLS = [['heart', undefined], ['heartDays', { from: '2026-06-01', to: '2026-06-30', limits: LIMITS }], ['heartDay', { date: '2026-06-04' }]];
+const CALLS = [['heart', undefined], ['heartDays', { from: '2026-06-01', to: '2026-06-30', limits: LIMITS }], ['heartDay', { date: '2026-06-04' }], ['heartLine', { from: at(4, 12), to: at(4, 13) }]];
 const LIFT = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true }] };
 const workout = (start, end, over) => ({ id: 'w1', d: '2026-06-04', name: 'Push day', start, end, entries: [LIFT], ...over });
 
@@ -155,4 +155,36 @@ test('without readings there is nothing, not zeros; and what makes no sense is r
   assert.deepEqual([day.app, day.measured, day.lowest, day.minutes, day.start, day.end], [null, 0, null, [], at(4, 0), at(5, 0)]);
   for (const bad of [{ limits: [130, 110, 160] }, { limits: [1, 2, 3] }, { from: '2026-07-01' }, { from: '2020-01-01' }, { from: '0001-01-01', to: '0001-01-02' }])
     assert.equal((await h.ask('heartDays', { from: '2026-06-01', to: '2026-06-30', limits: LIMITS, ...bad })).status, 400, JSON.stringify(bad));
+});
+
+test('the line of a workout: one app’s readings by ten seconds, its gap left out, and nothing from outside it', async t => {
+  const start = at(4, 17), end = at(4, 18);
+  const every = (from, seconds, bpm, over) => rec('HeartRate', from, from + (seconds - 5) * 1000, { samples: Array.from({ length: seconds / 5 }, (_, i) => [from + i * 5000, bpm + i % 2]) }, over);
+  const h = await startServer(t, [
+    // Begun before the workout, and a hole of half an hour in it.
+    every(start - 10 * MIN, 1200, 100), every(start + 40 * MIN, 600, 150),
+    // The band has fewer days, so it says nothing here.
+    every(start, 600, 200, { origin: BAND }), beats(at(3, 12), 5, 90),
+  ]);
+  const line = (await h.ask('heartLine', { from: start, to: end })).body;
+  assert.deepEqual([line.app, line.step, line.at.length, line.at[0], line.at.at(-1)], [WATCH, 10000, 120, start, start + 50 * MIN - 10000]);
+  assert.deepEqual([...new Set(line.bpm)], [101, 151]);
+  assert.deepEqual([line.average, line.highest], [126, 151]);
+  assert.equal(line.at.some(a => a >= start + 10 * MIN && a < start + 40 * MIN), false);
+  // An hour nobody measured has no line.
+  const only = (await h.ask('heartLine', { from: start - 60 * MIN, to: start - 50 * MIN })).body;
+  assert.deepEqual([only.app, only.at, only.average], [null, [], null]);
+  for (const bad of [{ from: end, to: start }, { from: start, to: start }, { from: start, to: start + 86400001 }, { from: '2026-06-04', to: end }])
+    assert.equal((await h.ask('heartLine', bad)).status, 400, JSON.stringify(bad));
+});
+
+test('a record that only spans the workout does not hide the app that measured it', async t => {
+  const h = await startServer(t, [
+    // Its two readings lie before and after, and it goes first with its many days.
+    rec('HeartRate', at(4, 16), at(4, 19), { samples: [[at(4, 16), 70], [at(4, 19), 70]] }),
+    ...[1, 2, 3].map(d => beats(at(d, 12), 5, 90)),
+    beats(at(4, 17), 30, 130, { origin: BAND }),
+  ]);
+  const line = (await h.ask('heartLine', { from: at(4, 17), to: at(4, 17, 30) })).body;
+  assert.deepEqual([line.app, line.at.length, line.average], [BAND, 30, 130]);
 });

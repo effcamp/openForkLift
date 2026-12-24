@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   countZones,
+  heartLine,
   heartPeriods,
   isLimits,
   limitsBetween,
+  lineStep,
   loggedSpans,
   noMinutes,
+  stepsOf,
+  workoutTimes,
   zoneAt,
   zonesFor,
   type HeartDay,
@@ -102,6 +106,34 @@ describe('the minutes', () => {
     const spans = [{ part: 'lifting' as const, start: at(17, 0) + 40_000, end: at(17, 2) + 40_000 }]
     const minutes = [minute(17, 0), minute(17, 1), minute(17, 2)]
     expect(countZones(minutes, [115, 115, 115], spans, LIMITS)).toMatchObject({ lifting: [2, 0, 0], rest: [1, 0, 0] })
+  })
+})
+
+describe('the line of a workout', () => {
+  it('has a point every ten seconds, and fewer the longer it was', () => {
+    const minutes = [1, 100, 101, 600, 1440]
+    expect(minutes.map(m => lineStep(m * 60_000) / 1000)).toEqual([10, 10, 20, 60, 300])
+  })
+  it('averages what was read in each step, and leaves a step without a reading out', () => {
+    const start = at(17)
+    const s = (sec: number, bpm: number): [number, number] => [start + sec * 1000, bpm]
+    const steps = stepsOf([s(0, 100), s(4, 101), s(9, 104), s(30, 150)], 10_000)
+    // Four readings, not the two steps, make the average.
+    expect(heartLine(10_000, steps)).toEqual({
+      step: 10_000,
+      at: [start, start + 30_000],
+      bpm: [102, 150],
+      average: 114,
+      highest: 150
+    })
+    expect(heartLine(10_000, [])).toEqual({ step: 10_000, at: [], bpm: [], average: null, highest: null })
+  })
+  it('begins where the workout did before it was paused', () => {
+    expect(workoutTimes({ start: at(17, 30), end: at(18), pausedMs: 30 * 60_000 })).toEqual({
+      start: at(17),
+      end: at(18)
+    })
+    for (const w of [null, {}, { start: at(17) }, { start: at(17), end: at(17) }]) expect(workoutTimes(w)).toBeNull()
   })
 })
 
