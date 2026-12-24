@@ -210,7 +210,7 @@ Nobody looks at the phone while pressing, so a press that may not be meant is no
 |---|---|---|
 | The tape has not moved by 2 cm since the last value | A second press on the same place, or for the spot before when the round has gone on | Take it off, or tap *Take 84.2 cm* |
 | At 0, or at the 2.2 cm of the hook | The button was held: that sets the tape to zero | |
-| Any, after the tape was set to zero while pulled out | Every number is too small from there on | Let it in all the way and zero it again, or tap *Its numbers are right* |
+| Any, after the tape was set to zero while pulled out | Every number is too small from there on | Let it in all the way and zero it again, or tap *It was all the way in* |
 | It measures straight | A length, not around you: without the hook's 2.2 cm | Hold M |
 | The very first thing heard on a connection | It may be an old press told again | Press again, or tap *Take* |
 | Under 10 or over 250 cm | As for a typed number | |
@@ -220,7 +220,9 @@ Nobody looks at the phone while pressing, so a press that may not be meant is no
   leads back to that spot with the tries before.
 - **Gone for less than 5 seconds**, the tape still counts as not moved when it is connected again. After that it may have been off.
 - **Set to zero while pulled out** is seen by the length going from more than 5 cm to 0 less than 1.5 seconds before the tape says it was
-  set. Let in by hand, it is at 0 for longer than that before the button was held long enough. It is remembered while the app is open.
+  set. Let in by hand, it is at 0 for longer than that before the button was held long enough. It is remembered while the app is open, also when the
+  button is pressed again at 0, since nothing tells whether the tape was let in before that. Less than 5 cm, or done while the tape was asleep, it can't be
+  seen, so the words of every zeroing say what to look for.
 - 2 cm, 5 seconds and 1.5 seconds are guesses to start from.
 
 ### When it looks, and when it stops

@@ -65,7 +65,10 @@ export function TapeDetails() {
 }
 
 const REFUSED: Record<Exclude<Refused, 'offset'>, (length: string) => string> = {
-  zero: () => t('The tape was set to zero. Nothing was taken.'),
+  zero: () =>
+    t(
+      'The tape was set to zero, so nothing was taken. If it was not all the way in, its numbers are too small now: let it in and set it to zero again.'
+    ),
   straight: () => t('Nothing was taken: the tape measures straight, not around you.'),
   range: length => t('{0} looks off, so it was not taken.', length),
   first: length => t('The tape was only just heard. Press its button again to take {0}.', length),
@@ -152,7 +155,7 @@ export function SpotTape({ unit }: { unit: 'cm' | 'in' }) {
       <output>{said()}</output>
       {offset && (
         <Button size="sm" variant="tinted" onClick={tapeIsRight}>
-          {t('Its numbers are right')}
+          {t('It was all the way in')}
         </Button>
       )}
       {live?.around && !refused && !offset && !isZero(live.cm) && hasMoved(taken, live.cm) && (

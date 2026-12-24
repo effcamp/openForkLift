@@ -49,7 +49,16 @@ import { useWakeLock } from '../lib/wakelock.ts'
 import { spotPlaceSheet } from '../sheets.tsx'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useStore } from '../store/useStore.ts'
-import { onTapePress, startTape, stopTape, tapeAgain, tapeStays, useTape, type Refused } from '../store/useTape.ts'
+import {
+  onTapePress,
+  startTape,
+  stopTape,
+  tapeAgain,
+  tapeGoesOn,
+  tapeStays,
+  useTape,
+  type Refused
+} from '../store/useTape.ts'
 import { useUI } from '../store/useUI.ts'
 import './measure-round.css'
 
@@ -396,7 +405,7 @@ function Spot({
   })
   const open = () => {
     opening.current = true
-    tapeAgain()
+    tapeGoesOn()
     setKept(false)
   }
 
@@ -464,6 +473,7 @@ function Spot({
           measureAgain={() => {
             setBefore(saved)
             setAgain(true)
+            tapeAgain()
             open()
           }}
           next={() => done(null)}

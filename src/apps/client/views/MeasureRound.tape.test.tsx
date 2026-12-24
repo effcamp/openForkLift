@@ -245,6 +245,19 @@ it('undone after “Measure again”, the value of before is still there', async
   expect([title(host), tries('neck')]).toEqual(['Neck', [38.4]])
 })
 
+it('“Measure once more” does not count the same place twice', async () => {
+  const host = await round()
+  await press(38.2)
+  await click(host, 'Once is enough')
+  await click(host, 'Back')
+  await press(38.2)
+  await click(host, 'Measure once more')
+  await press(38.2)
+  expect([title(host), tries('neck')]).toEqual(['Neck', [38.2]])
+  await measure(38.4)
+  expect([title(host), tries('neck')]).toEqual(['Chest', [38.2, 38.4]])
+})
+
 it('set to zero while pulled out, it gives no value until that is put right', async () => {
   const host = await round()
   let now = Date.now()
@@ -257,6 +270,13 @@ it('set to zero while pulled out, it gives no value until that is put right', as
   expect(host.textContent).toContain('while it was pulled out')
   await press(44.2)
   await press(47)
+  // the button once more, with the tape still out: it is as wrong as before
+  await shows(0)
+  await says({ is: 'press', cm: 0, around: true, sure: true })
+  now += 3000
+  await says({ is: 'press', cm: 0, around: true, sure: true })
+  await press(84)
+  expect(host.textContent).toContain('while it was pulled out')
   expect([title(host), tries('neck')]).toEqual(['Neck', undefined])
   // looked for anew, it is still wrong
   await click(host, 'Without the tape')
@@ -277,7 +297,7 @@ it('set to zero while pulled out, it gives no value until that is put right', as
   await says({ is: 'press', cm: 0, around: true, sure: true })
   await press(38.4)
   expect(tries('neck')).toEqual([38])
-  await click(host, 'Its numbers are right')
+  await click(host, 'It was all the way in')
   await press(38.4)
   expect(tries('neck')).toEqual([38, 38.4])
   time.mockRestore()

@@ -53,7 +53,7 @@ let round = 0
 let hooked = false
 /** When it was last connected; 0 while it is. */
 let goneAt = 0
-/** Its last length that was not zero, and when it left that. */
+/** Its last length that was not zero, since it was set to zero, and when it left that. */
 let before: number | null = null
 let zeroAt = 0
 /** The spot on the screen: takes the value, or says why not. */
@@ -78,6 +78,8 @@ export function tapeStays(): void {
 export function tapeAgain(): void {
   set({ taken: null, refused: null })
 }
+/** What was not taken is over, the last value stays. */
+export const tapeGoesOn = (): void => set({ refused: null })
 /** Its numbers are right after all. */
 export const tapeIsRight = (): void => set({ offset: false, refused: null })
 
@@ -103,7 +105,11 @@ export function takeRefused(): void {
 function pressed(p: TapePress): void {
   const why = whyNoValue(p, get())
   // Told again on a new connection, it says nothing of how the tape is now.
-  if (why === 'zero' && p.sure) set({ offset: zeroedOut(before, Date.now() - zeroAt) })
+  if (why === 'zero' && p.sure) {
+    // Zeroed wrongly it stays wrong when the button is pressed once more at 0: nobody can see whether it was let in.
+    if (before != null) set({ offset: zeroedOut(before, Date.now() - zeroAt) })
+    before = null
+  }
   if (!why) {
     take(p.cm)
     return
