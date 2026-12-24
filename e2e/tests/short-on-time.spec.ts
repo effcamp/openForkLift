@@ -25,7 +25,7 @@ test('a short workout is one hard set of each lift, and costs nothing', async ({
 
   // The start sheet has the switch; any workout picked then opens its quick version.
   await page.goto('/#/home')
-  await page.getByRole('button', { name: 'Choose a different workout' }).click()
+  await page.getByRole('button', { name: /Choose a different workout|Start (a|another) workout/ }).click()
   await page.getByRole('switch', { name: 'Short on time' }).click()
   await page.getByRole('dialog').getByText(name).click()
   const sheet = page.locator('[data-short-workout]')

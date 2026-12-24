@@ -88,7 +88,7 @@ import { t } from './i18n.ts'
 import { gymSplitView } from './gym-split.ts'
 import { queueNext, pinState, queueLiveOn, queueOf } from './queue.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.ts'
-import { addDays, isDay, noonOf, weekdayOf } from './time.ts'
+import { isDay, noonOf, weekdayOf } from './time.ts'
 
 // When a workout happened, as epoch ms: its own recorded start, else noon on its calendar day.
 // Noon rather than midnight because `new Date('2026-09-22')` parses as UTC midnight, which any
@@ -759,32 +759,6 @@ export const effectiveRoutineId = (S: State, iso: string, today?: string): strin
   effectiveRoutineIds(S, iso, today)[0] ?? null
 export const effectiveRoutine = (S: State, iso: string): Routine | null => effectiveRoutines(S, iso)[0] ?? null
 
-/**
- * The next day that actually has something to train, looking forward from `iso` (exclusive).
- *
- * Takes a date string rather than reading the clock so callers and tests agree on "today".
- * A routine with no exercises does not count: starting one lands you in an empty session, so
- * it is not an answer to "what is next" (the same guard TabBar applies before starting). On a
- * combined day, any one routine with exercises makes the day trainable.
- * Returns null when the whole week is rest.
- *
- * Return shape carries `routines` (the whole day) plus `routine` = `routines[0]` for the
- * "what's next" label.
- */
-export function nextTrainingDay(
-  S: State,
-  iso: string
-): { iso: string; weekday: number; routines: Routine[]; routine: Routine } | null {
-  for (let i = 1; i <= 7; i++) {
-    const nextIso = addDays(iso, i)
-    const routines = effectiveRoutines(S, nextIso)
-    const routine = routines.find(r => (r.ex || []).length) && routines[0]
-    if (routine) {
-      return { iso: nextIso, weekday: weekdayOf(nextIso), routines, routine }
-    }
-  }
-  return null
-}
 /**
  * Build the rows a planned exercise starts a session with: its work sets, preceded by however
  * many warm-up sets the routine asks for (`cfg.warmupSets`, 0 by default so an existing plan

@@ -27,7 +27,7 @@ test('an easy session leaves the top set to you, and the next targets alone', as
 
   const startEasy = async () => {
     await page.goto('/#/home')
-    await page.getByRole('button', { name: 'Choose a different workout' }).click()
+    await page.getByRole('button', { name: /Choose a different workout|Start (a|another) workout/ }).click()
     await page.getByRole('switch', { name: 'Easy session' }).click()
     await page.getByRole('dialog').getByText(name).click()
     const sheet = page.locator('[data-easy-workout]')

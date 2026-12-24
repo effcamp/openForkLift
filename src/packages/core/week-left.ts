@@ -5,8 +5,8 @@
 //    weekTally), planned minus done, so the two lines never disagree.
 //  - Rotation: a loop runs by order, not by weekday, so it has no week of its own. With a target
 //    set (Settings → Plan & schedule → Workouts per week, S.weekTarget, 1 to 7) it is that target
-//    minus this calendar week's workouts; with none, nothing is said (the loop's own progress row
-//    already shows where it stands).
+//    minus this calendar week's workouts; with none, nothing is said (Lift
+//    shows where the loop stands).
 //
 //  - Today's planned routine still open keeps at least one left: extra workouts earlier in the
 //    week can reach the planned count, but "All done this week" over a Friday whose Legs is

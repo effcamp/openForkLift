@@ -44,7 +44,7 @@ const mount = (over = {}) => {
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.includes(text))
 const tap = text => act(() => { button(text).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 const title = () => host.querySelector('.today-row .ttl').textContent
-const status = () => host.querySelector('.queue-status').textContent
+const nextUp = () => host.querySelector('.next-up-w').textContent
 const plan = () => useStore.getState().S.dayPlan
 
 describe('Home — rest today', () => {
@@ -53,7 +53,7 @@ describe('Home — rest today', () => {
     expect(title()).toBe('Squat A')
     tap('Rest today')
     expect(title()).toBe('Rest day')
-    expect(status()).toBe('Next: Squat A')
+    expect(nextUp()).toBe('Squat A')
     expect(plan()).toEqual({ [todayISO()]: 'rest' })
     expect(button('Rest today')).toBeFalsy()
     expect(useUI.getState().toastMsg).toBe('Rest day. Squat A stays up next.')
