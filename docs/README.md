@@ -55,7 +55,7 @@ Why a feature works the way it does.
 | [NUTRITION_TARGETS](design/NUTRITION_TARGETS.md) | How calorie and macro targets are worked out |
 | [FOOD_AND_WEIGHT](design/FOOD_AND_WEIGHT.md) | How the app tells whether the food log explains the scale |
 | [PANTRY](design/PANTRY.md) | What is at home: putting shopping away with the scanner, logging and cooking from it, and what "used up" keeps |
-| [FOOD_DETAILS](design/FOOD_DETAILS.md) | A food's own page: note, pictures (how big, where they are kept), and "Correct it", a version of one's own of a catalogue food |
+| [FOOD_DETAILS](design/FOOD_DETAILS.md) | A food's own page: note, names of one's own, pictures (how big, where they are kept), and "Correct it", a version of one's own of a catalogue food |
 | [SCALE](design/SCALE.md) | Reading a body scale over Bluetooth: when it listens, what it shows and saves, openScale's history, and how to add a scale |
 | [MEASURING](design/MEASURING.md) | The guided round of body measurements: where the tape goes, two tries, when a difference is a change and where the error figures come from, and how an older app keeps the data |
 | [FOOD_SEARCH_SCRIPTS](design/FOOD_SEARCH_SCRIPTS.md) | Searching foods named in Chinese, and adding another script |

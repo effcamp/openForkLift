@@ -36,6 +36,7 @@ const LISTS = [
   'contributedFoods',
   'pantry',
   'foodNotes',
+  'foodNames',
   'foodPictures',
   'supplementStack',
   'supplementIntakes'

@@ -16,11 +16,12 @@ import { shortNames } from '../lib/food-copy.ts'
 import { foodsCount, measureText } from '../lib/food-labels.ts'
 import { inPantryLike } from '../lib/food-pantry.ts'
 import { givenNames, listNames } from '../lib/food-name.ts'
-import { ALONE, useFavourites, useFoodPages, useSavedMeals } from '../lib/food-queries.ts'
+import { ALONE, useFavourites, useFoodPages, useSavedMeals, withNamed } from '../lib/food-queries.ts'
 import { mostOften, namedLike, tidySearches, usualFirst } from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
 import { useHeldOrder } from '../lib/use-held-order.ts'
 import { useSettled } from '../lib/use-settled.ts'
+import { useFoodNames } from '../store/useFoodNames.ts'
 import { logAgain, logNow, logSheet, recipeToLog, type LogInto } from './FoodLog.ts'
 import EmptyState from './EmptyState.tsx'
 import { MoreButton, mealActions, recipeActions } from './FoodLibraryMenu.tsx'
@@ -501,23 +502,29 @@ function AtHome({ foods, into, density }: { foods: Food[]; into: LogInto; densit
   )
 }
 
+/** The recipes and saved meals of these words. They are not in the catalogue's search: they are few, and found here by name. */
+function useSavedLike(words: string) {
+  const recipes = namedLike(useQuery(recipesQuery()).data ?? [], words)
+  const meals = namedLike(useSavedMeals().data ?? [], words)
+  return { recipes, meals }
+}
+
 function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
   const [byProtein, setByProtein] = useState(false)
   const words = q.trim()
-  // recipes and saved meals are not in the catalogue's search: they are few, and found here by name
-  const recipes = namedLike(useQuery(recipesQuery()).data ?? [], words)
-  const meals = namedLike(useSavedMeals().data ?? [], words)
+  const { recipes, meals } = useSavedLike(words)
   const ownNames = givenNames([...recipes, ...meals])
   const asked = useSettled(words, SEARCH_DELAY_MS)
   const { items, error, hasNextPage, isFetching, fetchNextPage } = useFoodPages(
     { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
     { enabled: !!asked }
   )
-  const atHome = inPantryLike(usePantry().home, words)
-  const others = items?.filter(f => !atHome.some(x => x.id === f.id))
+  const ownName = useFoodNames().names
+  const atHome = inPantryLike(usePantry().home, words, ownName)
+  const others = withNamed(items, ownName, words)?.filter(f => !atHome.some(x => x.id === f.id))
   const names = listNames(others ?? [])
   const busy = isFetching || asked !== words
-  const own = recipes.length + meals.length + atHome.length > 0
+  const own = recipes.length + meals.length + atHome.length + (others?.length ?? 0) > 0
   return (
     <>
       <div className="chips food-strip">

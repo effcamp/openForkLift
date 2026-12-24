@@ -199,7 +199,7 @@ preview writes with `dry_run`, save after the user agrees.
 | get_health_days, get_health_day, get_health_samples | Health data: See |
 | get_health_overview, get_health_records | Health data or Cycle tracking: See (each its own record types) |
 | log_workout | Workouts: Change directly |
-| log_food, update_food_entry, delete_food_entry, create_recipe, update_recipe, create_food, correct_food, add_food_portion, set_volume_weight | Nutrition: Change directly |
+| log_food, update_food_entry, delete_food_entry, create_recipe, update_recipe, create_food, correct_food, add_food_portion, set_volume_weight, name_food | Nutrition: Change directly |
 | create_routine, update_routine, delete_routine | Plans: Change directly |
 
 `log_food` saves only what it previewed: a first call answers the matched foods with a `save_key`, and
@@ -208,8 +208,8 @@ sent twice logs once. `create_recipe` and `update_recipe` work the same way. The
 whose food or amount is a guess (`guessed`) and each one without a food or an amount (`unplaced`), and a recipe with
 an unplaced line can't be saved. Recipes are deleted in the app only.
 
-`create_food`, `correct_food`, `add_food_portion` and `set_volume_weight` preview and save the same way. A food that
-`create_food` adds can be seen by every account on the server; the other three are the user's alone, but for a correction of
+`create_food`, `correct_food`, `add_food_portion`, `set_volume_weight` and `name_food` preview and save the same way. A food that
+`create_food` adds can be seen by every account on the server; the other four are the user's alone, but for a correction of
 a food they added themselves. Foods are deleted in the app only.
 
 `update_routine` with `expected_revision` and `delete_routine` (which needs it, and

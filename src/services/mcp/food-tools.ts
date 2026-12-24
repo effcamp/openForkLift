@@ -94,6 +94,7 @@ const foodView = (f: Food) => ({
   food_id: f.id,
   name: f.name,
   ...(f.brand ? { brand: f.brand } : {}),
+  ...(f.called ? { users_own_name: f.called } : {}),
   per: PER[f.basisUnit],
   ...named(f.nutrients, MACROS),
   ...portionsView(f.servings),
@@ -442,7 +443,7 @@ const LIBRARY_MAX = 30
 export const searchFoods = defineTool({
   name: 'search_foods',
   description:
-    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. Without `query` it answers the foods the user logged lately or put in a recipe (`last_logged` only on the logged ones) and everything they saved, and `in_pantry`: what they have at home, which says nothing about being eaten. Searches the user's server only, never the internet. For a meal described in words use match_meal, for a recipe's amounts get_recipe.",
+    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. `users_own_name` is what the user calls a food, when that is why it was found. Without `query` it answers the foods the user logged lately or put in a recipe (`last_logged` only on the logged ones) and everything they saved, and `in_pantry`: what they have at home, which says nothing about being eaten. Searches the user's server only, never the internet. For a meal described in words use match_meal, for a recipe's amounts get_recipe.",
   schema: {
     query: z.string().trim().min(1).max(120).optional().describe('The words to look for, such as "greek yogurt".'),
     mine: z.boolean().optional().describe('Only foods the user added themselves.'),
@@ -497,10 +498,22 @@ export const searchFoods = defineTool({
   }
 })
 
+/** Another food the user calls the same. */
+export const sameNameView = (f: { id: string; name: string; brand: string | null; called: string }) => ({
+  food_id: f.id,
+  name: f.brand ? `${f.name} (${f.brand})` : f.name,
+  called: f.called
+})
+/** That a line was matched by a name of the user's own, and what else it may have meant. */
+export const foundBy = (l: { called: string | null; sameName: Parameters<typeof sameNameView>[0][] }) =>
+  l.called === null
+    ? {}
+    : { users_own_name: l.called, ...(l.sameName.length ? { also_called_so: l.sameName.map(sameNameView) } : {}) }
+
 export const matchMeal = defineTool({
   name: 'match_meal',
   description:
-    'Read a meal in words ("2 eggs, a banana and 200 g skyr") into foods of the user\'s catalogue with their amounts. Logs nothing. Each line is the best match of a plain text search, so check it against what the user said: `food` is null when nothing fits, and `amount` is null when the line gave none or the food cannot be counted that way.',
+    'Read a meal in words ("2 eggs, a banana and 200 g skyr") into foods of the user\'s catalogue with their amounts. Logs nothing. Each line is the best match of a plain text search, so check it against what the user said. A name of the user\'s own for a food goes first (`users_own_name`); `also_called_so` lists other foods they call the same: ask which one they mean. `food` is null when nothing fits, and `amount` is null when the line gave none or the food cannot be counted that way.',
   schema: {
     text: z.string().trim().min(2).max(1000).describe('What was eaten, foods separated by commas, "and" or new lines.')
   },
@@ -508,6 +521,7 @@ export const matchMeal = defineTool({
     items: (await call('match', { text })).items.map(l => ({
       text: l.line,
       food: l.food && foodView(l.food),
+      ...foundBy(l),
       amount: l.amount,
       ...(l.amount === null ? {} : { unit: l.unit, portion: portion(l.amount, l.unit, l.food?.servings ?? []) })
     }))

@@ -11,6 +11,7 @@ import {
   mealGaps,
   nutritionTargets,
   pantryItems,
+  foodNames,
   foodNotes,
   foodPictures,
   recentSearches,
@@ -134,6 +135,7 @@ export async function exportUserData(db: Db, user: User) {
     savedMeals: await db.select().from(savedMeals).where(eq(savedMeals.userId, uid)),
     favouriteFoods: await db.select().from(favouriteFoods).where(eq(favouriteFoods.userId, uid)),
     foodNotes: await db.select().from(foodNotes).where(eq(foodNotes.userId, uid)),
+    foodNames: await db.select().from(foodNames).where(eq(foodNames.userId, uid)),
     // the files are in the media folder, and in the app's backup with photos (media/<hash>)
     foodPictures: await db.select().from(foodPictures).where(eq(foodPictures.userId, uid)).orderBy(foodPictures.createdAt),
     pantry: await db.select().from(pantryItems).where(eq(pantryItems.userId, uid)).orderBy(pantryItems.createdAt),

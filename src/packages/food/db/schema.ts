@@ -350,6 +350,20 @@ export const volumeWeights = nutrition.table(
   (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
 )
 
+/** A person's own names for a food, which they find it by ("chickpeas"); it keeps its real one (@forklift/core/food-names). */
+export const foodNames = nutrition.table(
+  'food_names',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** a food's id (catalogue or own): no foreign key, see foodCatalogue */
+    foodId: uuid('food_id').notNull(),
+    /** as they were written, in their order */
+    names: jsonb('names').$type<string[]>().notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
+)
+
 export const recentSearches = nutrition.table(
   'recent_searches',
   {

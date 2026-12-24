@@ -24,6 +24,7 @@ import type {
   HistoryDay,
   Intake,
   MealGap,
+  FoodNames,
   FoodVolumeWeight,
   MyServing,
   NutrientMap,
@@ -141,6 +142,10 @@ export interface FoodOps {
   'volumeWeights.list': Op<undefined, { items: FoodVolumeWeight[] }>
   /** `density`: grams per ml by it; null once it is forgotten. */
   'volumeWeights.set': Op<Parsed<'volumeWeightInput'>, { density: number | null }>
+
+  /** What this person calls foods besides their real names: search finds a food by them, for them alone. */
+  'foodNames.list': Op<undefined, { items: FoodNames[] }>
+  'foodNames.set': Op<Parsed<'foodNamesInput'>, { names: string[] }>
 
   'recipes.list': Op<undefined, { items: Recipe[] }>
   'recipes.get': Op<Parsed<'recipeIdInput'>, { recipe: Recipe }>

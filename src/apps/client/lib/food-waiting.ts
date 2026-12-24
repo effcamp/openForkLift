@@ -1,5 +1,5 @@
 // Whose the food is that waits on this device for a connection: diary entries (food-outbox.ts), the pantry
-// (food-pantry.ts), notes and pictures (food-details.ts), what a cup of a food weighs (food-weights.ts). Each account keeps its own lists, by server and account, so
+// (food-pantry.ts), notes and pictures (food-details.ts), what a cup of a food weighs (food-weights.ts) and what it is called (food-names.ts). Each account keeps its own lists, by server and account, so
 // what was logged as one is never sent as another. The profile's store says who that is (store/profile/session.ts); the
 // food stores send only while someone is signed in, and take up the other lists when it changes.
 //
@@ -12,12 +12,13 @@ const KEYS = {
   pantry: 'forklift_food_pantry',
   details: 'forklift_food_details',
   weights: 'forklift_food_weights',
+  names: 'forklift_food_names',
   /** What the server refused, until the person has seen it. It waits for nobody, so it is not counted. */
   refused: 'forklift_food_refused'
 }
 export type FoodList = keyof typeof KEYS
 const LISTS = Object.keys(KEYS) as FoodList[]
-const SENT: FoodList[] = ['weights', 'outbox', 'pantry', 'details']
+const SENT: FoodList[] = ['weights', 'outbox', 'pantry', 'details', 'names']
 
 /** Nobody signed in: what a guest writes down, until a sign-in says what becomes of it (guestsFood). */
 export const GUEST = '|'
@@ -202,14 +203,15 @@ export function guestsFood(add: boolean, uid: string): number {
 /** Sends what waits, and is through when it has been tried. The stores come only when there is something to send. */
 export async function sendFood(): Promise<void> {
   if (!foodTurn() || !useFoodWaiting.getState().count) return
-  const [weights, food, pantry, details] = await Promise.all([
+  const [weights, food, pantry, details, names] = await Promise.all([
     import('../store/useFoodWeights.ts'),
     import('../store/useFood.ts'),
     import('../store/usePantry.ts'),
-    import('../store/useFoodDetails.ts')
+    import('../store/useFoodDetails.ts'),
+    import('../store/useFoodNames.ts')
   ])
   await weights.flushWeights() // the diary's entries are measured by them
-  await Promise.all([food.flushOutbox(), pantry.flushPantry(), details.flushDetails()])
+  await Promise.all([food.flushOutbox(), pantry.flushPantry(), details.flushDetails(), names.flushNames()])
 }
 
 /** Tests: signed in as someone, with nothing waiting. */

@@ -10,6 +10,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { queryClient, trpc } from './query.ts'
 import { trpcClient, type AppRouterInputs } from './trpc.ts'
+import { calledLike, type Names } from './food-names.ts'
 import { keptDay } from './food-days.ts'
 import type {
   CheckInRow,
@@ -222,7 +223,7 @@ const changing = async <T>(call: Promise<T>): Promise<T> => {
   return r
 }
 /** A food as a list on this phone has it: enough to show it without a connection. */
-function listed(id: string): Food | undefined {
+export function listed(id: string): Food | undefined {
   const { recent, frequent, search } = food.foods
   const lists = [recent, frequent, search, food.favourites.list]
   for (const q of lists.flatMap(l => queryClient.getQueryCache().findAll(l.pathFilter()))) {
@@ -231,6 +232,18 @@ function listed(id: string): Food | undefined {
     if (f) return f
   }
   return queryClient.getQueryData(food.pantry.list.queryKey())?.items.find(i => i.food?.id === id)?.food ?? undefined
+}
+/**
+ * What a search found, after the foods on this phone that go by a name of one's own in it: the server finds those too,
+ * once it has the name and there is a connection. Nothing yet (undefined) stays that, unless there is one.
+ */
+export function withNamed(found: Food[] | undefined, names: Names, q: string): Food[] | undefined {
+  const here = calledLike(
+    [...names.keys()].flatMap(id => (found?.some(f => f.id === id && f.called) ? [] : (listed(id) ?? []))),
+    names,
+    q
+  )
+  return here.length ? [...here, ...(found ?? []).filter(f => !here.some(h => h.id === f.id))] : found
 }
 /** A food's own page: from the list it was tapped in, and asked again. */
 export const foodQuery = (id: string) =>
@@ -259,6 +272,7 @@ const placesChanged = () =>
     food.foods.details.pathFilter(),
     food.servings.pathFilter(),
     food.volumeWeights.pathFilter(),
+    food.foodNames.pathFilter(),
     food.savedMeals.pathFilter(),
     food.diary.day.pathFilter(),
     food.recipes.get.pathFilter()

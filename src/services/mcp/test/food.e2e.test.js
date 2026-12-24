@@ -239,7 +239,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const reader = await connect({ nutrition: 'view' })
     const c = await connect({ nutrition: 'apply' })
     const names = (await c.listTools()).tools.filter(t => !t.annotations.readOnlyHint).map(t => t.name).sort()
-    expect(names).toEqual(['add_food_portion', 'correct_food', 'create_food', 'create_recipe', 'delete_food_entry', 'log_food', 'set_volume_weight', 'update_food_entry', 'update_recipe'])
+    expect(names).toEqual(['add_food_portion', 'correct_food', 'create_food', 'create_recipe', 'delete_food_entry', 'log_food', 'name_food', 'set_volume_weight', 'update_food_entry', 'update_recipe'])
     const date = addDays(DAY, -3)
     const day = () => call(reader, 'get_food_day', { date })
     const meal = {
@@ -407,6 +407,53 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(weight).toMatchObject({ said: '0.5 cup weighs 50 g', a_cup_weighs: { before: null, after: '100 g' }, 'in_0.5_cup': { energy_kcal: 225 } })
     expect((await call(c, 'set_volume_weight', { ...half, save_key: weight.save_key })).saved).toBe(true)
     expect((await call(c, 'set_volume_weight', { ...half, weighs_g: 5000 })).error).toMatch(/No food weighs that/)
+  })
+
+  test('name_food gives a food a name of the user\'s own, which finds it everywhere', async () => {
+    const reader = await connect({ nutrition: 'view' })
+    const c = await connect({ nutrition: 'apply' })
+    const add = async (name, brand) => (await food('foods.create', { name, brand, category: null, barcode: null, basisUnit: 'g', packageQuantity: null, nutrients: { energy: 120 }, servings: [] })).food.id
+    const can = await add('Pois chiches', 'Conserves Co')
+    const flour = await add('Farine de pois', null)
+    const find = async query => (await call(reader, 'search_foods', { query })).foods.map(f => [f.food_id, f.users_own_name])
+    expect(await find('garbanzos')).toEqual([])
+
+    const name = { food_id: can, add: ['Garbanzos', 'mac and beans'] }
+    const preview = await call(c, 'name_food', name)
+    expect(preview).toMatchObject({ saved: false, food: 'Pois chiches (Conserves Co)', called: { before: [], after: ['Garbanzos', 'mac and beans'] }, who_sees_it: 'Only this user.' })
+    expect(preview).not.toHaveProperty('also_called_so')
+    expect(await find('garbanzos')).toEqual([])
+    expect((await call(c, 'name_food', { ...name, add: ['Garbanzo'], save_key: preview.save_key })).error).toMatch(/saved nothing/)
+    expect((await call(c, 'name_food', { ...name, save_key: preview.save_key })).saved).toBe(true)
+
+    // By that name, with the real one beside it.
+    expect(await find('GARBANZOS')).toEqual([[can, 'Garbanzos']])
+    expect((await call(reader, 'match_meal', { text: '200 g garbanzos and 100 g mac and beans' })).items).toMatchObject([
+      { food: { food_id: can, name: 'Pois chiches' }, users_own_name: 'Garbanzos', amount: 200 },
+      { food: { food_id: can }, users_own_name: 'mac and beans', amount: 100 }
+    ])
+    const recipe = { name: 'Stew', makes_servings: 1, ingredients: [{ text: '300 g garbanzos' }] }
+    expect((await call(c, 'create_recipe', recipe)).ingredients).toMatchObject([{ food_id: can, name: 'Pois chiches', users_own_name: 'Garbanzos', amount: 300 }])
+
+    // Two foods called the same: said when naming, and wherever a line had to choose.
+    const second = { food_id: flour, add: ['garbanzos'] }
+    const same = await call(c, 'name_food', second)
+    expect(same.also_called_so).toEqual([{ food_id: can, name: 'Pois chiches (Conserves Co)', called: 'Garbanzos' }])
+    await call(c, 'name_food', { ...second, save_key: same.save_key })
+    expect(new Set((await find('garbanzos')).map(([id]) => id))).toEqual(new Set([can, flour]))
+    expect((await call(reader, 'match_meal', { text: '200 g garbanzos' })).items[0].also_called_so).toHaveLength(1)
+    expect((await call(c, 'create_recipe', recipe)).guessed[0]).toMatch(/the user calls .* the same/)
+
+    // What cannot be, in words; and taken away again.
+    expect((await call(c, 'name_food', { food_id: can })).error).toMatch(/nothing to change/)
+    expect((await call(c, 'name_food', { food_id: can, add: ['garbanzos'] })).error).toMatch(/Nothing to change/)
+    expect((await call(c, 'name_food', { food_id: can, remove: ['Hummus'] })).error).toMatch(/no name "Hummus".*"Garbanzos"/)
+    expect((await call(c, 'name_food', { food_id: can, add: Array.from({ length: 7 }, (_, i) => `n${i}`) })).error).toMatch(/At most 8/)
+    const off = { food_id: can, remove: ['garbanzos', 'Mac and beans'] }
+    const none = await call(c, 'name_food', off)
+    expect(none.called.after).toEqual([])
+    await call(c, 'name_food', { ...off, save_key: none.save_key })
+    expect(await find('garbanzos')).toEqual([[flour, 'garbanzos']])
   })
 
   test('log_food says what is wrong with an item or a meal', async () => {

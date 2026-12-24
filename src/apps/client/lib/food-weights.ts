@@ -21,12 +21,6 @@ export interface WeightWrite {
 }
 export type Weights = ReadonlyMap<string, VolumeWeight>
 
-/** The last thing said of a food is what holds. */
-export const enqueue = (list: WeightWrite[], w: WeightWrite): WeightWrite[] => [
-  ...list.filter(x => x.foodId !== w.foodId),
-  w
-]
-
 export function withWaiting(items: readonly FoodVolumeWeight[], waiting: readonly WeightWrite[]): Weights {
   const by = new Map<string, VolumeWeight>(items.map(({ foodId, ...w }) => [foodId, w]))
   for (const { foodId, amount, unit, grams } of waiting)

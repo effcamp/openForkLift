@@ -1,4 +1,4 @@
-/* The tools that write foods: create_food, correct_food, add_food_portion and set_volume_weight. As log_food, each
+/* The tools that write foods: create_food, correct_food, add_food_portion, set_volume_weight and name_food. As log_food, each
    saves only what was previewed (preview.ts). Working out, refusing and comparing are the server's
    (src/packages/food/modules/foods/write.ts); this file names the values with their units and says in words what a
    save does, and to whom. A value nobody stated is listed under `unknown`, never a 0. Foods are deleted in the app only. */
@@ -7,14 +7,14 @@ import { kcalTyped } from '@forklift/core/food-prefs'
 import { VOLUME_UNITS } from '@forklift/core/water'
 import { defineTool } from './tool.ts'
 import type { FoodAnswers } from './api-client.ts'
-import { MACROS, call, named, total } from './food-tools.ts'
+import { MACROS, call, named, sameNameView, total } from './food-tools.ts'
 import { asPreviewed, digestIn, fail, saveKeyArg, saveKeyOf } from './preview.ts'
 
 type Written = FoodAnswers['writeFood']
 type Food = Written['food']
 type Input = Parameters<typeof call<'writeFood'>>[1] & object
 type What<K> = Input extends infer I ? (I extends { what: K } ? Omit<I, 'dryRun' | 'digest' | 'key'> : never) : never
-type Body = What<'food'> | What<'portion'> | What<'volume'>
+type Body = What<'food'> | What<'portion'> | What<'volume'> | What<'names'>
 
 /* ---------- what a label states ---------- */
 
@@ -377,4 +377,36 @@ export const setVolumeWeight = defineTool({
   }
 })
 
-export const OWN_FOOD_TOOLS = [createFood, correctFood, addFoodPortion, setVolumeWeight]
+const ownNames = (what: string) =>
+  z.array(z.string().trim().min(1).max(60)).max(8).optional().describe(`${what} One name each, without commas.`)
+export const nameFood = defineTool({
+  name: 'name_food',
+  description: `Give a food names of the user's own, or take them away: "chickpeas" for a can the catalogue only has as "Pois chiches". The food keeps its real name. The names are private to this user: search_foods, match_meal, the \`text\` lines of a recipe and the search in the app find the food by them, ahead of foods that only the catalogue calls so. ${HOW} \`called\` has all their names for it before and after, and \`also_called_so\` other foods with the same name: a line of text then takes the one the user eats more, so ask whether that is what they want. At most 8 names per food. Only for a name the user gave.`,
+  schema: {
+    food_id: foodArg(),
+    add: ownNames('Names to add.'),
+    remove: ownNames('Names of theirs to take away.'),
+    save_key: saveKeyArg()
+  },
+  handler: ({ food_id, add = [], remove = [], save_key }) => {
+    if (!add.length && !remove.length) throw fail('nothing to change: give names to add or to remove')
+    return previewOrSave(
+      'name_food',
+      { what: 'names', foodId: food_id, add, remove },
+      undefined,
+      save_key,
+      ({ food, names }) => ({
+        food: nameOf(food),
+        ...(names
+          ? {
+              called: { before: names.before, after: names.after },
+              ...(names.same.length ? { also_called_so: names.same.map(sameNameView) } : {})
+            }
+          : {}),
+        who_sees_it: 'Only this user.'
+      })
+    )
+  }
+})
+
+export const OWN_FOOD_TOOLS = [createFood, correctFood, addFoodPortion, setVolumeWeight, nameFood]

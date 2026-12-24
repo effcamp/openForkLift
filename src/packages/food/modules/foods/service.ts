@@ -3,7 +3,7 @@
 import { and, desc, eq, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { diaryEntries, favouriteFoods, foodBarcodes, foodNotes, foodPictures, foods, pantryItems, recentSearches, userServings, volumeWeights, type FoodSource } from '@/db/schema'
+import { diaryEntries, favouriteFoods, foodBarcodes, foodNames, foodNotes, foodPictures, foods, pantryItems, recentSearches, userServings, volumeWeights, type FoodSource } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@forklift/contract/food/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 import { energyLooksInconsistent, type Serving } from '@/lib/nutrients/calc'
@@ -15,9 +15,11 @@ import { ProviderError, type NormalizedFood } from '../sources/types'
 import { leaveRecipes } from '../recipes/ingredients'
 import { keepUnitsInUse } from './inUse'
 import { englishFor } from './terms'
+import { namedLike } from './names'
 import { dedupeKey, sameFoodKey, searchKey } from './text'
 import { corrected, foundLike, mealsWith, moveFood, portionsOf, standsFor } from './version'
 import type { contributionSchema, searchFoodsInput } from '@forklift/contract/food/schemas'
+import { CONNECTING, singular, type Called } from '@forklift/core/food-names'
 import { addDays } from '@forklift/core/time'
 import { clientToday } from '@/server/today'
 
@@ -175,7 +177,6 @@ export async function foodCategories(db: Db, userId: string) {
 }
 
 // Forms nobody means unless they type them: sorted after the plain food.
-const STOPWORDS = new Set(['of', 'the', 'and', 'with', 'a', 'an', 'de', 'di', 'da', 'do', 'du', 'des', 'del', 'della', 'dei', 'd', 'la', 'le', 'les', 'el', 'il', 'lo', 'et', 'e', 'y', 'con', 'avec', 'com', 'mit', 'und', 'der', 'die', 'das', 'von'])
 // Whole words (plural and -d forms too), so "pie" never hits "pieces".
 const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'leaves', 'bits', 'crumbs', 'meatless', 'giblets', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
 // Words that mark the everyday version of a food; more of them ranks higher (English and Swiss German).
@@ -185,14 +186,32 @@ const STAPLE = ['raw', 'whole(?![ -](?:wheat|grain|bird))', 'plain', 'breast', '
 const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], oats: ['whole grain'], haferflocken: ['whole grain'] }
 // USDA files some foods under a shelf: "Fish, salmon" and "Nuts, almonds" start with the second word
 const SHELF = 'fish|shellfish|crustaceans|mollusks|nuts|seeds|spices|beverages|oil'
-// "eggs" finds "Egg, whole", "potatoes" "Potato, baked"
-const singular = (w: string) => (w.endsWith('oes') && w.length > 5 ? w.slice(0, -2) : /[^su]s$/.test(w) && w.length > 3 ? w.slice(0, -1) : w)
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const permutations = (w: string[]): string[][] => (w.length < 2 ? [w] : w.flatMap((x, i) => permutations(w.toSpliced(i, 1)).map((rest) => [x, ...rest])))
 
-export async function searchFoods(db: Db, userId: string, input: SearchInput): Promise<{ items: Food[]; hasMore: boolean }> {
+/** The foods with a name of the person's own in this search, best first: found by it, and ahead of what only the catalogue calls so. */
+function byOwnName(called: ReadonlyMap<string, Called>, onlySaid: boolean) {
+  const all = [...called.keys()]
+  const ahead = [...called].filter(([, c]) => c.said || !onlySaid)
+  const ranks = [...new Set(ahead.map(([, c]) => c.rank))]
+  const is = (rank: number) => inArray(foods.id, ahead.filter(([, c]) => c.rank === rank).map(([id]) => id))
+  const found = all.length ? inArray(foods.id, all) : null
+  return {
+    found: found ? [found] : [],
+    or: (words: SQL) => (found ? sql`(${found} or (${words}))` : words),
+    order: ranks.length ? [sql`(case ${sql.join(ranks.map((r) => sql`when ${is(r)} then ${sql.raw(String(r))}`), sql` `)} else 0 end) desc`] : [],
+  }
+}
+
+/**
+ * `line`: the search is a line of a recipe or a meal, and its first food is taken. Then only a whole name of the
+ * person's own goes ahead: "2 eggs" is not the food they call "egg salad". `called`: which name found a food.
+ */
+export async function searchFoods(db: Db, userId: string, input: SearchInput, line?: string): Promise<{ items: Food[]; hasMore: boolean; called: ReadonlyMap<string, Called> }> {
   const key = searchKey(input.q)
+  const called = await namedLike(db, userId, input.q, line)
+  const own = byOwnName(called, line !== undefined)
   const where: SQL[] = [visibleTo(userId), isNull(foods.duplicateOf)]
   // their own version of a food stands in for it
   const mine = await corrected(db, userId)
@@ -209,7 +228,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
     const words = key.split(' ').filter((t) => t.length > 0)
-    const content = words.filter((t) => !STOPWORDS.has(t))
+    const content = words.filter((t) => !CONNECTING.has(t))
     const tokens = (content.length ? content : words).slice(0, 8)
     const like = (w: string) => {
       const one = singular(w)
@@ -242,11 +261,13 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
     const anyWord = `(${[...new Set([...tokens, ...en.split(' ')])].map((w) => reEscape(singular(w))).join('|')})`
     const generic = sql`(${foods.source} = 'user' or (${foods.source} <> 'off' and ${foods.brand} is null))`
     const translated = en === key ? sql`` : sql`when ${startsWith(inAnyOrder(en))} then 4`
-    strict = allTokens
+    strict = own.or(allTokens)
     fuzzy = key
     order = [
       // lifters ask "which of these gives me the most protein for the calories?"
       ...(input.sort === 'protein' ? [proteinDensity] : []),
+      // what this person calls it, before all that the catalogue does; two with the same name follow the rules below
+      ...own.order,
       // what this person actually eats beats any catalogue guess
       sql`coalesce(eaten.n, 0) desc`,
       // the plain food first: "chicken breast" means the meat, not fried coated breast or a salad, unless asked for
@@ -268,7 +289,9 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
       desc(foods.completeness),
     ]
   } else {
-    order = [...(input.sort === 'protein' ? [proteinDensity] : []), desc(foods.completeness), sql`${foods.name}`]
+    // a script the catalogue's names are not kept in: their own names can be
+    where.push(...own.found)
+    order = [...own.order, ...(input.sort === 'protein' ? [proteinDensity] : []), desc(foods.completeness), sql`${foods.name}`]
   }
   if (!key) {
     const rows = await db
@@ -278,7 +301,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
       .orderBy(...order)
       .limit(input.pageSize + 1)
       .offset((input.page - 1) * input.pageSize)
-    return { items: rows.slice(0, input.pageSize), hasMore: rows.length > input.pageSize }
+    return { items: rows.slice(0, input.pageSize), hasMore: rows.length > input.pageSize, called }
   }
   // The same food from several sources ("Broccoli, raw" x3) shows once: a person's own version of it, else the best-ranked copy.
   // Done in SQL so page 2 continues where page 1 stopped instead of repeating hidden copies.
@@ -313,10 +336,10 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
       await tx.execute(sql`set local pg_trgm.word_similarity_threshold = 0.45`)
       return page(tx, sql`(${strict} or ${foods.searchText} %> ${fuzzy})`, [sql`(case when ${strict} then 1 else 0 end) desc`, ...order])
     })
-  if (!ids.length) return { items: [], hasMore: false }
+  if (!ids.length) return { items: [], hasMore: false, called }
   const byId = new Map((await db.select().from(foods).where(inArray(foods.id, ids))).map((f) => [f.id, f]))
   const items = ids.flatMap((id) => byId.get(id) ?? [])
-  return { items: items.slice(0, input.pageSize), hasMore: ids.length > input.pageSize }
+  return { items: items.slice(0, input.pageSize), hasMore: ids.length > input.pageSize, called }
 }
 
 export async function rememberSearch(db: Db, userId: string, q: string) {
@@ -620,6 +643,7 @@ export async function deleteContribution(db: Db, user: User, id: string) {
     await tx.delete(userServings).where(eq(userServings.foodId, id))
     await tx.delete(pantryItems).where(eq(pantryItems.foodId, id))
     await tx.delete(volumeWeights).where(eq(volumeWeights.foodId, id))
+    await tx.delete(foodNames).where(eq(foodNames.foodId, id))
     await tx.delete(foodNotes).where(eq(foodNotes.foodId, id))
     await tx.delete(foodPictures).where(eq(foodPictures.foodId, id))
     await tx.update(diaryEntries).set({ foodId: null }).where(eq(diaryEntries.foodId, id))

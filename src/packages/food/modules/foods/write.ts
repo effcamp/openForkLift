@@ -1,11 +1,12 @@
 // What an assistant writes about a food for this person (ops 'foods.write'): a food of their own, a correction,
-// a portion, or what a cup of it weighs. Shown first, then saved as it was shown. The writing is the app's own
-// (service.ts, servings.ts, volume.ts); this file puts a change together with what stays, refuses values no food
+// a portion, what a cup of it weighs, or names of their own for it. Shown first, then saved as it was shown. The writing is the app's own
+// (service.ts, servings.ts, volume.ts, names.ts); this file puts a change together with what stays, refuses values no food
 // has, names the odd ones, and says what a change does to the recipes and saved meals the food is in.
 import { eq } from 'drizzle-orm'
 import type { z } from 'zod'
 import { KJ_PER_KCAL } from '@forklift/core/food-prefs'
 import { weighed } from '@forklift/core/food-volume'
+import { nameKey } from '@forklift/core/food-names'
 import { heavierThan, partsOver } from '@forklift/core/label-sums'
 import type { writeFoodInput } from '@forklift/contract/food/schemas'
 import type { FoodCheck } from '@forklift/contract/food/types'
@@ -20,6 +21,7 @@ import { listSavedMeals } from '../diary/service'
 import { basisFromSnapshot, snapshotFromFood } from '../diary/snapshot'
 import { listRecipes } from '../recipes/service'
 import { contributeFood, findDuplicates, foodDto, getFood, updateContribution, type Food } from './service'
+import { heldNames, sameNames, setNames } from './names'
 import { addMyServing, listMyServings } from './servings'
 import { standsFor } from './version'
 import { setVolumeWeight, volumeWeightOf } from './volume'
@@ -129,7 +131,7 @@ function bodyOf(input: Of<'food'>, before: Food | null) {
 const values = (f: Omit<Food, 'searchText' | 'sameAs' | 'popularity' | 'importRunId'>) =>
   [f.name, f.brand, f.barcode, f.basisUnit, inOrder(f.nutrients), f.servings.map((s) => [s.label, s.quantity, s.unit]), f.packageQuantity, f.packageUnit]
 
-const nothingElse = { checks: [] as FoodCheck[], alike: [] as Food[], portion: null, volume: null }
+const nothingElse = { checks: [] as FoodCheck[], alike: [] as Food[], portion: null, volume: null, names: null }
 
 async function writeOne(tx: Db, user: User, input: Of<'food'>, before: Food | null) {
   // one they added is there for everybody to log, and only theirs to change
@@ -158,17 +160,30 @@ async function writeVolume(tx: Db, user: User, { amount, unit, grams }: Of<'volu
   return { ...nothingElse, food, volume: { density, before: food.density, nutrients } }
 }
 
+async function writeNames(tx: Db, user: User, { add, remove }: Of<'names'>, food: Food) {
+  const before = await heldNames(tx, user.id, food.id)
+  const gone = remove.map(nameKey)
+  const missing = remove.filter((n) => !before.some((b) => nameKey(b) === nameKey(n)))
+  if (missing.length)
+    throw new HttpError(404, 'not_found', `This food has no name "${missing.join('", "')}" of yours: ${before.length ? `it has "${before.join('", "')}"` : 'it has none'}`)
+  const after = await setNames(tx, user.id, { foodId: food.id, names: [...before.filter((b) => !gone.includes(nameKey(b))), ...add] })
+  if (digestOf(before) === digestOf(after)) throw new HttpError(422, 'no_change', `Nothing to change: it is called "${before.join('", "')}" already`)
+  return { ...nothingElse, food, names: { before, after, same: await sameNames(tx, user.id, food.id, after) } }
+}
+
 async function write(tx: Db, user: User, input: Input) {
   const id = input.what === 'food' ? input.id : input.foodId
   const stored = id ? await heldFood(tx, user.id, id) : null
   // as this person measures it: their own answer for a cup counts
   const measured = stored && weighed(stored, await volumeWeightOf(tx, user.id, stored.id))
   const ids = stored ? [stored.id, stored.copyOf] : []
-  const was = stored ? await usesOf(tx, user.id, ids) : []
+  // what somebody calls it changes no number
+  const was = stored && input.what !== 'names' ? await usesOf(tx, user.id, ids) : []
 
   let done
   if (input.what === 'food') done = await writeOne(tx, user, input, stored)
   else if (!measured) throw new HttpError(400, 'invalid_input', 'Say which food')
+  else if (input.what === 'names') done = await writeNames(tx, user, input, measured)
   else done = input.what === 'portion' ? await writePortion(tx, user, input, measured) : await writeVolume(tx, user, input, measured)
 
   const now = new Map((was.length ? await usesOf(tx, user.id, [...ids, done.food.id]) : []).map(({ id: of, nutrients, flags }) => [of, { nutrients, flags }]))
@@ -178,7 +193,7 @@ async function write(tx: Db, user: User, input: Input) {
 
 type Done = Awaited<ReturnType<typeof write>>
 /** What a person sees before they agree, and the food it is a change of: one edited since gives another. */
-const shown = ({ food, before, checks, alike, portion, volume, used }: Done) =>
+const shown = ({ food, before, checks, alike, portion, volume, names, used }: Done) =>
   digestOf([
     before && [before.id, before.updatedAt, before.density],
     values(food),
@@ -187,6 +202,7 @@ const shown = ({ food, before, checks, alike, portion, volume, used }: Done) =>
     portion && [portion.now, portion.before].map((s) => s && [s.label, s.quantity, s.unit]),
     portion && inOrder(portion.nutrients),
     volume && [volume.density, volume.before, inOrder(volume.nutrients)],
+    names && [names.before, names.after, names.same.map((f) => [f.id, f.called])],
     used.map((u) => [u.id, u.name, ...[u.before, u.after].flatMap((s) => [inOrder(s.nutrients), inOrder(s.flags)])]),
   ])
 

@@ -47,6 +47,8 @@ export interface Food {
   usedAt?: number
   /** recent and frequent foods, and those a search found: the portion logged last time; none for one only ever put in a recipe */
   last?: { amount: number; unit: string; mealSlot?: string } | null
+  /** foods a search found: this person's own name for it that the search says, if any */
+  called?: string | null
   /** frequent foods: how often it was logged lately */
   times?: number
   /** recent and frequent foods: how often it was logged in each meal (by id) in the last 90 days */
@@ -127,6 +129,21 @@ export interface FoodVolumeWeight {
   grams: number
 }
 
+/** What this person calls a food besides its real name, which `name` is. */
+export interface FoodNames {
+  foodId: string
+  names: string[]
+  name: string
+  brand: string | null
+}
+/** Another food this person calls the same. */
+export interface SameName {
+  id: string
+  name: string
+  brand: string | null
+  called: string
+}
+
 /** What does not add up in a food's values. They are kept: a label can be odd. */
 export type FoodCheck =
   /** the energy is not what the fat, carbohydrate and protein come to */
@@ -138,7 +155,7 @@ export type FoodCheck =
   /** more saturated than fat, or more sugars and fibre than carbohydrate */
   | 'parts_over'
 
-/** What writing a food, a portion of it or its weight answers, saved or not (foods.write). */
+/** What writing a food, a portion of it, its weight or its names answers, saved or not (foods.write). */
 export interface WrittenFood {
   food: Food
   /** the food before the change; null for a new one */
@@ -149,6 +166,8 @@ export interface WrittenFood {
   portion: { now: Serving; before: Serving | null; nutrients: NutrientMap } | null
   /** g per ml by the person's answer, and what it was before; and what is in the volume they weighed */
   volume: { density: number; before: number | null; nutrients: NutrientMap } | null
+  /** this person's own names for it, and other foods they call the same */
+  names: { before: string[]; after: string[]; same: SameName[] } | null
   /** this person's recipes (a serving) and saved meals (whole) with the food, before and after; a `partial` flag is a lower bound */
   used: {
     kind: 'recipe' | 'savedMeal'
@@ -180,6 +199,9 @@ export interface DescribedLine {
   /** the amount read from the line, in `unit`; null when the line gave none, or none the food can be measured in */
   amount: number | null
   unit: string
+  /** this person's own name it was found by, and what else they call so */
+  called?: string
+  sameName?: SameName[]
 }
 
 /** "Usually with": a food that tends to come with one already in the meal (GET /diary/companions). */
@@ -767,6 +789,9 @@ export interface RecipeLine {
   nutrients: NutrientMap
   /** why it is not in the recipe; null when it is */
   problem: string | null
+  /** this person's own name it was found by, and what else they call so */
+  called?: string
+  sameName?: SameName[]
 }
 
 /** What writing a recipe answers, saved or not. */
@@ -785,7 +810,7 @@ export interface RecipeDraft {
   name: string
   servings: number | null
   url: string | null
-  ingredients: { line: string; query: string; food: Food | null; amount: number | null; unit: string }[]
+  ingredients: DescribedLine[]
 }
 
 // ------------------------------------------------------------ what the numbers say --

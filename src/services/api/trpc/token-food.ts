@@ -23,6 +23,7 @@ import {
   writeRecipeInput
 } from '@forklift/contract/food/schemas'
 import type { FoodOps } from '@forklift/contract/food/ops'
+import type { SameName } from '@forklift/contract/food/types'
 
 type Out<K extends keyof FoodOps> = FoodOps[K]['out']
 type Entry = Out<'diary.add'>['entry']
@@ -83,7 +84,9 @@ const written = (w: Out<'recipes.write'>, mine: Out<'servings.list'>['items']) =
     unit: l.unit,
     equivalent: l.equivalent,
     nutrients: l.nutrients,
-    problem: l.problem
+    problem: l.problem,
+    called: l.called ?? null,
+    sameName: sameName(l.sameName ?? [])
   })),
   recipe: w.recipe && fullRecipe(w.recipe, mine),
   before: w.before && fullRecipe(w.before, mine),
@@ -110,8 +113,11 @@ const food = (f: Food, mine: Out<'servings.list'>['items']) => ({
   nutrients: f.nutrients,
   servings: portions(f.id, f.servings, mine),
   defaultServingId: f.defaultServingId,
-  last: f.last ? { amount: f.last.amount, unit: f.last.unit } : null
+  last: f.last ? { amount: f.last.amount, unit: f.last.unit } : null,
+  /** The person's own name for it that a search found it by. */
+  called: f.called ?? null
 })
+const sameName = (list: SameName[]) => list.map(f => ({ id: f.id, name: f.name, brand: f.brand, called: f.called }))
 
 /** A food as it is changed: with what a list of foods leaves out. */
 const wholeFood = (f: Food) => ({
@@ -134,6 +140,7 @@ const writtenFood = (w: Out<'foods.write'>) => ({
   alike: w.alike.map(f => ({ id: f.id, name: f.name, brand: f.brand, basisUnit: f.basisUnit, nutrients: f.nutrients })),
   portion: w.portion && { now: w.portion.now, before: w.portion.before, nutrients: w.portion.nutrients },
   volume: w.volume && { density: w.volume.density, before: w.volume.before, nutrients: w.volume.nutrients },
+  names: w.names && { before: w.names.before, after: w.names.after, same: sameName(w.names.same) },
   used: w.used.map(u => ({ kind: u.kind, id: u.id, name: u.name, before: u.before, after: u.after })),
   digest: w.digest
 })
@@ -466,7 +473,7 @@ export const tokenFoodRouter = router({
   writeFood: write
     .meta({
       description:
-        'Adds a food, corrects one, adds a portion of the person’s own, or says what a volume of a food weighs. With dryRun it saves nothing and answers what it would save, with what it changes in recipes and saved meals; a save needs the digest of that. An added food is there for every account on the server. Days that were logged keep their values.'
+        'Adds a food, corrects one, adds a portion or a name of the person’s own, or says what a volume of a food weighs. With dryRun it saves nothing and answers what it would save, with what it changes in recipes and saved meals; a save needs the digest of that. An added food is there for every account on the server. Days that were logged keep their values.'
     })
     .input(writeFoodInput)
     .mutation(async ({ ctx, input }) =>
@@ -487,7 +494,9 @@ export const tokenFoodRouter = router({
           line: l.line,
           food: l.food && food(l.food, mine.items),
           amount: l.amount,
-          unit: l.unit
+          unit: l.unit,
+          called: l.called ?? null,
+          sameName: sameName(l.sameName ?? [])
         }))
       }
     })

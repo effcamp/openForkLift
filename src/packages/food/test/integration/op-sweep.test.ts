@@ -81,6 +81,7 @@ describe('one account never reaches another', () => {
     await made('intakes.take', { supplementId, servings: 1, date: '2026-10-01' }, 'intake')
     await made('servings.add', { foodId, label: 'my bowl', quantity: 60, unit: 'g' }, 'serving')
     await run(alice, 'volumeWeights.set', { foodId, amount: 1, unit: 'cup', grams: 80 })
+    await run(alice, 'foodNames.set', { foodId, names: ['the usual'] })
     await run(alice, 'pantry.put', { foodId })
   })
 
@@ -108,7 +109,7 @@ describe('one account never reaches another', () => {
 
   it('search and lists never show the other account\'s own', async () => {
     const asked = { from: '2026-09-01', to: '2026-10-31', date: '2026-10-01', today: '2026-10-02', q: 'Alice stew' }
-    for (const op of ['foods.search', 'foods.recent', 'foods.frequent', 'favourites.list', 'pantry.list', 'recipes.list', 'savedMeals.list', 'stack.list', 'intakes.list', 'servings.list', 'volumeWeights.list', 'supplements.search', 'diary.day'] as const) {
+    for (const op of ['foods.search', 'foods.recent', 'foods.frequent', 'favourites.list', 'pantry.list', 'recipes.list', 'savedMeals.list', 'stack.list', 'intakes.list', 'servings.list', 'volumeWeights.list', 'foodNames.list', 'supplements.search', 'diary.day'] as const) {
       const r = await run(bob, op, asked)
       expect(r.status, op).toBe(200)
       expect(JSON.stringify(r.json), op).not.toMatch(SECRET)
