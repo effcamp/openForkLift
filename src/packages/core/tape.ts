@@ -1,0 +1,35 @@
+// The measuring tape with a button (#552): whether a press is a value for the round. What it takes is one try, as if it was
+// typed (measure-round.ts).
+//
+// Nobody looks at the phone while pressing, so a press that may not be meant is not taken: the same place twice, or the last
+// spot's length once more when the round has already gone on to the next one. docs/design/MEASURING.md
+import { inTapeRange } from './measure-round.ts'
+
+/** How far, in cm, the tape has to move after a value before it can give another. Taking it off moves it further; a breath
+    or a shift on the skin does not. */
+export const MOVED_CM = 2
+/** A tape that connects again this long after a value, in ms, may have been taken off meanwhile. */
+export const OFF_MS = 5000
+
+export interface TapePress {
+  /** As the tape shows it. Around something, the hook is in it already. */
+  cm: number
+  /** It measures around something, not straight. */
+  around: boolean
+  /** Not the very first thing heard on a connection: that may be an old press told again. */
+  sure: boolean
+}
+/** Why a press is no value: it set the tape to zero, the tape measures straight, the number can't be one, it is the first
+    thing heard, or the tape still sits where the last value came from. */
+export type NoValue = 'zero' | 'straight' | 'range' | 'first' | 'still'
+
+export const hasMoved = (from: number | null, cm: number): boolean => from == null || Math.abs(cm - from) >= MOVED_CM
+
+/** What is wrong with a press, or null for a value. `taken`: the length of the last value, until the tape has moved. */
+export function whyNoValue({ cm, around, sure }: TapePress, taken: number | null): NoValue | null {
+  if (cm === 0) return 'zero'
+  if (!around) return 'straight'
+  if (!inTapeRange(cm)) return 'range'
+  if (!sure) return 'first'
+  return hasMoved(taken, cm) ? null : 'still'
+}

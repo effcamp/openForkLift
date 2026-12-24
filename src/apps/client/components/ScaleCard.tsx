@@ -17,6 +17,7 @@ import {
   type ScaleCardState,
   type ShownReading
 } from '../store/useScale.ts'
+import { useTape } from '../store/useTape.ts'
 import { useScalePerson } from '../lib/scale-person.ts'
 import { movingWeight, ScaleFate, scaleNote, ScaleValues, scaleWeight } from './ScaleValues.tsx'
 import Icon from './Icon.tsx'
@@ -26,6 +27,8 @@ export default function ScaleCard() {
   const ready = useStore(s => s.ready)
   const training = useStore(s => !!s.S.active)
   const tour = useStore(s => s.tourSandbox)
+  // One Bluetooth device at a time: the tape of a round goes first, and only while it is on.
+  const taping = useTape(s => s.on)
   const unit = useStore(s => s.S.unit) ?? 'kg'
   const user = useStore(s => s.user?.id ?? null)
   const card = useScale(s => s.card)
@@ -34,8 +37,8 @@ export default function ScaleCard() {
     void loadScale()
   }, [])
   useEffect(() => {
-    setScaleContext({ paused: !ready || training || tour, person, user })
-  }, [ready, training, tour, person, user])
+    setScaleContext({ paused: !ready || training || tour || taping, person, user })
+  }, [ready, training, tour, taping, person, user])
   return (
     <>
       {/* Only the result is read out: the counting would be a number every half second. */}

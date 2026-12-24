@@ -12,9 +12,13 @@ import android.content.SharedPreferences;
  *
  *   adb shell am broadcast -n io.github.effcamp.forklift.test/io.github.effcamp.forklift.scale.FakeScaleReceiver \
  *     --es do step --ef kg 81.4 --ei ohm 520
+ *
+ * And the pretend tape, there from the first round with a tape on: pull (--ef cm), press, zero, around, straight,
+ * inches, cm, sleep, say (--es text), strange (--ez yes), stay (--ei seconds, before it falls asleep).
  */
 public class FakeScaleReceiver extends BroadcastReceiver {
     static FakeScaleRadio radio;
+    static FakeTapeRadio tape;
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("fake_scale", Context.MODE_PRIVATE);
@@ -32,6 +36,13 @@ public class FakeScaleReceiver extends BroadcastReceiver {
             prefs(context).edit().putBoolean("on", what.equals("on")).commit();
             return;
         }
+        if (what.startsWith("bluetooth-")) {
+            if (radio != null) radio.setOn(what.equals("bluetooth-on"));
+            if (tape != null) tape.setOn(what.equals("bluetooth-on"));
+            ScalePlugin.bluetoothChanged();
+            return;
+        }
+        if (tape != null) tape(tape, what, intent);
         FakeScaleRadio fake = radio;
         if (fake == null) return;
         switch (what) {
@@ -41,10 +52,40 @@ public class FakeScaleReceiver extends BroadcastReceiver {
             case "away":
                 fake.goAway();
                 break;
-            case "bluetooth-off":
-            case "bluetooth-on":
-                fake.setOn(what.equals("bluetooth-on"));
-                ScalePlugin.bluetoothChanged();
+            default:
+        }
+    }
+
+    private static void tape(FakeTapeRadio fake, String what, Intent intent) {
+        switch (what) {
+            case "pull":
+                fake.pull(Math.round(intent.getFloatExtra("cm", 80f) * 10) / 10.0);
+                break;
+            case "press":
+                fake.press();
+                break;
+            case "zero":
+                fake.zero();
+                break;
+            case "around":
+            case "straight":
+                fake.around(what.equals("around"));
+                break;
+            case "inches":
+            case "cm":
+                fake.inches(what.equals("inches"));
+                break;
+            case "sleep":
+                fake.sleep();
+                break;
+            case "say":
+                fake.say(String.valueOf(intent.getStringExtra("text")));
+                break;
+            case "strange":
+                fake.tape = !intent.getBooleanExtra("yes", true);
+                break;
+            case "stay":
+                fake.awakeMs = intent.getIntExtra("seconds", 20) * 1000L;
                 break;
             default:
         }

@@ -7,9 +7,16 @@ final class ScaleRadios {
     private ScaleRadios() { }
 
     static ScaleRadio of(Context context) {
-        if (!FakeScaleReceiver.isOn(context)) return new AndroidScaleRadio(context);
+        if (!FakeScaleReceiver.isOn(context)) return new AndroidScaleRadio(context, true);
         FakeScaleRadio fake = new FakeScaleRadio(new PhoneClock());
         FakeScaleReceiver.radio = fake;
+        return fake;
+    }
+
+    static ScaleRadio tape(Context context) {
+        if (!FakeScaleReceiver.isOn(context)) return new AndroidScaleRadio(context, false);
+        FakeTapeRadio fake = new FakeTapeRadio(new PhoneClock());
+        FakeScaleReceiver.tape = fake;
         return fake;
     }
 }

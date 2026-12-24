@@ -1,11 +1,12 @@
 // The scale over Bluetooth (ScalePlugin.java), the page's side: the native plugin, which scale is
-// yours and the unit it shows itself. The Android app only.
+// yours and the unit it shows itself. The Android app only. The measuring tape goes through the same plugin.
 //
 // The scale and its settings are this phone's own and never in S, which syncs: another phone has another
 // Bluetooth. The file stays out of Android's backups too (backup_rules.xml). What the scale measured
 // goes into the log (lib/scale-saves.ts), and that syncs.
 import * as z from 'zod/mini'
 import type { ScalePerson } from '@forklift/core/scale'
+import type { TapePress } from '@forklift/core/tape'
 import type { WeightUnit } from '@forklift/core/model'
 import { readJsonFile, saveJsonFile } from './mobile.ts'
 import { platformNow } from './platform-now.ts'
@@ -59,6 +60,19 @@ export interface ScaleReading {
   ohm: number
   body?: ScaleBody
 }
+/** What the measuring tape says (TapeSession.java), in the order it happened. */
+export type TapeEvent = { round: number } & (
+  | {
+      is: 'state'
+      where: 'blocked' | 'bluetooth' | 'away' | 'looking' | 'connecting' | 'connected'
+      /** "other": it has the tape's name and is none. "unknown": it sends what nobody has written down. */
+      trouble: '' | 'other' | 'unknown'
+    }
+  | { is: 'live'; cm: number; around: boolean }
+  | ({ is: 'press' } & TapePress)
+  /** It ended by itself: nothing new for five minutes, or the app was away. */
+  | { is: 'over' }
+)
 export interface ScaleEvents {
   state: (s: ScaleState) => void
   found: (s: Scale) => void
@@ -66,6 +80,7 @@ export interface ScaleEvents {
   counting: (e: { kg: number }) => void
   reading: (r: ScaleReading) => void
   gone: () => void
+  tape: (e: TapeEvent) => void
 }
 export interface ScalePlugin {
   /** `on`: the switch. With it the plugin also says when Bluetooth goes on or off. */
@@ -79,6 +94,10 @@ export interface ScalePlugin {
   /** Forgets what details() has. */
   clear(): Promise<void>
   details(): Promise<{ text: string; phone: string }>
+  /** Looks for the measuring tape and stays with it (store/useTape.ts). `round`: comes back with each of its events. */
+  tapeStart(o: { round: number }): Promise<void>
+  tapeStop(): Promise<void>
+  tapeDetails(): Promise<{ text: string; phone: string }>
   addListener<E extends keyof ScaleEvents>(event: E, on: ScaleEvents[E]): Promise<unknown>
 }
 
