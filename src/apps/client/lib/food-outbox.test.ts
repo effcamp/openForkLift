@@ -270,6 +270,12 @@ describe('the water of a day with what waits', () => {
     expect(water(withPending(aDay(D, []), enqueueAdd([], body, 'Ice tea', 'k1'), D))).toEqual([330, 330])
   })
 
+  it('a cup of what was logged in grams is no water before its weight is known', () => {
+    const beans = anEntry(4, aFood(5, 'Beans', { nutrients: { energy: 90 } }), 100, { date: D })
+    const list = enqueueUpdate([], beans, { amount: 1, unit: 'cup' }, 'k1')
+    expect(water(withPending(aDay(D, [beans]), list, D))).toEqual([0, 0])
+  })
+
   it('goes down again with a drink deleted or taken back, and follows a change', () => {
     const list = add([], drink('water', 250), 'k1')
     const on = (l: OutboxItem[]) => water(withPending(aDay(D, [glass(), glass(8)]), l, D))

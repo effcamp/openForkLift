@@ -663,6 +663,7 @@ export interface NewEntry {
     nutrients: NutrientMap
     servings: Serving[]
     defaultServingId: string | null
+    density?: number | null
     license: string | null
     attribution: string | null
   }

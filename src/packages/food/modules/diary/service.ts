@@ -71,7 +71,7 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
     const s = input.snapshot
     return {
       foodId: null, recipeId: null, source: s.source, sourceId: s.sourceId ?? null, name: s.name, brand: s.brand ?? null,
-      basisUnit: s.basisUnit, nutrients: cleanNutrients(s.nutrients), flags: {}, density: null, servings: s.servings,
+      basisUnit: s.basisUnit, nutrients: cleanNutrients(s.nutrients), flags: {}, density: s.density ?? null, servings: s.servings,
       defaultServingId: s.defaultServingId ?? null, packageQuantity: null, license: s.license ?? null, attribution: s.attribution ?? null, capturedFrom: null,
     }
   }

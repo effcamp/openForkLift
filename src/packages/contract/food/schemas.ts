@@ -91,6 +91,7 @@ const clientSnapshot = z.object({
   nutrients: nutrients().describe(NUTRIENTS),
   servings: z.array(entryServing).max(20).default([]).describe('The food’s portions.'),
   defaultServingId: z.string().max(40).nullish().describe('The portion offered first.'),
+  density: z.number().positive().max(20).nullish().describe('What a ml of it weighs in g, if known.'),
   license: z.string().max(80).nullish().describe('The licence of the data.'),
   attribution: z.string().max(300).nullish().describe('Who to credit for the data.')
 })

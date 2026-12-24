@@ -22,6 +22,8 @@ describe('sizes in a label', () => {
     // what is added to it is not what it weighs
     expect(densityFromLabel('54 g plus 125 ml skim milk')).toBeNull()
     expect(densityFromLabel('500 ml as prepared (16 g)')).toBeNull()
+    // nor what becomes of it
+    for (const label of ['60 g (250 ml préparé)', '57 g makes 250 ml', '1/4 cup dry (45 g), 175 ml cooked', '45 g (175 ml, cuit)']) expect(densityFromLabel(label), label).toBeNull()
     // two sizes, or a mistake
     expect(densityFromLabel('85 g (125 ml), 125 g (185 ml)')).toBeNull()
     expect(densityFromLabel('1 cup (250 ml) (3 g)')).toBeNull()
@@ -70,6 +72,10 @@ describe('Open Food Facts', () => {
     const typed = { 'energy-kcal_100g': 160, proteins_100g: 2 }
     expect(normalizeOffProduct({ ...tub, nutriments: typed, nutrition_data_per: '100ml' })?.basisUnit).toBe('ml')
     expect(normalizeOffProduct({ ...tub, nutriments: typed })?.basisUnit).toBe('g')
+  })
+  it('kcal worked out from kJ say nothing about how it was typed', () => {
+    const nutriments = { 'energy-kj_100g': 418, proteins_100g: 5, fat_100g: 2.4, carbohydrates_100g: 11 }
+    expect(normalizeOffProduct({ ...tub, serving_size: '200 ml', serving_quantity: 200, nutriments })).toMatchObject({ basisUnit: 'g', nutrientFlags: { energy: 'derived' } })
   })
   it('a stored product is read the same again', () => {
     const now = normalizeOffProduct(tub) as NormalizedFood

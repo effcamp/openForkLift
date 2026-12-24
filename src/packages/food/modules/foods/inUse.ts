@@ -21,8 +21,9 @@ export async function inUse(db: Db, ids: string[]): Promise<Set<string>> {
 
 type Measured = Pick<NormalizedFood, 'basisUnit' | 'servings' | 'defaultServingId' | 'density'>
 
-/** Whether `now` measures a food in another unit than before, with nothing to convert by. */
-export const changesUnit = (before: Pick<Measured, 'basisUnit'>, now: Measured) => now.basisUnit !== before.basisUnit && !now.density
+/** Whether `now` measures a food in ml instead of g or the other way round, with nothing to convert by. Values per serving are no such unit: theirs are of another amount. */
+export const changesUnit = (before: Pick<Measured, 'basisUnit'>, now: Measured) =>
+  now.basisUnit !== before.basisUnit && now.basisUnit !== 'serving' && before.basisUnit !== 'serving' && !now.density
 
 /** What was read from a source, with the foods in use still measured the way they are stored. */
 export async function keepUnitsInUse(db: Db, list: NormalizedFood[]): Promise<NormalizedFood[]> {

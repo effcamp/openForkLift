@@ -2,8 +2,8 @@
 // "1/2 cup is 87 g", said over a server that comes and goes: it counts on this phone at once, and reaches
 // the server before what is measured by it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FoodVolumeWeight, NewEntry } from '@forklift/contract/food/types'
-import { aFood, id } from '../test/utils/food-fixtures.ts'
+import type { DiaryEntry, FoodVolumeWeight, NewEntry } from '@forklift/contract/food/types'
+import { aFood, anEntry, id } from '../test/utils/food-fixtures.ts'
 import { fakeServer, Refuse } from '../test/utils/food-server.ts'
 import { nutrientsFor } from '../lib/food-amount.ts'
 import { addServing, createRecipe } from '../lib/food-queries.ts'
@@ -49,9 +49,10 @@ beforeEach(async () => {
       return { ok: true }
     },
     'food.diary.add': (b: NewEntry) => {
-      weighs(b.foodId, b.unit)
-      return { entry: { id: 'e1', date: b.date } }
+      if (!b.snapshot?.density) weighs(b.foodId, b.unit)
+      return { entry: { id: 'e1', date: b.date, nutrients: {} } }
     },
+    'food.diary.remove': () => ({ ok: true }),
     'food.recipes.create': (b: { ingredients: { foodId: string; unit: string }[] }) => {
       for (const i of b.ingredients) weighs(i.foodId, i.unit)
       return { recipe: { id: 'r1' } }
@@ -110,6 +111,46 @@ describe('with a connection', () => {
     await flushWeights()
     expect(loadWeightWrites()).toEqual([])
     expect(weightsNow().size).toBe(0)
+  })
+})
+
+it('sent before the others were read, it leaves them to be known', async () => {
+  said = [{ foodId: egg.id, ...half }]
+  queryClient.clear()
+  const reading = list().catch(() => null)
+  sayWeight(beans.id, half)
+  await flushWeights()
+  await reading
+  expect([...weightsNow().keys()].toSorted()).toEqual([beans.id, egg.id])
+})
+it('is kept when something on the way says no, not the server', async () => {
+  sayWeight(beans.id, half)
+  await flushWeights()
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response('<html>Forbidden</html>', { status: 403 })))
+  sayWeight(beans.id, { ...half, grams: 90 })
+  await flushWeights()
+  expect(loadWeightWrites()).toMatchObject([{ grams: 90 }])
+  useWeightsWaiting.setState({ waiting: [] })
+})
+
+describe('Undo of a deleted entry', () => {
+  const was = {
+    ...anEntry(5, beans, 1),
+    unit: 'cup',
+    nutrients: { energy: 213 },
+    snapshot: { name: 'Beans', source: 'off', basisUnit: 'g', nutrients: { energy: 90 }, density: 1 }
+  } as unknown as DiaryEntry
+  it('has its own numbers when the food can’t be measured that way any more', async () => {
+    await diary.restore(was)
+    const [first, second] = s.calls.filter(c => c.path === 'food.diary.add').map(c => c.input)
+    expect(first).toMatchObject({ foodId: beans.id, unit: 'cup' })
+    expect(second).toMatchObject({ unit: 'cup', snapshot: { density: 1, nutrients: { energy: 90 } } })
+    expect(second).not.toHaveProperty('foodId')
+  })
+  it('and when the food gives other numbers now', async () => {
+    said = [{ foodId: beans.id, ...half }]
+    await diary.restore(was) // the server's answer says nothing of 213 kcal
+    expect(writes()).toEqual(['food.diary.add', 'food.diary.remove', 'food.diary.add'])
   })
 })
 

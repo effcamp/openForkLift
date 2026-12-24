@@ -24,6 +24,12 @@ const samePortion = (was: FoodSnapshot, now: FoodSnapshot, unit: string): boolea
   return a?.label === b?.label || (a?.quantity === b?.quantity && a?.unit === b?.unit)
 }
 
+/** Whether a portion of the catalogue's food is in ml now and was in g, or the other way: "1/2 cup" was taken as 125 g. */
+const otherUnit = (was: FoodSnapshot, now: FoodSnapshot, unit: string): boolean => {
+  const [a, b] = [was, now].map((s) => s.servings.find((x) => `serving:${x.id}` === unit))
+  return !!a && !!b && a.unit !== b.unit
+}
+
 /**
  * The ingredient with its food as it is now. When the portion it was measured in is another one now or
  * gone, by what it weighed; when the food cannot be measured that way any more (from g to ml), as it was.
@@ -103,8 +109,12 @@ export async function ingredientFood(
     gone = e
   }
   const now = live && { foodId: live.id, snapshot: snapshotFromFood(live) }
-  if (now && fits(now.snapshot, want)) return now
   const right = (s: FoodSnapshot) => s.foodId === want.foodId && fits(s, want)
+  if (now && fits(now.snapshot, want)) {
+    // a recipe that is renamed keeps the numbers it shows; one's own food it follows anyway (`withFood`)
+    const was = now.snapshot.source === 'user' ? undefined : held.find((s) => right(s) && otherUnit(s, now.snapshot, want.unit))
+    return was ? { ...now, snapshot: was } : now
+  }
   const snapshot = held.find(right) ?? (await keptCopies(db, userId, want.foodId)).find(right)
   if (snapshot) return { foodId: live?.id ?? null, snapshot }
   if (now) return now // the caller says why the unit does not fit

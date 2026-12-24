@@ -238,10 +238,10 @@ function offPer(p: LabelFields, fromSets: boolean, per: '100' | 'serving' | 'onl
 const offUnit = (u: unknown): 'g' | 'ml' | null => (u === 'g' || u === 'ml' ? u : null)
 
 /** The product's serving and what its values are for; without a size, values per serving stay that. */
-function offServing(p: LabelFields, pack: 'g' | 'ml', nutrients: NutrientMap, per: ReturnType<typeof offPer>, only: boolean) {
+function offServing(p: LabelFields, pack: 'g' | 'ml', { nutrients, flags }: Pick<NormalizedFood, 'nutrients'> & { flags: NormalizedFood['nutrientFlags'] }, per: ReturnType<typeof offPer>, only: boolean) {
   const label = String(p.serving_size ?? '')
   if (only) return { basisUnit: 'serving' as const, servings: [{ id: 'serving', label: (label || '1 serving').slice(0, 80), quantity: 1, unit: 'serving' as const }], defaultServingId: 'serving', density: null }
-  return fitServing({ label, quantity: num(p.serving_quantity), unit: offUnit(p.serving_quantity_unit), pack, nutrients, per })
+  return fitServing({ label, quantity: num(p.serving_quantity), unit: offUnit(p.serving_quantity_unit), pack, nutrients, flags, per })
 }
 
 const offBrand = (p: any): string | null => (String(p.brands ?? '').split(',')[0]?.trim() || null)?.slice(0, 120) ?? null
@@ -265,7 +265,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
   const nm = legacy ?? nutrimentsFromInputSets(p) ?? {}
   const pack: 'g' | 'ml' = isLiquid(p) ? 'ml' : 'g'
   const { nutrients, flags, per, quality } = offValues(nm, num(p.serving_quantity))
-  const { basisUnit, servings, defaultServingId, density } = offServing(p as LabelFields, pack, nutrients, offPer(p as LabelFields, !legacy, per), per === 'only serving')
+  const { basisUnit, servings, defaultServingId, density } = offServing(p as LabelFields, pack, { nutrients, flags }, offPer(p as LabelFields, !legacy, per), per === 'only serving')
   const pq = positive(num(p.product_quantity))
   return {
     source: 'off',

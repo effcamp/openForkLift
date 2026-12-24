@@ -75,9 +75,8 @@ export function flushWeights(): Promise<void> {
       try {
         await trpcClient.food.volumeWeights.set.mutate(said, { ...ALONE, signal: turn.signal })
       } catch (e) {
-        const { status, message } = e as Failure
-        if (!isRefused(e) && !notServed(e as Failure) && !(status === 403)) return later()
-        useUI.getState().toast(message)
+        if (!isRefused(e) && !notServed(e as Failure)) return later()
+        useUI.getState().toast((e as Failure).message)
         drop(w, turn)
         continue
       }
@@ -88,6 +87,9 @@ export function flushWeights(): Promise<void> {
           const items = (r?.items ?? []).filter(x => x.foodId !== w.foodId)
           return r && { items: said.grams === null ? items : [...items, { ...said, grams: said.grams }] }
         })
+        // not read yet, and the reading of it was just stopped
+        if (!queryClient.getQueryData(list.queryKey()))
+          await queryClient.query({ ...list.queryOptions(), staleTime: 0 }).catch(() => {})
         void queryClient.invalidateQueries(trpc.food.recipes.pathFilter())
       }
       drop(w, turn)

@@ -32,6 +32,7 @@ import {
   flush,
   isOffline,
   isPending,
+  isRefused,
   loadOutbox,
   PENDING,
   pendingEntry,
@@ -338,6 +339,7 @@ async function log(e: NewEntry, name?: string, basis?: NutritionBasis, whose = f
   try {
     if (whose !== foodOwner()) throw new Error('another account') // waits for its own
     if (e.foodId && weightWaits(e.foodId) && !(await weightsSent())) throw new Error('its weight waits')
+    if (whose !== foodOwner()) throw new Error('another account')
     return (await trpcClient.food.diary.add.mutate(addBody(e, key))).entry
   } catch (err) {
     if (!isOffline(err)) throw err
@@ -398,6 +400,7 @@ export const diary = {
     }
     try {
       if (patch.unit && weightWaits(e.foodId) && !(await weightsSent())) throw new Error('its weight waits')
+      if (whose !== foodOwner()) throw new Error('another account')
       const { entry } = await trpcClient.food.diary.update.mutate(patchBody(patch, e.id))
       await diaryChanged(e.date, entry.date)
     } catch (err) {
@@ -441,13 +444,21 @@ export const diary = {
   /** Logs a deleted entry again, as it was. */
   async restore(e: DiaryEntry): Promise<DiaryEntry> {
     const whose = foodOwner()
-    const entry = await diary.add(againOf(e), e.name, basisOf(e.snapshot))
-    if (!e.recipeId || isPending(entry.id)) return entry
-    const same = (await madeAgain(e, entry)) ?? entry
+    const asItWas = () => diary.add(frozenOf(e), e.name, basisOf(e.snapshot))
+    let entry: DiaryEntry
+    try {
+      entry = await diary.add(againOf(e), e.name, basisOf(e.snapshot))
+    } catch (err) {
+      // the food can't be measured that way any more: a cup whose weight was forgotten, or that was taken as grams
+      if (!e.foodId || !isRefused(err) || whose !== foodOwner()) throw err
+      return asItWas()
+    }
+    if (!(e.recipeId ?? e.foodId) || isPending(entry.id)) return entry
+    const same = (e.recipeId ? await madeAgain(e, entry) : null) ?? entry
     if (sameNumbers(same, e) || whose !== foodOwner()) return same
-    // the recipe or a food in it was changed or deleted since: this portion keeps what it was logged with
+    // the food, the recipe or a food in it was changed or deleted since: this portion keeps what it was logged with
     await diary.remove(entry)
-    return diary.add(frozenOf(e), e.name, basisOf(e.snapshot))
+    return asItWas()
   },
   /** The same entry again, next to it. */
   async duplicate(e: DiaryEntry): Promise<DiaryEntry> {

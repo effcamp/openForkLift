@@ -45,6 +45,7 @@ const add = (name: Name, amount: number, unit: string) => ask('diary.add', { dat
 
 let changed: number | null
 let recipeId: string
+let riceId: string
 let mealId: string
 let scoop: string
 let before: { entries: unknown; ingredients: unknown; meals: unknown }
@@ -60,6 +61,7 @@ beforeAll(async () => {
   mealId = (await ask('savedMeals.create', { name: 'Usual', entryIds: entries.map((e) => e.entry.id) })).meal.id
   const ingredients = [{ foodId: ids.usedHummus, amount: 100, unit: 'g' }, { foodId: ids.beans, amount: 2, unit: 'serving:serving' }]
   recipeId = (await ask('recipes.create', { name: 'Bowl', servings: 1, ingredients })).recipe.id
+  riceId = (await ask('recipes.create', { name: 'Rice', servings: 1, ingredients: [{ foodId: ids.rice, amount: 1, unit: 'serving:serving' }] })).recipe.id
   await ask('favourites.set', { foodId: ids.usedHummus, on: true })
   await ask('favourites.set', { foodId: ids.beans, on: true })
   before = await kept()
@@ -112,6 +114,14 @@ describe('what was made with one', () => {
     expect((await ask('diary.add', { date: D, mealSlot: 'dinner', recipeId, amount: 1, unit: 'serving' })).entry.nutrients.energy).toBeCloseTo(kcal)
   })
 
+  it('one with a cup of something whose label says both, too', async () => {
+    // "1/2 cup (125 ml) (90 g)" was taken as 125 g
+    const ingredients = [{ foodId: ids.rice, amount: 1, unit: 'serving:serving' }]
+    expect((await ask('recipes.update', { id: riceId, name: 'Rice again', servings: 1, ingredients })).recipe.nutrition.total.energy).toBeCloseTo(445)
+    // in a new one it is what it weighs
+    expect((await ask('recipes.create', { name: 'New rice', servings: 1, ingredients })).recipe.nutrition.total.energy).toBeCloseTo(320.4)
+  })
+
   it('a saved meal opens, is changed and is logged with the numbers it had', async () => {
     const [meal] = (await ask('savedMeals.list')).items
     expect(meal?.totals.totals.energy).toBeCloseTo(160 + 112.5)
@@ -133,4 +143,25 @@ describe('what was made with one', () => {
     expect((await add('beans', 1, 'serving:serving')).entry.nutrients.energy).toBeCloseTo(78.75)
     expect((await ask('foods.recent')).items[0]).toMatchObject({ id: ids.beans, last: { amount: 1, unit: 'serving:serving' } })
   })
+})
+
+describe('a product whose values are per serving now, or no longer', () => {
+  const bar = read('7622210449283', 'Protein bar', '1 bar (40 g)', 40, [500, 20, 20, 50])
+  const only: NormalizedFood = { ...bar, basisUnit: 'serving', nutrients: { energy: 200 }, servings: [{ id: 'serving', label: '1 bar', quantity: 1, unit: 'serving' }] }
+  it.each([['gets', only, bar], ['loses', bar, only]])('%s its values per 100 g with the units that go with them, also in use', async (_, was, is) => {
+    const [{ id }] = await upsertFoods(h.db, [was])
+    const log = async () => (await ask('diary.add', { date: D, mealSlot: 'lunch', foodId: id, amount: 1, unit: 'serving:serving' })).entry.nutrients.energy
+    expect(await log()).toBeCloseTo(200)
+    await upsertFoods(h.db, [is])
+    expect(await log()).toBeCloseTo(200)
+  })
+})
+
+it('one that broke off goes on with the old products only', async () => {
+  // read by now with all that Open Food Facts says: these values were typed per 100 ml, which a stored food does not know
+  const cream: NormalizedFood = { ...read('5000159407236', 'Cream', '1/2 cup (125 ml)', 125, [90, 5, 1, 16]), basisUnit: 'ml', defaultServingId: 'serving' }
+  const [{ id }] = await upsertFoods(h.db, [cream])
+  await h.db.update(importRuns).set({ status: 'failed' })
+  await fixServings(h.db)
+  expect((await h.db.select().from(foods).where(eq(foods.id, id)))[0]).toMatchObject({ basisUnit: 'ml', defaultServingId: 'serving' })
 })

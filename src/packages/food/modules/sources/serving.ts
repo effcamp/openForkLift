@@ -8,7 +8,7 @@
 //
 // Used as a product comes in (off.ts), and for those stored before (jobs/import/fix-servings.ts): all it
 // needs is kept with a food.
-import type { NutrientMap } from '@/lib/nutrients/registry'
+import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
 
 type Unit = 'g' | 'ml'
@@ -32,8 +32,8 @@ export function measuresIn(text: string): { quantity: number; unit: Unit }[] {
 /** Whether what a pack holds is stated as a volume. */
 export const saysVolume = (text: string): boolean => /\d\s*fl\.?\s*oz\b/i.test(text) || measuresIn(text).some((m) => m.unit === 'ml')
 
-/** Said of what is added to it, not of the food: "54 g plus 125 ml skim milk", "500 ml as prepared (16 g)". */
-const WITH_MORE = /\b(plus|with|avec|prepared|préparée?|water|eau|milk|lait|tea ?bag|sachet)\b|\+/i
+/** Said of what is added to it or what becomes of it, not of the food: "54 g plus 125 ml skim milk", "60 g (250 ml préparé)", "45 g dry, 175 ml cooked". */
+const WITH_MORE = /(?<!\p{L})(plus|with|avec|prepared|préparée?s?|makes?|yields?|donne|cooked|cuite?s?|dry|sec|sèche?s?|reconstitu\p{L}*|water|eau|milk|lait|tea ?bag|sachet)(?!\p{L})|\+/iu
 
 /** Grams per ml, when the label gives its serving both ways: "1/2 cup (125 ml) (87 g)". */
 export function densityFromLabel(label: string): number | null {
@@ -61,8 +61,9 @@ const near = (v: number, step: number) => Math.abs(v - Math.round(v / step) * st
  * Whether values per 100 were worked out from a serving of this size: as they stand they are no numbers a
  * label prints (266.67, or 4.8 beside 18.4), and for the serving they are.
  */
-export function workedOutFrom(n: NutrientMap, size: number): boolean {
-  const values = LABEL_VALUES.flatMap((k) => n[k] ?? [])
+export function workedOutFrom(n: NutrientMap, size: number, flags: NutrientFlags = {}): boolean {
+  // energy worked out from kJ has decimals of its own, whatever was typed
+  const values = LABEL_VALUES.flatMap((k) => (flags[k] === 'derived' ? [] : (n[k] ?? [])))
   const each = values.map((v) => (v * size) / 100)
   // thirds and sevenths nobody types; the serving's own may have a decimal
   const long = values.some((v) => Math.abs(v * 100 - Math.round(v * 100)) > 0.01)
@@ -75,11 +76,11 @@ const NEXT_TO_NOTHING = 10
 /** A glass or more of something this thin is as heavy as water: "g" on a carton of milk is as good as ml. */
 const LIKE_WATER = { size: 200, energy: 100 }
 
-function valuesPer(unit: Unit, { quantity, pack, nutrients, per }: LabelFacts & { quantity: number }): Unit {
+function valuesPer(unit: Unit, { quantity, pack, nutrients, flags, per }: LabelFacts & { quantity: number }): Unit {
   if (unit === pack || per === 'serving') return unit
   // a pack in ml with a serving in g ("355 ml", "1 tbsp (14 g)"): its label goes by weight
   if (unit === 'g') return unit
-  return (nutrients.energy ?? Infinity) <= NEXT_TO_NOTHING || workedOutFrom(nutrients, quantity) ? unit : pack
+  return (nutrients.energy ?? Infinity) <= NEXT_TO_NOTHING || workedOutFrom(nutrients, quantity, flags) ? unit : pack
 }
 
 export interface LabelFacts {
@@ -92,6 +93,7 @@ export interface LabelFacts {
   pack: Unit
   /** the values per 100 */
   nutrients: NutrientMap
+  flags?: NutrientFlags
   /** what they are per, where that is known for certain: 100 ml, or worked out from the serving */
   per?: 'ml' | 'serving' | null
 }
@@ -105,13 +107,13 @@ export interface FittedServing {
 }
 
 /** The serving in the unit its label gives, and whether the values per 100 are of grams or of millilitres. */
-export function fitServing({ label, quantity, unit: said, pack, nutrients, per }: LabelFacts): FittedServing {
+export function fitServing({ label, quantity, unit: said, pack, nutrients, flags, per }: LabelFacts): FittedServing {
   if (!quantity || quantity <= 0) return { basisUnit: per === 'ml' ? 'ml' : pack, servings: [], defaultServingId: null, density: null }
   const read = unitOnLabel(label, quantity)
   let unit = read === 'either' || read === null ? (said ?? pack) : read
   if (unit === 'g' && pack === 'ml' && quantity >= LIKE_WATER.size && (nutrients.energy ?? Infinity) <= LIKE_WATER.energy) unit = 'ml'
   const density = densityFromLabel(label)
-  const basisUnit = per === 'ml' ? 'ml' : valuesPer(unit, { label, quantity, pack, nutrients, per })
+  const basisUnit = per === 'ml' ? 'ml' : valuesPer(unit, { label, quantity, pack, nutrients, flags, per })
   const fits = unit === basisUnit || density !== null
   return {
     basisUnit,
