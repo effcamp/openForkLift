@@ -377,7 +377,11 @@ function heartReads(read: ReturnType<typeof healthReads>) {
         const order = async (type: string, list: readonly { origin: string }[]) => ranked(sql, who, type, list)
         return heartDay({
           date,
-          zone: offsetMs(startOfDay(date, who.zone), who.zone) / 1000,
+          zone: {
+            start: offsetMs(startOfDay(date, who.zone), who.zone) / 1000,
+            end: offsetMs(startOfDay(addDays(date, 1), who.zone), who.zone) / 1000,
+            at: ms => offsetMs(ms, who.zone) / 1000
+          },
           found: pickApp(rows, await order('HeartRate', rows))[0] ?? null,
           sleep: { rows: sleep, order: await order('SleepSession', sleep) },
           workouts: { rows: workouts, order: await order('ExerciseSession', workouts) },

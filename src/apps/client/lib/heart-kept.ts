@@ -1,9 +1,11 @@
 // The heart rate read last, as the server counted it, kept on this phone so that its pages open at once and still say
 // something without a connection (lib/heart-zones.ts). Health data, so: only on the phone, never in a browser that
-// others may use, only for the account it is of and until that signs out, and never in the profile, a backup or a report.
+// others may use, only for the account it is of and until that signs out, and never in the profile, a backup or a
+// report. It is a file of its own, which Android's backups leave out (backup_rules.xml).
 import * as z from 'zod/mini'
-import { MOBILE } from './mobile.ts'
-import { parseAs } from './stored.ts'
+import { useSyncExternalStore } from 'react'
+import { MOBILE, readJsonFile, saveJsonFile } from './mobile.ts'
+import { dropFile } from './save-file.ts'
 import type { AppRouterOutputs } from './trpc.ts'
 
 export type HeartAbout = AppRouterOutputs['health']['heart']
@@ -17,17 +19,25 @@ export interface Kept<T> {
 interface File {
   user: string
   about?: Kept<HeartAbout>
-  /** What the months were counted with. */
-  limits?: number[]
-  months: Record<string, Kept<HeartDays>>
+  /** The year of birth, when only the food setup knows it. */
+  born?: number
+  /** Each with the limits it was counted with. */
+  months: Record<string, Kept<HeartDays> & { limits: number[] }>
   days: Record<string, Kept<HeartDayGraph>>
 }
 
-const KEY = 'forklift_heart'
+const FILE = 'forklift-heart.json'
 // A year of months, and the days looked at last.
 const MOST = { months: 14, days: 5 }
 const three = z.array(z.number()).check(z.length(3))
 const kept = <T extends z.core.$ZodType>(data: T) => z.object({ at: z.number(), data })
+const month = z.array(
+  z.looseObject({
+    day: z.string(),
+    measured: z.number(),
+    minutes: z.object({ lifting: three, activity: three, rest: three })
+  })
+)
 const shape = z.object({
   user: z.string(),
   about: z.optional(
@@ -39,19 +49,8 @@ const shape = z.object({
       })
     )
   ),
-  limits: z.optional(three),
-  months: z.record(
-    z.string(),
-    kept(
-      z.array(
-        z.looseObject({
-          day: z.string(),
-          measured: z.number(),
-          minutes: z.object({ lifting: three, activity: three, rest: three })
-        })
-      )
-    )
-  ),
+  born: z.optional(z.number()),
+  months: z.record(z.string(), z.object({ at: z.number(), data: month, limits: three })),
   days: z.record(
     z.string(),
     kept(
@@ -68,46 +67,83 @@ const shape = z.object({
   )
 })
 
-let file: File | null | undefined
+let file: File | null = null
+// In a browser there is nothing to wait for.
+let ready = !MOBILE
+let loading: Promise<void> | null = null
+const waiting = new Set<() => void>()
+const done = () => {
+  ready = true
+  for (const tell of waiting) tell()
+}
+async function read(): Promise<void> {
+  const raw = await readJsonFile(FILE)
+  // Signed out meanwhile: it is gone.
+  if (ready) return
+  const checked = shape.safeParse(raw)
+  file = checked.success ? (checked.data as File) : null
+  done()
+}
+/** Reads the copy, once. */
+export function loadHeart(): Promise<void> {
+  if (ready) return Promise.resolve()
+  loading ??= read()
+  return loading
+}
+/** Whether the copy has been read: what is asked for before that would miss it. */
+export const useHeartRead = (): boolean =>
+  useSyncExternalStore(
+    tell => {
+      waiting.add(tell)
+      void loadHeart()
+      return () => waiting.delete(tell)
+    },
+    () => ready
+  )
 const empty = (user: string): File => ({ user, months: {}, days: {} })
 /** This account's copy. Another one's is not read, and goes with the first thing kept. */
-function of(user: string): File {
-  if (file === undefined) {
-    try {
-      file = MOBILE ? (parseAs(shape, localStorage.getItem(KEY)) as File | null) : null
-    } catch {
-      file = null
-    }
-  }
-  return file?.user === user ? file : empty(user)
-}
+const of = (user: string): File => (file?.user === user ? file : empty(user))
 function save(next: File): void {
   if (!MOBILE) return
   file = next
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next))
-  } catch {
-    /* full: it is only a copy */
-  }
+  // One that could not be written is only a copy.
+  void saveJsonFile(FILE, next)
 }
-const newest = <T>(all: Record<string, Kept<T>>, most: number, by: (key: string, at: number) => number | string) =>
+const newest = <T extends { at: number }>(
+  all: Record<string, T>,
+  most: number,
+  by: (key: string, at: number) => number | string
+) =>
   Object.fromEntries(
     Object.entries(all)
       .sort(([a, x], [b, y]) => (by(a, x.at) < by(b, y.at) ? 1 : -1))
       .slice(0, most)
   )
-const same = (a: readonly number[] | undefined, b: readonly number[]) => a?.join() === b.join()
+const same = (a: readonly number[], b: readonly number[]) => a.join() === b.join()
 
 export const keptAbout = (user: string) => of(user).about
 export const keepAbout = (user: string, data: HeartAbout) => save({ ...of(user), about: { at: Date.now(), data } })
 
+export const keptBirthYear = (user: string) => of(user).born ?? null
+export const keepBirthYear = (user: string, born: number) => {
+  if (of(user).born !== born) save({ ...of(user), born })
+}
+
 /** A month as it was counted with these limits; one counted with others is no copy of it. */
-export const keptMonth = (user: string, limits: readonly number[], month: string) =>
-  same(of(user).limits, limits) ? of(user).months[month] : undefined
+export function keptMonth(user: string, limits: readonly number[], month: string): Kept<HeartDays> | undefined {
+  const m = of(user).months[month]
+  return m && same(m.limits, limits) ? m : undefined
+}
 export function keepMonth(user: string, limits: readonly number[], month: string, data: HeartDays): void {
   const was = of(user)
-  const months = { ...(same(was.limits, limits) ? was.months : {}), [month]: { at: Date.now(), data } }
-  save({ ...was, limits: [...limits], months: newest(months, MOST.months, key => key) })
+  const months = { ...was.months, [month]: { at: Date.now(), data, limits: [...limits] } }
+  save({ ...was, months: newest(months, MOST.months, key => key) })
+}
+/** Months that may have more by now. */
+export function dropMonths(user: string, old: (month: string) => boolean): void {
+  const was = of(user)
+  const months = Object.fromEntries(Object.entries(was.months).filter(([m]) => !old(m)))
+  if (Object.keys(months).length < Object.keys(was.months).length) save({ ...was, months })
 }
 
 export const keptGraph = (user: string, day: string) => of(user).days[day]
@@ -118,14 +154,14 @@ export function keepGraph(user: string, day: string, data: HeartDayGraph): void 
 
 /** With the account that leaves this phone. */
 export function forgetHeart(): void {
-  file = undefined
-  try {
-    localStorage.removeItem(KEY)
-  } catch {
-    /* no storage, so no copy */
-  }
+  if (!MOBILE) return
+  file = null
+  done()
+  dropFile(FILE).catch(() => {})
 }
-/** Tests start from what is in storage. */
+/** Tests: as after a restart. */
 export const _rereadHeart = (): void => {
-  file = undefined
+  file = null
+  ready = !MOBILE
+  loading = null
 }

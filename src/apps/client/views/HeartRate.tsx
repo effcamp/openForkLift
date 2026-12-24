@@ -16,6 +16,7 @@ import {
   limitsText,
   measuredIn,
   minutesText,
+  openFrom,
   partName,
   periodName,
   useHeartPeriods,
@@ -25,6 +26,7 @@ import {
   zonesText,
   type ShownPeriod
 } from '../lib/heart-zones.ts'
+import type { HeartAbout } from '../lib/heart-kept.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { useToday } from '../lib/today.ts'
 import { heartZonesSheet } from '../sheets.tsx'
@@ -94,13 +96,16 @@ const dayText = (d: HeartDay): string =>
   HEART_PARTS.flatMap(part => {
     const min = totalOf(d.minutes[part])
     return min ? [`${partName(part)} ${minutesText(min)}`] : []
-  }).join(' · ') || t('No minute in a zone')
+    // With a value in it, so that a problem report has no words for the row that was tapped (lib/trail.ts).
+  }).join(' · ') || t('{0} in the zones', minutesText(0))
 
-function Days({ period, today }: { period: ShownPeriod; today: string }) {
+function Days({ period, today, about }: { period: ShownPeriod; today: string; about: HeartAbout }) {
   const nav = useNavigate()
   const days = new Map(period.days.map(d => [d.day, d]))
   const all: string[] = []
-  for (let d = period.to < today ? period.to : today; d >= period.from; d = addDays(d, -1)) all.push(d)
+  const first = about.first && about.first > period.from ? about.first : period.from
+  for (let d = period.to < today ? period.to : today; d >= first; d = addDays(d, -1)) all.push(d)
+  const open = openFrom(about)
   return (
     <Section title={t('Days')}>
       {all.map(d => {
@@ -109,7 +114,7 @@ function Days({ period, today }: { period: ShownPeriod; today: string }) {
           <Row
             key={d}
             title={fmtDate(d, true)}
-            subtitle={day ? dayText(day) : t('Nothing measured')}
+            subtitle={day ? dayText(day) : d >= open ? t('Nothing here yet') : t('Nothing measured')}
             {...(day && { accessory: 'chevron' as const, onClick: () => void nav('/stats/heart/' + d) })}
           />
         )
@@ -164,14 +169,11 @@ function How() {
 }
 
 /** The last weeks or months, once there are limits to count with. */
-function Counted({
-  about,
-  zones
-}: Pick<ReturnType<typeof useHeartZones>, 'zones'> & { about: { first: string; lastUpload: number | null } }) {
+function Counted({ about, zones }: Pick<ReturnType<typeof useHeartZones>, 'zones'> & { about: HeartAbout }) {
   const today = useToday()
   const [kind, setKind] = useState<PeriodKind>('week')
   const [asked, setAsked] = useState<string | null>(null)
-  const { periods, waiting, error, from } = useHeartPeriods(zones.limits, about.first, kind, COUNT)
+  const { periods, waiting, error, from } = useHeartPeriods(zones.limits, about, kind, COUNT)
   const picked = periods.find(p => p.from === asked) ?? periods.at(-1)
   if (!picked) return null
   return (
@@ -189,27 +191,28 @@ function Counted({
           { value: 'month', label: t('Months') }
         ]}
       />
-      {error && <LoadError error={error} retry={askHeartAgain} />}
+      {error && !from && <LoadError error={error} retry={askHeartAgain} />}
       {(waiting > 0 || from) && (
         <output className="muted small hz-note">
           {from ? t('Your server did not answer. This was read {0}.', fmtAgo(from)) : t('Adding up…')}
+          {from && error ? ' ' + t('Some of it could not be read.') : null}
         </output>
       )}
       <Bars periods={periods} kind={kind} picked={picked} onPick={setAsked} />
-      {!picked.unread && <Days period={picked} today={today} />}
+      {!picked.unread && <Days period={picked} today={today} about={about} />}
     </>
   )
 }
 
 export default function HeartRate() {
-  const { signedIn, about, zones } = useHeartZones()
+  const { signedIn, about, zones, finding } = useHeartZones()
   const { data, error } = about
   return (
     <div className="narrow">
       <PageHeader back="/stats" from={t('Stats')} title={t('Heart rate zones')} />
       {!signedIn || (data && !data.first) ? (
         <Nothing signedIn={signedIn} />
-      ) : !data ? (
+      ) : !data || finding ? (
         error ? (
           <LoadError error={error} retry={askHeartAgain} />
         ) : (
@@ -218,7 +221,7 @@ export default function HeartRate() {
       ) : (
         <>
           {zones.limits ? (
-            <Counted about={{ first: data.first ?? '', lastUpload: data.lastUpload }} zones={zones} />
+            <Counted about={data} zones={zones} />
           ) : (
             <div className="card">
               <h2>{t('Where do your zones begin?')}</h2>

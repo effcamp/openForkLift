@@ -437,7 +437,7 @@ export const healthHeartMinutes = (
 ) => sql<HealthHeartDay[]>`
   with r as not materialized (
     select r.*, floor(extract(epoch from r.start_at) / 60)::int as ma,
-      floor(extract(epoch from coalesce(r.end_at, r.start_at)) / 60)::int as mb
+      floor(extract(epoch from coalesce(r.end_at, r.start_at)) / 60) as mb
     from (
       select r.origin, r.start_at, r.end_at, r.readings, r.data, ${offset(sql, zone)} as zone,
         ${once(sql, phones)} as counts
@@ -459,7 +459,9 @@ export const healthHeartMinutes = (
       union all
       select r.origin, r.zone, floor(s.at / 60000)::int, 1, s.v, s.v, s.v
       from r ${readings(sql, 'samples')}
-      where r.ma <> r.mb and s.at is not null and s.v is not null) x
+      where r.ma <> r.mb and s.v is not null
+        -- Also keeps a time that makes no sense away from the int.
+        and s.at between ${days.first * DAY - ZONES} and ${(days.last + 1) * DAY + ZONES}) x
     group by origin, m) y
   where day between ${days.first} and ${days.last}
   group by 1, 2 order by 1, 2`

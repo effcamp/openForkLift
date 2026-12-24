@@ -181,7 +181,7 @@ export interface HeartPeriod {
   days: HeartDay[]
   minutes: ZoneMinutes
   measured: number
-  /** How many minutes it has had so far. */
+  /** How many minutes there could be readings of (HeartReach). */
   possible: number
 }
 
@@ -193,12 +193,24 @@ export function addUp(days: readonly HeartDay[]): ZoneMinutes {
   return out
 }
 
-/** The last `count` weeks or months up to `today`, the oldest first, each the sum of its days. `soFar`: the minutes of
-    today that have passed. */
+/** What there can be readings of: from the first day with any up to when the phone last sent them. */
+export interface HeartReach {
+  first: ISODate
+  last: ISODate
+  /** The minutes of the last day until then. */
+  minutes: number
+}
+const minutesIn = (from: ISODate, to: ISODate, { first, last, minutes }: HeartReach): number => {
+  const a = from > first ? from : first
+  const b = to < last ? to : last
+  return a > b ? 0 : daysBetween(a, b) * 1440 + (b === last ? minutes : 1440)
+}
+
+/** The last `count` weeks or months up to `today`, the oldest first, each the sum of its days. */
 export function heartPeriods(
   days: readonly HeartDay[],
   kind: PeriodKind,
-  { today, weekStart, count, soFar }: { today: ISODate; weekStart: number; count: number; soFar: number }
+  { today, weekStart, count, reach }: { today: ISODate; weekStart: number; count: number; reach: HeartReach }
 ): HeartPeriod[] {
   const begin = kind === 'week' ? startOfWeek(today, weekStart) : today.slice(0, 7) + '-01'
   return Array.from({ length: count }, (_, i) => {
@@ -206,14 +218,13 @@ export function heartPeriods(
     const from = kind === 'week' ? addDays(begin, back * 7) : addMonths(begin, back)
     const to = addDays(kind === 'week' ? addDays(from, 7) : addMonths(from, 1), -1)
     const own = days.filter(d => d.day >= from && d.day <= to)
-    const last = to < today ? to : today
     return {
       from,
       to,
       days: own,
       minutes: addUp(own),
       measured: own.reduce((n, d) => n + d.measured, 0),
-      possible: daysBetween(from, last) * 1440 + (last === today ? soFar : 1440)
+      possible: minutesIn(from, to, reach)
     }
   })
 }

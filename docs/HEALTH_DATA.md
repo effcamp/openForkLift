@@ -113,6 +113,7 @@ calls above.
   resting heart rate the page asks; it guesses nothing. The limits count for every week, also those that are over.
 - **A minute** counts by the average of its readings, rounded to whole beats. One without a reading is unknown: it counts
   nowhere, and the graph has a hole there. The page says how much of a week was measured, and draws one with less than half faint.
+- **What isn't sent yet** isn't missing: days from the last upload on say so, and a week counts as measured only up to then.
 - **Lifting, other activities and the rest of the day** are counted apart, never as one total: lifting raises the heart
   rate more than the same effort in cardio does. Lifting is every minute of a workout logged in ForkLift, unless all
   that was done in it was cardio, and of what another app saved as strength training, weightlifting or calisthenics.
@@ -120,7 +121,8 @@ calls above.
 - **One app for each day**, by the rule above: the one with records on the most days, and where it has nothing the next.
 - A day is the one of the records' own time zone, also when the clocks change or a flight crosses midnight.
 - **Without a connection** the phone shows what it read last, with its date: the last year of days and the last few graphs are
-  kept in the app's storage, for this account, until it signs out. A browser keeps nothing. Only the typed limits or
+  kept in a file of the app (`forklift-heart.json`, which Android's backups leave out), for this account, until it signs out. A
+  browser keeps nothing, and the web server's access log has no query strings, where the limits would be. Only the typed limits or
   highest heart rate are in the profile, where no token reads them.
 
 The rules are in `src/packages/core/heart-zones.ts`, the server's part in `src/services/api/health-heart.ts`.

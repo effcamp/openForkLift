@@ -546,7 +546,19 @@ void test('heart rate by the minute: the average of each, one across two records
     ]),
     // The same evening three hours east, where the day has changed already.
     beats(at(4, 22), [[0, 70]], { zoneOffset: 10800 }),
-    beats(at(3, 12), [[0, 200]], { origin: PHONE })
+    // Its end, and a reading in it, are in the year 9999.
+    rec(
+      'HeartRate',
+      at(3, 12),
+      253_370_764_800_000,
+      {
+        samples: [
+          [at(3, 12), 200],
+          [253_370_764_800_000, 90]
+        ]
+      },
+      { origin: PHONE }
+    )
   ])
   const read = (least: number, d = days(3, 5)) =>
     readHealth(db, async sql => [...(await healthHeartMinutes(sql, who, d, 1, least))])

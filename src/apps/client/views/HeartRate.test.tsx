@@ -12,7 +12,7 @@ import type * as Api from '../lib/api.ts'
 import HeartDay from './HeartDay.tsx'
 import HeartRate from './HeartRate.tsx'
 import { HeartZonesCard } from './stats/HeartZonesCard.tsx'
-import { queryClient } from '../lib/query.ts'
+import { queryClient, trpc } from '../lib/query.ts'
 import { heartZonesSheet } from '../sheets.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -42,10 +42,11 @@ const DAYS = [
   day('2026-06-09', { activity: [30, 40, 5], lifting: [3, 0, 0] }),
   day('2026-06-10')
 ]
-const about = { first: '2026-05-18', last: '2026-06-10', resting: 58, lastUpload: Date.parse('2026-06-10T10:00:00Z') }
-const server = (path: string, input: Input): unknown => {
+const about = { first: '2026-05-18', last: '2026-06-10', resting: 58, lastUpload: instantAt('2026-06-10', '10:00') }
+const days = (i: Input) => DAYS.filter(d => d.day >= i.from && d.day <= i.to)
+const server = (path: string, input: Input) => {
   if (path === 'health.heart') return about
-  if (path === 'health.heartDays') return DAYS.filter(d => d.day >= input.from && d.day <= input.to)
+  if (path === 'health.heartDays') return days(input)
   throw Object.assign(new Error('no such call: ' + path), { status: 404 })
 }
 
@@ -114,10 +115,10 @@ it('adds up this week, lifting apart from the rest, and says how much was measur
     'Other activities1 h 15 min | Moderate 30 min · Vigorous 40 min · Peak 5 min',
     'Rest of the day0 min |  '
   ])
-  // 3000 of the 3600 minutes since Monday, midnight
-  expect(text()).toContain('Measured 83 % of the time')
+  // 3000 of the 3480 minutes from Monday, midnight, to when the phone last sent them
+  expect(text()).toContain('Measured 86 % of the time')
   expect(text()).toContain('Tue 9 JunLifting 3 min · Other activities 1 h 15 min')
-  expect(text()).toContain('Wed 10 JunNo minute in a zone')
+  expect(text()).toContain('Wed 10 Jun0 min in the zones')
   expect(text()).not.toMatch(/light/i)
   // The newest month first, and none from before there was anything.
   expect(asked.filter(([p]) => p === 'health.heartDays').map(([, i]) => i.from)).toEqual(['2026-06-01', '2026-05-01'])
@@ -138,6 +139,37 @@ it('a tap opens another week, and months are the sum of the same days', async ()
   expect(parts()[1]).toBe('Other activities15 min | Moderate 10 min · Vigorous 5 min')
 })
 
+it('days the phone has not sent are not days without heart rate', async () => {
+  const sent = { ...about, lastUpload: instantAt('2026-06-08', '22:00') }
+  answer = (path, input) => (path === 'health.heart' ? sent : days(input).filter(d => d.day < '2026-06-09'))
+  await show('/stats/heart')
+  // 1000 of the 1320 minutes up to then
+  expect(text()).toContain('Measured 76 % of the time')
+  expect(text()).toContain('Wed 10 JunNothing here yet')
+  expect(text()).toContain('Tue 9 JunNothing here yet')
+  // Nor are those from before the first one.
+  await press(/^18 May to 24 May: /)
+  expect(text()).toContain('Tue 19 MayNothing measured')
+  expect(text()).not.toContain('Sun 17 May')
+})
+
+it('asks again for the months more was sent of', async () => {
+  await show('/stats/heart')
+  asked.length = 0
+  answer = (path, input) =>
+    path === 'health.heart' ? { ...about, first: '2026-05-02', lastUpload: about.lastUpload + 1 } : server(path, input)
+  await act(async () => {
+    await queryClient.invalidateQueries({ queryKey: trpc.health.heart.queryKey() })
+  })
+  await settled()
+  // June for the last days, May for the earlier ones.
+  expect(asked.map(([p, i]) => p + ' ' + (i?.from ?? ''))).toEqual([
+    'health.heart ',
+    'health.heartDays 2026-06-01',
+    'health.heartDays 2026-05-01'
+  ])
+})
+
 it('a month that did not come is not one without minutes', async () => {
   answer = (path, input) => {
     if (path === 'health.heartDays' && input.from === '2026-05-01')
@@ -156,7 +188,7 @@ it('a month that did not come is not one without minutes', async () => {
 
 it('without an age it asks, and counts nothing', async () => {
   const user = (path: string, input: Input) =>
-    path === 'food.user' ? { settings: { profile: null } } : server(path, input)
+    path === 'food.me.get' ? { user: { settings: { profile: null } } } : server(path, input)
   answer = user
   await show('/stats/heart', { heartZones: null })
   expect(text()).toContain('Tell ForkLift your year of birth')
@@ -165,6 +197,18 @@ it('without an age it asks, and counts nothing', async () => {
   await show('/stats', { heartZones: null })
   expect(text()).toContain('Set your zones')
   act(() => root?.unmount())
+  // One only the food setup has, which is on its way first.
+  let known = (_: unknown) => {}
+  answer = (path, input) => (path === 'food.me.get' ? new Promise(r => (known = r)) : server(path, input))
+  queryClient.clear()
+  await show('/stats/heart', { heartZones: null })
+  expect(text()).toContain('Loading…')
+  known({ user: { settings: { profile: { birthYear: 1986 } } } })
+  await settled()
+  expect(text()).toContain('107 · 131 · 162 bpm')
+  act(() => root?.unmount())
+  answer = user
+  queryClient.clear()
   // 220 - 40 = 180, and 58 at rest: 40, 60 and 85 % of the way.
   await show('/stats/heart', { heartZones: null, birthYear: 1986 })
   expect(text()).toContain('107 · 131 · 162 bpm')
@@ -182,7 +226,7 @@ it('without heart rate on the server it says what to switch on, and Stats has no
 
 it('the card has this week, with its bars said in words', async () => {
   await show('/stats')
-  expect(text()).toContain('This weekMeasured 83 % of the time')
+  expect(text()).toContain('This weekMeasured 86 % of the time')
   expect(text()).toContain('Lifting35 minModerate 23 min · Vigorous 12 min')
   const said = plain({ textContent: host.querySelectorAll('.zbars')[1]?.getAttribute('aria-label') } as Element)
   expect(said).toBe('Other activities, week by week: 15 min, Nothing measured, 0 min, 1 h 15 min')

@@ -4,12 +4,54 @@ import { t } from '@forklift/core/i18n'
 import { Button, Segmented, Stepper } from '../components/ui.tsx'
 import { limitsText, useHeartZones, zoneName } from '../lib/heart-zones.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
+import { useStore } from '../store/useStore.ts'
 import { useToday } from '../lib/today.ts'
 import { toast, ui, update } from './shared.ts'
 import '../views/heart-rate.css'
 
 // What the steppers stand at while nobody has said anything: shown as not set, and never saved by itself.
 const START = { limits: [110, 130, 160] as ZoneLimits, age: 40 }
+
+function Typed({ limits, setLimits }: { limits: ZoneLimits; setLimits: (l: ZoneLimits) => void }) {
+  return (
+    <>
+      <p className="hz-says">{t('Take the numbers from your watch app to have the same minutes as there.')}</p>
+      {(['moderate', 'vigorous', 'peak'] as const).map((zone, i) => (
+        <div key={zone}>
+          <div className="hz-lbl">{t('{0} from', zoneName(zone))}</div>
+          <Stepper
+            ariaLabel={t('{0} from', zoneName(zone))}
+            value={limits[i] ?? 0}
+            min={LIMIT_MIN}
+            max={LIMIT_MAX}
+            decimal={false}
+            unit="bpm"
+            onChange={v => setLimits(limits.map((l, k) => (k === i ? Math.round(v) : l)) as ZoneLimits)}
+          />
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** What would be saved, or what is missing. */
+function Result({ limits, typed, resting }: { limits: ZoneLimits | null; typed: boolean; resting: number | null }) {
+  const missing = typed
+    ? t('Each one has to be higher than the one before.')
+    : resting !== null && t('Set your year of birth or your highest heart rate.')
+  return (
+    <output className="hz-says">
+      {limits ? (
+        <>
+          <b>{t('Moderate, vigorous and peak from {0}', limitsText(limits))}</b>{' '}
+          {t('Every week is counted with them, also those that are over.')}
+        </>
+      ) : (
+        missing
+      )}
+    </output>
+  )
+}
 
 /** Where the heart rate zones begin (core/heart-zones.ts): worked out, or typed in as the watch app has them. */
 function HeartZonesSheet({ close }: { close: () => void }) {
@@ -19,7 +61,10 @@ function HeartZonesSheet({ close }: { close: () => void }) {
   const year = Number(useToday().slice(0, 4))
   const [typed, setTyped] = useState(zones.typed || zones.resting === null)
   const [limits, setLimits] = useState<ZoneLimits>(zones.limits ?? START.limits)
-  const [born, setBorn] = useState(birthYear)
+  const own = useStore(s => s.S.birthYear)
+  const [typedBorn, setBorn] = useState<number | null>(null)
+  // Until one is typed the one that is known, which the server may still be asked for.
+  const born = typedBorn ?? birthYear
   const [highest, setHighest] = useState(zones.highestTyped ? zones.highest : null)
   const worked = zonesFor(highest === null ? null : { highest }, { birthYear: born, year, resting: zones.resting })
   const result = typed ? (isLimits(limits) ? limits : null) : worked.limits
@@ -28,7 +73,7 @@ function HeartZonesSheet({ close }: { close: () => void }) {
     if (!result) return
     update(s => {
       s.heartZones = typed ? { limits: result } : highest === null ? null : { highest }
-      if (!typed && born !== null && born !== birthYear) s.birthYear = born
+      if (!typed && born !== null && born !== own) s.birthYear = born
     })
     close()
     toast(t('Zones saved. Every week is counted with them.'))
@@ -46,23 +91,7 @@ function HeartZonesSheet({ close }: { close: () => void }) {
       />
       <div ref={fields} className="kb-lift" onFocus={syncKeyboard}>
         {typed ? (
-          <>
-            <p className="hz-says">{t('Take the numbers from your watch app to have the same minutes as there.')}</p>
-            {(['moderate', 'vigorous', 'peak'] as const).map((zone, i) => (
-              <div key={zone}>
-                <div className="hz-lbl">{t('{0} from', zoneName(zone))}</div>
-                <Stepper
-                  ariaLabel={t('{0} from', zoneName(zone))}
-                  value={limits[i] ?? 0}
-                  min={LIMIT_MIN}
-                  max={LIMIT_MAX}
-                  decimal={false}
-                  unit="bpm"
-                  onChange={v => setLimits(limits.map((l, k) => (k === i ? Math.round(v) : l)) as ZoneLimits)}
-                />
-              </div>
-            ))}
-          </>
+          <Typed limits={limits} setLimits={setLimits} />
         ) : zones.resting === null ? (
           <p className="hz-says">
             {t(
@@ -113,16 +142,7 @@ function HeartZonesSheet({ close }: { close: () => void }) {
           </>
         )}
       </div>
-      <output className="hz-says">
-        {result ? (
-          <b>{t('Moderate, vigorous and peak from {0}', limitsText(result))}</b>
-        ) : typed ? (
-          t('Each one has to be higher than the one before.')
-        ) : zones.resting === null ? null : (
-          t('Set your year of birth or your highest heart rate.')
-        )}{' '}
-        {result && t('Every week is counted with them, also those that are over.')}
-      </output>
+      <Result limits={result} typed={typed} resting={zones.resting} />
       <Button variant="primary" onClick={save} disabled={!result}>
         {t('Save')}
       </Button>

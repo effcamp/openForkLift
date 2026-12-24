@@ -26,3 +26,17 @@ export function useHealthUpload(): boolean | null {
   }, [])
   return u && uploadOn(u, user)
 }
+
+/** Calls `cb` whenever the phone is through with sending something new. */
+export function onHealthSent(cb: () => void): () => void {
+  if (!MOBILE) return () => {}
+  let before: number | null = null
+  const off = onUploadChange(s => {
+    if (s.sending) before ??= s.sent
+    else {
+      if (before !== null && s.sent !== before) cb()
+      before = null
+    }
+  })
+  return () => void off()
+}

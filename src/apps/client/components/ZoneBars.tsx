@@ -3,8 +3,7 @@
 // the rest. With `onPick` a bar is a button, as wide and as high as its place.
 import type { CSSProperties } from 'react'
 import { HEART_ZONES, totalOf, type HeartPart } from '@forklift/core/heart-zones'
-import { t } from '@forklift/core/i18n'
-import { minutesText, zoneColor, zonesText, type ShownPeriod } from '../lib/heart-zones.ts'
+import { measuredIn, minutesText, zoneColor, zonesText, type ShownPeriod } from '../lib/heart-zones.ts'
 import './zone-bars.css'
 
 /** The highest bar of all the parts, for one scale. */
@@ -62,11 +61,7 @@ export default function ZoneBars({
               {stack}
             </span>
           )
-        const said = p.unread
-          ? t('Not read yet')
-          : p.measured
-            ? zonesText(minutes) || t('0 min')
-            : t('Nothing measured')
+        const said = p.measured ? zonesText(minutes) || minutesText(0) : measuredIn(p)
         return (
           <button
             type="button"

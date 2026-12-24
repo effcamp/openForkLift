@@ -1,7 +1,7 @@
 // One day of heart rate (issue #603): the line, what was done and slept in it, and its minutes in each zone.
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { fmtAgo, fmtDate, fmtNum } from '@forklift/core/format'
-import { countZones, HEART_PARTS, HEART_ZONES, totalOf } from '@forklift/core/heart-zones'
+import { countZones, HEART_PARTS, HEART_ZONES, totalOf, type ZoneLimits } from '@forklift/core/heart-zones'
 import { t } from '@forklift/core/i18n'
 import { addDays, isDay } from '@forklift/core/time'
 import HeartGraph, { clockAt, markColor, markText } from '../components/HeartGraph.tsx'
@@ -9,12 +9,13 @@ import Icon from '../components/Icon.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { ChartLegend } from '../components/StatBars.tsx'
 import { Row, Section } from '../components/ui.tsx'
-import type { HeartDayGraph } from '../lib/heart-kept.ts'
+import type { HeartAbout, HeartDayGraph } from '../lib/heart-kept.ts'
 import {
   askHeartAgain,
   measuredText,
-  minutesPassed,
+  minutesOf,
   minutesText,
+  openFrom,
   partName,
   useHeartGraph,
   useHeartZones,
@@ -25,13 +26,21 @@ import {
 import { useToday } from '../lib/today.ts'
 import './heart-rate.css'
 
-function Graph({ day, limits }: { day: HeartDayGraph; limits: ReturnType<typeof useHeartZones>['zones']['limits'] }) {
+function Graph({
+  day,
+  limits,
+  about
+}: {
+  day: HeartDayGraph
+  limits: ZoneLimits | null
+  about: HeartAbout | undefined
+}) {
   const range = t('Lowest {0}, highest {1}', fmtNum(day.lowest), fmtNum(day.highest))
   return (
     <div className="card">
       <div className="hz-head">
         <h2>{range}</h2>
-        <span className="muted small">{measuredText(day.measured, minutesPassed(day))}</span>
+        <span className="muted small">{measuredText(day.measured, minutesOf(day, about))}</span>
       </div>
       <HeartGraph
         start={day.start}
@@ -60,7 +69,7 @@ export default function HeartDay() {
   const today = useToday()
   const asked = useParams().day ?? ''
   const day = isDay(asked) && asked <= today ? asked : null
-  const { signedIn, zones } = useHeartZones()
+  const { signedIn, zones, about } = useHeartZones()
   const q = useHeartGraph(day ?? today)
   if (!day || !signedIn) return <Navigate to="/stats/heart" replace />
   const go = (n: number) => void nav('/stats/heart/' + addDays(day, n), { replace: true })
@@ -98,9 +107,15 @@ export default function HeartDay() {
       ) : (
         <>
           {d.measured > 0 ? (
-            <Graph key={day} day={d} limits={zones.limits} />
+            <Graph key={day} day={d} limits={zones.limits} about={about.data} />
           ) : (
-            <div className="empty">{t('No heart rate was measured on this day.')}</div>
+            <div className="empty">
+              {day < openFrom(about.data)
+                ? t('No heart rate was measured on this day.')
+                : about.data?.lastUpload
+                  ? t('Nothing here yet. Last sent from your phone: {0}', fmtAgo(about.data.lastUpload))
+                  : t('Nothing here yet')}
+            </div>
           )}
           {minutes && (
             <Section title={t('Minutes in the zones')}>

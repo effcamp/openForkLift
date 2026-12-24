@@ -29,9 +29,9 @@ const WEEKS = 8
 export function HeartZonesCard() {
   const nav = useNavigate()
   const today = useToday()
-  const { about, zones } = useHeartZones()
+  const { about, zones, finding } = useHeartZones()
   const first = about.data?.first ?? null
-  const { periods, waiting } = useHeartPeriods(zones.limits, first, 'week', WEEKS)
+  const { periods, waiting } = useHeartPeriods(zones.limits, about.data, 'week', WEEKS)
   const file = useHealthFile()
   const upload = useHealthUpload()
   const head = { icon: 'heart', tint: 'var(--pink)', eyebrow: t('Heart rate zones') }
@@ -55,6 +55,7 @@ export function HeartZonesCard() {
       </div>
     )
   }
+  if (finding) return null
   if (!zones.limits)
     return (
       <div className="card">

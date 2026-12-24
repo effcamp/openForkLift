@@ -8,6 +8,7 @@
      reminder's places (opengym_gym_reminder.xml, #614) stay out of both too: they never leave the phone.
      Neither does what was read from Health Connect (opengym-health.json, lib/health-sync.ts), nor whether it is sent to
      the server (forklift-health-upload.json, lib/health-upload.ts): a new phone asks again.
+     Nor does the heart rate read back from the server (forklift-heart.json, lib/heart-kept.ts).
      Nor does which scale is yours (forklift-scale.json, lib/scale.ts): each phone asks for its own Bluetooth.
      Each is saved through a second file, .next.json (SaveFile.java). -->
 <data-extraction-rules>
@@ -21,6 +22,8 @@
         <exclude domain="file" path="opengym-health.next.json" />
         <exclude domain="file" path="forklift-health-upload.json" />
         <exclude domain="file" path="forklift-health-upload.next.json" />
+        <exclude domain="file" path="forklift-heart.json" />
+        <exclude domain="file" path="forklift-heart.next.json" />
         <exclude domain="file" path="forklift-scale.json" />
         <exclude domain="file" path="forklift-scale.next.json" />
         <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
@@ -34,6 +37,8 @@
         <exclude domain="file" path="opengym-health.next.json" />
         <exclude domain="file" path="forklift-health-upload.json" />
         <exclude domain="file" path="forklift-health-upload.next.json" />
+        <exclude domain="file" path="forklift-heart.json" />
+        <exclude domain="file" path="forklift-heart.next.json" />
         <exclude domain="file" path="forklift-scale.json" />
         <exclude domain="file" path="forklift-scale.next.json" />
         <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />

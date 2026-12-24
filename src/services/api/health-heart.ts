@@ -68,7 +68,7 @@ export interface HeartDayAnswer {
   measured: number
   lowest: number | null
   highest: number | null
-  /** The minutes with a reading, since 1970, and the average of each. */
+  /** The minutes with a reading, since 1970, and the average of each in whole beats, as they are counted (zoneAt). */
   minutes: number[]
   bpm: number[]
   /** What was logged here or saved by another app, for the count and the marks. */
@@ -85,24 +85,37 @@ const once = ({ rows, order }: Ranked) => {
   return apart([...rows].sort((a, b) => rank(a) - rank(b) || a.start - b.start))
 }
 
-export function heartDay(a: {
+interface DayAsked {
   date: string
-  /** Seconds east of UTC in the profile's zone, for a day without readings. */
-  zone: number
+  /** Seconds east of UTC in the profile's zone: at the day's two midnights, and at any other time. */
+  zone: { start: number; end: number; at: (ms: number) => number }
   found: HealthHeartDay | null
   sleep: Ranked
   workouts: Ranked
   logged: readonly HeartSpan[]
-}): HeartDayAnswer {
-  const { found } = a
+}
+/** Where the day begins and ends, and its clocks. */
+function clocksOf({ date, zone, found }: DayAsked): Pick<HeartDayAnswer, 'start' | 'end' | 'zones'> {
   const minutes = found?.minutes ?? []
   const at = found?.zones ?? []
   const zones = at.flatMap((offset, i) =>
     i > 0 && at[i - 1] === offset ? [] : [{ from: (minutes[i] as number) * 60_000, offset }]
   )
-  const midnight = dayNumber(a.date) * DAY_MS
-  const start = midnight - (zones[0]?.offset ?? a.zone) * 1000
-  const end = midnight + DAY_MS - (zones.at(-1)?.offset ?? a.zone) * 1000
+  const midnight = dayNumber(date) * DAY_MS
+  // The readings say where the day was spent. When that is where the profile is, the clocks may still have changed
+  // before the first or after the last of them.
+  const home = (z: { offset: number } | undefined, minute: number | undefined) =>
+    !z || minute === undefined || zone.at(minute * 60_000) === z.offset
+  const [first, last] = [zones[0], zones.at(-1)]
+  const from = home(first, minutes[0]) ? zone.start : (first?.offset ?? 0)
+  const start = midnight - from * 1000
+  const end = midnight + DAY_MS - (home(last, minutes.at(-1)) ? zone.end : (last?.offset ?? 0)) * 1000
+  if (from !== first?.offset) zones.unshift({ from: start, offset: from })
+  return { start, end, zones }
+}
+export function heartDay(a: DayAsked): HeartDayAnswer {
+  const { found } = a
+  const { start, end, zones } = clocksOf(a)
   const inDay = (s: { start: number; end: number }) => s.start < end && s.end > start
   const logged = a.logged.filter(inDay)
   const watched = once({ rows: others(a.workouts.rows), order: a.workouts.order })
@@ -123,12 +136,12 @@ export function heartDay(a: {
     app: found?.origin ?? null,
     start,
     end,
-    zones: zones.length ? zones : [{ from: start, offset: a.zone }],
+    zones,
     measured: found?.measured ?? 0,
     lowest: found ? round(found.min) : null,
     highest: found ? round(found.max) : null,
-    minutes,
-    bpm: (found?.bpm ?? []).map(v => round(v, 1)),
+    minutes: found?.minutes ?? [],
+    bpm: (found?.bpm ?? []).map(Math.round),
     spans: [...logged, ...others(a.workouts.rows).filter(inDay).map(spanOf)],
     marks: [...done, ...slept].sort((x, y) => x.start - y.start)
   }

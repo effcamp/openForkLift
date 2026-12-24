@@ -118,7 +118,12 @@ describe('weeks and months', () => {
     day('2026-06-08', 8),
     day('2026-06-10', 16)
   ]
-  const opts = { today: '2026-06-10', weekStart: 1, count: 2, soFar: 600 }
+  const opts = {
+    today: '2026-06-10',
+    weekStart: 1,
+    count: 2,
+    reach: { first: '2026-05-01', last: '2026-06-10', minutes: 600 }
+  }
   it('add up to their days, and a day without readings is no zero in how much was measured', () => {
     const [before, now] = heartPeriods(days, 'week', opts)
     expect(before).toMatchObject({ from: '2026-06-01', to: '2026-06-07', measured: 2000, possible: 7 * 1440 })
@@ -136,5 +141,12 @@ describe('weeks and months', () => {
       ['2026-05-01', '2026-05-31', 1],
       ['2026-06-01', '2026-06-30', 30]
     ])
+  })
+  it('has no more time than there can be readings of: from the first day to the last upload', () => {
+    const possible = (first: string, last: string) =>
+      heartPeriods(days, 'week', { ...opts, reach: { first, last, minutes: 600 } }).map(p => p.possible)
+    expect(possible('2026-06-04', '2026-06-09')).toEqual([4 * 1440, 1440 + 600])
+    expect(possible('2026-05-01', '2026-06-05')).toEqual([4 * 1440 + 600, 0])
+    expect(possible('2026-06-10', '2026-06-10')).toEqual([0, 600])
   })
 })

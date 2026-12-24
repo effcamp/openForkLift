@@ -132,6 +132,21 @@ test('midnight is that of where it was, also on a day that changes its zone', as
   assert.deepEqual(day.marks.map(m => m.part), ['sleep']);
 });
 
+test('the graph of a day counts what the week counts, and a day begins at midnight though the clocks changed before the first reading', async t => {
+  // 109.467 is 109 beats, and not 109.5 and then 110.
+  const start = Date.UTC(2026, 2, 8, 15), samples = Array.from({ length: 15 }, (_, i) => [start + i * 4000, i < 7 ? 110 : 109]);
+  const h = await startServer(t, [
+    rec('HeartRate', start, samples.at(-1)[0], { samples }),
+    rec('HeartRate', start + MIN, start + 3 * MIN, { samples: [[start + MIN, 112], [start + 2 * MIN, 112], [start + 3 * MIN, 112]] }),
+  ]);
+  const [week] = await h.days('2026-03-08');
+  const day = (await h.ask('heartDay', { date: '2026-03-08' })).body;
+  assert.deepEqual([week.minutes.rest, day.bpm], [[3, 0, 0], [109, 112, 112, 112]]);
+  // Halifax went from -4 to -3 at two in the morning: a day of 23 hours.
+  assert.deepEqual([day.start, day.end], [Date.UTC(2026, 2, 8, 4), Date.UTC(2026, 2, 9, 3)]);
+  assert.deepEqual(day.zones, [{ from: day.start, offset: -14400 }, { from: start, offset: -10800 }]);
+});
+
 test('without readings there is nothing, not zeros; and what makes no sense is refused', async t => {
   const h = await startServer(t, []);
   assert.deepEqual((await h.ask('heart')).body, { resting: null, first: null, lastUpload: null });
