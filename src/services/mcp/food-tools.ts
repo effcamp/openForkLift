@@ -49,7 +49,7 @@ const TARGET_FIELDS: Record<string, string> = {
 }
 
 const round = (v: number) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10)
-function named(n: Partial<Record<string, number>> | null | undefined, fields: Record<string, string>) {
+export function named(n: Partial<Record<string, number>> | null | undefined, fields: Record<string, string>) {
   const out: Record<string, number> = {}
   for (const [code, name] of Object.entries(fields)) {
     const v = n?.[code]
@@ -69,7 +69,7 @@ export const targetsView = (t: Day['targets']) => (t ? named(t, TARGET_FIELDS) :
 /* ---------- foods and entries ---------- */
 
 /** "200 g", "2 × 1 slice (30 g)": an amount as a person says it. */
-function portion(amount: number, unit: string, servings: Entry['servings']): string {
+export function portion(amount: number, unit: string, servings: Entry['servings']): string {
   const s = servings.find(x => unit === `serving:${x.id}`)
   if (!s) return `${amount} ${unit.startsWith('serving') ? 'serving' : unit}`
   const size = s.unit === 'serving' || s.label.includes(`${s.quantity} ${s.unit}`) ? '' : ` (${s.quantity} ${s.unit})`
@@ -84,6 +84,11 @@ export const entryView = (e: Entry) => ({
   // The amount or the numbers are a guess.
   ...(e.estimated ? { estimated: true } : {})
 })
+/** The portions a food can be counted in, each as the `unit` to give. */
+export const portionsView = (servings: Entry['servings']) =>
+  servings.length
+    ? { portions: servings.map(s => ({ unit: `serving:${s.id}`, is: portion(1, `serving:${s.id}`, servings) })) }
+    : {}
 const PER = { g: '100 g', ml: '100 ml', serving: '1 serving' }
 const foodView = (f: Food) => ({
   food_id: f.id,
@@ -91,9 +96,7 @@ const foodView = (f: Food) => ({
   ...(f.brand ? { brand: f.brand } : {}),
   per: PER[f.basisUnit],
   ...named(f.nutrients, MACROS),
-  ...(f.servings.length
-    ? { portions: f.servings.map(s => ({ unit: `serving:${s.id}`, is: portion(1, `serving:${s.id}`, f.servings) })) }
-    : {}),
+  ...portionsView(f.servings),
   ...(f.last ? { last_logged: portion(f.last.amount, f.last.unit, f.servings) } : {})
 })
 
@@ -439,7 +442,7 @@ const LIBRARY_MAX = 30
 export const searchFoods = defineTool({
   name: 'search_foods',
   description:
-    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. Without `query` it answers the foods the user logged lately or put in a recipe (`last_logged` only on the logged ones) and everything they saved, and `in_pantry`: what they have at home, which says nothing about being eaten. Searches the user's server only, never the internet. For a meal described in words use match_meal.",
+    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. Without `query` it answers the foods the user logged lately or put in a recipe (`last_logged` only on the logged ones) and everything they saved, and `in_pantry`: what they have at home, which says nothing about being eaten. Searches the user's server only, never the internet. For a meal described in words use match_meal, for a recipe's amounts get_recipe.",
   schema: {
     query: z.string().trim().min(1).max(120).optional().describe('The words to look for, such as "greek yogurt".'),
     mine: z.boolean().optional().describe('Only foods the user added themselves.'),

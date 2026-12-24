@@ -1,4 +1,4 @@
-/* What a scoped token reads and logs of the food diary (`tokenFood.*`): the MCP server's food tools. Each
+/* What a scoped token reads and writes of the food (`tokenFood.*`): the MCP server's food tools. Each
    procedure runs the operation the app's own `food.*` one runs (food/router.ts) and answers the part
    of it a token may have. The token needs the category `nutrition`.
 
@@ -16,8 +16,10 @@ import {
   foodWeightInput,
   logMealInput,
   rangeSchema,
+  recipeIdInput,
   searchFoodsInput,
-  updateEntryInput
+  updateEntryInput,
+  writeRecipeInput
 } from '@forklift/contract/food/schemas'
 import type { FoodOps } from '@forklift/contract/food/ops'
 
@@ -50,11 +52,53 @@ const recipe = (r: Out<'recipes.get'>['recipe']) => ({
   perServing: r.nutrition.perServing,
   flags: r.nutrition.flags
 })
+/** The same whole: `foodId` is what a food had that was deleted since; the recipe keeps its copy, by that id. */
+const fullRecipe = (r: Out<'recipes.get'>['recipe'], mine: Out<'servings.list'>['items']) => ({
+  id: r.id,
+  name: r.name,
+  servings: r.servings,
+  cookedWeightG: r.cookedWeightG,
+  ingredients: r.ingredients.map(i => {
+    const foodId = i.foodId ?? i.snapshot.foodId ?? null
+    return {
+      foodId,
+      name: i.name,
+      brand: i.brand,
+      amount: i.amount,
+      unit: i.unit,
+      servings: portions(foodId, i.snapshot.servings ?? [], mine)
+    }
+  }),
+  weightG: r.nutrition.weightG,
+  total: r.nutrition.total,
+  perServing: r.nutrition.perServing,
+  flags: r.nutrition.flags
+})
+const written = (w: Out<'recipes.write'>, mine: Out<'servings.list'>['items']) => ({
+  lines: w.lines.map(l => ({
+    text: l.text,
+    food: l.food && { id: l.food.id, name: l.food.name, brand: l.food.brand, servings: l.food.servings },
+    amount: l.amount,
+    unit: l.unit,
+    equivalent: l.equivalent,
+    nutrients: l.nutrients,
+    problem: l.problem
+  })),
+  recipe: w.recipe && fullRecipe(w.recipe, mine),
+  before: w.before && fullRecipe(w.before, mine),
+  digest: w.digest
+})
 const sum = (t: { totals: Entry['nutrients']; flags: Entry['nutrientFlags'] }) => ({
   nutrients: t.totals,
   flags: t.flags
 })
-/** `mine` is the portions the person named themselves ("my scoop"), kept beside the catalogue. */
+/** A food's portions, and those the person named themselves ("my scoop"), kept beside the catalogue. */
+const portions = (foodId: string | null, own: Food['servings'], mine: Out<'servings.list'>['items']) => [
+  ...own,
+  ...mine
+    .filter(m => m.foodId === foodId && !own.some(s => s.id === m.id))
+    .map(m => ({ id: m.id, label: m.label, quantity: m.quantity, unit: m.unit }))
+]
 const food = (f: Food, mine: Out<'servings.list'>['items']) => ({
   id: f.id,
   name: f.name,
@@ -63,12 +107,7 @@ const food = (f: Food, mine: Out<'servings.list'>['items']) => ({
   category: f.category ?? null,
   basisUnit: f.basisUnit,
   nutrients: f.nutrients,
-  servings: [
-    ...f.servings,
-    ...mine
-      .filter(m => m.foodId === f.id && !f.servings.some(s => s.id === m.id))
-      .map(m => ({ id: m.id, label: m.label, quantity: m.quantity, unit: m.unit }))
-  ],
+  servings: portions(f.id, f.servings, mine),
   defaultServingId: f.defaultServingId,
   last: f.last ? { amount: f.last.amount, unit: f.last.unit } : null
 })
@@ -255,8 +294,8 @@ const read = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.t
 /** The same at `apply`. Changes go through `ops.tokenFoodWrite`, which counts and logs them. */
 const write = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.tokenFood(ctx.req, ctx.t, 'apply') } }))
 
-// An entry's own note and what went into a recipe are not among what a token reads, so it does not
-// write them either. Its changes don't wait on a device, so they have no age.
+// An entry's own note and what went into a recipe that one time are not among what a token reads, so it
+// does not write them either. Its changes don't wait on a device, so they have no age.
 const tokenUpdateInput = updateEntryInput.omit({ note: true, estimated: true, recipe: true, agoMs: true })
 
 // Never files the words among the person's own recent searches, which the app shows them.
@@ -376,6 +415,28 @@ export const tokenFoodRouter = router({
     .mutation(async ({ ctx, input }) => ({
       entry: entry((await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.remove', input))).entry)
     })),
+  recipe: read
+    .meta({
+      description: 'One recipe with its ingredients, their amounts, and the nutrition of all of it and of a serving.'
+    })
+    .input(recipeIdInput)
+    .query(async ({ ctx, input }) => {
+      const [r, mine] = await Promise.all([ctx.food('recipes.get', input), ctx.food('servings.list')])
+      return { recipe: fullRecipe(r.recipe, mine.items) }
+    }),
+  writeRecipe: write
+    .meta({
+      description:
+        'Creates a recipe or changes one. With dryRun it saves nothing and answers what it would save, with the lines that have no food or amount yet; a save needs the digest of that, and every line in place. Days it was logged on keep their values.'
+    })
+    .input(writeRecipeInput)
+    .mutation(async ({ ctx, input }) => {
+      const mine = await ctx.food('servings.list')
+      const w = input.dryRun
+        ? await ctx.food('recipes.write', { ...input, key: undefined })
+        : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('recipes.write', input))
+      return written(w, mine.items)
+    }),
   // POST /foods/describe: a mutation, so a meal is never in an address or a log of them
   match: read
     .meta({ description: 'Reads a meal in words into foods and amounts. Nothing is logged and nothing goes online.' })

@@ -20,10 +20,10 @@ if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: r
 
 const A = 'u_food'
 const ZONE = 'America/Halifax'
-const FOOD_TOOLS = ['get_food_and_weight', 'get_food_check_in', 'get_food_day', 'get_food_history', 'get_nutrients', 'get_nutrition_targets', 'match_meal', 'search_foods']
+const FOOD_TOOLS = ['get_food_and_weight', 'get_food_check_in', 'get_food_day', 'get_food_history', 'get_nutrients', 'get_nutrition_targets', 'get_recipe', 'match_meal', 'search_foods']
 const headers = { Cookie: `gymsid=${tokenFor(`${A}:${Date.now() + 86400000}:0:c`)}`, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
 
-let child, dataDir, base, mcp, mcpUrl, log = '', TZ, DAY, skyr, entry
+let child, dataDir, base, mcp, mcpUrl, log = '', TZ, DAY, skyr, entry, bowlId
 const post = async (url, body) => {
   const r = await fetch(base + url, { method: 'POST', headers, body: JSON.stringify(body) })
   const out = await r.json()
@@ -62,7 +62,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     })
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MCP: 'on', OFF_ENABLED: 'false', USDA_ENABLED: 'false' }
+      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MCP: 'on', TOKEN_READS_PER_MIN: '1000', OFF_ENABLED: 'false', USDA_ENABLED: 'false' }
     })
     child.stderr.on('data', d => { log += d })
     const port = await new Promise((resolve, reject) => {
@@ -92,7 +92,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     await add({ date: addDays(DAY, -1), amount: 200, unit: 'g' })
     await add({ date: addDays(DAY, 1), mealSlot: 'dinner', amount: 100, unit: 'g' })
     await food('savedMeals.create', { name: 'Usual breakfast', entryIds: [entry.id] })
-    await food('recipes.create', { name: 'Skyr bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: skyr.id, amount: 300, unit: 'g' }] })
+    ;({ recipe: { id: bowlId } } = await food('recipes.create', { name: 'Skyr bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: skyr.id, amount: 300, unit: 'g' }] }))
     // Used last, and only ever in a recipe.
     const salt = (await food('foods.create', { name: 'Test salt', brand: null, category: null, barcode: null, basisUnit: 'g', packageQuantity: null, nutrients: { energy: 0 }, servings: [] })).food
     await food('recipes.create', { name: 'Salt water', servings: 1, cookedWeightG: null, ingredients: [{ foodId: salt.id, amount: 5, unit: 'g' }] })
@@ -239,7 +239,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const reader = await connect({ nutrition: 'view' })
     const c = await connect({ nutrition: 'apply' })
     const names = (await c.listTools()).tools.filter(t => !t.annotations.readOnlyHint).map(t => t.name).sort()
-    expect(names).toEqual(['delete_food_entry', 'log_food', 'update_food_entry'])
+    expect(names).toEqual(['create_recipe', 'delete_food_entry', 'log_food', 'update_food_entry', 'update_recipe'])
     const date = addDays(DAY, -3)
     const day = () => call(reader, 'get_food_day', { date })
     const meal = {
@@ -295,6 +295,55 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     } finally { vi.useRealTimers() }
   })
 
+  test('a recipe is read, and written as it was previewed, with every guess named', async () => {
+    const reader = await connect({ nutrition: 'view' })
+    const c = await connect({ nutrition: 'apply' })
+    expect(await call(reader, 'get_recipe', { recipe_id: bowlId })).toMatchObject({
+      name: 'Skyr bowl', makes_servings: 2, ingredients: [{ food_id: skyr.id, amount: 300, unit: 'g', portion: '300 g' }], per_serving: { energy_kcal: 94.5 }, whole_recipe: { energy_kcal: 189 }
+    })
+    const list = async name => (await call(reader, 'search_foods', { query: name })).recipes
+
+    const asked = { name: 'Overnight pot', makes_servings: 2, ingredients: [{ text: '200 g test skyr' }, { text: 'a pinch of unicorn dust' }, { food_id: skyr.id, amount: 1, unit: 'handful' }] }
+    const open = await call(c, 'create_recipe', asked)
+    expect(open).toMatchObject({ saved: false, guessed: ['"200 g test skyr" taken as Test skyr (Dairy Co), 200 g'], per_serving_without_the_unplaced: { energy_kcal: 63 } })
+    expect(open.unplaced).toEqual([expect.stringMatching(/unicorn dust: no food found/), expect.stringMatching(/^Test skyr \(Dairy Co\): 1 handful: Unknown unit/)])
+    expect(open).not.toHaveProperty('save_key')
+    expect(open).not.toHaveProperty('per_serving')
+    expect(open.ingredients[2].portions).toContainEqual({ unit: expect.stringMatching(/^serving:u-/), is: 'my bowl (250 g)' })
+
+    const own = open.ingredients[2].portions.find(p => p.is.startsWith('my bowl')).unit
+    const pot = { ...asked, ingredients: [asked.ingredients[0], { food_id: skyr.id, amount: 2, unit: own, estimated: true }] }
+    const preview = await call(c, 'create_recipe', pot)
+    expect(preview).toMatchObject({ saved: false, name: 'Overnight pot', per_serving: { energy_kcal: 221 }, guessed: [expect.any(String), 'Test skyr (Dairy Co), 500 g: your estimate'] })
+    expect(await list('overnight')).toEqual([])
+    expect((await call(c, 'create_recipe', { ...pot, makes_servings: 3, save_key: preview.save_key })).error).toMatch(/saved nothing/)
+    const saved = await call(c, 'create_recipe', { ...pot, save_key: preview.save_key })
+    expect(saved).toMatchObject({ saved: true, per_serving: preview.per_serving, ingredients: preview.ingredients })
+    expect((await call(c, 'create_recipe', { ...pot, save_key: preview.save_key })).recipe_id).toBe(saved.recipe_id)
+    expect(await list('overnight')).toHaveLength(1)
+
+    const change = { recipe_id: saved.recipe_id, ingredients: [{ food_id: skyr.id, amount: 200, unit: 'g' }] }
+    const next = await call(c, 'update_recipe', change)
+    expect(next).toMatchObject({ before: { name: 'Overnight pot', per_serving: preview.per_serving }, put_in: [], taken_out: ['Test skyr (Dairy Co), 500 g'], per_serving: { energy_kcal: 63 } })
+    // Edited in the app in between: the preview was of another recipe.
+    await food('recipes.update', { id: saved.recipe_id, name: 'Pot', servings: 2, cookedWeightG: null, ingredients: [{ foodId: skyr.id, amount: 700, unit: 'g' }] })
+    expect((await call(c, 'update_recipe', { ...change, save_key: next.save_key })).error).toMatch(/has changed since the preview, so nothing was saved: call update_recipe/)
+    const again = await call(c, 'update_recipe', change)
+    expect(await call(c, 'update_recipe', { ...change, save_key: again.save_key })).toMatchObject({ saved: true, recipe_id: saved.recipe_id, name: 'Pot' })
+
+    // Another food of the same name is a change too, and a bare serving says how big it is.
+    const twin = (await food('foods.create', { name: 'Test skyr', brand: 'Other Co', category: null, barcode: null, basisUnit: 'g', packageQuantity: null, nutrients: { energy: 160 }, servings: [{ label: 'tub', quantity: 200, unit: 'g' }] })).food
+    const swap = await call(c, 'update_recipe', { recipe_id: saved.recipe_id, ingredients: [{ food_id: twin.id, amount: 1, unit: 'serving' }] })
+    expect(swap).toMatchObject({ put_in: [expect.stringMatching(/^Test skyr \(Other Co\)/)], taken_out: ['Test skyr (Dairy Co), 200 g'], ingredients: [{ portion: '1 serving (200 g)' }] })
+    expect(swap).not.toHaveProperty('notes')
+    await food('recipes.update', { id: saved.recipe_id, name: 'Pot', servings: 2, cookedWeightG: 180, ingredients: [{ foodId: skyr.id, amount: 200, unit: 'g' }] })
+    expect((await call(c, 'update_recipe', { recipe_id: saved.recipe_id, ingredients: [{ food_id: skyr.id, amount: 300, unit: 'g' }] })).notes).toEqual([expect.stringMatching(/cooked_weight_g is still/)])
+    expect((await call(c, 'update_recipe', { recipe_id: saved.recipe_id })).error).toMatch(/nothing to change/)
+    expect((await call(c, 'update_recipe', { recipe_id: crypto.randomUUID(), name: 'X' })).error).toMatch(/recipe not found/)
+    expect((await call(c, 'create_recipe', { ...pot, ingredients: [{ food_id: skyr.id }] })).error).toMatch(/ingredient 1: a food needs amount and unit/)
+    expect((await call(c, 'create_recipe', { ...pot, ingredients: [{ text: 'milk', amount: 1 }] })).error).toMatch(/ingredient 1: a text has its amount in it/)
+  })
+
   test('log_food says what is wrong with an item or a meal', async () => {
     const c = await connect({ nutrition: 'apply' })
     const log = (items, meal = 'lunch') => call(c, 'log_food', { meal, items })
@@ -322,7 +371,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(await keys(all)).not.toContain('scale_body_fat_pct')
     // Nothing of the person, whatever the tool.
     for (const c of [only, all]) {
-      const text = JSON.stringify(await Promise.all(FOOD_TOOLS.map(name => call(c, name, name === 'match_meal' ? { text: 'skyr' } : {}))))
+      const text = JSON.stringify(await Promise.all(FOOD_TOOLS.map(name => call(c, name, name === 'match_meal' ? { text: 'skyr' } : name === 'get_recipe' ? { recipe_id: bowlId } : {}))))
       expect(text).not.toMatch(/\b183\b|1990-02-03|birth|"sex"|height/i)
     }
   })

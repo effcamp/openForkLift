@@ -2531,7 +2531,7 @@ const ops = {
     noteTokenRead(t, ['nutrition'])
     return callFood
   },
-  /** A change `write` makes to the food diary for a token: counted, and in both logs once made.
+  /** A change `write` makes to the diary or a recipe for a token: counted, and in both logs once made.
    *  What it may do, tokenFood has checked. */
   async tokenFoodWrite<T>(req: ReqInfo, t: TokenAuth, write: () => Promise<T>): Promise<T> {
     const wait = TOKEN_WRITES.take(t.row.id)

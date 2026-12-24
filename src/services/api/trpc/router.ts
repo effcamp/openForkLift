@@ -115,7 +115,7 @@ export const appRouter = router({
       .mutation(({ ctx, input }) => ctx.ops.tokenWrite(ctx.req, ctx.t, input))
   }),
 
-  // What a scoped token reads of the food diary: the MCP server's food tools.
+  // What a scoped token reads and writes of the food: the MCP server's food tools.
   tokenFood: tokenFoodRouter,
 
   // Per-record sync (docs/design/SYNC.md), the owner's only.
