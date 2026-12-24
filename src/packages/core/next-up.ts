@@ -7,7 +7,7 @@ import { comingDay } from './coming-days.ts'
 import { todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
 import { floatingNext, isOwnPass, pinState, queueDone, queueNext, queueOf } from './queue.ts'
-import { refillAfter, restartOnRedo, rotationIds, trainedAhead } from './rotation.ts'
+import { refillAfter, restartOnRedo, trainedAhead } from './rotation.ts'
 import { addDays } from './time.ts'
 import type { State, Workout } from './model.ts'
 
@@ -28,12 +28,6 @@ const idsOf = (w: Pick<Workout, 'routineIds' | 'routineId'>): string[] =>
 
 const trainedOn = (S: State, iso: string): string[] => (S.workouts ?? []).filter(w => w.d === iso).flatMap(idsOf)
 
-/** The fixed weekdays from before the loop stay saved. Its own routines come in its order, not on those days. */
-const besideTheLoop = (S: State, ids: string[]): string[] => {
-  const own = isOwnPass(S, queueOf(S)) ? rotationIds(S) : []
-  return ids.filter(id => !own.includes(id))
-}
-
 /** The routines that are today's: without the next session of a loop or a coach's week once one was trained today. */
 export function todaysRoutineIds(S: State, today: string = todayISO()): string[] {
   const ids = effectiveRoutineIds(S, today, today)
@@ -45,7 +39,7 @@ export function todaysRoutineIds(S: State, today: string = todayISO()): string[]
   const counted = [...queueDone(S, today), ...trainedAhead(S)]
   const next = floats && ids.includes(floats) && !trained.some(id => counted.includes(id)) ? floats : null
   // What the queue holds is today's by its order alone; a coach's own weekdays count again once the week is done.
-  const beside = besideTheLoop(S, ids).filter(id => id !== floats && !(q.ids.includes(id) && trained.includes(id)))
+  const beside = ids.filter(id => id !== floats && !(q.ids.includes(id) && trained.includes(id)))
   return next ? [next, ...beside] : beside
 }
 
@@ -97,8 +91,7 @@ export function nextUp(S: State, today: string = todayISO(), now: number = Date.
     const waits = !!on && iso < on
     const counts = iso === on || !floats || waits || (day.by === 'you' && i <= NEAR)
     if (!counts) continue
-    const all = iso === on ? effectiveRoutineIds(after, iso, today) : day.kind === 'planned' ? day.ids : []
-    const ids = day.by === 'weekday' && iso !== on ? besideTheLoop(after, all) : all
+    const ids = iso === on ? effectiveRoutineIds(after, iso, today) : day.kind === 'planned' ? day.ids : []
     if (ids.length) return { ids, iso }
   }
   return floats ? { ids: [floats], iso: null } : null

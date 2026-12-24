@@ -30,7 +30,7 @@ import { workoutControls } from '../lib/workout-controls.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
-import { queueOf, queueView } from '@forklift/core/queue'
+import { queueOf, queueView, runningLoopIds } from '@forklift/core/queue'
 import { deriveSessionName } from '../lib/session-merge.ts'
 import { programmeById, programmeChip } from '@forklift/core/programmes'
 import {
@@ -1063,10 +1063,13 @@ function Routines({ S, nav }: { S: State; nav: NavigateFunction }) {
       }
     })
   }
-  // The weekdays a routine is on, short, in the order the week runs.
+  // The weekdays a routine is on, short, in the order the week runs. One of the running loop is on none.
   const order = weekOrder(weekStartOf(S))
+  const inLoop = runningLoopIds(S)
   const daysOf = (id: string) =>
-    order.filter(d => ([] as string[]).concat(weekDay(S, d) || []).includes(id)).map(d => t(DAYS[d]))
+    (inLoop.has(id) ? [] : order)
+      .filter(d => ([] as string[]).concat(weekDay(S, d) || []).includes(id))
+      .map(d => t(DAYS[d]))
   // A routine a trainer assigned or changed says who (`_by`, from the cut upstream trainer feature).
   const sub = (r: Routine) => {
     const by = r._by as { kind?: string; name?: string } | undefined
