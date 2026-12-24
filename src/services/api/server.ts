@@ -2368,6 +2368,22 @@ const ops = {
     if (!isOwner(user)) throw new HttpError(403, 'only the owner has health data')
     return healthDb(DATABASE.mod.uploadHealth(DATABASE.db, user.id, batch))
   },
+  /** The heart rate for the app's own pages, the owner's session only. No token reads these calls. */
+  healthHeart(req: ReqInfo, user: User) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner has health data')
+    const S = readState(user.id) ?? {}
+    const who = {
+      user: user.id,
+      zone: zoneOf(S) ?? 'UTC',
+      scopes: { health: 'view' as const },
+      gone: () => req.socket?.destroyed === true
+    }
+    return {
+      about: () => healthData.heart(who),
+      days: (input: Parameters<HealthData['heartDays']>[1]) => healthData.heartDays(who, input, S),
+      day: (input: Parameters<HealthData['heartDay']>[1]) => healthData.heartDay(who, input, S)
+    }
+  },
 
   // `version` and `food` are for whatever updates the server (#272): is the new release the one that
   // answers, and is all of it up. Food starts after the port is open, so it is not part of `ok`.

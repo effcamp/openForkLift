@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest'
+import {
+  countZones,
+  heartPeriods,
+  isLimits,
+  limitsBetween,
+  loggedSpans,
+  noMinutes,
+  zoneAt,
+  zonesFor,
+  type HeartDay,
+  type ZoneLimits
+} from '../heart-zones.ts'
+
+const LIMITS: ZoneLimits = [110, 130, 160]
+const at = (h: number, m = 0) => Date.UTC(2026, 5, 3, h, m)
+const minute = (h: number, m = 0) => at(h, m) / 60_000
+
+describe('the limits', () => {
+  it('lie at 40, 60 and 85 % between the resting and the highest heart rate', () => {
+    expect(limitsBetween(60, 180)).toEqual([108, 132, 162])
+    // Two that make no sense together give none.
+    expect(limitsBetween(150, 180)).toBeNull()
+  })
+  it('come from the age, a typed highest goes before it, and typed limits before both', () => {
+    const about = { birthYear: 1986, year: 2026, resting: 60 }
+    expect(zonesFor(null, about)).toMatchObject({
+      limits: [108, 132, 162],
+      typed: false,
+      highest: 180,
+      highestTyped: false
+    })
+    expect(zonesFor({ highest: 200 }, about)).toMatchObject({ limits: [116, 144, 179], highestTyped: true })
+    expect(zonesFor({ highest: 200, limits: LIMITS }, about)).toMatchObject({ limits: LIMITS, typed: true })
+  })
+  it('are not guessed', () => {
+    expect(zonesFor(null, { year: 2026, resting: 60 })).toMatchObject({ limits: null, highest: null })
+    expect(zonesFor(undefined, { birthYear: 1986, year: 2026, resting: null })).toMatchObject({
+      limits: null,
+      resting: null
+    })
+    expect(zonesFor({ limits: LIMITS }, { year: 2026, resting: null }).limits).toEqual(LIMITS)
+    // What is no setting counts as none.
+    expect(zonesFor({ limits: [130, 110, 160], highest: 'x' }, { year: 2026, resting: 60 }).limits).toBeNull()
+  })
+  it('rise, in whole beats', () => {
+    expect(isLimits(LIMITS)).toBe(true)
+    for (const no of [[110, 110, 160], [110, 130], [110.5, 130, 160], [10, 130, 160], [110, 130, 260], 'x', null])
+      expect(isLimits(no), JSON.stringify(no)).toBe(false)
+  })
+  it('take a minute as it is written, and have no name for what lies under them', () => {
+    expect([109.4, 109.5, 129.6, 160, 60].map(v => zoneAt(v, LIMITS))).toEqual([-1, 0, 1, 2, -1])
+  })
+})
+
+describe('what was logged', () => {
+  const set = { w: 60, r: 8, done: true }
+  const lift = { id: 'x1', sets: [set], target: { mode: 'reps' } }
+  const ride = { id: 'x2', sets: [{ min: 30, done: true }], target: { mode: 'cardio' } }
+  const w = (over: object) => ({ id: 'w', d: '2026-06-03', start: at(17), end: at(18), entries: [lift], ...over })
+  const parts = (list: object[]) => loggedSpans({ workouts: list }).map(s => s.part)
+  it('is lifting unless all of it was cardio', () => {
+    expect(parts([w({}), w({ entries: [ride, lift] }), w({ entries: [ride] })])).toEqual([
+      'lifting',
+      'lifting',
+      'activity'
+    ])
+    // Planned lifts that nobody did make no lifting of a ride.
+    expect(parts([w({ entries: [ride, { ...lift, sets: [{ w: 60, r: 8 }] }] })])).toEqual(['activity'])
+  })
+  it('begins before its pauses, and needs a time', () => {
+    expect(loggedSpans({ workouts: [w({ pausedMs: 600_000 })] })[0]).toMatchObject({ start: at(16, 50), end: at(18) })
+    expect(parts([w({ start: undefined }), w({ end: at(16) }), w({ end: null })])).toEqual([])
+  })
+  it('takes activities with a time, not refused or removed ones', () => {
+    const activities = {
+      a: { d: '2026-06-03', sport: 'walk', min: 30, at: at(9) },
+      b: { d: '2026-06-03', sport: 'run', min: 30 },
+      c: { at: at(10), end: at(11), no: true },
+      d: { _ts: 1 }
+    }
+    expect(loggedSpans({ activities })).toEqual([{ part: 'activity', start: at(9), end: at(9, 30), name: 'walk' }])
+  })
+})
+
+describe('the minutes', () => {
+  it('count once each: as lifting before anything else', () => {
+    const spans = [
+      { part: 'activity', start: at(9), end: at(10) },
+      // The watch's own session, longer than the workout logged here.
+      { part: 'activity', start: at(16, 50), end: at(18, 10) },
+      { part: 'lifting', start: at(17), end: at(18) }
+    ] as const
+    const minutes = [minute(8), minute(9), minute(9, 59), minute(10), minute(17), minute(17, 30), minute(18, 5)]
+    expect(countZones(minutes, [115, 115, 135, 115, 135, 165, 115], [...spans], LIMITS)).toEqual({
+      lifting: [0, 1, 1],
+      activity: [2, 1, 0],
+      rest: [2, 0, 0]
+    })
+  })
+  it('belong to what their middle lies in', () => {
+    const spans = [{ part: 'lifting' as const, start: at(17, 0) + 40_000, end: at(17, 2) + 40_000 }]
+    const minutes = [minute(17, 0), minute(17, 1), minute(17, 2)]
+    expect(countZones(minutes, [115, 115, 115], spans, LIMITS)).toMatchObject({ lifting: [2, 0, 0], rest: [1, 0, 0] })
+  })
+})
+
+describe('weeks and months', () => {
+  const day = (d: string, moderate: number): HeartDay => ({
+    day: d,
+    measured: 1000,
+    minutes: { ...noMinutes(), rest: [moderate, 0, 0], lifting: [0, moderate, 0] }
+  })
+  const days = [
+    day('2026-05-31', 1),
+    day('2026-06-01', 2),
+    day('2026-06-07', 4),
+    day('2026-06-08', 8),
+    day('2026-06-10', 16)
+  ]
+  const opts = { today: '2026-06-10', weekStart: 1, count: 2, soFar: 600 }
+  it('add up to their days, and a day without readings is no zero in how much was measured', () => {
+    const [before, now] = heartPeriods(days, 'week', opts)
+    expect(before).toMatchObject({ from: '2026-06-01', to: '2026-06-07', measured: 2000, possible: 7 * 1440 })
+    expect(before?.minutes).toEqual({ lifting: [0, 6, 0], activity: [0, 0, 0], rest: [6, 0, 0] })
+    // The week that runs has had two whole days and ten hours.
+    expect(now).toMatchObject({ from: '2026-06-08', to: '2026-06-14', measured: 2000, possible: 2 * 1440 + 600 })
+    expect(now?.minutes.rest).toEqual([24, 0, 0])
+  })
+  it('begin where the profile’s week does, and months at their own ends', () => {
+    expect(heartPeriods(days, 'week', { ...opts, weekStart: 0 }).map(p => [p.from, p.minutes.rest[0]])).toEqual([
+      ['2026-05-31', 3],
+      ['2026-06-07', 28]
+    ])
+    expect(heartPeriods(days, 'month', opts).map(p => [p.from, p.to, p.minutes.rest[0]])).toEqual([
+      ['2026-05-01', '2026-05-31', 1],
+      ['2026-06-01', '2026-06-30', 30]
+    ])
+  })
+})

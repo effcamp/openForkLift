@@ -412,6 +412,58 @@ export const healthHeartHours = (
     and h - 24 * floor(h / 24.0) between ${hours[0]} and ${hours[1]}
   group by 1, 2, 3 order by 1, 2, 3`
 
+/** One app's heart rate of a day by the minute. */
+export interface HealthHeartDay {
+  origin: string
+  day: number
+  /** How many minutes have a reading. The others are unknown. */
+  measured: number
+  /** The lowest and highest reading of the day. */
+  min: number
+  max: number
+  /** Minutes since 1970 in UTC, oldest first, the average of each, and its seconds east of UTC. Those under `least` are left out. */
+  minutes: number[]
+  bpm: number[]
+  zones: number[]
+}
+/** Heart rate averaged by the minute, app by app. A record within one minute is read from its summary, as in
+    healthDaySamples. `least`: only the minutes with at least this average are listed. */
+export const healthHeartMinutes = (
+  sql: Sql,
+  { user, zone }: HealthWho,
+  days: HealthDays,
+  phones: number,
+  least: number
+) => sql<HealthHeartDay[]>`
+  with r as not materialized (
+    select r.*, floor(extract(epoch from r.start_at) / 60)::int as ma,
+      floor(extract(epoch from coalesce(r.end_at, r.start_at)) / 60)::int as mb
+    from (
+      select r.origin, r.start_at, r.end_at, r.readings, r.data, ${offset(sql, zone)} as zone,
+        ${once(sql, phones)} as counts
+      from health.records r
+      where r.user_id = ${user} and r.type = 'HeartRate' and r.deleted_at is null and r.readings is not null
+        and ${within(sql, days)}) r where counts)
+  select origin, day, count(*)::int as measured, min(min) as min, max(max) as max,
+    coalesce(array_agg(m order by m) filter (where v >= ${least}), '{}') as minutes,
+    coalesce(array_agg(v order by m) filter (where v >= ${least}), '{}') as bpm,
+    coalesce(array_agg(zone order by m) filter (where v >= ${least}), '{}') as zones
+  from (
+    -- Over the change of a time zone a minute is still one minute.
+    select origin, m, max(zone) as zone, floor((m * 60.0 + max(zone)) / 86400)::int as day,
+      sum(total) / sum(count) as v, min(min) as min, max(max) as max
+    from (
+      select r.origin, r.zone, r.ma as m, r.readings[1] as count, r.readings[2] as total, r.readings[3] as min,
+        r.readings[4] as max
+      from r where r.ma = r.mb
+      union all
+      select r.origin, r.zone, floor(s.at / 60000)::int, 1, s.v, s.v, s.v
+      from r ${readings(sql, 'samples')}
+      where r.ma <> r.mb and s.at is not null and s.v is not null) x
+    group by origin, m) y
+  where day between ${days.first} and ${days.last}
+  group by 1, 2 order by 1, 2`
+
 /** The first day with a record of each of the types. */
 export const healthFirstDays = (sql: Sql, { user, zone }: HealthWho, types: readonly string[]) => sql<
   { day: number }[]

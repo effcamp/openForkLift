@@ -12,6 +12,7 @@ import {
   healthDaySums,
   healthFirstDays,
   healthHeartHours,
+  healthHeartMinutes,
   healthPage,
   healthSamples,
   healthSessions,
@@ -516,4 +517,66 @@ void test('several slow statements together are stopped, and the database works 
   )
   await assert.rejects(slow, (e: unknown) => ['25P04', '57014'].includes((e as { code: string }).code))
   assert.deepEqual(await sums(days(1, 2)), [])
+})
+
+void test('heart rate by the minute: the average of each, one across two records, and none that is missing', async () => {
+  const beats = (start: number, list: [number, number][], more: Partial<HealthRecord> = {}) =>
+    rec(
+      'HeartRate',
+      start,
+      start + (list.at(-1) as [number, number])[0] * 1000,
+      { samples: list.map(([s, v]) => [start + s * 1000, v]) },
+      more
+    )
+  await send([
+    // 12:00 in two records, 12:01 out of the second; then a gap up to 12:10.
+    beats(at(3, 12), [
+      [0, 100],
+      [20, 110]
+    ]),
+    beats(at(3, 12) + 40_000, [
+      [0, 120],
+      [30, 140]
+    ]),
+    beats(at(3, 12, 10), [[0, 90]]),
+    // Over midnight: a minute in each day.
+    beats(at(3, 23, 59), [
+      [0, 80],
+      [60, 82]
+    ]),
+    // The same evening three hours east, where the day has changed already.
+    beats(at(4, 22), [[0, 70]], { zoneOffset: 10800 }),
+    beats(at(3, 12), [[0, 200]], { origin: PHONE })
+  ])
+  const read = (least: number, d = days(3, 5)) =>
+    readHealth(db, async sql => [...(await healthHeartMinutes(sql, who, d, 1, least))])
+  const m = (d: number, h: number, min = 0) => at(d, h, min) / 60_000
+  const all = await read(0)
+  assert.deepEqual(
+    all.map(r => [r.origin, r.day, r.measured, r.min, r.max]),
+    [
+      [PHONE, day(3), 1, 200, 200],
+      [WATCH, day(3), 4, 80, 140],
+      [WATCH, day(4), 1, 82, 82],
+      [WATCH, day(5), 1, 70, 70]
+    ]
+  )
+  assert.deepEqual(all[1]?.minutes, [m(3, 12), m(3, 12, 1), m(3, 12, 10), m(3, 23, 59)])
+  assert.deepEqual(all[1]?.bpm, [110, 140, 90, 80])
+  assert.deepEqual([all[1]?.zones, all[3]?.zones], [[0, 0, 0, 0], [10800]])
+  // Only the higher ones are listed; how much was measured stays.
+  const [high] = (await read(110, days(3, 3))).filter(r => r.origin === WATCH)
+  assert.deepEqual([high?.measured, high?.minutes, high?.bpm], [4, [m(3, 12), m(3, 12, 1)], [110, 140]])
+})
+
+void test('a minute that an old and a new phone both sent counts once, and another person’s never', async () => {
+  const one = (v: number) => rec('HeartRate', at(3, 12), at(3, 12) + 9000, { samples: [[at(3, 12), v]] })
+  await send([one(100)])
+  await send([one(120)], 'u1', 'phone-two')
+  await send([one(180)], 'u2', 'phone-three')
+  const rows = await readHealth(db, sql => healthHeartMinutes(sql, who, days(3, 3), 2, 0))
+  assert.deepEqual(
+    rows.map(r => [r.measured, r.bpm]),
+    [[1, [120]]]
+  )
 })

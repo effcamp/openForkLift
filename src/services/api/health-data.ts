@@ -1,5 +1,5 @@
-/* What a scoped token reads of the health records (docs/HEALTH_DATA.md): the `tokenHealth.*` calls
-   (trpc/token-health.ts) and the export (server.ts). server.ts checks the token and its owner; which types it
+/* Reading the health records (docs/HEALTH_DATA.md): for a scoped token the `tokenHealth.*` calls (trpc/token-health.ts)
+   and the export (server.ts), for the app its heart rate (`health.heart*`, trpc/router.ts). server.ts checks the token and its owner; which types it
    may see follows from its scopes here (`typesFor`), and every query names them. */
 import type { ScopesIn } from './tokens.ts'
 import { allows } from './tokens.ts'
@@ -26,6 +26,8 @@ import {
   withLog
 } from './health-days.ts'
 import type { HealthDay } from './health-days.ts'
+import { heartDay, heartDays, pickApp, restingOf } from './health-heart.ts'
+import { loggedSpans, type ZoneLimits } from '@forklift/core/heart-zones'
 import {
   addDays,
   dayFrom,
@@ -242,6 +244,33 @@ const offsetMs = (at: number, zone: string): number => {
   return (sign === '-' ? -1 : 1) * (Number(h) * 60 + Number(m)) * 60_000
 }
 
+// The usual resting heart rate is the middle one of a year: the zones hang on it, and must not move with every bad night.
+const RESTING_DAYS = 365
+const RESTING = asked(AVERAGES.filter(m => m.metric === 'restingHeartRateBpm'))
+/** The parts of the profile that say what was done when. */
+type Logged = Parameters<typeof loggedSpans>[0]
+// Which app goes first hangs on all there is, eight seconds of a year of heart rate, and the app asks for a year month by
+// month. It hardly ever changes.
+const orders = new Map<string, { at: number; order: string[] }>()
+const ORDER_KEPT_MS = 3_600_000
+/** The apps of these rows, the one to read first at the front. Where there is one, nothing is asked. */
+async function ranked(
+  sql: Parameters<Parameters<typeof mod.readHealth>[1]>[0],
+  who: HealthReader,
+  type: string,
+  rows: readonly { origin: string }[]
+): Promise<string[]> {
+  const apps = [...new Set(rows.map(r => r.origin))]
+  if (apps.length < 2) return apps
+  const key = `${who.user} ${type}`
+  const kept = orders.get(key)
+  // An app it has never heard of is a reason to look again.
+  if (kept && Date.now() - kept.at < ORDER_KEPT_MS && apps.every(a => kept.order.includes(a))) return kept.order
+  const order = (await mod.healthApps(sql, who, [type])).get(type) ?? apps
+  orders.set(key, { at: Date.now(), order })
+  return order
+}
+
 /** Reads of the health records, AT_ONCE at a time and the rest in a queue. */
 function healthReads(db: Db) {
   let running = 0
@@ -296,9 +325,74 @@ async function logged(db: Db, who: HealthReader, from: string, to: string) {
   return loggedReadings(weights, body)
 }
 
+/** The heart rate for the app's own pages. */
+function heartReads(read: ReturnType<typeof healthReads>) {
+  return {
+    /** For the app: the usual resting heart rate, and since when there are readings. */
+    async heart(who: HealthReader) {
+      const day = dayNumber(today(who.zone))
+      return read(who, async sql => {
+        const { last, phones } = await mod.healthUploads(sql, who.user)
+        const span = { first: day - RESTING_DAYS + 1, last: day }
+        const rows = measured(await mod.healthDayReadings(sql, who, span, phones, RESTING))
+        const [first] = await mod.healthFirstDays(sql, who, ['HeartRate'])
+        return {
+          resting: restingOf(rows, await ranked(sql, who, 'RestingHeartRate', rows)),
+          first: first ? dayFrom(first.day) : null,
+          lastUpload: last
+        }
+      })
+    },
+
+    /** For the app: the minutes in each zone, day by day. A day without readings is left out. */
+    async heartDays(
+      who: HealthReader,
+      { from, to, limits }: { from: string; to: string; limits: ZoneLimits },
+      S: Logged
+    ) {
+      checkYear(from)
+      checkYear(to)
+      if (from > to || daysBetween(from, to) >= MAX_DAYS)
+        throw new HttpError(400, `\`from\` to \`to\` is 1 to ${MAX_DAYS} days`)
+      const span = { first: dayNumber(from), last: dayNumber(to) }
+      return read(who, async sql => {
+        const { phones } = await mod.healthUploads(sql, who.user)
+        // An average that rounds up to the limit counts (zoneAt).
+        const rows = await mod.healthHeartMinutes(sql, who, span, phones, limits[0] - 0.5)
+        const sessions = await mod.healthSessions(sql, who, span, phones, 'ExerciseSession')
+        return heartDays(pickApp(rows, await ranked(sql, who, 'HeartRate', rows)), sessions, loggedSpans(S), limits)
+      })
+    },
+
+    /** For the app: one day by the minute, with what was done in it. */
+    async heartDay(who: HealthReader, { date }: { date: string }, S: Logged) {
+      checkYear(date)
+      const n = dayNumber(date)
+      const span = { first: n, last: n }
+      return read(who, async sql => {
+        const { phones } = await mod.healthUploads(sql, who.user)
+        const rows = await mod.healthHeartMinutes(sql, who, span, phones, 0)
+        const sleep = await mod.healthSessions(sql, who, span, phones, 'SleepSession')
+        const workouts = await mod.healthSessions(sql, who, span, phones, 'ExerciseSession')
+        const order = async (type: string, list: readonly { origin: string }[]) => ranked(sql, who, type, list)
+        return heartDay({
+          date,
+          zone: offsetMs(startOfDay(date, who.zone), who.zone) / 1000,
+          found: pickApp(rows, await order('HeartRate', rows))[0] ?? null,
+          sleep: { rows: sleep, order: await order('SleepSession', sleep) },
+          workouts: { rows: workouts, order: await order('ExerciseSession', workouts) },
+          logged: loggedSpans(S)
+        })
+      })
+    }
+  }
+}
+
 export function createHealthData(db: Db) {
   const read = healthReads(db)
   return {
+    ...heartReads(read),
+
     /** What is there, type by type. */
     async overview(who: HealthReader) {
       const { rows, last } = await read(who, async sql => ({
