@@ -130,6 +130,8 @@ database before the first of them starts.
   answer is lost; one deleted before that was known is gone from the server too, and a change that waited does not undo a newer one.
 - `tests/easy-session.spec.ts`: an easy session leaves the top set optional, one tap brings it back, *Make the rest easy* can be
   undone, and the next targets stay as they were.
+- `tests/measure-round.spec.ts`: a guided round of measurements without a connection is left, gone on with where it was, and
+  reaches the server with its single tries.
 - `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
   reaches the server once, with every set, when the connection is back.
 

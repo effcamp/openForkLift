@@ -45,6 +45,12 @@ describe('check-in reminder', () => {
     expect(reminderOf({ checkinReminder: { on: true, time: '25:00', items: { waist: { every: 0 }, hips: { every: 500 } } } }))
       .toEqual({ on: true, time: '07:30', items: { hips: { every: 90 } } })
   })
+  it('counts the names past the first few: a whole round is fourteen', () => {
+    const keys = ['neck', 'chest', 'waist', 'hips', 'forearmLeft']
+    expect(checkinNames({}, keys)).toBe('Neck, Chest, Waist, Hips, Left forearm.')
+    expect(checkinNames({}, [...keys, 'other:upperArmFlexedLeft'])).toBe('Neck, Chest, Waist, Hips and 2 more.')
+    expect(checkinNames({}, ['other:upperArmFlexedLeft'])).toBe('Left upper arm, flexed.')
+  })
   it('queues one notification per due day at the time, none already gone today', () => {
     const now = new Date(2026, 10, 8, 9, 0)
     const ns = buildCheckinNotifications(S, { now, names: keys => checkinNames(S, keys) })

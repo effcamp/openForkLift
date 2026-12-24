@@ -61,8 +61,33 @@ test('join puts the document back as it was, lists in their order', () => {
     journalFolders: {},
     activities: {},
     bodyComp: {},
-    weighInsGone: {}
+    weighInsGone: {},
+    measureRounds: {}
   })
+})
+
+test('the guided rounds of measurements are a record a day, and come back whole', () => {
+  const measureRounds = {
+    '2026-11-26': { _ts: 5, picked: ['waist'], spots: { waist: { tries: [84.2] } } },
+    '2026-12-24': {
+      _ts: 9,
+      picked: ['neck', 'waist', 'other:upperArmFlexedLeft'],
+      spots: {
+        neck: { skipped: true },
+        waist: { tries: [84, 85.4, 84.4] },
+        'other:upperArmFlexedLeft': { tries: [36.6, 36.8] }
+      }
+    }
+  }
+  const recs = splitProfile({ ...SAMPLE, measureRounds })
+  assert.deepEqual(
+    recs.filter(r => r.id.startsWith('measureRounds:')).map(r => [r.kind, r.id]),
+    [
+      ['map_entry', 'measureRounds:2026-11-26'],
+      ['map_entry', 'measureRounds:2026-12-24']
+    ]
+  )
+  assert.deepEqual(joinProfile(recs.reverse()).measureRounds, measureRounds)
 })
 
 test("lifted columns: a workout's day and exercises, a weigh-in's day and weight", () => {

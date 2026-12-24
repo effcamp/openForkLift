@@ -480,6 +480,8 @@ export interface State {
   /** Body measurements, oldest first: one entry per day, or two where two devices each made one (measurements.ts). */
   measurements?: MeasurementEntry[]
   customMeasurements?: CustomMeasurement[]
+  /** The guided rounds by day: what was picked, the single tries, what was skipped (measure-round.ts). */
+  measureRounds?: Record<ISODate, MeasureRound | undefined>
   /** The measurement fields shown in the form, by key; absent means the defaults. */
   measurementEnabled?: string[] | null
   /** The length unit for measurements, when it differs from the weight unit's. */
@@ -644,6 +646,17 @@ export interface OtherReading {
   name: string
   value: number | null
   unit?: string
+}
+/** One spot of a guided round: what the tape said each time, in cm, or that it was left out. */
+export interface RoundSpot {
+  tries?: number[]
+  skipped?: boolean
+}
+/** A day's guided round (S.measureRounds). */
+export interface MeasureRound {
+  picked: string[]
+  spots: Record<string, RoundSpot>
+  _ts: Millis
 }
 /** One day's measurements (S.measurements), built-in fields by key. */
 export interface MeasurementEntry {
