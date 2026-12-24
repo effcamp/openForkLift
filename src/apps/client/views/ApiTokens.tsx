@@ -169,6 +169,11 @@ function TokenDetail({ tok, close }: { tok: ApiToken; close: () => void }) {
     <>
       <h3>{tok.name}</h3>
       <p className="intg-lead">{tokenLine(tok.scopes)}</p>
+      {tok.scopes.nutrition === 'apply' && (
+        <p className="intg-lead">
+          {categoryLabel('nutrition')}: {levelNote('nutrition', 'apply')}
+        </p>
+      )}
       <Section>
         <Row title={t('Starts with')} value={<span translate="no">ogt_{tok.hint}…</span>} />
         <Row title={t('Made')} value={tok.created ? fmtAgo(tok.created) : '–'} />

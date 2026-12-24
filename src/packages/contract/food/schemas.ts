@@ -406,6 +406,35 @@ export const createRecipeSchema = recipeSchema.extend({
 })
 export const createRecipeInput = createRecipeSchema.extend({ key: retryKey })
 export const updateRecipeInput = recipeSchema.extend(recipeIdInput.shape)
+/** One line of a recipe a token writes: a food with its amount, or the words of a list, for the server to match. */
+const recipeLine = z.union([
+  z.strictObject({
+    foodId: z.uuid().describe('The food.'),
+    amount: amount.describe('How much of it, in `unit`.'),
+    unit: unit.describe(UNIT)
+  }),
+  z.strictObject({
+    text: z.string().trim().min(1).max(200).describe('A line of an ingredient list, such as "2 cups rolled oats".')
+  })
+])
+/** A recipe as a token writes it. Of one that is there, what is left out stays as it is. */
+export const writeRecipeInput = z
+  .object({
+    id: z.uuid().optional().describe('The recipe to change; a new one when left out.'),
+    name: recipeSchema.shape.name.optional(),
+    servings: recipeSchema.shape.servings.optional(),
+    cookedWeightG: recipeSchema.shape.cookedWeightG,
+    ingredients: z.array(recipeLine).min(1).max(60).optional().describe('Everything that goes in, in order.'),
+    dryRun: z.boolean().default(false).describe('True to answer what would be saved without saving it.'),
+    digest: z
+      .string()
+      .max(40)
+      .optional()
+      .describe('The digest a dry run answered. A save needs it, and is refused when it would save something else.'),
+    key: retryKey
+  })
+  .refine(r => r.id || (r.name && r.servings && r.ingredients), 'a new recipe needs name, servings and ingredients')
+  .refine(r => r.dryRun || r.digest, 'a save needs the digest of its dry run')
 export const importRecipeSchema = z.union([
   z.object({ url: z.string().trim().min(8).max(2000).describe('The address of a recipe page.') }),
   z.object({ text: z.string().trim().min(2).max(20000).describe('A pasted list of ingredients, one a line.') })

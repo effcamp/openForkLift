@@ -3,7 +3,7 @@ import { eq, sql } from 'drizzle-orm'
 import type { ZodType } from 'zod'
 import type { FoodOp } from '@forklift/contract/food/ops'
 import { addDays } from '@forklift/core/time'
-import { logMealInput } from '@forklift/contract/food/schemas'
+import { logMealInput, writeRecipeInput } from '@forklift/contract/food/schemas'
 import { createDb, getDb, useDb, type Db } from '@/db'
 import { users, type UserSettings } from '@/db/schema'
 import { exportFile, type ExportAsked } from '@/export'
@@ -67,6 +67,7 @@ export const inputs: Record<string, ZodType<Input> | undefined> = {
   ...Object.fromEntries(Object.entries(foodRouter._def.procedures).map(([name, p]) => [name, p._def.inputs[0]])),
   // only a token's (trpc/token-food.ts log)
   'diary.logMeal': logMealInput,
+  'recipes.write': writeRecipeInput,
 }
 
 /**
