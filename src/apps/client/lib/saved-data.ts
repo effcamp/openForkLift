@@ -254,6 +254,7 @@ const SETTINGS: Record<string, Schema> = {
   targetW: num,
   birthYear: num,
   heightCm: num,
+  heartZones: maybeObj,
   resetAt: num,
   week: z.nullable(z.record(z.string(), z.optional(z.nullable(z.union([z.string(), z.array(z.string())]))))),
   dayPlan: map,

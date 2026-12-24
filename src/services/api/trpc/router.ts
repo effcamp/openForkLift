@@ -20,6 +20,8 @@ import {
   createTokenInput,
   healthCursorsInput,
   healthUploadInput,
+  heartDayInput,
+  heartDaysInput,
   pushEndpointInput,
   pushSubscribeInput,
   reportInput,
@@ -149,7 +151,18 @@ export const appRouter = router({
           'Keeps a batch of health records and the cursor after it, or nothing when the server is at another cursor.'
       })
       .input(healthUploadInput)
-      .mutation(({ ctx, input }) => ctx.ops.healthUpload(ctx.user, input))
+      .mutation(({ ctx, input }) => ctx.ops.healthUpload(ctx.user, input)),
+    heart: sessionProcedure
+      .meta({ description: 'The usual resting heart rate, and since when there are heart rate readings.' })
+      .query(({ ctx }) => ctx.ops.healthHeart(ctx.req, ctx.user).about()),
+    heartDays: sessionProcedure
+      .meta({ description: 'The minutes in each heart rate zone, day by day. A day without readings is left out.' })
+      .input(heartDaysInput)
+      .query(({ ctx, input }) => ctx.ops.healthHeart(ctx.req, ctx.user).days(input)),
+    heartDay: sessionProcedure
+      .meta({ description: 'The heart rate of one day by the minute, with its workouts, activities and sleep.' })
+      .input(heartDayInput)
+      .query(({ ctx, input }) => ctx.ops.healthHeart(ctx.req, ctx.user).day(input))
   }),
 
   push: router({

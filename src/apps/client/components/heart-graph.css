@@ -1,0 +1,5 @@
+/* Heart rate over a day (components/HeartGraph.tsx) */
+.hgraph svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+.hgraph svg text{font-size:11px;fill:var(--label-2)}
+.hgraph-read{margin:0 0 6px;min-height:1.4em;font-size:var(--fs-footnote);color:var(--label-2)}
+.hgraph-read b{color:var(--label);font-size:var(--fs-body);font-variant-numeric:tabular-nums}

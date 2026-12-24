@@ -97,6 +97,36 @@ estimates: good for trends, not as exact amounts.
   Single records and the export show both.
 - A day is the one of each record's own time zone; where the app that wrote it did not say, your profile's.
 
+## Heart rate zones
+
+Stats has a card with the minutes in each heart rate zone, and a page behind it: twelve weeks or months, their days,
+and the heart rate of one day as a graph. The app gets it with `health.heart` (the resting heart rate, and since when
+there are readings), `health.heartDays` (the minutes of each day) and `health.heartDay` (one day by the minute).
+**Only the owner's own session can call these**: no token and no assistant, not even one with Health data, which has the
+calls above.
+
+- **Three zones**: moderate, vigorous and peak. What lies under moderate is most of every day and says nothing: it has
+  no name, no minutes and no bar, and is grey in the graph of a day. A brisk walk can have no minutes at all.
+- **Where they begin**: at 40, 60 and 85 % of the way from the resting to the highest heart rate. The resting one is the
+  middle of the days of the last year, so one bad night moves nothing, and the highest is 220 less the age, or typed in. The
+  three limits can also be typed in as the watch's app has them, for the same minutes as there. Without an age or a
+  resting heart rate the page asks; it guesses nothing. The limits count for every week, also those that are over.
+- **A minute** counts by the average of its readings, rounded to whole beats. One without a reading is unknown: it counts
+  nowhere, and the graph has a hole there. The page says how much of a week was measured, and draws one with less than half faint.
+- **What isn't sent yet** isn't missing: days from the last upload on say so, and a week counts as measured only up to then.
+- **Lifting, other activities and the rest of the day** are counted apart, never as one total: lifting raises the heart
+  rate more than the same effort in cardio does. Lifting is every minute of a workout logged in ForkLift, unless all
+  that was done in it was cardio, and of what another app saved as strength training, weightlifting or calisthenics.
+  Each minute counts once, so a watch's own session beside a logged workout adds nothing.
+- **One app for each day**, by the rule above: the one with records on the most days, and where it has nothing the next.
+- A day is the one of the records' own time zone, also when the clocks change or a flight crosses midnight.
+- **Without a connection** the phone shows what it read last, with its date: the last year of days and the last few graphs are
+  kept in a file of the app (`forklift-heart.json`, which Android's backups leave out), for this account, until it signs out. A
+  browser keeps nothing, and the web server's access log has no query strings, where the limits would be. Only the typed limits or
+  highest heart rate are in the profile, where no token reads them.
+
+The rules are in `src/packages/core/heart-zones.ts`, the server's part in `src/services/api/health-heart.ts`.
+
 ## The table
 
 `health.records` in Postgres, one row for each Health Connect record, as it came:
@@ -190,3 +220,8 @@ run at a time, so that syncing never waits long for a database connection, twent
 `src/packages/db/health-types.ts`. A new type in `HealthExport.java` needs a line there before it can be read.
 On made-up data with 6.3 million heart rate samples in 1.6 million records and two processor cores: 30 days in under a
 second, 365 days in 10 seconds, one day in 0.1, a night of heart rate in 25 milliseconds.
+
+The minutes in the zones are counted when they are asked for, without a summary table. On a made-up year with a reading every
+two seconds (15.8 million in 3.9 million records, 1.7 GB, two processor cores, on a busy machine) a day took 0.3 seconds, a month 1.7
+and a whole year 23. The app asks a month at a time, the newest first, and for a month that is over again after six hours at the
+earliest. Which app goes first takes 8 seconds over that year, so the server keeps the answer for an hour; with one app it isn't asked.

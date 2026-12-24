@@ -20,7 +20,8 @@ import {
   soft,
   system,
   tint,
-  white
+  white,
+  zones
 } from './palette.ts'
 
 /** Every role, as its CSS custom property is named (without the `--`). */
@@ -85,6 +86,10 @@ export const TOKENS = [
   'signal-warn', // a device in trouble
   'fat-line', // body fat beside the weight line (Home)
   'heart', // the heart-rate glyph
+  // the heart rate zones, in charts
+  'zone-moderate',
+  'zone-vigorous',
+  'zone-peak',
   // shadows and what dims the page
   'shadow', // mixed to an alpha in each shadow
   'scrim', // behind a viewer, a camera, a dialog
@@ -209,6 +214,9 @@ export const dark: Theme = {
   'signal-warn': ref('orange'),
   'fat-line': ref('purple'),
   heart: ref('pink'),
+  'zone-moderate': zones.dark.moderate,
+  'zone-vigorous': zones.dark.vigorous,
+  'zone-peak': zones.dark.peak,
   shadow: black,
   scrim: black,
   'on-scrim': white,
@@ -258,6 +266,9 @@ export const light: Theme = {
   'signal-warn': system.lightMore.orange,
   'fat-line': ref('purple'),
   heart: ref('pink'),
+  'zone-moderate': zones.light.moderate,
+  'zone-vigorous': zones.light.vigorous,
+  'zone-peak': zones.light.peak,
   shadow: black,
   scrim: black,
   'on-scrim': white,

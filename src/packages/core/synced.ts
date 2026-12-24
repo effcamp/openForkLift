@@ -307,6 +307,9 @@ export const PROFILE = {
   heightCm: { setting: undefined, token: ['bodyweight', 'measurements'] },
   birthYear: { setting: undefined, token: ['bodyweight', 'measurements'] },
   sex: { setting: undefined, token: ['bodyweight', 'measurements'] },
+  // Where the heart rate zones begin, or the highest heart rate they are worked out with (heart-zones.ts). What somebody
+  // typed, never what was measured: that stays with the health records.
+  heartZones: { setting: null, token: 'none' },
   avatar: { setting: undefined, token: 'none' },
   // Recordings of one's own.
   sounds: { setting: undefined, token: 'none' }
