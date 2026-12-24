@@ -200,6 +200,7 @@ const profile = {
   avatar: { m: { m: 'photo', w: 640, h: 480 } },
   birthYear: 1990,
   heightCm: 180,
+  heartZones: { limits: [110, 130, 160], highest: 184 },
   bodyComp: { fat: { k: 'lean', t: 1000, v: 60 } },
   targetW: 78,
   rateGoal: { dir: 'lose', by: 'w', lo: 0.25, hi: 0.5 },
@@ -264,7 +265,7 @@ const NO_WEIGHT = new Set(
   `r reps repsMin repsMax sets setsMax rowReps pyramid pyramidDraft count pct cut rounds dup rir rpe rpeTarget wp
    sec restSec restMin rest min every durationMin short shortMin pyramidRest nextRestSec warmupRestSec
    sideRestSec compoundRestSec restPauseSec m km speed incline level warmupSets deloadFactor cur at start end t _ts
-   ahead nth of pausedAt resetAt since cycle bump weekStart accV birthYear heightCm text
+   limits highest ahead nth of pausedAt resetAt since cycle bump weekStart accV birthYear heightCm text
    sleep energy fresh calm sleepHours freshAt`.split(/\s+/)
 )
 // A photo's size in pixels is a `w` too.

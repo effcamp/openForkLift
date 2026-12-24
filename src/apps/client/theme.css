@@ -53,6 +53,9 @@
   --signal-warn:var(--orange);
   --fat-line:var(--purple);
   --heart:var(--pink);
+  --zone-moderate:#4d80c4;
+  --zone-vigorous:#8abfff;
+  --zone-peak:#e6f1ff;
   --shadow:#000000;
   --scrim:#000000;
   --on-scrim:#ffffff;
@@ -132,6 +135,9 @@
   --signal-warn:#c55300;
   --fat-line:var(--purple);
   --heart:var(--pink);
+  --zone-moderate:#5f9ee8;
+  --zone-vigorous:#1f66c0;
+  --zone-peak:#08305f;
   --shadow:#000000;
   --scrim:#000000;
   --on-scrim:#ffffff;

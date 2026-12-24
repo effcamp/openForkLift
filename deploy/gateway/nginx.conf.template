@@ -14,8 +14,16 @@ map $request_uri $api_request_uri {
     "~^\Q${BASE_PATH}\E(?<api_request_rest>/.*)$" $api_request_rest;
 }
 
+# The access log has no query strings: the app's calls carry what was asked for in them, such as where somebody's heart
+# rate zones begin.
+map $request_uri $asked_path {
+    "~^(?<path_only>[^?]*)" $path_only;
+}
+log_format app_door '$remote_addr [$time_local] "$request_method $asked_path $server_protocol" $status $body_bytes_sent "$http_user_agent"';
+
 server {
     listen ${NGINX_PORT};
+    access_log /var/log/nginx/access.log app_door;
     # No nginx version in the Server header or on its own error pages.
     server_tokens off;
     root /usr/share/nginx/html;

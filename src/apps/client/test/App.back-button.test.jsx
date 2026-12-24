@@ -6,7 +6,9 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClientProvider } from '@tanstack/react-query'
 import App from '../App.tsx'
+import { queryClient } from '../lib/query.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { putSave } from './utils/saved.ts'
 
@@ -43,7 +45,7 @@ beforeEach(async () => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   scrolls = []
   window.scrollTo = vi.fn((x, y) => { scrolls.push([x, y]); Object.defineProperty(window, 'scrollY', { configurable: true, value: y }) })
-  await act(async () => { root.render(<App />) })
+  await act(async () => { root.render(<QueryClientProvider client={queryClient}><App /></QueryClientProvider>) })
   await appear('#app .hdr button[aria-label="History"]')   // Stats loads on demand too
 })
 afterEach(() => {

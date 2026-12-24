@@ -6,6 +6,7 @@
    own, and clamp what needs it (a name's length, a rest's hour). Unknown fields are dropped, not
    refused, so an older server takes a newer app's calls. */
 import { z } from 'zod'
+import { isLimits, LIMIT_MAX, LIMIT_MIN } from '@forklift/core/heart-zones'
 import { TOKEN_LEVELS } from '@forklift/contract/tokens'
 
 /** A short id the app makes once per install (lib/device-id), so a rest timer's push reaches only
@@ -224,8 +225,20 @@ export const healthUploadInput = z.object({
   deleted: z.array(hcId).max(5000).describe('Ids of records deleted from Health Connect.')
 })
 
-/* What a scoped token asks of the health records (trpc/token-health.ts). */
 const healthDay = z.iso.date()
+/* What the app asks of the heart rate. The limits come with the call, so an answer always fits the ones on screen. */
+const beats = z.number().int().min(LIMIT_MIN).max(LIMIT_MAX)
+export const heartDaysInput = z.object({
+  from: healthDay.describe('The first day.'),
+  to: healthDay.describe('The last day, included.'),
+  limits: z
+    .tuple([beats, beats, beats])
+    .refine(isLimits, 'each limit has to be above the one before')
+    .describe('From how many beats a minute moderate, vigorous and peak begin.')
+})
+export const heartDayInput = z.object({ date: healthDay.describe('The day.') })
+
+/* What a scoped token asks of the health records (trpc/token-health.ts). */
 const when = z.string().min(10).max(40)
 const healthType = word.describe('The record type, such as HeartRate or SleepSession: tokenHealth.overview lists them.')
 const healthApp = z

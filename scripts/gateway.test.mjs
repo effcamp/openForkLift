@@ -22,7 +22,7 @@ const defaults = Object.fromEntries([...dockerfile.matchAll(/^ENV (\w+)=(.*)$/gm
 const settings = { ...defaults, NGINX_PORT: '8080', BACKEND: '127.0.0.1', MCP_BACKEND: '127.0.0.1' }
 
 // Each service answers with its name and the request line it was sent.
-const service = (name, port) => `server { listen 127.0.0.1:${port}; location / { return 200 "${name} $request_method $request_uri"; } }\n`
+const service = (name, port) => `server { listen 127.0.0.1:${port}; access_log off; location / { return 200 "${name} $request_method $request_uri"; } }\n`
 
 const started = []
 const dir = mkdtempSync(join(tmpdir(), 'gateway-test-'))
@@ -60,6 +60,9 @@ async function gateway(base) {
     try {
       port ||= Number(docker('port', name, `${settings.MCP_PUBLIC_PORT}/tcp`).split(':').at(-1))
       await ask('GET', '/')
+      // The app's own server, asked from inside, and what the gateway wrote down.
+      ask.app = path => docker('exec', name, 'wget', '-qO-', `http://127.0.0.1:${settings.NGINX_PORT}${path}`)
+      ask.log = () => log
       return ask
     } catch {
       await sleep(100)
@@ -67,6 +70,15 @@ async function gateway(base) {
   }
   throw new Error(`the gateway did not start:\n${log}`)
 }
+
+void it('the access log has no query strings', async () => {
+  const ask = await gateway('')
+  assert.match(ask.app('/api/trpc/health.heartDays?input=107-131-162'), /^api GET .*107-131-162/)
+  await ask('GET', '/mcp?key=a-secret')
+  for (let i = 0; i < 50 && !/GET \/mcp"/.test(ask.log()); i++) await sleep(100)
+  assert.match(ask.log(), /"GET \/api\/trpc\/health\.heartDays HTTP/)
+  assert.doesNotMatch(ask.log(), /107-131-162|a-secret/)
+})
 
 // A new address is a decision: it goes here, in the template's own list and in docs/MCP_REMOTE.md.
 void it('the public block has these locations and sends to these addresses, and no others', () => {

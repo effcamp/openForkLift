@@ -24,6 +24,7 @@ import { ActivityCard } from './stats/ActivityCard.tsx'
 import BodyWeightCard from '../components/BodyWeightCard.tsx'
 import { EffortCard } from './stats/EffortCard.tsx'
 import { ExerciseTimeCard } from './stats/ExerciseTimeCard.tsx'
+import { HeartZonesCard } from './stats/HeartZonesCard.tsx'
 import { MusclesCard } from './stats/muscles/MusclesCard.tsx'
 import { ProgressCard } from './stats/progress/ProgressCard.tsx'
 import { type ProgressPick, useProgressPick } from './stats/progress/use-progress-pick.ts'
@@ -81,6 +82,7 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
 // components/PageLayout.tsx); a card stays in its own part.
 function Overview({ S, logS }: { S: State; logS: State }) {
   const logged = useWorkouts()
+  const signedIn = useStore(s => !!s.user)
   return (
     <section className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
       <Arranged
@@ -92,6 +94,8 @@ function Overview({ S, logS }: { S: State; logS: State }) {
           { id: 'dailyform', node: isOn(S, 'health') && <DailyFormCard S={S} /> },
           // Cardio minutes a week, with a goal if you set one (D#84).
           { id: 'cardio', node: S.workouts.length > 0 && <CardioWeekCard S={S} /> },
+          // Minutes in the heart rate zones, which the server adds up (#603).
+          { id: 'heartzones', node: signedIn && isOn(S, 'health') && <HeartZonesCard /> },
           { id: 'activity', node: <ActivityCard S={S} logS={logS} /> },
           { id: 'recent', node: logged.length > 0 && <RecentWorkouts logged={logged} /> }
         ]}

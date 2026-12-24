@@ -457,6 +457,8 @@ export interface State {
   sex?: string
   birthYear?: number
   heightCm?: number
+  /** The heart rate zones as somebody set them (heart-zones.ts); null works them out. */
+  heartZones?: { limits?: [number, number, number]; highest?: number } | null
   /** The body figure and sex-specific standards ('female' or 'male'). */
   body?: string
   /** Body values, by key: what the health hub says beside the weigh-ins here (lib/health-read.ts addBodyComp). */
