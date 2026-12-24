@@ -6,6 +6,7 @@ import { drop, keyOf, type Times } from '../../lib/edit-list.ts'
 import { asState } from './defaults.ts'
 import { type Doc, type Recs } from './types.ts'
 import { type State } from '@forklift/core/model'
+import { numberOf, textOf } from '@forklift/core/any-value'
 import { fixReadings, isFixed, isOldName, measurementsWithIds, oldNames, type Fixed } from '@forklift/core/reading-ids'
 import { dailyModeOf, daysFrom } from '@forklift/core/weigh-ins'
 
@@ -31,7 +32,9 @@ export function inFixedIds(S: State, was: Doc = S): State {
   const live = new Set(readings.map(r => r.id))
   const gone = listIn(was, 'bodyweight').flatMap(day =>
     isMap(day) && isMap(day.gone)
-      ? Object.entries(day.gone).map(([rid, when]) => [`${String(day.d)}.${rid}`, { _ts: Number(when) || 0 }] as const)
+      ? Object.entries(day.gone).map(
+          ([rid, when]) => [`${textOf(day.d)}.${rid}`, { _ts: numberOf(when) || 0 }] as const
+        )
       : []
   )
   const removed = Object.fromEntries(gone.filter(([id]) => !live.has(id)))
@@ -54,7 +57,7 @@ const dayIn = (key: string): [d: string, t: number] => {
 }
 /** Whether a reading is as it was in the day of that time. Typing or correcting one gave it a time later than its day had; one
     that was read in says when it was taken, which tells nothing. */
-const isUntouched = (r: unknown, t: number) => isMap(r) && !r.src && Number(r.t) > 0 && Number(r.t) <= t
+const isUntouched = (r: unknown, t: number) => isMap(r) && !r.src && numberOf(r.t) > 0 && numberOf(r.t) <= t
 
 /** The lists of the sync by the same ids: each reading has the times of its day. `S`: the copy they go with, as it was
     saved; `known`: what the server had. Of a day that was edited since, the server has the readings that were not touched, or
@@ -78,7 +81,7 @@ export function listsInFixedIds(r: Recs, S: Doc, known: string[]): Recs {
   for (const { id, data } of readings) {
     const key = keyOf('weigh_in', id)
     const p = pending[key]
-    if (!p || !isUntouched(data, sent.get(String((data as Doc).d)) ?? 0)) continue
+    if (!p || !isUntouched(data, sent.get(textOf((data as Doc).d)) ?? 0)) continue
     confirmed[key] = { at: Math.max(p.at, confirmed[key]?.at ?? 0) }
     drop(pending, key)
   }
@@ -90,7 +93,7 @@ export function listsInFixedIds(r: Recs, S: Doc, known: string[]): Recs {
 export function deletedDays(pending: Recs['pending'], S: Doc, known: string[]): boolean {
   const here = new Map(listIn(S, 'bodyweight').flatMap(day => (isMap(day) ? [[day.d, day] as const] : [])))
   const isAnother = (day: Doc, t: number) =>
-    !day.gone && Array.isArray(day.ins) && !day.ins.some((r: Doc) => (t ? isUntouched(r, t) : r.id === '0'))
+    !day.gone && Array.isArray(day.ins) && !day.ins.some((r: Doc) => (t ? isUntouched(r, t) : r?.id === '0'))
   return Object.entries(pending).some(([key, p]) => {
     if (!p.deleted || !isOldKey(key)) return false
     const [d, t] = dayIn(key)

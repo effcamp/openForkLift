@@ -40,6 +40,7 @@ import {
   type Stashes,
   type Unsynced
 } from './types.ts'
+import { numberOf } from '@forklift/core/any-value'
 import { t } from '@forklift/core/i18n'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { keptHashes } from '@forklift/core/media-refs'
@@ -58,7 +59,7 @@ export function stashKey(server: string | null | undefined, uid: string) {
 function withStash(all: Stashes, entry: Omit<Stash, 'at'>): Stashes {
   const key = stashKey(entry.server, entry.uid)
   // The time is what tells two of one account apart (keptChanges).
-  const at = Math.max(Date.now(), ...Object.values(all).map(e => (Number(e?.at) || 0) + 1))
+  const at = Math.max(Date.now(), ...Object.values(all).map(e => (numberOf(e?.at) || 0) + 1))
   return { ...all, [all[key] ? key + '|' + at : key]: { ...entry, at } }
 }
 
@@ -151,7 +152,7 @@ function joinCopies(ctx: Ctx, a: Synced, b: Synced): Synced {
   state.active = oneRunning(theirs, mine, lost)
   if (lost.length) keepLost(ctx, lost, LATER)
   state.unitSet = lead.state.unitSet // of the switch it went over by, for the next time it is joined
-  state._ts = Math.max(Number(a.state._ts) || 0, Number(b.state._ts) || 0)
+  state._ts = Math.max(numberOf(a.state._ts) || 0, numberOf(b.state._ts) || 0)
   return { state, sync: r }
 }
 

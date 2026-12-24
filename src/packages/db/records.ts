@@ -5,6 +5,7 @@
    for the order of map keys, so the one-time import, the sync and a full export agree.
 
    Which field is what is declared in core's synced.ts, and nowhere else. The app imports this file too. */
+import { numberOf } from '@forklift/core/any-value'
 import { measurementsWithIds, oldNames } from '@forklift/core/reading-ids'
 import { SYNCED, declared, isList, isLocal, isMapped } from '@forklift/core/synced'
 import type { Declared, ListOf, MapOf } from '@forklift/core/synced'
@@ -96,7 +97,7 @@ export function itemsOf(field: string, list: unknown[], S: Doc = {}): Item[] {
 export const listIds = (field: string, list: unknown[]): string[] => itemsOf(field, list).map(x => x.id)
 
 const dayAndTime = (x: unknown): [string, number] =>
-  isMap(x) ? [typeof x.d === 'string' ? x.d : '', Number(x.t) || 0] : ['', 0]
+  isMap(x) ? [typeof x.d === 'string' ? x.d : '', numberOf(x.t) || 0] : ['', 0]
 /** Records as the list they make: in the order of their places, or by day. `was`: the list before. */
 function listFrom(field: string, items: (Item & { ord?: number | null })[], S: Doc, was: unknown): unknown[] {
   const d = declared(field)

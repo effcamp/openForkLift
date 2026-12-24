@@ -2,7 +2,7 @@
 // that never met come to the same ones.
 import { describe, expect, it } from 'vitest'
 import { fixReadings, fixedIds, isOldName, measurementsWithIds, oldNames } from '../reading-ids.ts'
-import { daysFrom, readingRecords } from '../weigh-ins.ts'
+import { daysFrom, readingRecords, readingsOf } from '../weigh-ins.ts'
 import { instantAt } from '../time.ts'
 
 const D = '2026-10-28'
@@ -93,6 +93,22 @@ describe('a day as it was', () => {
       { id: `${D}.0`, data: { w: 80 } }
     ])
   })
+})
+
+it('a value that is no number and has no text stops nothing, and the others keep their ids', () => {
+  const none = JSON.parse('{"toString":1}') as object
+  const broken = [
+    { d: '2026-10-01', w: none, t: none },
+    { d: '2026-10-02', w: none, t: none, ins: [{ id: 'a', w: none, t: none }], gone: { b: none } },
+    { d: '2026-10-03', w: 80, t: none, ins: [{ id: none, d: '2026-10-03', at: none, w: 80, t: none }] }
+  ]
+  for (const mode of ['first', 'avg', 'last']) {
+    const all = fixedIds([...broken, day([a, b])], mode)
+    expect(all.map(r => r.id)).toEqual(['2026-10-01.0', '2026-10-02.a', '#2026-10-03|', `${D}.a`, `${D}.b`])
+    expect(all.slice(3)).toEqual(fixedIds([day([a, b])], mode))
+    expect(daysFrom(all, mode).map(x => x.w)).toEqual([null, null, 80, { first: 80, avg: 81, last: 82 }[mode]])
+  }
+  expect(broken.map(x => readingsOf(x).length)).toEqual([0, 0, 1])
 })
 
 it('names a record as it was named: its day and time, and which of two', () => {

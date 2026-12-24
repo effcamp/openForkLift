@@ -78,6 +78,21 @@ it('the copy is the same one when it has them, and what was deleted from a day i
   expect(now.bodyweight?.map(dayBefore)).toEqual([whole, S.bodyweight?.[1]])
 })
 
+it('a broken value in a day stops nothing', () => {
+  const none = JSON.parse('{"toString":1}') as object
+  const d = '2026-11-03'
+  const days = [
+    { d: none, gone: { x: none } },
+    { d, w: 80, t: none, ins: [null, { id: 'a', w: 80, t: none }] }
+  ]
+  const doc = { unit: 'kg', bodyweight: days }
+  expect(inFixedIds(asState({ unit: 'kg' }), doc).weighInsGone).toEqual({ '.x': { _ts: 0 } })
+  const r = listsInFixedIds(recs({ pending: { [`weigh_in:${d}|`]: { at: 3 } } }), doc, [`weigh_in:${d}|5`])
+  expect(r.pending[`weigh_in:${d}.a`]).toEqual({ at: 3 })
+  const gone = { at: 50, deleted: true as const }
+  for (const key of [`weigh_in:${d}`, `weigh_in:${d}|5`]) expect(deletedDays({ [key]: gone }, doc, [key])).toBe(true)
+})
+
 it('notes the deletions of the copy as it was saved, also when something else in it had to be mended', () => {
   const { gone: _, ...mended } = (S.bodyweight?.[0] ?? {}) as { gone?: unknown }
   const now = inFixedIds(asState({ ...S, bodyweight: [mended] }), S)
