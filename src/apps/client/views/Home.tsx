@@ -275,10 +275,17 @@ function TodayCard({
   const progChip = programmeChip(S)
   // A weekday trained separately (#908): each of its sessions gets a row of its own, with
   // its own Start and its own Done. Only while nothing runs; a running one is the row then.
-  const apartSessions = S.active
-    ? []
-    : daySessionsStatus(S, todayISO()).filter(x => x.routines.length && x.ids.every(id => todayIds.includes(id)))
+  const sessions = daySessionsStatus(S, todayISO())
+    .map(x => ({
+      ...x,
+      ids: x.ids.filter(id => todayIds.includes(id)),
+      routines: x.routines.filter(r => todayIds.includes(r.id))
+    }))
+    .filter(x => x.routines.length)
+  const apartSessions = S.active ? [] : sessions
   const splitDay = apartSessions.length > 1
+  // The session there is still to do today, for the buttons that change it.
+  const due = doneToday ? undefined : sessions.find(x => !x.done && x.routines.some(r => (r.ex || []).length))
   // Two or more sessions done today (#1538): each gets its row, in the order you did them, and
   // opens its own workout. The row used to name only the last one, so the first looked lost.
   const doneRows = doneRowsOf(S, splitDay, doneToday, loggedToday)
@@ -329,7 +336,7 @@ function TodayCard({
             S={S}
             rotating={rotating}
             todayName={todayRoutines.map(r => r.name).join(' + ')}
-            due={apartSessions.find(x => !x.done && x.routines.some(r => r.ex.length))?.ids ?? null}
+            due={due?.ids ?? null}
             trained={loggedToday.length > 0}
           />
         )}

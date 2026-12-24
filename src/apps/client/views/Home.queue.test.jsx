@@ -195,8 +195,13 @@ describe('Home: today once something was trained', () => {
     setS({ workouts: [doneToday('d1')], week: { [new Date().getDay()]: ['own'] } })
     mount()
     expect(todayTitle()).toBe('Core')
+    expect(host.textContent).toContain('Short on time')
     act(() => host.querySelector('.today-row').click())
     expect(startFlow).toHaveBeenCalledWith(['own'])
+    act(() => setS({ workouts: [doneToday('d1'), doneToday('own')], week: { [new Date().getDay()]: ['own'] } }))
+    expect(host.querySelectorAll('.today-row .tag')).toHaveLength(2)
+    expect(host.textContent).toContain('Start another workout')
+    expect(host.textContent).not.toContain('Short on time')
   })
 
   it('a freestyle session on a planned day leaves the plan offered', () => {
