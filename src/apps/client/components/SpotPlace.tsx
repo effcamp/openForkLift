@@ -35,19 +35,20 @@ function Viewer({ spot, close }: { spot: string; close: () => void }) {
       }}
       close={close}
     >
-      {m => <MediaView key={m.hash} m={m} cls="exmedia viewer" name={name} />}
+      {m => <MediaView key={m.hash} m={m} cls="exmedia viewer own-place" name={name} />}
     </MediaViewer>
   )
 }
 
 /** The picture; a tap shows all of it. */
 export function SpotPhoto({ spot, photo }: { spot: string; photo: MediaRef }) {
-  const { url } = useMediaUrl(photo.poster ?? photo)
+  const { url, status } = useMediaUrl(photo.poster ?? photo)
+  const away = url || status === 'loading' ? '' : t('Not on this phone yet')
   return (
     <button
       type="button"
-      className="spot-photo"
-      aria-label={t('Your picture of {0}', takenOn(photo))}
+      className="spot-photo own-place"
+      aria-label={[t('Your picture of {0}', takenOn(photo)), away].filter(Boolean).join(', ')}
       onClick={() =>
         useUI.getState().openSheet((close: () => void) => <Viewer spot={spot} close={close} />, { kind: 'viewer' })
       }
@@ -57,7 +58,7 @@ export function SpotPhoto({ spot, photo }: { spot: string; photo: MediaRef }) {
       ) : (
         <span className="spot-photo-none">
           <Icon name="image" />
-          {t('Not on this phone yet')}
+          {away}
         </span>
       )}
       <span className="spot-photo-day">{takenOn(photo)}</span>

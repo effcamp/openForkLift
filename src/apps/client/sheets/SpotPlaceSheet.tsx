@@ -15,7 +15,7 @@ import { ui } from './shared.ts'
 
 /* Where exactly the tape goes at a spot (#552): a picture with the tape on, and a few words. The first picture stays until
    somebody asks to replace it, so that the place doesn't wander (core measure-place.ts). */
-function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
+function SpotPlace({ spot, typed, close }: { spot: string; typed: number | null; close: () => void }) {
   const place = keptPlace(
     useStore(s => s.S),
     spot
@@ -25,13 +25,17 @@ function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
   const [note, setNote] = useState(place.note)
   const field = useRef<HTMLTextAreaElement>(null)
   const onFocus = useSheetKeyboard(field)
-  const write = () => editGymRecords((s: State) => setPlaceNote(s, spot, note, Date.now()))
-  const leave = useKeepOnClose(note, write)
+  // Only what is typed here is written: another device may have changed the note while this is open.
+  const [touched, setTouched] = useState(false)
+  const write = () => {
+    if (touched) editGymRecords((s: State) => setPlaceNote(s, spot, note, Date.now()))
+  }
+  const leave = useKeepOnClose([note, touched], write)
 
   const ask = async (from: 'camera' | 'files') => {
     // Android may close the app behind its camera: what is typed is kept before that.
     write()
-    const photo = await askPhoto(from, spotPath(spot))
+    const photo = await askPhoto(from, spotPath(spot, typed))
     if (!photo) return
     await keep(spot, photo)
     setReplacing(false)
@@ -40,7 +44,7 @@ function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
   return (
     <>
       <h3>{t('{0}: the exact place', t(spotLabel(spot)))}</h3>
-      <div className="spot-place">
+      <div className="spot-place own-place">
         {place.photo && <SpotPhoto spot={spot} photo={place.photo} />}
         {adding && canAdd && (
           <p className="small muted">
@@ -71,7 +75,7 @@ function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
         )}
         {where && <p className="small muted">{where}</p>}
       </div>
-      <label className="spot-place-note">
+      <label className="spot-place-note own-place">
         <span className="small muted">{t('Note')}</span>
         <textarea
           ref={field}
@@ -81,7 +85,10 @@ function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
           value={note}
           placeholder={spot.startsWith('thigh') ? t('15 cm above the kneecap') : t('What you find the place by')}
           onFocus={onFocus}
-          onChange={e => setNote(e.target.value)}
+          onChange={e => {
+            setNote(e.target.value)
+            setTouched(true)
+          }}
         />
       </label>
       <div style={{ height: 18 }} />
@@ -99,4 +106,6 @@ function SpotPlace({ spot, close }: { spot: string; close: () => void }) {
     </>
   )
 }
-export const spotPlaceSheet = (spot: string) => ui().openSheet(close => <SpotPlace spot={spot} close={close} />)
+/** `typed`: the number in the round's field that is not saved yet. */
+export const spotPlaceSheet = (spot: string, typed: number | null) =>
+  ui().openSheet(close => <SpotPlace spot={spot} typed={typed} close={close} />)

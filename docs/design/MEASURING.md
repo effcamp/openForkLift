@@ -57,7 +57,12 @@ The words say roughly where; an arm or a thigh has no mark on it. So a spot can 
 - **For the owner alone.** The file needs a signed-in session, and no API token reads the picture, its hash or the note: the
   whole map is `token: 'none'` in `synced.ts` (`services/api/test/server-spot-photos.test.js`).
 - **Without the camera** the round goes on as before. Saying no to it only says how to allow it.
-- An older server would throw away a file that only a spot names. The app offers a picture when the server says `media.spots`.
+  What was typed, in the note and in the round's field, is there again when Android closed the app behind the camera.
+- **No problem report shows it.** Reports can be published, so none takes a picture of the screen while one's own picture or note is
+  on it (class `own-place`, `lib/problem-report.ts`).
+- **An older server** would throw away a file that only a spot names, and would show the note to API tokens as it does a setting.
+  With one of those neither is offered: the app goes by `media.spots`. Without a connection at the start the app can't know, and
+  offers both.
 
 ## How it is kept
 

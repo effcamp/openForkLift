@@ -36,7 +36,7 @@ import { newReadingId } from '@forklift/core/weigh-ins'
 import type { State } from '@forklift/core/model'
 import { everyLabel, saveCheckinReminder } from '../components/CheckinReminder.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import { useSpotPhoto } from '../components/spot-photo.ts'
+import { useKeepsPlaces, useSpotPhoto } from '../components/spot-photo.ts'
 import { SpotPhoto } from '../components/SpotPlace.tsx'
 import TapeSpot from '../components/TapeSpot.tsx'
 import { Button, NumberField, Row, Section, Switch } from '../components/ui.tsx'
@@ -90,18 +90,22 @@ export default function MeasureRound() {
   const spots = roundSpots(S, day)
   // Taken while Android had closed the app behind its camera: the round goes on at the spot it was for.
   const [asked] = useSearchParams()
+  const [back] = useState(() => {
+    const { photo } = keptScan()
+    const spot = SPOT_KEYS.find(k => k === asked.get('spot'))
+    const typed = Number(asked.get('typed'))
+    return keptScan().to !== null && spot ? { spot, photo, typed: typed > 0 ? typed : null } : null
+  })
   const taken = useSpotPhoto()
   const [step, setStep] = useState<Step>(() => {
-    const at = keptScan().photo ? asked.get('spot') : null
+    const at = back?.spot
     const open = spots.find(s => s.key === at)?.key ?? nextOpen(spots)
     return open ? { at: 'spot', key: open } : { at: spots.length ? 'done' : 'pick' }
   })
   const pickUp = useEffectEvent(() => {
-    const { photo } = keptScan()
-    const spot = SPOT_KEYS.find(k => k === asked.get('spot'))
-    if (!photo || !spot) return
+    if (!back) return
     forgetScan()
-    void taken.keep(spot, photo)
+    if (back.photo) void taken.keep(back.spot, back.photo)
   })
   useEffect(() => pickUp(), [])
   // What was just saved, said on the screen that comes after it.
@@ -158,6 +162,7 @@ export default function MeasureRound() {
         place={i + 1}
         of={spots.length}
         said={said}
+        left={back?.spot === step.key ? back.typed : null}
         back={before ? () => (setSaid(''), setStep({ at: 'spot', key: before.key })) : null}
         skip={() => {
           edit(s => skipSpot(s, day, step.key, Date.now()))
@@ -256,10 +261,11 @@ function Pick({ S, day, start }: { S: State; day: string; start: (keys: readonly
 }
 
 /** Where the tape goes: the drawing and the words, and what somebody kept of the exact place. */
-function Where({ S, spot }: { S: State; spot: string }) {
+function Where({ S, spot, typed }: { S: State; spot: string; typed: number | null }) {
   const how = howOf(spot)
   const { photo, note } = keptPlace(S, spot)
   const kept = !!photo || !!note
+  const offered = useKeepsPlaces()
   return (
     <>
       <div className="mround-pics">
@@ -267,16 +273,18 @@ function Where({ S, spot }: { S: State; spot: string }) {
         {photo && <SpotPhoto spot={spot} photo={photo} />}
       </div>
       <p className="mround-where">{how?.where()}</p>
-      {note && <p className="mround-note">{note}</p>}
-      <Button
-        size="sm"
-        variant="ghost"
-        className="mround-place"
-        icon={kept ? 'pencil' : 'camera'}
-        onClick={() => spotPlaceSheet(spot)}
-      >
-        {kept ? t('Change picture or note') : t('Remember the exact place')}
-      </Button>
+      {note && <p className="mround-note own-place">{note}</p>}
+      {offered && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mround-place"
+          icon={kept ? 'pencil' : 'camera'}
+          onClick={() => spotPlaceSheet(spot, typed)}
+        >
+          {kept ? t('Change picture or note') : t('Remember the exact place')}
+        </Button>
+      )}
     </>
   )
 }
@@ -289,6 +297,7 @@ function Spot({
   place,
   of,
   said,
+  left,
   back,
   skip,
   done
@@ -299,6 +308,8 @@ function Spot({
   place: number
   of: number
   said: string
+  /** Typed before Android closed the app, and not saved. */
+  left: number | null
   back: (() => void) | null
   skip: () => void
   /** Goes to the next spot, with what this one came to when it was measured just now. */
@@ -311,7 +322,7 @@ function Spot({
   const [again, setAgain] = useState(false)
   const [before, setBefore] = useState<readonly number[]>([])
   const tries = again ? [] : saved
-  const [typed, setTyped] = useState<number | null>(null)
+  const [typed, setTyped] = useState(left)
   const field = useRef<HTMLDivElement>(null)
   const focusField = () => field.current?.querySelector('input')?.focus()
   // The words that come with the first try push the field down, behind the phone's keyboard.
@@ -365,7 +376,7 @@ function Spot({
       <p className="mround-said" aria-hidden="true">
         {said}
       </p>
-      <Where S={S} spot={spot} />
+      <Where S={S} spot={spot} typed={typed} />
       {last && (
         <p className="mround-last">{t('Last time {0}, on {1}', withUnit(S, last.value), fmtDate(last.d, true))}</p>
       )}
