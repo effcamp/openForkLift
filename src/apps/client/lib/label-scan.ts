@@ -174,7 +174,7 @@ export function askPhoto(from: 'camera' | 'files', to: string, form: Typed | nul
       const photo = f ? new File([await f.arrayBuffer()], f.name, { type: f.type }) : null
       if (from === 'camera') await sweepCamera()
       if (MOBILE && from === 'camera' && !photo && !covered)
-        useUI.getState().toast(t('Camera permission is needed to scan. Enable it in Settings.'))
+        useUI.getState().toast(t('ForkLift may not use the camera. You can allow it in the phone’s settings.'))
       return photo
     }
     const done = () => {

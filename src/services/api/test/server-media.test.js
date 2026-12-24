@@ -428,7 +428,7 @@ test('folders are 0700 and files 0600', async t => {
 test('system.config carries the caps; MEDIA_UPLOADS=0 takes the block and every route away', async t => {
   const on = await start(t, { MEDIA_QUOTA_MB: '100', MEDIA_VIDEO_MAX_SEC: '30' });
   const cfg = (await rpcQuery(on.api, 'system.config')).body;
-  assert.deepEqual(cfg.media, { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 30, audioMB: 2, quotaMB: 100, workouts: true, days: true, sets: true, sounds: true, avatar: true, builtin: true, food: true });   // `builtin`: your own media on a built-in exercise (v1.4.5); `workouts`: a logged workout may carry them too; `days`: a photo filed under a day (#557); `sets`: a set's own form video
+  assert.deepEqual(cfg.media, { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 30, audioMB: 2, quotaMB: 100, workouts: true, days: true, sets: true, sounds: true, avatar: true, builtin: true, food: true, spots: true });   // `builtin`: your own media on a built-in exercise (v1.4.5); `workouts`: a logged workout may carry them too; `days`: a photo filed under a day (#557); `sets`: a set's own form video
 
   const off = await start(t, { MEDIA_UPLOADS: '0' });
   const cfgOff = (await rpcQuery(off.api, 'system.config')).body;

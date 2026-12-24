@@ -207,6 +207,7 @@ const profile = {
   measurements: [{ d: '2026-12-01', t: 1000, waist: 80, other: [{ id: 'grip', name: 'Grip', value: 40, unit: 'kg' }] }],
   customMeasurements: [{ id: 'grip', name: 'Grip', unit: 'kg' }],
   measureRounds: { '2026-12-01': { picked: ['waist'], spots: { waist: { tries: [79.8, 80.2] } }, _ts: 1 } },
+  measureSpots: { thighLeft: { note: '15 cm above the kneecap', _ts: 1 } },
   warmupRestSec: 45,
   nextRestSec: 120,
   prefs: { display: { text: 1.1 } },

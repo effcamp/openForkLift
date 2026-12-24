@@ -468,3 +468,43 @@ describe('a workout\'s photos and videos', () => {
     } finally { stop() }
   })
 })
+
+// Where the tape was at a spot of the guided round (measureSpots[<spot>].m, #552).
+describe('the pictures of where the tape was', () => {
+  const spots = m => ({ customEx: [], measureSpots: { waist: { m, note: 'At the navel', _ts: 1 } } })
+  const media_ = over => ({ media: { imageMB: 2, gifMB: 8, videoMB: 40, videoSec: 60, quotaMB: 200, ...over } })
+
+  it('wait without a connection and go up with it, poster first', async () => {
+    await put(hex('a')); await put(hex('b'))
+    const sync = make(appStore({ S: spots(refOf(hex('a'), hex('b'))), config: media_({ spots: true }) }))
+    api.mockRejectedValueOnce(Object.assign(new Error('network'), { code: 'network' }))
+    await sync.syncMedia({ force: true })
+    expect(apiUpload).not.toHaveBeenCalled()
+    expect(media.pendingNow()).toEqual(new Set([hex('a'), hex('b')]))
+    await sync.syncMedia({ force: true })
+    expect(apiUpload.mock.calls.map(c => c[0])).toEqual(['/api/media/' + hex('b'), '/api/media/' + hex('a')])
+    expect(media.pendingNow().size).toBe(0)
+  })
+
+  it('stay on the phone while the server does not say it keeps them, and the clean-up leaves them', async () => {
+    await put(hex('a')); await put(hex('c'))
+    const sync = make(appStore({ S: spots(refOf(hex('a'))), config: media_() }))
+    await sync.syncMedia({ force: true })
+    expect(apiUpload).not.toHaveBeenCalled()
+    clock += 2 * 3600000
+    await sync.localMediaGc()
+    expect((await media.list()).map(r => r.hash)).toEqual([hex('a')])
+  })
+
+  it('are fetched ahead, so a round without a connection shows them', async () => {
+    const file = jpeg()
+    const h = await sha256Hex(file)
+    apiBlob.mockResolvedValue(new Blob([file]))
+    const m = { kind: 'image', hash: h, mime: 'image/jpeg', size: file.length, width: 640, height: 480, at: 1 }
+    const stop = make(appStore({ S: spots(m), config: media_({ spots: true }) })).startCustomMediaPrefetch({ delay: 0 })
+    try {
+      for (let i = 0; i < 50 && !(await media.has(h)); i++) await new Promise(r => setTimeout(r, 10))
+      expect(await media.get(h)).toMatchObject({ mime: 'image/jpeg', pending: false })
+    } finally { stop() }
+  })
+})

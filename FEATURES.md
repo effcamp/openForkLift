@@ -161,6 +161,7 @@ saves the weigh-in with all its values (Settings, *Your scale*; PLAN decision 25
 | Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.ts`, `views/Measurements.tsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate. New since: a guided round, one spot per screen (#552, docs/design/MEASURING.md) |
 | Body composition from the scale | Body fat, lean mass from Health Connect | `gym/components/HealthBodyCard.tsx` | rewrite | openScale → Health Connect → health-api (PLAN §Health Connect) |
 | Progress photos | Timeline, before/after slider, compare | `views/ProgressPhotos.jsx`, `lib/photo-compare.js` | cut | Decided 2026-12-13: cut, won't be used. Removed in Wave 1 |
+| Where the tape goes: a picture and a note | One of each per measuring spot, shown in the guided round | ours, `docs/design/MEASURING.md` | keep | Asked for by the maintainer (#552). Not the progress photos cut above: it shows a place, not a body over time. The first picture stays until it is replaced, there is no series, date line or comparison, and no API token reads it |
 
 ## 8. Food diary (openNutrition)
 
