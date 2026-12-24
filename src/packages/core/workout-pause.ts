@@ -59,6 +59,10 @@ export const elapsedMs = (A: Maybe, now: number = Date.now()): number =>
 /** When a workout finished at `end` stopped: at its pause, if it was paused. */
 export const stopAt = (A: Maybe, end: number): number => (isPaused(A) ? Math.min(end, num(A?.pausedAt)) : end)
 
+/** What a finished workout keeps of its pauses: how long they were in all, if there were any. */
+export const pausesOf = (A: Maybe): { pausedMs?: number } =>
+  num(A?.pausedMs) > 0 ? { pausedMs: num(A?.pausedMs) } : {}
+
 /** The spans this workout stood paused, up to `now` (a pause still running included). */
 export function pauseSpans(A: Maybe, now: number = Date.now()): PauseSpan[] {
   const all: (PauseSpan | null | undefined)[] = Array.isArray(A?.pauses) ? A.pauses : []

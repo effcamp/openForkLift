@@ -50,6 +50,8 @@ export function retimeWorkout<W extends Saved>(w: W, iso: ISODate, time: string)
   const duration = Math.max(0, ((w.end ?? w.start) as number) - (w.start as number))
   const start = backfillStart(iso, time)
   const moved: W = { ...w, d: iso, start, end: start + duration }
+  // The time typed is when it began.
+  delete moved.pausedMs
   if (w.id == null) moved.id = legacySyncKey(w)
   return moved
 }

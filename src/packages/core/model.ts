@@ -184,6 +184,8 @@ export interface Workout {
   backfill?: Backfill | null
   /** When the running workout was paused (missing while it runs). */
   pausedAt?: Millis
+  /** How long it stood paused in all. It began that much before `start` (workout-pause.ts). */
+  pausedMs?: number
   /** Done short on time: the minutes picked (short-session.ts). It never counts as a miss (cut-sets.ts saysNothing). */
   short?: number
   /** An easy session (easy-session.ts), all of it or from halfway. It is never a miss, and moves no target. */

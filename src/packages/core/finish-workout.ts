@@ -1,6 +1,6 @@
 // The persisted boundary for a finished session. Keep this pure so compatibility tests can
 // exercise the exact shape the UI writes without mounting React or mutating store state.
-import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
+import { pausesOf, stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { finishedCut, isEasy, isShort, savedRows } from './cut-sets.ts'
@@ -245,6 +245,8 @@ export function buildCompletedWorkout(
     start: active.start,
     // Finished while paused (#976): it ended at the pause, not while it sat waiting.
     end: stopAt(active, end),
+    // Resuming moved the start on by its pauses: with them it says when it really began (heart-zones.ts workoutTimes).
+    ...pausesOf(active),
     routineIds,
     routineId: routineIds[0] ?? null,
     name: active.name,
