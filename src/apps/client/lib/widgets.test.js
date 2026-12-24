@@ -99,6 +99,47 @@ describe('buildWidgetSnapshot: the configurable widget\'s blocks', () => {
     expect(buildWidgetSnapshot(S(), { today: TODAY }).weight).toBeNull()
   })
 
+  describe('in a loop', () => {
+    const pull = { id: 'r3', name: 'Pull', ex: push.ex }
+    const core = { id: 'r4', name: 'Core', ex: legs.ex }
+    const at = (iso, h) => new Date(iso + 'T' + h + ':00').getTime()
+    const queue = { ids: ['r1', 'r3'], since: at('2026-10-12', '08'), startsOn: '2026-10-12', label: '', rotationId: 'l' }
+    // Mondays to Fridays from before the loop, and Core, which is not in it, on Fridays
+    const loop = (over = {}) => S({
+      routines: [push, pull, core], week: { 1: ['r1'], 3: ['r3'], 4: ['r1'], 5: ['r4', 'r3'] }, scheduleMode: 'rotation',
+      rotation: { id: 'l', sequence: ['r1', 'r3'], label: '' }, queue, ...over
+    })
+    const did = (id, d = TODAY) => ({ id: 'w' + id, d, start: at(d, '18'), end: at(d, '19'), routineIds: [id], name: '', entries: [] })
+    const snapOf = over => buildWidgetSnapshot(loop(over), { today: TODAY })
+
+    it('today is the next one of the loop, not what the old weekdays say', () => {
+      const snap = snapOf()
+      expect(snap.next).toMatchObject({ name: 'Push', iso: TODAY, today: true, ids: ['r1'] })
+      expect(snap.days.map(d => d.name)).toEqual(['Push', null, 'Core', null, null, null, null, null])
+    })
+
+    it('once it is trained the one after it is next without a day, and that of the days after', () => {
+      const snap = snapOf({ workouts: [did('r1')] })
+      expect(snap.days[0]).toMatchObject({ name: null, count: 0 })
+      expect(snap.next).toEqual({ name: 'Pull', iso: null, weekday: null, today: false, ids: ['r3'], count: 2 })
+      expect(snap.days[1].due).toEqual({ name: 'Pull', ids: ['r3'] })
+      expect(snap.days[2].due).toEqual({ name: 'Pull + Core', ids: ['r3', 'r4'] })
+    })
+
+    it('a day set by hand comes with its day', () => {
+      const snap = snapOf({ workouts: [did('r1')], dayPlan: { '2026-10-15': 'rest', '2026-10-17': 'r3' } })
+      expect(snap.days[1].due).toBeNull()
+      expect(snap.next).toMatchObject({ name: 'Core', iso: '2026-10-16', weekday: 'Friday' })
+    })
+
+    it('a coach week answers the same way', () => {
+      const { rotationId: _, ...coach } = queue
+      const snap = snapOf({ rotation: null, scheduleMode: 'week', week: {}, queue: coach, workouts: [did('r1')] })
+      expect(snap.days[0].name).toBeNull()
+      expect(snap.next).toMatchObject({ name: 'Pull', iso: null })
+    })
+  })
+
   it('names the next workout with its routines: today until done, then the next planned day', () => {
     expect(buildWidgetSnapshot(S(), { today: TODAY }).next).toMatchObject({ name: 'Push', iso: TODAY, today: true, ids: ['r1'] })
     const done = wk(TODAY, { routineIds: ['r1'] })

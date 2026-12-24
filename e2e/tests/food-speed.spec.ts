@@ -103,9 +103,11 @@ test("a meal's name opens what it adds up to", async () => {
   await expect(sheet().getByText(kcal, { exact: true })).toBeVisible()
 })
 
-// Nor here: the meals are what the Diary is for, so the first one is on the screen as it opens.
+// Nor here: the meals are what the Diary is for, so the first one is on the screen as it opens. That is on a day with one
+// workout: the other specs log theirs on this account, today and maybe while this runs, and each is a chip above the meals.
 test('the first meal shows without scrolling, and the rest is behind ⋯', async () => {
   await start()
+  await page.addStyleTag({ content: '[role="group"][aria-label="Training"] > button ~ button { display: none }' })
   await expect(page.getByRole('region', { name: 'Breakfast' })).toBeInViewport({ ratio: 1 })
   await page.getByRole('button', { name: 'Food options' }).click()
   for (const item of ['Meal plan', 'Shopping list', 'Food settings'])

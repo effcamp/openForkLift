@@ -1,6 +1,7 @@
 package io.github.effcamp.forklift;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -82,7 +83,8 @@ final class WidgetContent {
                 String title = label(labels, "nextWorkout", "Next workout");
                 JSONObject day = nextDay(snap, today);
                 if (day == null) return new WidgetContent(kind, Icon.DUMBBELL, title, label(labels, "nothingPlanned", "Nothing planned"), label(labels, "restDay", null), "forklift://home", null);
-                boolean isToday = today.equals(day.optString("iso"));
+                boolean isToday = today.equals(str(day, "iso"));
+                // No day at all for what is next in a loop whenever you train: the name says it.
                 String when = isToday ? label(labels, "today", "Today") : str(day, "weekday");
                 return new WidgetContent(kind, Icon.DUMBBELL, title, str(day, "name"), when, startLink(day.optJSONArray("ids")), null);
             }
@@ -115,20 +117,35 @@ final class WidgetContent {
         }
     }
 
-    /** Today's plan while it is not done, else the next day with one (as the iPhone widget reads it). */
+    /**
+     * The next workout. On the day the snapshot was written that is what Home says (`next`). On a later day nothing was
+     * trained since: that day's own (`due`), else the next day with a plan.
+     */
     static JSONObject nextDay(JSONObject snap, String today) {
+        boolean written = today.equals(snap.optString("today"));
+        if (written && snap.has("next")) return snap.optJSONObject("next");
         JSONArray days = snap.optJSONArray("days");
         if (days == null) return null;
         for (int i = 0; i < days.length(); i++) {
             JSONObject d = days.optJSONObject(i);
-            if (d == null || d.isNull("name") || d.optString("name", "").isEmpty()) continue;
+            if (d == null) continue;
             String iso = d.optString("iso", "");
             if (iso.compareTo(today) < 0) continue;
+            JSONObject due = iso.equals(today) ? d.optJSONObject("due") : null;
+            if (due != null) return withDay(due, iso);
             // `done` is only right on the day the snapshot was written.
-            if (iso.equals(today) && today.equals(snap.optString("today")) && d.optBoolean("done", false)) continue;
+            if (str(d, "name") == null || (iso.equals(today) && written && d.optBoolean("done", false))) continue;
             return d;
         }
         return null;
+    }
+
+    private static JSONObject withDay(JSONObject session, String iso) {
+        try {
+            return new JSONObject(session.toString()).put("iso", iso);
+        } catch (JSONException e) {
+            return session;
+        }
     }
 
     static String startLink(JSONArray ids) {
