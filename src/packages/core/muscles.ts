@@ -531,7 +531,7 @@ export function sessionLevels({
 /**
  * Effective sets programmed by the live recurring week; overrides and history are not plans.
  * A floating week or rotation (S.queue, queue.ts) is the plan too: each of its sessions once,
- * beside your own weekday routines — the same split the Home streak card tallies (weekTally).
+ * beside your own weekday routines.
  *
  * Your own rotation with a weekly target (Settings, Workouts per week, week-left.ts) is a loop,
  * not a week (#1249): one turn of it, repeats counted, is scaled to the sessions a week holds.
