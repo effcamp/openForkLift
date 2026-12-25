@@ -453,6 +453,22 @@ export function bodyDaysOf(log: WeighInLog): BodyDay[] {
     .sort((a, b) => (a.d < b.d ? -1 : 1))
 }
 
+/**
+ * The day a weigh-in of our scale is kept under, wherever it went: onto a reading from before midnight, or moved by hand. Not
+ * worked out from its moment, which is another day in another time zone; only for one that is not in the log.
+ */
+export function dayOfWeighIn(log: WeighInLog, w: Seen): ISODate {
+  const all = allReadings(log.bodyweight).filter(r => isDay(r.d))
+  const own = all.find(r => r.id === idOf('scale', w.t) || r.seen?.t === w.t)
+  if (own) return own.d
+  // On one that a scale gave before, a moment earlier.
+  const near = all.flatMap(r => {
+    const seen = measured(r, log.unit)
+    return seen && sameWeighIn(seen, w) ? [{ d: r.d, off: Math.abs(seen.t - w.t) }] : []
+  })
+  return near.sort((a, b) => a.off - b.off)[0]?.d ?? dayOf(w.t)
+}
+
 /** What a weigh-in is held against: a day with a weight, as the app takes it. */
 export interface DayBefore {
   d: ISODate

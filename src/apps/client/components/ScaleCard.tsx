@@ -74,7 +74,7 @@ function Card({
   missing: ScaleMissing[]
 }) {
   const note = card.is === 'reading' ? scaleNote(card.reading, missing, unit) : null
-  const change = useScaleChange(card.is === 'reading' ? card.reading : null)
+  const { change, heightCm } = useScaleChange(card.is === 'reading' ? card.reading : null)
   return (
     <div id="scale-card">
       {/* A tap on it puts it away; the answers stand below, outside that. */}
@@ -97,7 +97,9 @@ function Card({
         )}
         <ScaleSince change={change} />
         {card.is === 'counting' && <span className="scale-note">{t('Stand still for a moment')}</span>}
-        {card.is === 'reading' && <ScaleValues reading={card.reading} unit={unit} change={change} />}
+        {card.is === 'reading' && (
+          <ScaleValues reading={card.reading} unit={unit} heightCm={heightCm} change={change} />
+        )}
         {note && <span className="scale-note">{note}</span>}
       </button>
       {card.is === 'reading' && <ScaleFate reading={card.reading} />}

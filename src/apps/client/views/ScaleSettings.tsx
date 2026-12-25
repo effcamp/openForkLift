@@ -224,7 +224,7 @@ function LastReading() {
   const { missing } = useScalePerson()
   const nav = useNavigate()
   const note = last && scaleNote(last, missing, unit)
-  const change = useScaleChange(last)
+  const { change, heightCm } = useScaleChange(last)
   // The food setup has all three, and needs the server; the other sheet has no height.
   const fillIn = () => (signedIn ? nav('/food/targets/setup') : aboutYouSheet())
   return (
@@ -252,7 +252,7 @@ function LastReading() {
               <span className="small muted">{fmtAgo(last.at)}</span>
             </span>
             <ScaleSince change={change} />
-            <ScaleValues reading={last} unit={unit} change={change} />
+            <ScaleValues reading={last} unit={unit} heightCm={heightCm} change={change} />
             {note && <span className="scale-note">{note}</span>}
             <ScaleFate reading={last} />
           </div>

@@ -73,13 +73,15 @@ export function ScaleSince({ change }: { change: ScaleChange | null }) {
 export function ScaleValues({
   reading,
   unit,
+  heightCm,
   change
 }: {
   reading: ShownReading
   unit: WeightUnit
+  heightCm: number | undefined
   change: ScaleChange | null
 }) {
-  const lines = scaleLines(reading, unit)
+  const lines = scaleLines(reading, unit, heightCm)
   if (!lines.length) return null
   return (
     <span className="scale-vals">

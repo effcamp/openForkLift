@@ -275,7 +275,8 @@ describe('the card', () => {
       Muscle: '43.2 %',
       'Bone mass': '4.3 kg',
       'Lean mass': '64.0 kg',
-      BMI: '24.7',
+      // Of 85.4 kg and 180 cm, as in All weigh-ins.
+      BMI: '26.4',
       'Resting energy': '1,733 kcal',
       Resistance: '435 Ω'
     })

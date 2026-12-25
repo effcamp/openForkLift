@@ -3,12 +3,12 @@
 // A difference is that of the two numbers as they are shown, each on its day, so it never contradicts them. The day before is
 // the one the app takes everywhere (core/scale-log.ts dayBefore), and a weigh-in is only held against an earlier day,
 // so never against itself.
+import { useMemo } from 'react'
 import { towardsTarget, weightMoved } from '@forklift/core/bodyweight'
 import { fmtNum } from '@forklift/core/format'
 import { dateLocale, t } from '@forklift/core/i18n'
 import type { ISODate, WeightUnit } from '@forklift/core/model'
-import { dayBefore, scaleValues, type DayBefore, type WeighInLog } from '@forklift/core/scale-log'
-import { dayOf } from '@forklift/core/time'
+import { dayBefore, dayOfWeighIn, scaleValues, type DayBefore, type WeighInLog } from '@forklift/core/scale-log'
 import { useStore } from '../store/useStore.ts'
 import type { ShownReading } from '../store/useScale.ts'
 import { inUnit } from './scale-course.ts'
@@ -34,13 +34,20 @@ const LINES: readonly { kind: LineKind; label: () => string; least: number; most
   { kind: 'ohm', label: () => t('Resistance'), least: 0, most: 1, unit: 'Ω' }
 ]
 
+/** A weight in tenths of the profile's unit, as the log keeps it. */
+const logged = (kg: number, unit: WeightUnit): number => roundTo(inUnit('weight', kg, unit), 1)
+/** Of the weight that counts and the height as it is now, as for one weigh-in in All weigh-ins (scale-course.ts saidLines). */
+const bmiOf = (w: number, unit: WeightUnit, heightCm: number | undefined): number | undefined =>
+  heightCm ? w / inUnit('weight', 1, unit) / (heightCm / 100) ** 2 : undefined
+
 /** As they are kept, so that this shows the same number as Stats does later. */
-function valuesOf(r: ShownReading): Values {
+function valuesOf(r: ShownReading, unit: WeightUnit, heightCm: number | undefined): Values {
   const kept = scaleValues(r)
   const { water } = kept
   return {
     ...r.body,
     ...kept,
+    ...(r.body?.bmi === undefined ? {} : { bmi: bmiOf(logged(r.kg, unit), unit, heightCm) ?? r.body.bmi }),
     ...(water === undefined ? { water: r.body?.water } : { water: (water / r.kg) * 100 }),
     ohm: r.ohm || undefined
   }
@@ -62,7 +69,8 @@ function linesOf(values: Values, unit: WeightUnit): Line[] {
     return [{ kind, label: label(), value: num(n, least, most), unit: own ?? unit, n }]
   })
 }
-export const scaleLines = (r: ShownReading, unit: WeightUnit): Line[] => linesOf(valuesOf(r), unit)
+export const scaleLines = (r: ShownReading, unit: WeightUnit, heightCm: number | undefined): Line[] =>
+  linesOf(valuesOf(r, unit, heightCm), unit)
 
 export interface Change {
   up: boolean
@@ -86,8 +94,7 @@ const change = (delta: number, unit: string, good: boolean | null): Change => ({
 const beforeValues = (b: DayBefore, unit: WeightUnit, heightCm: number | undefined): Values => ({
   ...b.values,
   water: b.waterPct,
-  // Of the weight that counts, as for one weigh-in in All weigh-ins (scale-course.ts saidLines).
-  bmi: heightCm ? b.w / inUnit('weight', 1, unit) / (heightCm / 100) ** 2 : undefined
+  bmi: bmiOf(b.w, unit, heightCm)
 })
 
 /** What is about the person: the log, the unit, the target weight and the height. */
@@ -99,11 +106,10 @@ export interface ChangeFor extends WeighInLog {
 export function scaleChange(r: ShownReading, log: ChangeFor): ScaleChange | null {
   // While it is a question, or taken back, it may be somebody else's.
   if (r.fate !== 'saved' && r.fate !== 'failed') return null
-  const before = dayBefore(log, dayOf(r.at))
+  const before = dayBefore(log, dayOfWeighIn(log, { t: r.at, kg: r.kg }))
   if (!before) return null
   const unit = log.unit === 'lb' ? 'lb' : 'kg'
-  // In tenths, as the log keeps it.
-  const w = roundTo(inUnit('weight', r.kg, unit), 1)
+  const w = logged(r.kg, unit)
   const moved = weightMoved(w, before.w)
   const goodIf = (kind: LineKind, delta: number): boolean | null => {
     if (kind === 'bmi') return towardsTarget(delta, w, log.targetW)
@@ -112,7 +118,7 @@ export function scaleChange(r: ShownReading, log: ChangeFor): ScaleChange | null
   }
   const was = new Map(linesOf(beforeValues(before, unit, log.heightCm), unit).map(l => [l.kind, l.n]))
   const of: ScaleChange['of'] = {}
-  for (const l of scaleLines(r, unit)) {
+  for (const l of scaleLines(r, unit, log.heightCm)) {
     const delta = roundTo(l.n - (was.get(l.kind) ?? l.n), 1)
     if (delta) of[l.kind] = change(delta, l.unit, goodIf(l.kind, delta))
   }
@@ -120,14 +126,11 @@ export function scaleChange(r: ShownReading, log: ChangeFor): ScaleChange | null
   return weight || Object.keys(of).length ? { d: before.d, weight, of } : null
 }
 
-/** The same for the weigh-in that is shown. */
-export function useScaleChange(r: ShownReading | null): ScaleChange | null {
-  const unit = useStore(s => s.S.unit)
-  const bodyweight = useStore(s => s.S.bodyweight)
-  const bodyComp = useStore(s => s.S.bodyComp)
-  const bwDaily = useStore(s => s.S.bwDaily)
-  const targetW = useStore(s => s.S.targetW)
-  const height = useStore(s => s.S.heightCm)
-  const heightCm = useScalePerson().person?.heightCm ?? (Number(height) > 0 ? Number(height) : undefined)
-  return r && scaleChange(r, { unit, bodyweight, bodyComp, bwDaily, targetW, heightCm })
+/** The same for the weigh-in that is shown, and the height both go by. */
+export function useScaleChange(r: ShownReading | null): { change: ScaleChange | null; heightCm: number | undefined } {
+  const S = useStore(s => s.S)
+  const { person } = useScalePerson()
+  const heightCm = person?.heightCm ?? (Number(S.heightCm) > 0 ? Number(S.heightCm) : undefined)
+  const change = useMemo(() => r && scaleChange(r, { ...S, heightCm }), [r, S, heightCm])
+  return { change, heightCm }
 }

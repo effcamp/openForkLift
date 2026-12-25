@@ -2,6 +2,7 @@
 import { expect, it, vi } from 'vitest'
 import { takeIn, scaleValues, undoTaken, type WeighInLog } from '@forklift/core/scale-log'
 import { weightMoved } from '@forklift/core/bodyweight'
+import { addWeighIn, editWeighIn } from '@forklift/core/weigh-ins'
 import { instantAt } from '@forklift/core/time'
 import type { ShownReading } from '../store/useScale.ts'
 
@@ -58,8 +59,8 @@ it('speaks pounds, and never contradicts the two numbers', () => {
     const a = read('2026-03-01', '07:00', 70 + g / 100, { ...BODY, lean: 50 + g / 77, fat: 20 + g / 61 })
     const b = read('2026-03-02', '07:00', 72.35, { ...BODY, lean: 52.349, fat: 22.049 })
     const change = scaleChange(b, logOf('lb', a, b))
-    const [was, is] = [scaleLines(a, 'lb'), scaleLines(b, 'lb')]
-    for (const kind of ['fat', 'water', 'lean', 'bone'] as const) {
+    const [was, is] = [scaleLines(a, 'lb', 175), scaleLines(b, 'lb', 175)]
+    for (const kind of ['fat', 'water', 'lean', 'bone', 'bmi'] as const) {
       const n = (lines: typeof is) => lines.find(l => l.kind === kind)?.n ?? NaN
       const x = change?.of[kind]
       expect((x ? parseFloat(x.text) : 0) * (x?.up ? 1 : -1), `${kind} ${g}`).toBeCloseTo(n(is) - n(was), 6)
@@ -93,6 +94,35 @@ it('is never held against itself, also after an Undo and saving it again', () =>
   const evening = read('2026-03-02', '21:00', 75.4, LATER)
   save(full, evening)
   expect(scaleChange(evening, full)).toMatchObject({ d: '2026-03-01', weight: { up: true, text: '0.4 kg' } })
+})
+
+it('has one BMI for one weight, whatever the scale and an older height said', () => {
+  const [a, b] = [read('2026-03-01', '07:00', 85.35, { bmi: 26.34 }), read('2026-03-02', '07:00', 85.35, { bmi: 27.9 })]
+  const log = { ...logOf('kg', a, b), heightCm: 180 }
+  expect(scaleChange(b, log)).toBeNull()
+  expect(scaleLines(b, 'kg', 180).map(l => l.value)).toEqual(['26.4', '500'])
+  expect(scaleLines(b, 'kg', undefined).map(l => l.value)).toEqual(['27.9', '500'])
+})
+
+it('goes by the day it is kept under, also over midnight, moved by hand, or in another time zone', () => {
+  // Typed just before midnight: the scale's is the same weigh-in, and stays on that day.
+  const late: ChangeFor = { unit: 'kg', bodyweight: [{ d: '2026-02-27', w: 76 }] }
+  addWeighIn(late, { d: '2026-03-01', at: '23:58', w: 75.2, t: instantAt('2026-03-01', '23:58') })
+  const r = read('2026-03-02', '00:01', 75, BODY)
+  save(late, r)
+  expect(late.bodyweight).toHaveLength(2)
+  expect(scaleChange(r, late)).toMatchObject({ d: '2026-02-27', weight: { up: false, text: '1 kg' } })
+  // Moved to the day before.
+  const moved = logOf('kg', read('2026-02-28', '07:00', 75.5, BODY), now)
+  const id = moved.bodyweight?.at(-1)?.ins?.[0]?.id ?? ''
+  editWeighIn(moved, '2026-03-02', id, { d: '2026-03-01' })
+  expect(scaleChange(now, moved)?.d).toBe('2026-02-28')
+  // Kept under a day that its moment is not on here.
+  const away = logOf('kg', before, now)
+  const day = away.bodyweight?.at(-1)
+  if (day) Object.assign(day, { d: '2026-03-01', ins: day.ins?.map(x => ({ ...x, d: '2026-03-01' })) })
+  away.bodyweight = away.bodyweight?.slice(1)
+  expect(scaleChange(now, away)).toBeNull()
 })
 
 it('says nothing of a question, without an earlier day, or where nothing differs', () => {
