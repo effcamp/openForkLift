@@ -13,6 +13,7 @@ import { useSavedMeals } from '../lib/food-queries.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
 import { measuredBy } from '../lib/food-weights.ts'
 import { computeRecipe, startOf } from '../lib/recipe.ts'
+import { useFoodNames } from '../store/useFoodNames.ts'
 import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { askDeleteMeal } from '../components/FoodLibraryMenu.tsx'
 import EmptyState from '../components/EmptyState.tsx'
@@ -164,6 +165,7 @@ export default function SavedMealEdit() {
   const [params] = useSearchParams()
   const back = foodListPath(params, 'meals')
   const { data: list, error, refetch } = useSavedMeals()
+  useFoodNames() // its foods are shown by them
   // as it was opened: the list read again meanwhile does not move what is being changed
   const [opened, setOpened] = useState<SavedMeal | null>(null)
   const found = list?.find(m => m.id === id)

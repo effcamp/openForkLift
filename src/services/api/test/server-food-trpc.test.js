@@ -423,6 +423,25 @@ void test('a name of one\'s own is saved by a token once previewed, and by one t
   assert.deepEqual(await listed(), [], 'a dry run saves nothing');
   data(await write({ ...names, digest: preview.digest, key: 'n1' }));
   assert.deepEqual(await listed(), [[id, ['Garbanzos']]]);
+
+  // From then on a token hears both names wherever the food is named: the person's own beside the real one.
+  data(await h.mutate('foodNames.set', { foodId: id, names: ['Garbanzos', 'my can'] }));
+  const { entry } = data(await h.mutate('diary.add', { date: DAY, mealSlot: 'lunch', amount: 50, unit: 'g', sourceKind: 'search', foodId: id }));
+  data(await h.mutate('diary.add', { date: DAY, mealSlot: 'lunch', custom: { name: 'Pois chiches', nutrients: { energy: 60 } }, amount: 1, unit: 'serving', sourceKind: 'custom' }));
+  data(await h.mutate('savedMeals.create', { name: 'Usual', entryIds: [entry.id] }));
+  const { recipe } = data(await h.mutate('recipes.create', { name: 'Stew', servings: 1, cookedWeightG: null, ingredients: [{ foodId: id, amount: 100, unit: 'g' }] }));
+  const see = async (proc, input) => {
+    const r = await fetch(`${h.api}/api/trpc/tokenFood.${proc}${input ? `?input=${encodeURIComponent(JSON.stringify(input))}` : ''}`, { headers: sees });
+    return data({ status: r.status, body: await r.json() });
+  };
+  const both = f => [f.name, f.ownName];
+  const mine = ['Pois chiches', 'Garbanzos'];
+  assert.deepEqual((await see('day', { date: DAY })).meals.flatMap(m => m.entries).map(both), [mine, ['Pois chiches', null]], 'a quick entry is what was typed');
+  assert.deepEqual((await see('search', { q: 'my can' })).items.map(f => [...both(f), f.called]), [[...mine, 'my can']]);
+  const library = await see('library');
+  assert.deepEqual([library.recent[0], library.savedMeals[0].items[0], library.recipes[0].ingredients[0]].map(both), [mine, mine, mine]);
+  assert.deepEqual((await see('recipe', { id: recipe.id })).recipe.ingredients.map(both), [mine]);
+  assert.equal(data(await h.query('diary.day', { date: DAY })).meals.flatMap(m => m.entries)[0].name, 'Pois chiches', 'what is stored keeps the real name');
   assert.equal((await write({ ...names, add: ['x'.repeat(61)], dryRun: true })).status, 400);
   assert.equal((await h.query('foodNames.list', undefined, h.cookie('u2'))).status, 403, 'food is the owner\'s alone');
 });

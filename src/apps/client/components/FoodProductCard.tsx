@@ -3,10 +3,12 @@
 // the amount sheet (FoodAmountSheet.tsx) and logs it into the day.
 import { t } from '@forklift/core/i18n'
 import { basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
+import { realName, shownName } from '../lib/food-names.ts'
 import { novaOf, nutriScoreOf } from '../lib/food-barcode.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import { diary } from '../store/useFood.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { basisNow } from '../store/useFoodWeights.ts'
 import { useUI } from '../store/useUI.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
@@ -73,12 +75,15 @@ export function Per100({ food }: { food: Food }) {
 
 /** The product, and its button: Log, or what `action` says (adding it to a recipe or the pantry). */
 export function ProductCard({ food, onLog, action }: { food: Food; onLog: () => void; action?: string }) {
+  const names = useShownNames()
   const scored = !!(nutriScoreOf(food.scores) || novaOf(food.scores))
   return (
     <>
       <div className="card food-product">
-        <h2 className="food-product-n">{food.name}</h2>
-        <div className="muted small">{[food.brand, sourceLabel(food)].filter(Boolean).join(' · ')}</div>
+        <h2 className="food-product-n">{shownName(names, food.id, food.name)}</h2>
+        <div className="muted small">
+          {[realName(names, food.id, food.name), food.brand, sourceLabel(food)].filter(Boolean).join(' · ')}
+        </div>
         <ScoreBadges scores={food.scores} />
         <Per100 food={food} />
         <div style={{ height: 12 }} />

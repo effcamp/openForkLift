@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings } from '../store/useFood.ts'
+import { useFoodNames, useShownNames } from '../store/useFoodNames.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
@@ -22,6 +23,7 @@ import {
   withOwnReference
 } from '../lib/food-numbers.ts'
 import { foodUser, knownOnly } from '../lib/food-queries.ts'
+import { shownName } from '../lib/food-names.ts'
 import { trpc } from '../lib/query.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
@@ -102,6 +104,7 @@ function ItemRow({
   onSaved: () => void
 }) {
   const nav = useNavigate()
+  const names = useShownNames()
   const name = nutrientLabel(item.code)
   const known = item.status !== 'unknown'
   const max = barMax(item)
@@ -135,7 +138,12 @@ function ItemRow({
               {item.sources.length > 0 && (
                 <>
                   <br />
-                  {t('Mostly from {0}', item.sources.map(s => `${s.name} ${Math.round(s.share * 100)} %`).join(', '))}
+                  {t(
+                    'Mostly from {0}',
+                    item.sources
+                      .map(s => `${shownName(names, s.foodId, s.name)} ${Math.round(s.share * 100)} %`)
+                      .join(', ')
+                  )}
                 </>
               )}
             </span>
@@ -161,6 +169,7 @@ function ItemRow({
 
 export default function FoodNutrients() {
   const nav = useNavigate()
+  useFoodNames()
   const [range, setRange] = useState<7 | 30>(7)
   const {
     data: shown,

@@ -3,7 +3,9 @@
 // lookup never covers what was scanned after it; what nobody knows is counted, and waits in the pantry.
 import { t } from '@forklift/core/i18n'
 import { pantry, pantryFood, pantryPlace, pantryRead, type Outcome } from '../store/usePantry.ts'
+import { namesNow } from '../store/useFoodNames.ts'
 import { canonicalBarcode, FOOD_SCAN_FORMATS, formatOf } from './food-barcode.ts'
+import { shownName } from './food-names.ts'
 import { scannerError } from './food-scan.ts'
 import { scanMany, type ScanCard, type ScannedCode } from './scan.ts'
 import type { Food } from '@forklift/contract/food/types'
@@ -17,6 +19,9 @@ interface Seen {
   unknown: boolean
   undone?: true
 }
+
+/** As this person sees it named everywhere else. */
+const calledNow = (f: Food) => shownName(namesNow(), f.id, f.name)
 
 const UNDO = () => ({ id: 'undo', label: t('Undo') })
 
@@ -56,7 +61,7 @@ export function putAwaySession(say: (c: ScanCard) => void, close: () => void) {
     if (r.food) s.food = r.food
     if (r.food)
       s.card = {
-        title: r.food.name,
+        title: calledNow(r.food),
         text: [r.food.brand, r.was === 'home' ? t('Already in your pantry') : t('In your pantry')]
           .filter(Boolean)
           .join(' · '),
@@ -74,7 +79,8 @@ export function putAwaySession(say: (c: ScanCard) => void, close: () => void) {
     const code = canonicalBarcode(c.value, formatOf(c.fmt))
     if (!code) return
     const before = pantryPlace({ barcode: code })
-    const title = pantryFood(code)?.name ?? code
+    const known = pantryFood(code)
+    const title = known ? calledNow(known) : code
     const s: Seen = { code, card: { title, text: t('Looking it up'), buttons: [] }, was: null, unknown: false }
     if (before === 'home') s.card.text = t('Already in your pantry')
     seen.push(s)

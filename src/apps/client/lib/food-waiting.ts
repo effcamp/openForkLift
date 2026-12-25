@@ -16,6 +16,8 @@ const KEYS = {
   /** What the server refused, until the person has seen it. It waits for nobody, so it is not counted. */
   refused: 'forklift_food_refused'
 }
+/** What this person calls foods, as the server said it last (food-names.ts): a copy to start from, which waits for nothing. */
+export const CALLED_KEY = 'forklift_food_called'
 export type FoodList = keyof typeof KEYS
 const LISTS = Object.keys(KEYS) as FoodList[]
 const SENT: FoodList[] = ['weights', 'outbox', 'pantry', 'details', 'names']
@@ -55,7 +57,11 @@ export function setFoodOwner(server: string | null, uid: string, signedIn: boole
   if (whose === was && signedIn === !!sending) return
   pauseFood()
   // The same account at another address, or one whose address was lost: the lists go along, as the copy does.
-  if (uid) for (const from of [whoseKey(null, uid), ...(was.endsWith('|' + uid) ? [was] : [])]) move(from, whose)
+  if (uid)
+    for (const from of [whoseKey(null, uid), ...(was.endsWith('|' + uid) ? [was] : [])]) {
+      move(from, whose)
+      calledTo(from, whose)
+    }
   if (signedIn) sending = new AbortController()
   useFoodWaiting.setState({ whose, count: countFood(whose) })
   for (const fn of listeners) fn()
@@ -137,9 +143,29 @@ function move(from: string, to: string): void {
     }
   }
 }
-/** Removes all that waits for `whose`. */
+/** The kept copy of what `whose` calls foods becomes `to`'s, or goes. */
+function calledTo(whose: string, to: string | null): void {
+  try {
+    const called = JSON.parse(localStorage.getItem(CALLED_KEY) ?? 'null') as { whose?: string } | null
+    if (called?.whose !== whose || whose === to) return
+    if (to) localStorage.setItem(CALLED_KEY, JSON.stringify({ ...called, whose: to }))
+    else localStorage.removeItem(CALLED_KEY)
+  } catch {
+    /* storage blocked or full, or nothing that can be read: they are asked for again */
+  }
+}
+/** Removes all that waits for `whose`, and what they call foods. */
 export function dropFood(whose: string): void {
   for (const list of LISTS) writeRaw(listKey(list, whose), [])
+  calledTo(whose, null)
+}
+/** A sign-out leaves no copy of what that person calls foods: the device may be shared. */
+export function forgetCalled(): void {
+  try {
+    localStorage.removeItem(CALLED_KEY)
+  } catch {
+    /* storage blocked: there is none */
+  }
 }
 
 /** What waits for `from`, another address of the owner's server, goes with what waits here. */

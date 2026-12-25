@@ -5,6 +5,7 @@
 import type { DiaryDay, DiaryEntry, DiaryMeal, NewEntry } from '@forklift/contract/food/types'
 import { addDays } from '@forklift/core/time'
 import { MACROS } from './food-day.ts'
+import { shownName, type Names } from './food-names.ts'
 import { isPending } from './food-outbox.ts'
 
 const hasFood = (d: DiaryDay) => d.meals.some(m => m.entries.length > 0)
@@ -64,10 +65,10 @@ export function mealBefore(meal: DiaryMeal, before: DiaryDay | null): DiaryMeal 
 }
 
 /** "Eggs, Bananas +2": the first words of the first names, and how many more. */
-export function shortNames(items: readonly { name: string }[], n = 2): string {
+export function shortNames(items: readonly { name: string; foodId?: string | null }[], names: Names, n = 2): string {
   const head = items
     .slice(0, n)
-    .map(i => i.name.split(',')[0]!.trim())
+    .map(i => shownName(names, i.foodId, i.name).split(',')[0]!.trim())
     .join(', ')
   return items.length > n ? `${head} +${items.length - n}` : head
 }

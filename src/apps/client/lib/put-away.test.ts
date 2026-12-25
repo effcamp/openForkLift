@@ -5,6 +5,7 @@ import { aFood } from '../test/utils/food-fixtures.ts'
 import { fakeServer } from '../test/utils/food-server.ts'
 import { pantryServer } from '../test/utils/pantry-server.ts'
 import { flushPantry, pantry, usePantryWaiting } from '../store/usePantry.ts'
+import { _forgetNames } from './food-names.ts'
 import { putAwaySession } from './put-away.ts'
 import { queryClient, trpc } from './query.ts'
 import type { ScanCard } from './scan.ts'
@@ -25,6 +26,7 @@ const buttons = () => last()?.buttons.map(b => b.label)
 beforeEach(async () => {
   queryClient.clear()
   localStorage.clear()
+  _forgetNames()
   usePantryWaiting.setState({ waiting: [] })
   p = pantryServer([
     aFood(1, 'Rolled oats', { brand: 'Mill & Co', barcode: OATS }),
@@ -58,6 +60,15 @@ it('says what each one is, and counts it once', async () => {
   expect(buttons()).toEqual([])
   expect(last()?.tally).toBe('2 put away')
   expect(p.has()).toEqual(['Skyr', 'Rolled oats'])
+})
+
+it('is named by what this person calls it, once known and when scanned again', async () => {
+  const items = [{ foodId: aFood(1, '').id, names: ['porridge'], name: 'Rolled oats', brand: 'Mill & Co' }]
+  queryClient.setQueryData(trpc.food.foodNames.list.queryKey(), { items })
+  scan(OATS)
+  await says('porridge', 'Mill & Co · In your pantry')
+  scan(OATS)
+  expect(last()).toMatchObject({ title: 'porridge', text: 'Already in your pantry' })
 })
 
 it('Undo takes the last one out', async () => {

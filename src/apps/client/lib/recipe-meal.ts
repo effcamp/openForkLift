@@ -3,6 +3,7 @@
 // meal. The server does that in one go (recipes.create with `replace`, packages/food's
 // recipes/fromMeal.ts), so the meal is never left half changed. A quick entry or a logged recipe has
 // no food to add: it is left out, and stays in the meal.
+import { shownName, type Names } from './food-names.ts'
 import { isPending } from './food-outbox.ts'
 import { ingredientOfEntry, type Ingredient } from './recipe.ts'
 import type { RecipeDraft } from './recipe-draft.ts'
@@ -18,7 +19,7 @@ export interface MealRecipe {
 const energyOf = (e: DiaryEntry) => (typeof e.nutrients.energy === 'number' ? e.nutrients.energy : -1)
 
 /** The recipe a meal makes. Each ingredient's key is the entry it came from, so the editor knows what it can replace. */
-export function recipeOfMeal(entries: DiaryEntry[]): MealRecipe {
+export function recipeOfMeal(entries: DiaryEntry[], names: Names): MealRecipe {
   const ings: Ingredient[] = []
   const skipped: DiaryEntry[] = []
   const used: DiaryEntry[] = []
@@ -32,7 +33,14 @@ export function recipeOfMeal(entries: DiaryEntry[]): MealRecipe {
   // named after its main food, the one with the most energy: a name to change, not to keep
   const main = used.reduce<DiaryEntry | null>((m, e) => (!m || energyOf(e) > energyOf(m) ? e : m), null)
   return {
-    draft: { name: main?.name ?? '', servings: 1, cooked: null, from: null, ings, unplaced: [] },
+    draft: {
+      name: main ? shownName(names, main.foodId, main.name) : '',
+      servings: 1,
+      cooked: null,
+      from: null,
+      ings,
+      unplaced: []
+    },
     skipped
   }
 }

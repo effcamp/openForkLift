@@ -2,6 +2,7 @@
 // sheet, at its own start and into the meal asked for, or at once with a row's +.
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
+import { namesNow } from '../store/useFoodNames.ts'
 import { basisNow } from '../store/useFoodWeights.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
@@ -17,6 +18,7 @@ import { foodAmountSheet, type AmountChoice } from './FoodAmountSheet.tsx'
 import type { DiaryEntry, Food, MyServing, NewEntry, NutritionBasis, Recipe } from '@forklift/contract/food/types'
 
 export interface Loggable {
+  /** its real one, which is what an entry that waits is kept with */
   name: string
   /** the name as the list shows it, for what is said once it is logged */
   short: string
@@ -46,7 +48,7 @@ export function foodToLog(f: Food, kind: NewEntry['sourceKind'], mine?: readonly
   const gone = mine && f.last && !nutrientsFor(basis, f.last.amount, f.last.unit)
   return {
     name: f.name,
-    short: shortName(f),
+    short: shortName(f, namesNow()),
     brand: f.brand,
     basis,
     start: (!gone && f.last) || defaultAmount(own),

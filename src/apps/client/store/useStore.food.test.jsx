@@ -103,6 +103,13 @@ it('waits for its own account after a sign-out, however many others sign in, and
   expect([waits(), await useStore.getState().keptChanges()]).toEqual([0, []])
 })
 
+it('a sign-out leaves no copy of what the person calls foods', async () => {
+  await signIn(ANN)
+  localStorage.setItem(F.CALLED_KEY, JSON.stringify({ whose: F.foodOwner(), items: [] }))
+  await useStore.getState().signOut()
+  expect(localStorage.getItem(F.CALLED_KEY)).toBeNull()
+})
+
 it('another account signing in over a live one leaves it its food', async () => {
   await signIn(ANN)
   online = false

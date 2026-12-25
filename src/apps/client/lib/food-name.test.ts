@@ -3,9 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { listNames, loggedText, shortName, type Named } from './food-name.ts'
+import type { Names } from './food-names.ts'
 
 const usda = (name: string): Named => ({ name, brand: null, source: 'usda' })
-const texts = (...names: string[]) => listNames(names.map(usda)).map(n => n.text)
+const none: Names = new Map()
+const texts = (...names: string[]) => listNames(names.map(usda), none).map(n => n.text)
 
 // How many letters fit was measured in the app at 360 px.
 describe('what is said once it is logged', () => {
@@ -59,14 +61,14 @@ describe('one name', () => {
       'Pork, cured, ham … heated, roasted'
     ]
   ])('%s', (full, short) => {
-    expect(shortName(usda(full))).toBe(short)
+    expect(shortName(usda(full), none)).toBe(short)
   })
 
   it('leaves your own foods and brands as they were named', () => {
     const name = 'Chicken, breast, boneless, skinless, raw'
-    expect(shortName({ name, source: 'user' })).toBe(name)
-    expect(shortName({ name, source: 'usda', brand: 'Acme' })).toBe(name)
-    expect(shortName({ name, source: 'off' })).toBe(name)
+    expect(shortName({ name, source: 'user' }, none)).toBe(name)
+    expect(shortName({ name, source: 'usda', brand: 'Acme' }, none)).toBe(name)
+    expect(shortName({ name, source: 'off' }, none)).toBe(name)
   })
 })
 
@@ -104,8 +106,37 @@ describe('the names of a list', () => {
   it('cut off a given name at two lines, but not two that start the same', () => {
     const own = (name: string): Named => ({ name, source: 'user' })
     const bread = 'Sourdough bread from the bakery on the corner, '
-    const folds = listNames([own('My granola'), own(bread + 'dark'), own(bread + 'light'), usda('Broccoli, raw')])
+    const folds = listNames([own('My granola'), own(bread + 'dark'), own(bread + 'light'), usda('Broccoli, raw')], none)
     expect(folds.map(n => n.fold)).toEqual([true, false, false, false])
+  })
+})
+
+describe('the name this person gave a food', () => {
+  const called = (...of: [id: string, ...names: string[]][]): Names =>
+    new Map(of.map(([id, ...names]) => [id, { names, name: '', brand: null }]))
+  const salted = { id: 'a', ...usda('Butter, salted') }
+  const plain = { id: 'b', ...usda('Butter, without salt') }
+
+  it('is shown as it was written, the first of several, with the real one beside it', () => {
+    const own = called(['a', 'my butter, the good one', 'beurre'])
+    expect(shortName(salted, own)).toBe('my butter, the good one')
+    expect(listNames([salted, plain], own)).toEqual([
+      { text: 'my butter, the good one', fold: true, real: 'Butter, salted', alike: false },
+      { text: 'Butter', fold: false }
+    ])
+  })
+  it('says that two foods have the same one', () => {
+    const own = called(['a', 'Butter'], ['b', 'butter'])
+    expect(listNames([salted, plain, salted], own).map(n => [n.text, n.real, n.alike])).toEqual([
+      ['Butter', 'Butter, salted', true],
+      ['butter', 'Butter', true],
+      ['Butter', 'Butter, salted', true]
+    ])
+    // the same food twice is no other food
+    expect(listNames([salted, salted], own).map(n => n.alike)).toEqual([false, false])
+  })
+  it('says no real name where it is the same', () => {
+    expect(listNames([salted], called(['a', 'butter salted']))[0]).not.toHaveProperty('real')
   })
 })
 
@@ -121,7 +152,7 @@ describe('every food of the catalogues', () => {
         .slice(1)
     )
     .map(l => (JSON.parse(l) as { name: string }).name)
-  const short = new Map(all.map(n => [n, shortName(usda(n))]))
+  const short = new Map(all.map(n => [n, shortName(usda(n), none)]))
 
   it('says whether it is raw, cooked, dry, canned or frozen', () => {
     // how it was cooked says that it was; "from raw" is about something else
@@ -142,7 +173,7 @@ describe('every food of the catalogues', () => {
   it('nearly always fits on two lines, and never reads like another one', () => {
     expect([...short.values()].filter(s => s.length > 46).length / all.length).toBeLessThan(0.015)
     const names = [...new Map(all.map(n => [n.toLowerCase().replaceAll(/[\s,]+/g, ' '), n])).values()]
-    const shown = listNames(names.map(usda)).map(n =>
+    const shown = listNames(names.map(usda), none).map(n =>
       n.text
         .toLowerCase()
         .replaceAll(/[ ,…]+/g, ' ')

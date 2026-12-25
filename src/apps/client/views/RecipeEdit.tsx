@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { todayISO } from '@forklift/core/format'
@@ -30,9 +31,10 @@ const toast = (msg: string) => useUI.getState().toast(msg)
  */
 function useMealFoods(mealId: string, date: string, offered: boolean) {
   const day = useDiaryDay(date)
+  const names = useShownNames()
   const m = day?.meals.find(x => x.id === mealId)
   const [first, setFirst] = useState<(MealRecipe & { label: string }) | null>(null)
-  const from = first ?? (m ? { ...recipeOfMeal(m.entries), label: mealLabel(m) } : null)
+  const from = first ?? (m ? { ...recipeOfMeal(m.entries, names), label: mealLabel(m) } : null)
   if (from && !first && !offered) setFirst(from)
   const meal = from?.draft.ings.length ? { ...from, entries: m?.entries ?? [], offered } : undefined
   return { meal, read: !!(from ?? day), hold: () => setFirst(from) }

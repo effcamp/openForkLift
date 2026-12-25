@@ -1,7 +1,9 @@
 // One food of a list that is being put together: its amount and unit to change, or out it goes. A unit that
 // needs to know what a cup of it weighs asks for that, right under the amount.
+import { useShownNames } from '../store/useFoodNames.ts'
 import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { t } from '@forklift/core/i18n'
+import { realName, shownName } from '../lib/food-names.ts'
 import { needsWeight, unitName, unitOptions } from '../lib/food-amount.ts'
 import type { Ingredient } from '../lib/recipe.ts'
 import Icon from './Icon.tsx'
@@ -21,6 +23,9 @@ export default function IngredientRow({
   onChange: (p: Partial<Pick<Ingredient, 'amount' | 'unit'>>) => void
   onRemove: () => void
 }) {
+  const names = useShownNames()
+  const name = shownName(names, i.foodId, i.name)
+  const real = realName(names, i.foodId, i.name)
   const units = unitOptions(i.basis)
   const { weights, served } = useFoodWeights()
   const askable = !!i.foodId && served
@@ -32,16 +37,18 @@ export default function IngredientRow({
   return (
     <div className="lrow food-ing">
       <span className="lrow-m">
-        <span className="lrow-t">{i.name}</span>
-        {(i.line || i.brand) && (
-          <span className="lrow-s">{[i.line ? `“${i.line}”` : null, i.also, i.brand].filter(Boolean).join(' · ')}</span>
+        <span className="lrow-t">{name}</span>
+        {(i.line || real || i.brand) && (
+          <span className="lrow-s">
+            {[i.line ? `“${i.line}”` : null, real, i.also, i.brand].filter(Boolean).join(' · ')}
+          </span>
         )}
         <span className="food-ing-amt">
           <NumberField
             value={i.amount}
             nullable
             onChange={v => onChange({ amount: v })}
-            aria-label={t('Amount of {0}', i.name)}
+            aria-label={t('Amount of {0}', name)}
             className="food-form-n"
           />
           <MenuButton title={t('Unit')} value={i.unit} options={units} onChange={u => onChange({ unit: u })} />
@@ -51,7 +58,7 @@ export default function IngredientRow({
           <VolumeWeightForm
             key={i.unit}
             foodId={i.foodId}
-            name={i.name}
+            name={name}
             basis={i.basis}
             said={weights.get(i.foodId)}
             picked={i.unit}
@@ -59,7 +66,7 @@ export default function IngredientRow({
           />
         )}
       </span>
-      <button type="button" className="iconbtn" aria-label={t('Remove {0}', i.name)} onClick={onRemove}>
+      <button type="button" className="iconbtn" aria-label={t('Remove {0}', name)} onClick={onRemove}>
         <Icon name="trash" />
       </button>
     </div>

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { freshDb, run, signUp } from '../helpers'
+import { ask, freshDb, run, signUp } from '../helpers'
 import { referenceFor, driStatus } from '@/lib/nutrients/dri'
 
 let h: Awaited<ReturnType<typeof freshDb>>
@@ -43,11 +43,21 @@ describe('nutrient report', () => {
     expect(r.json).toMatchObject({ days: 2, sex: 'female' })
     const by = Object.fromEntries(r.json.items.map((i: { code: string }) => [i.code, i]))
     expect(by.iron).toMatchObject({ avg: 6, reference: 18, status: 'low', coverage: 1 })
-    expect(by.iron.sources[0]).toEqual({ name: 'Lentil bowl', share: 1 })
+    expect(by.iron.sources[0]).toEqual({ name: 'Lentil bowl', foodId: null, share: 1 })
     expect(by.vitamin_c).toMatchObject({ avg: 90, status: 'good' })
     expect(by.calcium).toMatchObject({ status: 'unknown' })
     expect(by.calcium.coverage).toBeCloseTo(300 / 1800, 2)
     expect(by.sodium).toMatchObject({ status: 'high', limit: true })
+  })
+  it('says which food a source is, unless more than one has its name', async () => {
+    const bob = await signUp('bob')
+    const food = async (name: string) =>
+      (await ask(bob, 'foods.create', { name, basisUnit: 'g', nutrients: { energy: 100, iron: 5 }, servings: [] })).food.id
+    const [beans, one, other] = [await food('Beans'), await food('Bread'), await food('Bread')]
+    for (const foodId of [beans, one, other]) await run(bob, 'diary.add', { date: '2026-10-10', mealSlot: 'lunch', foodId, amount: 100, unit: 'g', sourceKind: 'search' })
+    const { items } = await ask(bob, 'analytics.nutrients', { from: '2026-10-10', to: '2026-10-10' })
+    const iron = items.find(i => i.code === 'iron')
+    expect(Object.fromEntries(iron?.sources.map(s => [s.name, s.foodId]) ?? [])).toEqual({ Beans: beans, Bread: null })
   })
   it('your own number replaces the reference until you take it back', async () => {
     const set = (refs: Record<string, number>) => run(alice, 'me.update', { settings: { nutrientRefs: refs } })

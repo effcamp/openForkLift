@@ -381,7 +381,7 @@ const ownNames = (what: string) =>
   z.array(z.string().trim().min(1).max(60)).max(8).optional().describe(`${what} One name each, without commas.`)
 export const nameFood = defineTool({
   name: 'name_food',
-  description: `Give a food names of the user's own, or take them away: "chickpeas" for a can the catalogue only has as "Pois chiches". The food keeps its real name. The names are private to this user: search_foods, match_meal, the \`text\` lines of a recipe and the search in the app find the food by them, ahead of foods that only the catalogue calls so. ${HOW} \`called\` has all their names for it before and after, and \`also_called_so\` other foods with the same name: a line of text then takes the one the user eats more, so ask whether that is what they want. At most 8 names per food. Only for a name the user gave.`,
+  description: `Give a food names of the user's own, or take them away: "chickpeas" for a can the catalogue only has as "Pois chiches". The user sees the first of their names for it in the app from then on, and the others only help to find it; to change which one is first, remove those before it. The food keeps its real name for everybody else. The names are private to this user: search_foods, match_meal, the \`text\` lines of a recipe and the search in the app find the food by them, ahead of foods that only the catalogue calls so. ${HOW} \`called\` has all their names for it before and after, and \`also_called_so\` other foods with the same name: a line of text then takes the one the user eats more, so ask whether that is what they want. At most 8 names per food. Only for a name the user gave.`,
   schema: {
     food_id: foodArg(),
     add: ownNames('Names to add.'),
