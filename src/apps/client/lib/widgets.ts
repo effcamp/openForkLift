@@ -315,7 +315,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
     days,
     week: { done: week.done || 0, planned: week.planned || 0 },
     // v1.4.5 (#753): what is left of the week's plan, { left, of }, or null with no plan (a
-    // rotation without a weekly target). The native widgets do not read it yet.
+    // loop has none, #620). The native widgets do not read it yet.
     weekLeft: (() => {
       try {
         const l = workoutsLeft(st, today)

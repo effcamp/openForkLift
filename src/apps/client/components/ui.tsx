@@ -772,6 +772,7 @@ export function SelectRow<V extends OptionValue>({
   icon,
   iconTint,
   title,
+  subtitle,
   value,
   options,
   onChange,
@@ -782,6 +783,7 @@ export function SelectRow<V extends OptionValue>({
   icon?: string
   iconTint?: string
   title: string
+  subtitle?: ReactNode
   value: V
   options: readonly SelectOption<V>[]
   onChange: (v: V) => void
@@ -809,6 +811,7 @@ export function SelectRow<V extends OptionValue>({
       icon={icon}
       iconTint={iconTint}
       title={title}
+      subtitle={subtitle}
       value={cur ? cur.label : value}
       accessory="chevron"
       onClick={open}
