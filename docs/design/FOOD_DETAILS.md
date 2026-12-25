@@ -57,8 +57,18 @@ The sheet's numbers and the server's are two sums; both run `packages/contract/f
 ## Names of one's own
 
 "Chickpeas" for a can the catalogue only has as "Pois chiches". One field, *You call it*, on the food's page, with commas between the names;
-an assistant can add and remove them too (`name_food`). The food keeps its real name everywhere, and a row
-that came up by a name says so: *You call it "chickpeas"*.
+an assistant can add and remove them too (`name_food`).
+
+- **The first one is the name you see** (#619), wherever the food is named: the diary, also for what was logged before, the lists and the
+  search, the amount sheet and its messages, the pantry, the shopping list, recipes, saved meals and the plan. The others only help to find it.
+  It changes at once when a name is saved or removed, because nothing stores it: what is logged, sent, exported or shared has the real name.
+  One helper decides (`shownName` in `lib/food-names.ts`, for a list `listNames` in `lib/food-name.ts`); no screen does it itself.
+- **The real name stays to be read**: under the title of the food's page with its source, and on the second line in the lists, the pickers
+  and the shopping list. The diary says it only when two foods of a meal have the same name. *You call it "garbanzos"* is said where the search
+  matched another of the names than the one that shows.
+- **What was typed wins**: a quick entry and a recipe's own line text stay as they were written.
+- **Copied text has the real names** (the shopping list): it leaves the app, and another person may read it.
+- **Assistants** get both: `name`, the real one, and `users_own_name`; `found_by_own_name` when another of the names matched.
 
 - **Private.** They are in `nutrition.food_names`, by person. Nobody else sees them, finds a food by them or gets them in an answer,
   also when the food itself is there for every account.
@@ -76,6 +86,10 @@ that came up by a name says so: *You call it "chickpeas"*.
 - **Without a connection** they wait on the phone (`store/useFoodNames.ts`) as what a cup weighs does (both `store/perFood.ts`), and find what is on this phone at
   once. The field is only there once the names on the server are known, asked again as the page opens, and
   asked once more before a save is sent, also a late one: a name that came in meanwhile stays, and one that was taken away in the field goes.
+  The server's last answer is kept on the phone too, with the account it belongs to, so the names are there after a restart without a connection
+  and never for another account.
+- **No request of its own**: a screen asks for the names in one go with what else it asks (`useFoodNames`), and sheets, rows and messages only
+  read what is there (`useShownNames`, `namesNow`).
 - **Speed**: a person's names are few, so they are read whole and matched in code, and the catalogue's query is only told the ids. On 129,000 foods (the bundled ones and 113,000 made-up
   products, about a country of Open Food Facts), the middle of 15 searches each: "chickpeas" 18 ms before and 19 ms with 30 named foods, "chicken breast" 37 and 37, "milk" 183 and 186. With 1,000 named foods each search
   takes 5 to 12 ms longer.

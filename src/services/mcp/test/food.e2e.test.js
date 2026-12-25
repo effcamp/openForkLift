@@ -430,10 +430,20 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(await find('GARBANZOS')).toEqual([[can, 'Garbanzos']])
     expect((await call(reader, 'match_meal', { text: '200 g garbanzos and 100 g mac and beans' })).items).toMatchObject([
       { food: { food_id: can, name: 'Pois chiches' }, users_own_name: 'Garbanzos', amount: 200 },
-      { food: { food_id: can }, users_own_name: 'mac and beans', amount: 100 }
+      { food: { food_id: can }, users_own_name: 'Garbanzos', found_by_own_name: 'mac and beans', amount: 100 }
     ])
     const recipe = { name: 'Stew', makes_servings: 1, ingredients: [{ text: '300 g garbanzos' }] }
     expect((await call(c, 'create_recipe', recipe)).ingredients).toMatchObject([{ food_id: can, name: 'Pois chiches', users_own_name: 'Garbanzos', amount: 300 }])
+
+    // The one they see in the app wherever the food is named, also when another of theirs found it.
+    const byOther = (await call(reader, 'search_foods', { query: 'mac and beans' })).foods
+    expect(byOther).toMatchObject([{ food_id: can, name: 'Pois chiches', users_own_name: 'Garbanzos', found_by_own_name: 'mac and beans' }])
+    const day = '2026-08-01'
+    const { entry } = await food('diary.add', { date: day, mealSlot: 'lunch', foodId: can, amount: 100, unit: 'g', sourceKind: 'search' })
+    const listed = (await call(reader, 'get_food_day', { date: day })).meals.flatMap(m => m.entries)
+    expect(listed).toMatchObject([{ entry_id: entry.id, name: 'Pois chiches', users_own_name: 'Garbanzos' }])
+    expect((await call(reader, 'get_food_day', { date: DAY })).meals.flatMap(m => m.entries).every(e => !('users_own_name' in e))).toBe(true)
+    await food('diary.remove', { id: entry.id })
 
     // Two foods called the same: said when naming, and wherever a line had to choose.
     const second = { food_id: flour, add: ['garbanzos'] }

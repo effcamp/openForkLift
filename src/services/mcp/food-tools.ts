@@ -75,8 +75,17 @@ export function portion(amount: number, unit: string, servings: Entry['servings'
   const size = s.unit === 'serving' || s.label.includes(`${s.quantity} ${s.unit}`) ? '' : ` (${s.quantity} ${s.unit})`
   return amount === 1 ? s.label + size : `${amount} × ${s.label}${size}`
 }
-/** What the user calls it, which is the name they see in the app; `name` beside it is the food's real one. */
-export const ownNameView = (f: { ownName: string | null }) => (f.ownName ? { users_own_name: f.ownName } : {})
+/**
+ * What the user calls it, which is the name they see in the app; `name` beside it is the food's real one. `called`:
+ * the name of theirs it was found by, said when that is another one.
+ */
+export const ownNameView = (f: { ownName: string | null }, called: string | null = null) => {
+  const shown = f.ownName ?? called
+  return {
+    ...(shown ? { users_own_name: shown } : {}),
+    ...(called && called !== shown ? { found_by_own_name: called } : {})
+  }
+}
 /** The same in one line: "Nutella cookies (biscuits)". */
 const bothNames = (f: { name: string; ownName: string | null }) => (f.ownName ? `${f.ownName} (${f.name})` : f.name)
 export const entryView = (e: Entry) => ({
@@ -99,9 +108,7 @@ const foodView = (f: Food) => ({
   food_id: f.id,
   name: f.name,
   ...(f.brand ? { brand: f.brand } : {}),
-  ...ownNameView({ ownName: f.ownName ?? f.called }),
-  // another of their names than the one the app shows
-  ...(f.called && f.ownName && f.called !== f.ownName ? { found_by_own_name: f.called } : {}),
+  ...ownNameView(f, f.called),
   per: PER[f.basisUnit],
   ...named(f.nutrients, MACROS),
   ...portionsView(f.servings),
@@ -512,15 +519,22 @@ export const sameNameView = (f: { id: string; name: string; brand: string | null
   called: f.called
 })
 /** That a line was matched by a name of the user's own, and what else it may have meant. */
-export const foundBy = (l: { called: string | null; sameName: Parameters<typeof sameNameView>[0][] }) =>
+export const foundBy = (l: {
+  food: { ownName: string | null } | null
+  called: string | null
+  sameName: Parameters<typeof sameNameView>[0][]
+}) =>
   l.called === null
     ? {}
-    : { users_own_name: l.called, ...(l.sameName.length ? { also_called_so: l.sameName.map(sameNameView) } : {}) }
+    : {
+        ...ownNameView(l.food ?? { ownName: null }, l.called),
+        ...(l.sameName.length ? { also_called_so: l.sameName.map(sameNameView) } : {})
+      }
 
 export const matchMeal = defineTool({
   name: 'match_meal',
   description:
-    'Read a meal in words ("2 eggs, a banana and 200 g skyr") into foods of the user\'s catalogue with their amounts. Logs nothing. Each line is the best match of a plain text search, so check it against what the user said. A name of the user\'s own for a food goes first (`users_own_name`); `also_called_so` lists other foods they call the same: ask which one they mean. `food` is null when nothing fits, and `amount` is null when the line gave none or the food cannot be counted that way.',
+    'Read a meal in words ("2 eggs, a banana and 200 g skyr") into foods of the user\'s catalogue with their amounts. Logs nothing. Each line is the best match of a plain text search, so check it against what the user said. A name of the user\'s own for a food goes first: `users_own_name` is the one they see in the app, `found_by_own_name` another of theirs that the line said. `also_called_so` lists other foods they call the same: ask which one they mean. `food` is null when nothing fits, and `amount` is null when the line gave none or the food cannot be counted that way.',
   schema: {
     text: z.string().trim().min(2).max(1000).describe('What was eaten, foods separated by commas, "and" or new lines.')
   },

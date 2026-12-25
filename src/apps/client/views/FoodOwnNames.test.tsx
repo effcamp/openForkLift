@@ -4,7 +4,7 @@
 import { act } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DiaryEntry, Food as FoodItem, FoodNames } from '@forklift/contract/food/types'
-import { portionText } from '../components/FoodLog.ts'
+import * as FoodLog from '../components/FoodLog.ts'
 import { _forgetNames, keepNames, keptNames } from '../lib/food-names.ts'
 import { dropFood, foodOwner, setFoodOwner } from '../lib/food-waiting.ts'
 import { queryClient, trpc } from '../lib/query.ts'
@@ -18,7 +18,7 @@ import FoodShopping from './FoodShopping.tsx'
 
 // counts how often a row is drawn: each says its portion once
 vi.mock('../components/FoodLog.ts', async whole => {
-  const real = await whole<typeof import('../components/FoodLog.ts')>()
+  const real = await whole<typeof FoodLog>()
   return { ...real, portionText: vi.fn<typeof real.portionText>(real.portionText) }
 })
 
@@ -145,6 +145,7 @@ describe('without a connection', () => {
     restart()
     await lunch()
     await screen.get(/biscuits/)
+    expect(screen.page()).not.toContain('Nutty cookies')
   })
 
   it('but not those of another account, which go with what that one leaves behind', async () => {
@@ -175,9 +176,7 @@ describe('the search', () => {
     await screen.until(() => expect(screen.page()).toContain('biscuitsNutty cookies · Exemple'))
     expect(screen.page()).not.toContain('You call it')
     await screen.type('Search foods', 'gallets')
-    await screen.until(() =>
-      expect(screen.page()).toContain('biscuitsYou call it “gallets” · Nutty cookies · Exemple')
-    )
+    await screen.until(() => expect(screen.page()).toContain('biscuitsYou call it “gallets” · Nutty cookies · Exemple'))
   })
 
   it('asks nothing more for it, and draws no row again for a letter', async () => {
@@ -187,13 +186,13 @@ describe('the search', () => {
     expect(besideNames()).toHaveLength(1)
     expect(besideNames()[0]).toContain('food.foods.recent')
     const input = (await screen.get('Search foods')) as HTMLInputElement
-    vi.mocked(portionText).mockClear()
+    vi.mocked(FoodLog.portionText).mockClear()
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'oats')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
     expect(input.value).toBe('oats')
-    expect(portionText).not.toHaveBeenCalled()
+    expect(FoodLog.portionText).not.toHaveBeenCalled()
   })
 
   it('goes on in the sheet and the message, and the entry is of the food itself', async () => {
@@ -229,7 +228,7 @@ it('the shopping list says both, and what is copied from it only the real name',
   const line = { name: COOKIES.name, foodId: COOKIES.id, unit: 'g', quantity: 90, times: 3 }
   s = serve({ 'food.diary.shopping': () => ({ items: [line] }) })
   const writeText = vi.fn<(text: string) => Promise<void>>(async () => {})
-  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  vi.stubGlobal('navigator', { clipboard: { writeText }, onLine: true })
   await open('/food/shopping')
   await screen.get(/^biscuitsNutty cookies/)
   await screen.tap('Copy')
