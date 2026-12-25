@@ -4,42 +4,20 @@ import { dateLocale, t } from '@forklift/core/i18n'
 import type { ScaleMissing } from '@forklift/core/scale'
 import type { WeightUnit } from '@forklift/core/model'
 import { fmtDate } from '@forklift/core/format'
+import { addDays } from '@forklift/core/time'
 import { keepReading, leaveReading, type ShownReading } from '../store/useScale.ts'
 import { LB_PER_KG } from '../lib/food-body.ts'
+import { dayText } from '../lib/scale-course.ts'
+import { num, scaleLines, type Change, type ScaleChange } from '../lib/scale-lines.ts'
+import { useToday } from '../lib/today.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
-const num = (v: number, least: number, most: number): string =>
-  v.toLocaleString(dateLocale(), { minimumFractionDigits: least, maximumFractionDigits: most })
 /** A mass in the profile's unit: one decimal, two where the scale gives half a tenth (85.35 kg). */
 export const scaleWeight = (kg: number, unit: WeightUnit): string =>
   unit === 'lb' ? num(kg * LB_PER_KG, 1, 1) : num(kg, 1, 2)
 /** While it still moves: one decimal, so the number does not jump in width. */
 export const movingWeight = (kg: number, unit: WeightUnit): string => num(unit === 'lb' ? kg * LB_PER_KG : kg, 1, 1)
-
-interface Line {
-  label: string
-  value: string
-  unit: string
-}
-export function scaleLines(r: ShownReading, unit: WeightUnit): Line[] {
-  const b = r.body ?? {}
-  const lines: Line[] = []
-  const add = (label: string, v: number | undefined, text: (n: number) => string, u: string) => {
-    if (v !== undefined) lines.push({ label, value: text(v), unit: u })
-  }
-  const one = (n: number) => num(n, 1, 1)
-  const weight = (n: number) => num(unit === 'lb' ? n * LB_PER_KG : n, 1, 1)
-  add(t('Body fat'), b.fat, one, '%')
-  add(t('Body water'), b.water, one, '%')
-  add(t('Muscle'), b.muscle, one, '%')
-  add(t('Bone mass'), b.bone, weight, unit)
-  add(t('Lean mass'), b.lean, weight, unit)
-  add(t('BMI'), b.bmi, one, '')
-  add(t('Resting energy'), b.bmr, n => num(n, 0, 0), 'kcal')
-  add(t('Resistance'), r.ohm || undefined, n => num(n, 0, 1), 'Ω')
-  return lines
-}
 
 const WHAT: Record<ScaleMissing, () => string> = {
   height: () => t('your height'),
@@ -70,18 +48,51 @@ export function scaleNote(r: ShownReading, missing: ScaleMissing[], unit: Weight
   return null
 }
 
-export function ScaleValues({ reading, unit }: { reading: ShownReading; unit: WeightUnit }) {
-  const lines = scaleLines(reading, unit)
+/** A small arrow and the difference. The arrow says the direction, so the colour is never the only sign. */
+export function ScaleDelta({ change }: { change: Change | null | undefined }) {
+  if (!change) return null
+  const { up, text, good } = change
+  return (
+    <span className={'scale-ch' + (good === null ? '' : good ? ' is-good' : ' is-bad')}>
+      <Icon name={up ? 'arrowUp' : 'arrowDown'} />
+      <span className="vh">{up ? t('up') : t('down')} </span>
+      {text}
+    </span>
+  )
+}
+/** What the differences are held against: "Since yesterday". */
+export function ScaleSince({ change }: { change: ScaleChange | null }) {
+  const today = useToday()
+  if (!change) return null
+  const { d } = change
+  return (
+    <span className="scale-note">{d === addDays(today, -1) ? t('Since yesterday') : t('Since {0}', dayText(d))}</span>
+  )
+}
+
+export function ScaleValues({
+  reading,
+  unit,
+  heightCm,
+  change
+}: {
+  reading: ShownReading
+  unit: WeightUnit
+  heightCm: number | undefined
+  change: ScaleChange | null
+}) {
+  const lines = scaleLines(reading, unit, heightCm)
   if (!lines.length) return null
   return (
     <span className="scale-vals">
       {lines.map(l => (
-        <span className="scale-val" key={l.label}>
+        <span className="scale-val" key={l.kind}>
           <span>{l.label}</span>
           <b>
             {l.value}
             {l.unit && <i> {l.unit}</i>}
           </b>
+          <ScaleDelta change={change?.of[l.kind]} />
         </span>
       ))}
     </span>

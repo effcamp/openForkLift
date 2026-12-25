@@ -43,13 +43,25 @@ Only with the switch on, a scale picked, ForkLift on the screen, no workout runn
 |---|---|
 | Weight, resistance | The scale |
 | Body fat, water, muscle, bone | The resistance, weight, height, age and sex (`TrisaBody`, openScale's formulas for these scales) |
-| BMI | kg ÷ m² |
+| BMI | kg ÷ m², of the weight as it is kept |
 | Lean mass | The weight without the fat |
 | Resting energy | Mifflin-St Jeor: 10 × kg + 6.25 × cm - 5 × age, + 5 (male) or - 161 (female) |
 
 openScale also shows the energy of a whole day, from an activity level set there. ForkLift works that out from food
 and weight instead, so it is left out. ForkLift knows the year of birth and not the day, so before the birthday
 the age is one more than openScale's: about 0.1 % of body fat and 5 kcal.
+
+**Since the weigh-in before** (`lib/scale-lines.ts`, #621). A saved weigh-in shows a small arrow and the difference beside the weight and
+under each value, with the day it is held against: the last day before its own that has a weight (`dayBefore` in
+`core/scale-log.ts`), by the value the app takes for that day.
+
+- It is the difference of the two numbers as shown, so it never contradicts them. Nothing is said where they are the same, or
+  where that day has no such value. A value from Health Connect is another formula's and counts as none.
+- The weight's difference is the one on the Body weight card, but for a day with more than one weigh-in, or with a weight typed within
+  minutes of the scale's: the scale's card is about what the scale just said, the Body weight card about the weight that counts for the day.
+- The BMI is worked out from the weight in tenths and the height as it is now, on both days, as everywhere else in the app.
+- Green and red only where a direction means something: weight and BMI by the target weight, less body fat, more muscle and lean mass.
+- A question, a No and an Undo show no difference: it may be somebody else.
 
 **Somebody else.** A weight more than 4 kg from the last weigh-in, plus 0.15 kg for each day since, 10 kg at most, is
 not yours. Then only the weight is shown: the rest would be worked out with the wrong height and age. Two people of about
