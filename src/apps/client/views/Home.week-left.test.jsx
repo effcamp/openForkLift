@@ -4,7 +4,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
-import { todayISO, isoOf } from '@forklift/core/format'
+import { todayISO } from '@forklift/core/format'
 import Home from './Home.tsx'
 
 vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
@@ -21,7 +21,7 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers() })
 
 const routines = [{ id: 'A', name: 'Push', ex: [] }, { id: 'B', name: 'Pull', ex: [] }]
 const mountWith = patch => {
@@ -44,4 +44,31 @@ describe('workouts left this week on Home (#753)', () => {
     expect(line()).toBeUndefined()
   })
 })
-void isoOf
+
+describe('the week of a loop on Home (#620)', () => {
+  const rotation = { id: 'rot', sequence: ['A', 'B'], label: '' }
+  const queue = { ids: ['A', 'B'], since: 0, startsOn: '2026-10-01', label: '', rotationId: 'rot' }
+  const did = (d, id) => ({ id: 'w' + d, d, start: new Date(d + 'T10:00:00').getTime(), name: 'x', routineIds: [id], entries: [] })
+  const loop = patch => mountWith({ scheduleMode: 'rotation', rotation, queue, ...patch })
+  const workouts = [did('2026-10-26', 'A'), did('2026-10-27', 'B'), did('2026-10-28', 'A')]
+  // A Thursday.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-29T12:00:00') }) })
+
+  it('says what is done, and nothing of what is left, with a weekly target too', () => {
+    loop({ workouts })
+    expect(line()).toBe('3 done this week')
+    loop({ workouts, weekTarget: 3 })
+    expect(line()).toBe('3 done this week')
+    expect(host.querySelector('.today-card').textContent).not.toMatch(/left this week|All done/)
+  })
+  it('and the days picked for later this week', () => {
+    loop({ workouts, weekTarget: 4, dayPlan: { '2026-10-31': 'B', '2026-11-01': 'A' } })
+    expect(line()).toBe('3 done this week · 2 planned')
+    loop({ dayPlan: { '2026-10-31': 'B' } })
+    expect(line()).toBe('1 planned this week')
+  })
+  it('says nothing with neither', () => {
+    loop({ weekTarget: 4 })
+    expect(line()).toBeUndefined()
+  })
+})

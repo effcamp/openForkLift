@@ -1433,9 +1433,6 @@
    "typescript(no-misused-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "src/apps/client/views/Home.week-left.test.jsx": {
-   "typescript(no-meaningless-void-operator)": 1
-  },
   "src/apps/client/views/Integrations.test.jsx": {
    "typescript(prefer-nullish-coalescing)": 1
   },

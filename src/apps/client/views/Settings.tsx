@@ -1547,13 +1547,14 @@ function PlanPage({ p }: { p: PageCtx }) {
             onClick={() => nav('/plan')}
           />
         )}
-        {/* A loop has no week of its own: this is the count Home's "2 of 4 left this week" uses
-          for it (#753, core/week-left.ts). Off says nothing. */}
+        {/* A loop has no week of its own: this many sessions of it are what Stats counts as a week's planned
+          sets (core/muscles.ts). Home does not count it down (#620). */}
         {mode === 'rotation' && !externalQ && (
           <SelectRow
             icon="target"
             iconTint="var(--green)"
             title={t('Workouts per week')}
+            subtitle={t('For the planned sets per muscle in Stats.')}
             value={weekTargetOf(S) || 0}
             onChange={v =>
               update((s: State) => {
@@ -1561,7 +1562,7 @@ function PlanPage({ p }: { p: PageCtx }) {
               })
             }
             options={[
-              { value: 0, label: t('Off'), subtitle: t('No weekly countdown on Home.') },
+              { value: 0, label: t('Off') },
               ...[1, 2, 3, 4, 5, 6, 7].map(n => ({ value: n, label: String(n) }))
             ]}
           />
