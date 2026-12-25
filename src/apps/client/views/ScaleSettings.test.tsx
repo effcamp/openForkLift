@@ -56,6 +56,9 @@ vi.mock('../store/useScale.ts', async real => ({
   leaveReading: () => m.asked.push('leave')
 }))
 
+import { todayISO } from '@forklift/core/format'
+import { addDays } from '@forklift/core/time'
+import { dayText } from '../lib/scale-course.ts'
 import type * as Store from '../store/useScale.ts'
 import { useScale, type ShownReading } from '../store/useScale.ts'
 import ScaleCard from '../components/ScaleCard.tsx'
@@ -306,6 +309,36 @@ describe('the card', () => {
     m.S = { unit: 'kg', birthYear: 1990 }
     await show({ kg: 85, ohm: 500, mine: true, at: 0 })
     expect(text()).toContain('fill in your height and your sex.')
+  })
+
+  it('says what changed since the last day with a weigh-in, only of one that is saved', async () => {
+    const day = (n: number) => addDays(todayISO(), n)
+    m.S = { ...FULL, targetW: 80, bodyweight: [{ d: day(-3), w: 85.8 }] }
+    const show = (over: Partial<ShownReading> = {}) => {
+      const reading: ShownReading = { ...READING, ...over }
+      useScale.setState({ on: true, scale: MINE, last: reading, card: { is: 'reading', reading } })
+      return card()
+    }
+    const weight = () => host.querySelector('.scale-kg .scale-ch')
+    await show()
+    expect(weight()?.textContent).toBe('down 0.4 kg')
+    expect(weight()?.className).toContain('is-good')
+    expect(text()).toContain('Since ' + dayText(day(-3)))
+    m.S.bodyweight = [{ d: day(-1), w: 85 }]
+    await show()
+    expect(weight()?.textContent).toBe('up 0.4 kg')
+    expect(weight()?.className).toContain('is-bad')
+    expect(text()).toContain('Since yesterday')
+    for (const fate of ['asked', 'left'] as const) {
+      await show({ fate, mine: false })
+      expect(host.querySelector('.scale-ch'), fate).toBeNull()
+      expect(text()).not.toContain('Since')
+    }
+    // The page under Settings says the same.
+    await show()
+    await page()
+    expect(host.querySelector('.scale-last .scale-ch')?.textContent).toBe('up 0.4 kg')
+    expect(text()).toContain('Since yesterday')
   })
 
   it('never lies over a running workout', async () => {

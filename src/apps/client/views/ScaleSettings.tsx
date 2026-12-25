@@ -10,7 +10,8 @@ import { copyText } from '../lib/clipboard.ts'
 import { openScaleStatus } from '../lib/openscale.ts'
 import { useScalePerson } from '../lib/scale-person.ts'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
-import { ScaleFate, scaleNote, ScaleValues, scaleWeight } from '../components/ScaleValues.tsx'
+import { useScaleChange } from '../lib/scale-lines.ts'
+import { ScaleDelta, ScaleFate, scaleNote, ScaleSince, ScaleValues, scaleWeight } from '../components/ScaleValues.tsx'
 import { Button, Row, Section, Segmented, Switch } from '../components/ui.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -223,6 +224,7 @@ function LastReading() {
   const { missing } = useScalePerson()
   const nav = useNavigate()
   const note = last && scaleNote(last, missing, unit)
+  const change = useScaleChange(last)
   // The food setup has all three, and needs the server; the other sheet has no height.
   const fillIn = () => (signedIn ? nav('/food/targets/setup') : aboutYouSheet())
   return (
@@ -245,11 +247,12 @@ function LastReading() {
           <div className="scale-last">
             <span className="row between">
               <b>
-                {scaleWeight(last.kg, unit)} {unit}
+                {scaleWeight(last.kg, unit)} {unit} <ScaleDelta change={change?.weight} />
               </b>
               <span className="small muted">{fmtAgo(last.at)}</span>
             </span>
-            <ScaleValues reading={last} unit={unit} />
+            <ScaleSince change={change} />
+            <ScaleValues reading={last} unit={unit} change={change} />
             {note && <span className="scale-note">{note}</span>}
             <ScaleFate reading={last} />
           </div>

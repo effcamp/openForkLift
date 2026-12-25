@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { towardsTarget } from '@forklift/core/bodyweight'
 import { fmtNum } from '@forklift/core/format'
 import { lastBW } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
@@ -9,10 +10,9 @@ import { S, toast, update, ui } from './shared.ts'
 /* ============================ target weight ============================ */
 export function bwDeltaColor(delta: number | null | undefined, currentW: number | null) {
   if (!delta) return 'var(--label-2)'
-  const target = S().targetW
-  if (!target) return 'var(--label)'
-  const up = target > (currentW ?? 0)
-  return delta > 0 === up ? 'var(--acc-ink)' : 'var(--red-ink)'
+  const closer = towardsTarget(delta, currentW, S().targetW)
+  if (closer === null) return 'var(--label)'
+  return closer ? 'var(--acc-ink)' : 'var(--red-ink)'
 }
 function GoalSheet({ close }: { close: () => void }) {
   const st = S()

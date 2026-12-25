@@ -51,6 +51,17 @@ openScale also shows the energy of a whole day, from an activity level set there
 and weight instead, so it is left out. ForkLift knows the year of birth and not the day, so before the birthday
 the age is one more than openScale's: about 0.1 % of body fat and 5 kcal.
 
+**Since the weigh-in before** (`lib/scale-lines.ts`, #621). A saved weigh-in shows a small arrow and the difference beside the weight and
+under each value, with the day it is held against: the last day before its own that has a weight (`dayBefore` in
+`core/scale-log.ts`), by the value the app takes for that day.
+
+- It is the difference of the two numbers as shown, so it never contradicts them. Nothing is said where they are the same, or
+  where that day has no such value. A value from Health Connect is another formula's and counts as none.
+- The weight's difference is the one on the Body weight card, but for a day with more than one weigh-in: the scale's card is about the one just
+  taken, the Body weight card about the day's value.
+- Green and red only where a direction means something: weight and BMI by the target weight, less body fat, more muscle and lean mass.
+- A question, a No and an Undo show no difference: it may be somebody else.
+
 **Somebody else.** A weight more than 4 kg from the last weigh-in, plus 0.15 kg for each day since, 10 kg at most, is
 not yours. Then only the weight is shown: the rest would be worked out with the wrong height and age. Two people of about
 the same weight look the same to a scale.

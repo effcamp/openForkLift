@@ -19,7 +19,8 @@ import {
 } from '../store/useScale.ts'
 import { useTape } from '../store/useTape.ts'
 import { useScalePerson } from '../lib/scale-person.ts'
-import { movingWeight, ScaleFate, scaleNote, ScaleValues, scaleWeight } from './ScaleValues.tsx'
+import { useScaleChange } from '../lib/scale-lines.ts'
+import { movingWeight, ScaleDelta, ScaleFate, scaleNote, ScaleSince, ScaleValues, scaleWeight } from './ScaleValues.tsx'
 import Icon from './Icon.tsx'
 import './scale.css'
 
@@ -73,6 +74,7 @@ function Card({
   missing: ScaleMissing[]
 }) {
   const note = card.is === 'reading' ? scaleNote(card.reading, missing, unit) : null
+  const change = useScaleChange(card.is === 'reading' ? card.reading : null)
   return (
     <div id="scale-card">
       {/* A tap on it puts it away; the answers stand below, outside that. */}
@@ -86,12 +88,16 @@ function Card({
           <span className="scale-note">{t('The scale went away before it was done. Step on it again.')}</span>
         ) : (
           <span className={'scale-kg' + (card.is === 'counting' ? ' moving' : '')}>
-            {card.is === 'counting' ? movingWeight(card.kg, unit) : scaleWeight(card.reading.kg, unit)}
-            <i> {unit}</i>
+            <span>
+              {card.is === 'counting' ? movingWeight(card.kg, unit) : scaleWeight(card.reading.kg, unit)}
+              <i> {unit}</i>
+            </span>
+            <ScaleDelta change={change?.weight} />
           </span>
         )}
+        <ScaleSince change={change} />
         {card.is === 'counting' && <span className="scale-note">{t('Stand still for a moment')}</span>}
-        {card.is === 'reading' && <ScaleValues reading={card.reading} unit={unit} />}
+        {card.is === 'reading' && <ScaleValues reading={card.reading} unit={unit} change={change} />}
         {note && <span className="scale-note">{note}</span>}
       </button>
       {card.is === 'reading' && <ScaleFate reading={card.reading} />}
