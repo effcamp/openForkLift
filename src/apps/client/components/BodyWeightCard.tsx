@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { fmtNum } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import type { State } from '@forklift/core/model'
-import { weighInAt } from '@forklift/core/bodyweight'
+import { weighInAt, weightMoved } from '@forklift/core/bodyweight'
 import { hasScaleValues } from '@forklift/core/scale-course'
 import { useMeasurements, useWeighIns } from '../store/gym-records.ts'
 import { useWeightRange } from '../store/useWeightRange.ts'
@@ -128,8 +128,7 @@ function Weighed({
   }, [points, trend, fat, range])
   const last = weighIns.at(-1)
   if (!last) return null
-  const delta = last.w - (weighIns.at(-2)?.w ?? last.w)
-  const moved = fmtNum(Math.abs(delta))
+  const delta = weightMoved(last.w, weighIns.at(-2)?.w ?? last.w)
   return (
     <>
       <div className="row bw-now">
@@ -140,10 +139,10 @@ function Weighed({
           </span>
         </div>
         {/* only when it actually moved — an unchanged weight used to read as "− 0" */}
-        {moved !== fmtNum(0) && (
+        {delta !== 0 && (
           <span className="small row" style={{ gap: 2, fontWeight: 500, color: bwDeltaColor(delta, last.w) }}>
             <Icon name={delta > 0 ? 'arrowUp' : 'arrowDown'} style={{ fontSize: 'var(--fs-caption)' }} />
-            {moved}
+            {fmtNum(Math.abs(delta))}
           </span>
         )}
         <span className="dim small bw-dated">{dayText(last.d)}</span>

@@ -103,13 +103,14 @@ export const setWeightDecimals = (n: unknown): void => {
   decimals = n === 2 ? 2 : 1
 }
 export const weightDecimals = (): number => decimals
-export const fmtNum = (n: number | null | undefined): string => {
+/** A number as fmtNum shows it, for the difference of two that are both on the screen. */
+export const shownNum = (n: number): number => {
   const p = decimals === 2 ? 100 : 10
   // `+ 0` turns a -0 into 0: a change that rounds away ("-0.03") printed "-0".
-  return formatter(Intl.NumberFormat, dateLocale(), decimals === 2 ? NUM_2 : NUM_1).format(
-    Math.round((n ?? 0) * p) / p + 0
-  )
+  return Math.round(n * p) / p + 0
 }
+export const fmtNum = (n: number | null | undefined): string =>
+  formatter(Intl.NumberFormat, dateLocale(), decimals === 2 ? NUM_2 : NUM_1).format(shownNum(n ?? 0))
 const NUM_1: Intl.NumberFormatOptions = { maximumFractionDigits: 1 }
 const NUM_2: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
 // A number as an input field shows it: two places at most, and a hair off a clean value (the step,

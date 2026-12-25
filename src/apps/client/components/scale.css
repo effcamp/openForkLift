@@ -12,15 +12,23 @@
 .scale-shut:focus-visible{outline:2px solid var(--acc-ink);outline-offset:4px;border-radius:var(--r-lg)}
 .scale-top{display:flex;align-items:center;gap:8px;font-size:var(--fs-footnote);font-weight:600;color:var(--label-2)}
 .scale-top .icn:last-child{margin-inline-start:auto}
-.scale-kg{font-size:2.75rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.scale-kg{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:8px;font-size:2.75rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
 .scale-kg.moving{color:var(--label-2)}
 .scale-kg i{font-style:normal;font-size:var(--fs-title3);font-weight:500;color:var(--label-2)}
 .scale-note{font-size:var(--fs-footnote);line-height:1.4;color:var(--label-2)}
 /* Two columns, one where the words do not fit (large text). */
 .scale-vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));column-gap:20px;text-align:start;font-size:var(--fs-footnote)}
-.scale-val{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;color:var(--label-2)}
+.scale-val{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:baseline;column-gap:8px;padding:5px 0;color:var(--label-2)}
 .scale-val b{font-weight:600;color:var(--label);font-variant-numeric:tabular-nums;white-space:nowrap}
 .scale-val i{font-style:normal;font-weight:400;color:var(--label-2)}
+/* The difference to the weigh-in before it, under its value; beside the weight. */
+.scale-val>:first-child{grid-row:span 2}
+.scale-val .scale-ch{grid-column:2;justify-self:end}
+.scale-ch{display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-caption);font-weight:500;color:var(--label-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.scale-ch .icn{width:1em;height:1em}
+.scale-ch.is-good{color:var(--green-ink)}
+.scale-ch.is-bad{color:var(--red-ink)}
+.scale-kg .scale-ch{font-size:var(--fs-subhead);line-height:var(--lh-small)}
 .scale-last{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 
 /* What became of it, with its button: "Saved   Undo". The question puts its words above when they are long. */
