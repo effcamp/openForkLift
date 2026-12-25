@@ -3,20 +3,24 @@
 //
 //  - Fixed week (and a planner's coach week): the streak card's own fraction (queue.ts
 //    weekTally), planned minus done, so the two lines never disagree.
-//  - Rotation: a loop runs by order, not by weekday, so it has no week of its own. With a target
-//    set (Settings → Plan & schedule → Workouts per week, S.weekTarget, 1 to 7) it is that target
-//    minus this calendar week's workouts; with none, nothing is said (Lift
-//    shows where the loop stands).
+//  - Your own loop runs by order, not by weekday, so it has no week to count down and nothing is ever
+//    left of it (#620). loopWeek says what is so instead: how many workouts this calendar week has,
+//    and how many of the days still to come in it have a routine of the loop picked.
 //
 //  - Today's planned routine still open keeps at least one left: extra workouts earlier in the
 //    week can reach the planned count, but "All done this week" over a Friday whose Legs is
 //    still waiting reads wrong (QA2 1.4.5). Open = not named by a workout logged today, the rule
 //    Home's Today row uses.
 //
-// Nothing is stored here; null means "nothing to say" (no plan, or no target).
+// The loop's weekly target (Settings, Workouts per week, S.weekTarget, 1 to 7) is not a countdown
+// either: it scales the planned sets per muscle (muscles.ts).
+//
+// Nothing is stored here; null means "nothing to say".
 import { weekTally, queueOf } from './queue.ts'
-import { scheduleModeOf } from './rotation.ts'
+import { sequenceOf } from './rotation.ts'
+import { comingDay, daysOfLoop } from './coming-days.ts'
 import { weekKey, weekStartOf, todayISO } from './format.ts'
+import { addDays } from './time.ts'
 import { effectiveRoutineIds } from './history.ts'
 import type { State } from './model.ts'
 
@@ -28,23 +32,44 @@ export function weekTargetOf(S: Partial<State> | null | undefined): number | nul
   return n >= 1 && n <= WEEK_TARGET_MAX ? n : null
 }
 
-/** `{ left, of, done }` for the week `today` is in, or null when there is no plan to count down. */
+const whole = (S: Partial<State>): State => ({
+  ...S,
+  routines: S.routines || [],
+  workouts: S.workouts || [],
+  week: S.week || {}
+})
+
+/**
+ * Your own loop's week: the workouts done in the week `today` is in, and the days after today in it that have a
+ * routine of the loop picked and still to do. Null without a loop, or with neither.
+ */
+export function loopWeek(
+  S: Partial<State> | null | undefined,
+  today: string = todayISO()
+): { done: number; planned: number } | null {
+  if (!S) return null
+  const st = whole(S)
+  if (!daysOfLoop(st)) return null
+  const ws = weekStartOf(st)
+  const wk = weekKey(today, ws)
+  const done = st.workouts.filter(w => w && weekKey(w.d, ws) === wk).length
+  const loop = sequenceOf(st)
+  let planned = 0
+  for (let iso = addDays(today, 1); weekKey(iso, ws) === wk; iso = addDays(iso, 1)) {
+    const day = comingDay(st, iso, today)
+    if (day.kind === 'planned' && day.by === 'you' && loop.includes(st.dayPlan?.[iso] ?? '')) planned++
+  }
+  return done || planned ? { done, planned } : null
+}
+
+/** `{ left, of, done }` for the week `today` is in, or null when there is no plan to count down, as in a loop. */
 export function workoutsLeft(
   S: Partial<State> | null | undefined,
   today: string = todayISO()
 ): { left: number; of: number; done: number } | null {
   if (!S) return null
-  const st = { ...S, routines: S.routines || [], workouts: S.workouts || [], week: S.week || {} }
-  const q = queueOf(st)
-  const managed = !!q && !!st.rotation && q.rotationId === st.rotation.id
-  if (scheduleModeOf(st) === 'rotation' && (managed || !q)) {
-    const of = weekTargetOf(st)
-    if (!of) return null
-    const ws = weekStartOf(st)
-    const wk = weekKey(today, ws)
-    const done = st.workouts.filter(w => w && weekKey(w.d, ws) === wk).length
-    return { left: Math.max(0, of - done), of, done }
-  }
+  const st = whole(S)
+  if (daysOfLoop(st)) return null
   let tally
   try {
     tally = weekTally(st, today)

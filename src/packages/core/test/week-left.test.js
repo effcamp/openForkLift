@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { workoutsLeft, weekTargetOf } from '../week-left.ts'
+import { loopWeek, workoutsLeft, weekTargetOf } from '../week-left.ts'
+import { planDay } from '../day-plans.ts'
 
 // 2026-10-28 is a Wednesday; the week (Monday start) runs 26 Oct to 1 Nov.
 const TODAY = '2026-10-28'
@@ -33,17 +34,69 @@ describe('workouts left this week (#753)', () => {
     expect(workoutsLeft(base(), TODAY)).toBe(null)
     expect(workoutsLeft(null, TODAY)).toBe(null)
   })
-  test('a rotation counts down its weekly target, and says nothing without one', () => {
-    const rotation = { id: 'rot', sequence: ['A', 'B', 'C'], label: '' }
-    const queue = { ids: ['A', 'B', 'C'], since: 0, startsOn: '2026-10-01', label: '', rotationId: 'rot' }
-    const S = base({ rotation, queue, workouts: [wk('2026-10-26'), wk('2026-10-27', 'B')] })
-    expect(workoutsLeft(S, TODAY)).toBe(null)
-    expect(workoutsLeft({ ...S, weekTarget: 4 }, TODAY)).toEqual({ left: 2, of: 4, done: 2 })
-  })
   test('the target is 1 to 7, anything else is none', () => {
     expect(weekTargetOf({ weekTarget: 3 })).toBe(3)
     expect(weekTargetOf({ weekTarget: 0 })).toBe(null)
     expect(weekTargetOf({ weekTarget: 9 })).toBe(null)
     expect(weekTargetOf({})).toBe(null)
+  })
+})
+
+describe('the week of a loop (#620)', () => {
+  const rotation = { id: 'rot', sequence: ['A', 'B', 'C'], label: '' }
+  const queue = { ids: ['A', 'B', 'C'], since: 0, startsOn: '2026-10-01', label: '', rotationId: 'rot' }
+  const loop = extra => base({ scheduleMode: 'rotation', rotation, queue, ...extra })
+  const two = [wk('2026-10-26'), wk('2026-10-27', 'B')]
+
+  test('is what was done, with a weekly target or without one, and never a countdown', () => {
+    for (const weekTarget of [undefined, 1, 4]) {
+      const S = loop({ workouts: two, weekTarget })
+      expect(loopWeek(S, TODAY)).toEqual({ done: 2, planned: 0 })
+      expect(workoutsLeft(S, TODAY)).toBe(null)
+    }
+  })
+  test('counts the days later this week with a routine of the loop picked, not next week’s', () => {
+    const dayPlan = { '2026-10-31': 'C', '2026-11-01': 'A', '2026-11-02': 'B' }
+    expect(loopWeek(loop({ workouts: two, dayPlan }), TODAY)).toEqual({ done: 2, planned: 2 })
+    // With the week from Sunday, 1 November is next week's.
+    expect(loopWeek(loop({ workouts: two, dayPlan, weekStart: 0 }), TODAY)).toEqual({ done: 2, planned: 1 })
+  })
+  test('the week starts where the person says: Sunday’s workout is this week’s or last week’s', () => {
+    const S = loop({ workouts: [wk('2026-10-25'), ...two] })
+    expect(loopWeek(S, TODAY).done).toBe(2)
+    expect(loopWeek({ ...S, weekStart: 0 }, TODAY).done).toBe(3)
+  })
+  test('today’s own session is not among the planned, before it is done or after', () => {
+    const S = loop({ workouts: two, dayPlan: { [TODAY]: 'C' } })
+    expect(loopWeek(S, TODAY)).toEqual({ done: 2, planned: 0 })
+    expect(loopWeek({ ...S, workouts: [...two, wk(TODAY, 'C')] }, TODAY)).toEqual({ done: 3, planned: 0 })
+  })
+  test('a rest day, a deleted routine and one outside the loop are not planned sessions of it', () => {
+    const other = { id: 'X', name: 'Core', ex: [] }
+    const dayPlan = { '2026-10-29': 'rest', '2026-10-30': 'gone', '2026-10-31': 'X' }
+    expect(loopWeek(loop({ routines: [...routines, other], workouts: two, dayPlan }), TODAY)).toEqual({ done: 2, planned: 0 })
+  })
+  test('a picked day trained early is done, not planned as well', () => {
+    const S = loop({ workouts: [...two], dayPlan: {} })
+    planDay(S, '2026-10-31', 'C', TODAY)
+    expect(loopWeek(S, TODAY)).toEqual({ done: 2, planned: 1 })
+    S.workouts.push(wk(TODAY, 'C'))
+    expect(loopWeek(S, TODAY)).toEqual({ done: 3, planned: 0 })
+  })
+  test('one that is not running yet still has its week', () => {
+    expect(loopWeek(loop({ queue: null, workouts: two }), TODAY)).toEqual({ done: 2, planned: 0 })
+  })
+  test('nothing done and nothing planned, nothing said', () => {
+    expect(loopWeek(loop(), TODAY)).toBe(null)
+    expect(loopWeek(loop({ weekTarget: 4 }), TODAY)).toBe(null)
+    expect(loopWeek(null, TODAY)).toBe(null)
+  })
+  test('fixed weekdays and a coach’s week are none, and keep their countdown', () => {
+    const week = base({ week: { 1: ['A'], 5: ['B'] }, workouts: [wk('2026-10-26')] })
+    expect(loopWeek(week, TODAY)).toBe(null)
+    expect(workoutsLeft(week, TODAY)).toEqual({ left: 1, of: 2, done: 1 })
+    const coach = base({ queue: { ...queue, startsOn: '2026-10-26', rotationId: undefined }, workouts: [wk('2026-10-26')] })
+    expect(loopWeek(coach, TODAY)).toBe(null)
+    expect(workoutsLeft(coach, TODAY)).toEqual({ left: 2, of: 3, done: 1 })
   })
 })

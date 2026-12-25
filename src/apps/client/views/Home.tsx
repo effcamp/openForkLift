@@ -17,7 +17,7 @@ import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { queueOf, weekTally, pinState } from '@forklift/core/queue'
 import { nextUp, todaysRoutineIds, type NextUp } from '@forklift/core/next-up'
 import { daysOfLoop } from '@forklift/core/coming-days'
-import { workoutsLeft } from '@forklift/core/week-left'
+import { loopWeek, workoutsLeft } from '@forklift/core/week-left'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 import { rotationIds, scheduleModeOf } from '@forklift/core/rotation'
 import { canRestOn, plannedWithoutRest, setDayPlan } from '@forklift/core/rest-day'
@@ -227,6 +227,12 @@ function doneRowsOf(S: State, splitDay: boolean, doneToday: Workout | null, logg
   return [...loggedToday].sort((a, b) => (a.start || 0) - (b.start || 0))
 }
 
+/** "3 done this week · 2 planned", or only the one there is. */
+function loopWeekText({ done, planned }: { done: number; planned: number }): string {
+  if (!done) return t('{0} planned this week', planned)
+  return t('{0} done this week', done) + (planned ? ' · ' + t('{0} planned', planned) : '')
+}
+
 // Today first, what comes after it in one small line, and the week's days under that on fixed weekdays (#601). The
 // loop itself, its order and its round are Lift's to show. With the welcome card under it while there is no routine
 // yet. First on the page until the person moves it (Customize).
@@ -249,6 +255,7 @@ function TodayCard({
   const doneToday = doneTodayOf(S, todayRoutines, loggedToday)
   const rotating = scheduleModeOf(S) === 'rotation'
   const left = workoutsLeft(S, todayISO())
+  const loop = loopWeek(S, todayISO())
   // Once today is done, a tap opens what you did (Discord), and a second session is one more
   // tap from there (Start another session) instead of starting the routine over by accident.
   const againOpts = () => (todayIds.length ? { again: () => startOrPreview(todayIds) } : {})
@@ -283,7 +290,8 @@ function TodayCard({
         )}
         <div className="today-head">
           <h2>{t('Today')}</h2>
-          {/* The week's plan as a countdown (#753, core/week-left.ts): "2 of 4 left this week". */}
+          {/* The week's plan as a countdown (#753, core/week-left.ts): "2 of 4 left this week". A
+            loop has no plan to count down, so it says what is done and what is planned (#620). */}
           {left && (
             <span className={'wkleft' + (left.left > 0 ? '' : ' done')}>
               {left.left > 0
@@ -291,6 +299,7 @@ function TodayCard({
                 : t('All done this week')}
             </span>
           )}
+          {loop && <span className="wkleft">{loopWeekText(loop)}</span>}
         </div>
         {/* Once today's session is logged the row stops asking for it (issue #4). An in-progress
           session still wins: that one is happening right now. Tapping a done row opens that
