@@ -50,6 +50,24 @@ function hoverAt(clientX) {
   return container.querySelector('.ctip').textContent
 }
 
+describe('LineChart holes', () => {
+  it('draws nothing where nothing is known, neither line nor fill', () => {
+    const days = [1, 2, 3, 20, 21, 22].map(d => point(2026, 1, d, 60 + d / 10))
+    const trend = days.map(p => ({ ...p, hole: p.d === '2026-01-20' }))
+    act(() => root.render(<LineChart points={days} trend={trend} axes={false} />))
+    const sizes = tag => [...container.querySelectorAll(tag)].map(l => l.getAttribute('points').trim().split(' ').length)
+    expect(sizes('polyline')).toEqual([3, 3])
+    // Each with its two corners on the ground.
+    expect(sizes('polygon')).toEqual([5, 5])
+    act(() => root.render(<LineChart points={days} trend={days} axes={false} />))
+    expect(sizes('polyline')).toEqual([6])
+    // A fainter line has its holes too, and a point alone is a dot: twice the same.
+    const two = days.map((p, i) => ({ ...p, part: i < 5 ? 0 : 1, hole: i === 3 || i === 4 }))
+    act(() => root.render(<LineChart points={days} trend={two} axes={false} />))
+    expect(sizes('polyline')).toEqual([3, 2, 2, 2])
+  })
+})
+
 describe('LineChart hover date', () => {
   it('keeps same-year points in the compact format', () => {
     const first = point(2026, 1, 15, 70)

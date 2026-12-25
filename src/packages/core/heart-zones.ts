@@ -224,6 +224,47 @@ export function countZones(
   return out
 }
 
+/* ------------------------------------------------------------------------- resting, over months ---- */
+
+/** The resting heart rate of one day as an app gave it. A day without one is left out, not filled in. */
+export interface RestingDay {
+  day: ISODate
+  bpm: number
+  /** Which app it is from. */
+  app: number
+}
+export interface RestingPoint extends RestingDay {
+  /** The average of this app's days in the week up to this one, or null when there are too few of them. */
+  line: number | null
+  /** Whether the line begins anew here: since its last point more than RESTING_GAP days in a row were not measured. */
+  hole: boolean
+}
+/** Seven days, so that every weekday is in it once, and at least three of them, or it would be the wobble of one night. */
+export const RESTING_WEEK = 7
+export const RESTING_LEAST = 3
+/** A weekend and a day without the watch are joined; more is unknown. */
+export const RESTING_GAP = 3
+
+/** The days with the line through them, the oldest first. Two apps work it out in ways of their own, so none of their
+    days are averaged together: each has its own line. */
+export function restingLine(days: readonly RestingDay[]): RestingPoint[] {
+  const apps = new Map<number, { week: RestingDay[]; begun: boolean; hole: boolean }>()
+  return [...days]
+    .sort((a, b) => (a.day < b.day ? -1 : 1))
+    .map(d => {
+      const own = apps.get(d.app) ?? { week: [], begun: false, hole: false }
+      apps.set(d.app, own)
+      const last = own.week.at(-1)
+      if (own.begun && last && daysBetween(last.day, d.day) > RESTING_GAP + 1) own.hole = true
+      own.week = [...own.week.filter(x => x.day > addDays(d.day, -RESTING_WEEK)), d]
+      if (own.week.length < RESTING_LEAST) return { ...d, line: null, hole: false }
+      const { hole } = own
+      own.begun = true
+      own.hole = false
+      return { ...d, line: own.week.reduce((n, x) => n + x.bpm, 0) / own.week.length, hole }
+    })
+}
+
 /* --------------------------------------------------------------------------- weeks and months ---- */
 
 /** A day as the server counts it. A day without any reading is left out, not 0. */

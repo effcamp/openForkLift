@@ -26,7 +26,7 @@ import {
   withLog
 } from './health-days.ts'
 import type { HealthDay } from './health-days.ts'
-import { heartDay, heartDays, pickApp, restingOf } from './health-heart.ts'
+import { heartDay, heartDays, pickApp, restingDays, restingOf } from './health-heart.ts'
 import {
   heartLine,
   lineStep,
@@ -348,6 +348,18 @@ function heartReads(read: ReturnType<typeof healthReads>) {
           first: first ? dayFrom(first.day) : null,
           lastUpload: last
         }
+      })
+    },
+
+    /** For the app: the resting heart rate of each day there is one, all the years of it. */
+    async heartResting(who: HealthReader) {
+      return read(who, async sql => {
+        const [first] = await mod.healthFirstDays(sql, who, ['RestingHeartRate'])
+        if (!first) return restingDays([], [])
+        const { phones } = await mod.healthUploads(sql, who.user)
+        const span = { first: first.day, last: dayNumber(today(who.zone)) + 1 }
+        const rows = measured(await mod.healthDayReadings(sql, who, span, phones, RESTING))
+        return restingDays(rows, await ranked(sql, who, 'RestingHeartRate', rows))
       })
     },
 

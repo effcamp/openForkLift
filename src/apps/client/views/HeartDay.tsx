@@ -134,7 +134,7 @@ export default function HeartDay() {
   const minutes = d && zones.limits && d.measured > 0 ? countZones(d.minutes, d.bpm, d.spans, zones.limits) : null
   return (
     <div className="narrow">
-      <PageHeader back="/stats/heart" from={t('Heart rate zones')} title={fmtDate(day, true)} sub={t('Heart rate')}>
+      <PageHeader back="/stats/heart" from={t('Heart rate')} title={fmtDate(day, true)} sub={t('Heart rate')}>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="iconbtn" aria-label={t('Previous day')} onClick={() => go(-1)}>
             <Icon name="chevronLeft" />
