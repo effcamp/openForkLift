@@ -10,7 +10,9 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { convertAmount, equivalentOf, needsWeight, nutrientsFor, unitName, unitOptions } from '../lib/food-amount.ts'
 import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'
+import { realName, shownName } from '../lib/food-names.ts'
 import { measuredBy, type VolumeWeight } from '../lib/food-weights.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
@@ -34,6 +36,7 @@ export interface AmountChoice {
 }
 
 interface Props extends ItemActions {
+  /** the food's real one: the sheet shows this person's own for `detailsOf`, if there is one */
   name: string
   brand?: string | null
   basis: NutritionBasis
@@ -299,7 +302,7 @@ function useMeasured({
 }
 
 function AmountSheet({
-  name,
+  name: given,
   brand,
   basis: b0,
   amount: a0,
@@ -320,6 +323,9 @@ function AmountSheet({
   kept = false,
   close
 }: Props) {
+  const names = useShownNames()
+  const name = shownName(names, detailsOf, given)
+  const about = [realName(names, detailsOf, given), brand].filter(Boolean).join(' · ')
   const [amount, setAmount] = useState<number | null>(a0)
   const [unit, setUnit] = useState(u0)
   const [meal, setMeal] = useState(m0)
@@ -364,7 +370,7 @@ function AmountSheet({
             {name}
             {quick && <QuickMark />}
           </h3>
-          {brand && <div className="muted small">{brand}</div>}
+          {about && <div className="muted small">{about}</div>}
         </div>
         {favourite && <Star food={favourite} />}
         <MoreButton

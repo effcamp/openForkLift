@@ -23,20 +23,27 @@ import {
   writeRecipeInput
 } from '@forklift/contract/food/schemas'
 import type { FoodOps } from '@forklift/contract/food/ops'
-import type { SameName } from '@forklift/contract/food/types'
+import type { FoodNames, SameName } from '@forklift/contract/food/types'
 
 type Out<K extends keyof FoodOps> = FoodOps[K]['out']
 type Entry = Out<'diary.add'>['entry']
 type Food = Out<'foods.get'>['food']
 type Holds = Scopes
 
-const entry = (e: Entry) => ({
+/** What the person calls foods, by their ids: the first of their names, which is the one the app shows them. */
+type OwnNames = ReadonlyMap<string, string>
+const ownNames = ({ items }: { items: FoodNames[] }): OwnNames =>
+  new Map(items.flatMap(f => (f.names[0] ? [[f.foodId, f.names[0]] as const] : [])))
+const ownName = (own: OwnNames, foodId: string | null | undefined) => (foodId && own.get(foodId)) || null
+
+const entry = (e: Entry, own: OwnNames) => ({
   id: e.id,
   date: e.date,
   mealSlot: e.mealSlot,
   foodId: e.foodId,
   recipeId: e.recipeId,
   name: e.name,
+  ownName: ownName(own, e.foodId),
   brand: e.brand,
   amount: e.amount,
   unit: e.unit,
@@ -46,16 +53,22 @@ const entry = (e: Entry) => ({
   flags: e.nutrientFlags,
   estimated: e.estimated ?? false
 })
-const recipe = (r: Out<'recipes.get'>['recipe']) => ({
+const part = (i: { name: string; foodId: string | null; amount: number; unit: string }, own: OwnNames) => ({
+  name: i.name,
+  ownName: ownName(own, i.foodId),
+  amount: i.amount,
+  unit: i.unit
+})
+const recipe = (r: Out<'recipes.get'>['recipe'], own: OwnNames) => ({
   id: r.id,
   name: r.name,
   servings: r.servings,
-  ingredients: r.ingredients.map(i => ({ name: i.name, amount: i.amount, unit: i.unit })),
+  ingredients: r.ingredients.map(i => part(i, own)),
   perServing: r.nutrition.perServing,
   flags: r.nutrition.flags
 })
 /** The same whole: `foodId` is what a food had that was deleted since; the recipe keeps its copy, by that id. */
-const fullRecipe = (r: Out<'recipes.get'>['recipe'], mine: Out<'servings.list'>['items']) => ({
+const fullRecipe = (r: Out<'recipes.get'>['recipe'], mine: Out<'servings.list'>['items'], own: OwnNames) => ({
   id: r.id,
   name: r.name,
   servings: r.servings,
@@ -65,6 +78,7 @@ const fullRecipe = (r: Out<'recipes.get'>['recipe'], mine: Out<'servings.list'>[
     return {
       foodId,
       name: i.name,
+      ownName: ownName(own, foodId),
       brand: i.brand,
       amount: i.amount,
       unit: i.unit,
@@ -76,10 +90,16 @@ const fullRecipe = (r: Out<'recipes.get'>['recipe'], mine: Out<'servings.list'>[
   perServing: r.nutrition.perServing,
   flags: r.nutrition.flags
 })
-const written = (w: Out<'recipes.write'>, mine: Out<'servings.list'>['items']) => ({
+const written = (w: Out<'recipes.write'>, mine: Out<'servings.list'>['items'], own: OwnNames) => ({
   lines: w.lines.map(l => ({
     text: l.text,
-    food: l.food && { id: l.food.id, name: l.food.name, brand: l.food.brand, servings: l.food.servings },
+    food: l.food && {
+      id: l.food.id,
+      name: l.food.name,
+      ownName: ownName(own, l.food.id),
+      brand: l.food.brand,
+      servings: l.food.servings
+    },
     amount: l.amount,
     unit: l.unit,
     equivalent: l.equivalent,
@@ -88,8 +108,8 @@ const written = (w: Out<'recipes.write'>, mine: Out<'servings.list'>['items']) =
     called: l.called ?? null,
     sameName: sameName(l.sameName ?? [])
   })),
-  recipe: w.recipe && fullRecipe(w.recipe, mine),
-  before: w.before && fullRecipe(w.before, mine),
+  recipe: w.recipe && fullRecipe(w.recipe, mine, own),
+  before: w.before && fullRecipe(w.before, mine, own),
   digest: w.digest
 })
 const sum = (t: { totals: Entry['nutrients']; flags: Entry['nutrientFlags'] }) => ({
@@ -103,9 +123,10 @@ const portions = (foodId: string | null, own: Food['servings'], mine: Out<'servi
     .filter(m => m.foodId === foodId && !own.some(s => s.id === m.id))
     .map(m => ({ id: m.id, label: m.label, quantity: m.quantity, unit: m.unit }))
 ]
-const food = (f: Food, mine: Out<'servings.list'>['items']) => ({
+const food = (f: Food, mine: Out<'servings.list'>['items'], own: OwnNames) => ({
   id: f.id,
   name: f.name,
+  ownName: ownName(own, f.id),
   brand: f.brand,
   source: f.source,
   category: f.category ?? null,
@@ -145,11 +166,22 @@ const writtenFood = (w: Out<'foods.write'>) => ({
   digest: w.digest
 })
 
-function day(d: Out<'diary.day'>, targets: Out<'targets.get'>, intakes: Out<'intakes.list'>, scopes: Holds) {
+function day(
+  d: Out<'diary.day'>,
+  targets: Out<'targets.get'>,
+  intakes: Out<'intakes.list'>,
+  own: OwnNames,
+  scopes: Holds
+) {
   return {
     date: d.date,
-    meals: d.meals.map(m => ({ id: m.id, name: m.name, entries: m.entries.map(entry), subtotal: sum(m.subtotal) })),
-    drinks: { ml: d.drinks.ml, entries: d.drinks.entries.map(e => ({ ...entry(e), ml: e.ml })) },
+    meals: d.meals.map(m => ({
+      id: m.id,
+      name: m.name,
+      entries: m.entries.map(e => entry(e, own)),
+      subtotal: sum(m.subtotal)
+    })),
+    drinks: { ml: d.drinks.ml, entries: d.drinks.entries.map(e => ({ ...entry(e, own), ml: e.ml })) },
     supplements: intakes.items.map(i => ({
       name: i.snapshot.name,
       brand: i.snapshot.brand,
@@ -300,7 +332,7 @@ function foodWeight(f: Out<'checkIn.foodWeight'>, scopes: Holds) {
   }
 }
 
-function nutrients(r: Out<'analytics.nutrients'>) {
+function nutrients(r: Out<'analytics.nutrients'>, own: OwnNames) {
   return {
     from: r.from,
     to: r.to,
@@ -316,7 +348,7 @@ function nutrients(r: Out<'analytics.nutrients'>) {
       pct: i.pct,
       coverage: i.coverage,
       status: i.status,
-      sources: i.sources.map(s => ({ name: s.name, share: s.share }))
+      sources: i.sources.map(s => ({ name: s.name, ownName: ownName(own, s.foodId), share: s.share }))
     }))
   }
 }
@@ -349,12 +381,13 @@ export const tokenFoodRouter = router({
     })
     .input(dayInput)
     .query(async ({ ctx, input }) => {
-      const [d, t, i] = await Promise.all([
+      const [d, t, i, names] = await Promise.all([
         ctx.food('diary.day', input),
         ctx.food('targets.get', input),
-        ctx.food('intakes.list', { from: input.date, to: input.date })
+        ctx.food('intakes.list', { from: input.date, to: input.date }),
+        ctx.food('foodNames.list')
       ])
-      return day(d, t, i, ctx.t.row.scopes)
+      return day(d, t, i, ownNames(names), ctx.t.row.scopes)
     }),
   // GET /analytics/history
   history: read
@@ -385,39 +418,46 @@ export const tokenFoodRouter = router({
   nutrients: read
     .meta({ description: 'Vitamins and minerals over a range: a day’s average against the reference.' })
     .input(rangeSchema)
-    .query(async ({ ctx, input }) => nutrients(await ctx.food('analytics.nutrients', input))),
+    .query(async ({ ctx, input }) => {
+      const [r, names] = await Promise.all([ctx.food('analytics.nutrients', input), ctx.food('foodNames.list')])
+      return nutrients(r, ownNames(names))
+    }),
   // GET /foods
   search: read
     .meta({ description: 'Searches the food catalogue on the server, a page at a time. Nothing goes online.' })
     .input(tokenSearchInput)
     .query(async ({ ctx, input }) => {
-      const [r, mine] = await Promise.all([
+      const [r, mine, names] = await Promise.all([
         ctx.food('foods.search', { ...input, remember: false }),
-        ctx.food('servings.list')
+        ctx.food('servings.list'),
+        ctx.food('foodNames.list')
       ])
-      return { items: r.items.map(f => food(f, mine.items)), hasMore: r.hasMore, page: r.page }
+      const own = ownNames(names)
+      return { items: r.items.map(f => food(f, mine.items, own)), hasMore: r.hasMore, page: r.page }
     }),
   // GET /foods/recent, /saved-meals, /recipes
   library: read
     .meta({ description: 'What the person logs from: recent foods, what is at home, saved meals and recipes.' })
     .query(async ({ ctx }) => {
-      const [mine, recent, pantry, saved, recipes] = await Promise.all([
+      const [mine, recent, pantry, saved, recipes, names] = await Promise.all([
         ctx.food('servings.list'),
         ctx.food('foods.recent'),
         ctx.food('pantry.list'),
         ctx.food('savedMeals.list'),
-        ctx.food('recipes.list')
+        ctx.food('recipes.list'),
+        ctx.food('foodNames.list')
       ])
+      const own = ownNames(names)
       return {
-        recent: recent.items.map(f => food(f, mine.items)),
-        pantry: pantry.items.flatMap(i => (i.food && !i.usedUpAt ? [food(i.food, mine.items)] : [])),
+        recent: recent.items.map(f => food(f, mine.items, own)),
+        pantry: pantry.items.flatMap(i => (i.food && !i.usedUpAt ? [food(i.food, mine.items, own)] : [])),
         savedMeals: saved.items.map(m => ({
           id: m.id,
           name: m.name,
-          items: m.items.map(i => ({ name: i.name, amount: i.amount, unit: i.unit })),
+          items: m.items.map(i => part(i, own)),
           totals: sum(m.totals)
         })),
-        recipes: recipes.items.map(recipe)
+        recipes: recipes.items.map(r => recipe(r, own))
       }
     }),
   // POST /diary/entries, /saved-meals/{id}/log, several at once
@@ -428,34 +468,44 @@ export const tokenFoodRouter = router({
     })
     .input(logMealInput)
     .mutation(async ({ ctx, input }) => {
+      // read first: once something is saved, nothing may fail any more
+      const own = ownNames(await ctx.food('foodNames.list'))
       // A dry run is no change, and its answer is nobody's to repeat.
       const { entries, digest } = input.dryRun
         ? await ctx.food('diary.logMeal', { ...input, key: undefined })
         : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.logMeal', input))
-      return { entries: entries.map(entry), digest }
+      return { entries: entries.map(e => entry(e, own)), digest }
     }),
   // PATCH /diary/entries/{id}
   update: write
     .meta({ description: 'Changes the amount of a diary entry, or moves it to another meal or day.' })
     .input(tokenUpdateInput)
-    .mutation(async ({ ctx, input }) => ({
-      entry: entry((await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.update', input))).entry)
-    })),
+    .mutation(async ({ ctx, input }) => {
+      const own = ownNames(await ctx.food('foodNames.list'))
+      const { entry: e } = await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.update', input))
+      return { entry: entry(e, own) }
+    }),
   // DELETE /diary/entries/{id}
   remove: write
     .meta({ description: 'Deletes a diary entry, and answers what it was.' })
     .input(entryIdInput)
-    .mutation(async ({ ctx, input }) => ({
-      entry: entry((await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.remove', input))).entry)
-    })),
+    .mutation(async ({ ctx, input }) => {
+      const own = ownNames(await ctx.food('foodNames.list'))
+      const { entry: e } = await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.remove', input))
+      return { entry: entry(e, own) }
+    }),
   recipe: read
     .meta({
       description: 'One recipe with its ingredients, their amounts, and the nutrition of all of it and of a serving.'
     })
     .input(recipeIdInput)
     .query(async ({ ctx, input }) => {
-      const [r, mine] = await Promise.all([ctx.food('recipes.get', input), ctx.food('servings.list')])
-      return { recipe: fullRecipe(r.recipe, mine.items) }
+      const [r, mine, names] = await Promise.all([
+        ctx.food('recipes.get', input),
+        ctx.food('servings.list'),
+        ctx.food('foodNames.list')
+      ])
+      return { recipe: fullRecipe(r.recipe, mine.items, ownNames(names)) }
     }),
   writeRecipe: write
     .meta({
@@ -464,11 +514,11 @@ export const tokenFoodRouter = router({
     })
     .input(writeRecipeInput)
     .mutation(async ({ ctx, input }) => {
-      const mine = await ctx.food('servings.list')
+      const [mine, names] = await Promise.all([ctx.food('servings.list'), ctx.food('foodNames.list')])
       const w = input.dryRun
         ? await ctx.food('recipes.write', { ...input, key: undefined })
         : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('recipes.write', input))
-      return written(w, mine.items)
+      return written(w, mine.items, ownNames(names))
     }),
   writeFood: write
     .meta({
@@ -488,11 +538,16 @@ export const tokenFoodRouter = router({
     .meta({ description: 'Reads a meal in words into foods and amounts. Nothing is logged and nothing goes online.' })
     .input(describeInput)
     .mutation(async ({ ctx, input }) => {
-      const [r, mine] = await Promise.all([ctx.food('foods.describe', input), ctx.food('servings.list')])
+      const [r, mine, names] = await Promise.all([
+        ctx.food('foods.describe', input),
+        ctx.food('servings.list'),
+        ctx.food('foodNames.list')
+      ])
+      const own = ownNames(names)
       return {
         items: r.items.map(l => ({
           line: l.line,
-          food: l.food && food(l.food, mine.items),
+          food: l.food && food(l.food, mine.items, own),
           amount: l.amount,
           unit: l.unit,
           called: l.called ?? null,

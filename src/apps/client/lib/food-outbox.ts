@@ -27,7 +27,7 @@ export type OutboxItem =
   /** `basis` is the food's portions and numbers, for this device only; an add from an older version has none */
   /** `gone`: deleted here, but the server may have it, as an answer can get lost: it is found by its key and deleted */
   | { op: 'add'; key: string; body: NewEntry; name: string; basis?: NutritionBasis; at: number; gone?: true }
-  /** `name` and `basis` say what was changed if the server refuses it; one from an older version has none */
+  /** `name`, `foodId` and `basis` say what was changed if the server refuses it; one from an older version has none */
   | {
       op: 'update'
       key: string
@@ -35,6 +35,7 @@ export type OutboxItem =
       patch: EntryPatch
       date: string
       name?: string
+      foodId?: string
       basis?: NutritionBasis
       at: number
     }
@@ -83,7 +84,7 @@ export function enqueueAdd(
   return [...list, { op: 'add', key, body, name, ...(basis ? { basis } : {}), at }]
 }
 
-type EntryRef = Pick<DiaryEntry, 'id' | 'date'> & Partial<Pick<DiaryEntry, 'name' | 'snapshot'>>
+type EntryRef = Pick<DiaryEntry, 'id' | 'date'> & Partial<Pick<DiaryEntry, 'name' | 'foodId' | 'snapshot'>>
 
 /**
  * A change to an entry. One still waiting to be sent is changed where it waits, and a change goes
@@ -111,6 +112,7 @@ export function enqueueUpdate(
       patch: Object.assign({}, ...before.map(x => x.patch), patch) as EntryPatch,
       date: before[0]?.date ?? e.date,
       ...(e.name ? { name: e.name } : {}),
+      ...(e.foodId ? { foodId: e.foodId } : {}),
       ...(e.snapshot ? { basis: basisOf(e.snapshot) } : {}),
       at
     }

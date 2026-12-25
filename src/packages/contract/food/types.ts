@@ -842,7 +842,8 @@ export interface NutrientReportItem {
   coverage: number
   status: NutrientStatus
   /** where most of it came from, with each one's share, 0 to 1 */
-  sources: { name: string; share: number }[]
+  /** `foodId`: the food of that name, when there is just one; not from an older server */
+  sources: { name: string; foodId?: string | null; share: number }[]
 }
 
 export interface NutrientReport {

@@ -1,11 +1,13 @@
 // What this person calls a food besides its real name (docs/design/FOOD_DETAILS.md), as the server has it
 // (`food.foodNames.list`) with what was typed on this phone and has not reached it yet on top. A search on the
 // server finds foods by them; what is on this phone is found here, by the same rule (core's food-names.ts).
-// Pure; the sending is in store/useFoodNames.ts.
+// The first of them is the name this person sees, everywhere (shownName); what is stored, sent and shared keeps
+// the real one. The sending is in store/useFoodNames.ts.
 import * as z from 'zod/mini'
 import { calledBy, hasRest, nameKey, NAME_LENGTH, NAMES_PER_FOOD, tidyNames } from '@forklift/core/food-names'
 import { t } from '@forklift/core/i18n'
-import { foodOwner, loadList, saveList } from './food-waiting.ts'
+import { CALLED_KEY, foodOwner, loadList, saveList } from './food-waiting.ts'
+import { readStored } from './stored.ts'
 import type { Food, FoodNames, SameName } from '@forklift/contract/food/types'
 
 export interface NameWrite {
@@ -19,6 +21,23 @@ export interface NameWrite {
 }
 /** `name`: the food's real one, '' where only this phone knows of the names yet. */
 export type Names = ReadonlyMap<string, Omit<FoodNames, 'foodId'>>
+
+/** The name this person gave a food: the first of their own, or null when they gave none. */
+export const ownName = (names: Names, foodId: string | null | undefined): string | null =>
+  (foodId && names.get(foodId)?.names[0]) || null
+
+/**
+ * A food's name as this person sees it: their own, else its real one (`name`). Every screen that names a food goes
+ * through here or through lib/food-name.ts, which does. What has no food (a quick entry, a recipe) has the name typed.
+ */
+export const shownName = (names: Names, foodId: string | null | undefined, name: string): string =>
+  ownName(names, foodId) ?? name
+
+/** Its real name, to say beside the one that is shown; null when that is the same. */
+export function realName(names: Names, foodId: string | null | undefined, name: string): string | null {
+  const own = ownName(names, foodId)
+  return own && nameKey(own) !== nameKey(name) ? name : null
+}
 
 export function withWaiting(items: readonly FoodNames[], waiting: readonly NameWrite[]): Names {
   const by = new Map(items.map(({ foodId, ...n }) => [foodId, n]))
@@ -71,11 +90,42 @@ export function alsoCalled(names: Names, foodId: string, own: readonly string[])
   })
 }
 
-/** Why a food came up that is called something else: first in its second line. */
-export const calledText = (f: Food): string | null =>
-  f.called && nameKey(f.called) !== nameKey(f.name) ? t('You call it “{0}”', f.called) : null
+/** Why a food came up, when it was found by another of one's names than the one it is shown by. */
+export const calledText = (f: Food, shown: string): string | null =>
+  f.called && ![shown, f.name].some(n => nameKey(n) === nameKey(f.called ?? ''))
+    ? t('You call it “{0}”', f.called)
+    : null
 
 const shape = z.object({ id: z.string(), foodId: z.string(), names: z.array(z.string()), seen: z.array(z.string()) })
 export const loadNameWrites = (whose = foodOwner()): NameWrite[] =>
   loadList('names', whose, x => z.safeParse(shape, x).success)
 export const saveNameWrites = (list: NameWrite[], whose?: string): void => saveList('names', list, whose)
+
+// The names as the server said them last, for a start without a connection. Whose they are is kept with them: they
+// are nobody else's to see, also not of another account on this phone.
+const Kept = z.object({
+  whose: z.string(),
+  items: z.array(
+    z.object({ foodId: z.string(), names: z.array(z.string()), name: z.string(), brand: z.nullable(z.string()) })
+  )
+})
+let kept: { whose: string; items: FoodNames[] } | null = null
+export function keptNames(whose = foodOwner()): FoodNames[] {
+  if (kept?.whose !== whose) {
+    const on = readStored(Kept, CALLED_KEY)
+    kept = { whose, items: on?.whose === whose ? on.items : [] }
+  }
+  return kept.items
+}
+export function keepNames(items: FoodNames[], whose = foodOwner()): void {
+  kept = { whose, items }
+  try {
+    globalThis.localStorage?.setItem(CALLED_KEY, JSON.stringify(kept))
+  } catch {
+    /* full or private: they are asked for again */
+  }
+}
+/** Tests start from what is in storage. */
+export function _forgetNames(): void {
+  kept = null
+}

@@ -17,9 +17,11 @@ import { Button, Row, Section, TextArea } from '../components/ui.tsx'
 import { cameFrom, correctPath } from '../lib/food-tabs.ts'
 import { basisOf, portionLabel } from '../lib/food-amount.ts'
 import { foodQuery } from '../lib/food-queries.ts'
+import { realName, shownName } from '../lib/food-names.ts'
 import { keptNote } from '../lib/label-scan.ts'
 import { leave, useUnsaved } from '../lib/unsaved.ts'
 import { foodDetails, useFoodDetails } from '../store/useFoodDetails.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { useUI } from '../store/useUI.ts'
 import type { Food } from '@forklift/contract/food/types'
@@ -95,6 +97,7 @@ function Package({ f }: { f: Food }) {
 /** What a volume of it weighs, for this person: said here or where it was needed, and changed here. */
 function VolumeLine({ f }: { f: Food }) {
   const { weights, served } = useFoodWeights()
+  const names = useShownNames()
   const [asking, setAsking] = useState(false)
   const said = weights.get(f.id)
   if (!served || f.basisUnit === 'serving') return null
@@ -107,7 +110,7 @@ function VolumeLine({ f }: { f: Food }) {
           <span className="lrow-m">
             <VolumeWeightForm
               foodId={f.id}
-              name={f.name}
+              name={shownName(names, f.id, f.name)}
               basis={basisOf(f)}
               said={said}
               done={() => setAsking(false)}
@@ -140,7 +143,8 @@ function About({ f, own }: { f: Food; own: boolean }) {
 /** The pictures and the note. The note only once the server said it, so that one is not written over unseen,
  *  or when this phone holds one: waiting to be sent, or typed before Android closed the app behind its camera. */
 function Own({ id, f }: { id: string; f: Food | undefined }) {
-  const name = f?.name ?? t('Food')
+  const names = useShownNames()
+  const name = f ? shownName(names, f.id, f.name) : t('Food')
   const { note, pictures, known, served, error } = useFoodDetails(id)
   const [typed, setTyped] = useState(keptNote)
   if (!served) return null
@@ -176,17 +180,27 @@ function More({ f, from }: { f: Food; from: string }) {
   )
 }
 
+/** Where it is from, after its real name when it is shown by one of one's own: "biscuits · Open Food Facts". */
+const about = (f: Food, real: string | null): string | null =>
+  real ? [real, f.source === 'off' ? 'Open Food Facts' : sourceLabel(f)].filter(Boolean).join(' · ') : sourceLabel(f)
+
 export default function FoodDetails() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const from = cameFrom(params) ?? '/food/foods'
+  const names = useShownNames()
   const { data: f, error, errorUpdateCount, refetch } = useQuery(foodQuery(id))
   // no connection, not a food that is gone: its note and pictures may still wait on this phone. Counted,
   // as the error itself goes while it is tried again, and what is typed must not
   const away = errorUpdateCount > 0 && (error as { status?: number } | null)?.status !== 404
   return (
     <div className="narrow food">
-      <PageHeader back={from} from={t('Back')} title={f?.name ?? t('Food')} sub={f && sourceLabel(f)} />
+      <PageHeader
+        back={from}
+        from={t('Back')}
+        title={f ? shownName(names, f.id, f.name) : t('Food')}
+        sub={f && about(f, realName(names, f.id, f.name))}
+      />
       {!f && error && <LoadError error={error} retry={() => void refetch()} />}
       {!f && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {(!!f || away) && <Own key={id} id={id} f={f} />}

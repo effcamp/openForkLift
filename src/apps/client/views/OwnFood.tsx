@@ -28,6 +28,7 @@ import {
 import { ONCE, createFood, markDuplicate, updateFood } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
+import { realName, shownName } from '../lib/food-names.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
 import { addToDraft, backToRecipe, recipeFor, useWaitingRecipe } from '../lib/recipe-draft.ts'
@@ -50,7 +51,7 @@ import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
 import { detailsMoved, foodDetails, useKeepsPictures } from '../store/useFoodDetails.ts'
-import { namesMoved } from '../store/useFoodNames.ts'
+import { namesMoved, useShownNames } from '../store/useFoodNames.ts'
 import { weightsMoved } from '../store/useFoodWeights.ts'
 import './food.css'
 
@@ -97,6 +98,7 @@ function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
   const { data: list } = useQuery(
     trpc.food.foods.duplicates.queryOptions({ id: food.id }, { select: r => r.candidates })
   )
+  const names = useShownNames()
   const [shown, setShown] = useState(false)
   if (food.duplicateOf && !shown) {
     const show = async () => {
@@ -125,7 +127,7 @@ function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
   const keep = async (other: Food) => {
     try {
       await markDuplicate(food.id, other.id)
-      toast(t('Yours is hidden. {0} stays.', other.name), {
+      toast(t('Yours is hidden. {0} stays.', shownName(names, other.id, other.name)), {
         action: t('Undo'),
         onAction: () => {
           markDuplicate(food.id, null).catch(e => toast((e as Error).message))
@@ -146,9 +148,10 @@ function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
       {list.map(f => (
         <div key={f.id} className="lrow">
           <span className="lrow-m">
-            <span className="lrow-t">{f.name}</span>
+            <span className="lrow-t">{shownName(names, f.id, f.name)}</span>
             <span className="lrow-s">
               {[
+                realName(names, f.id, f.name),
                 f.brand,
                 typeof f.nutrients.energy === 'number' ? `${energyText(f.nutrients.energy)} / 100 ${f.basisUnit}` : null
               ]

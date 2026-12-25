@@ -26,8 +26,10 @@ import {
   type PantryWhat,
   type PantryWrite
 } from '../lib/food-pantry.ts'
+import { shownName } from '../lib/food-names.ts'
 import { foodOwner, foodTurn, onFoodOwner, type Turn } from '../lib/food-waiting.ts'
 import type { Food } from '@forklift/contract/food/types'
+import { namesNow } from './useFoodNames.ts'
 import { useUI } from './useUI.ts'
 
 export const usePantryWaiting = create<{ waiting: PantryWrite[] }>(() => ({ waiting: loadWaiting() }))
@@ -169,7 +171,14 @@ export function flushPantry(): Promise<void> {
         // gone for good, a food that was deleted since. A write of just now tells its own screen.
         flushed.set(w.id, { refused: e as Error })
         if (w.op === 'put' && w.waits)
-          useUI.getState().toast(t('{0} could not be put in your pantry.', w.food?.name ?? w.barcode ?? ''))
+          useUI
+            .getState()
+            .toast(
+              t(
+                '{0} could not be put in your pantry.',
+                w.food ? shownName(namesNow(), w.food.id, w.food.name) : (w.barcode ?? '')
+              )
+            )
       }
     }
   })().finally(() => {

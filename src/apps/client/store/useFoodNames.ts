@@ -1,10 +1,14 @@
 // A person's own names for foods (lib/food-names.ts): kept and sent as everything that is said once per food
 // (perFood.ts). On this phone they count at once; the server's search knows them once they have arrived.
+// A screen that shows foods asks for them (useFoodNames), beside what else it asks; what it is made of, sheets and
+// messages only read what is here (useShownNames, namesNow), so a name never costs a request of its own.
 import { useMemo } from 'react'
 import { NAMES_PER_FOOD } from '@forklift/core/food-names'
 import { useQuery } from '@tanstack/react-query'
 import { notServed } from '../lib/food-error.ts'
 import {
+  keepNames,
+  keptNames,
   loadNameWrites,
   savedNames,
   saveNameWrites,
@@ -12,6 +16,7 @@ import {
   type Names,
   type NameWrite
 } from '../lib/food-names.ts'
+import { foodTurn, useFoodWaiting } from '../lib/food-waiting.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import type { FoodNames } from '@forklift/contract/food/types'
@@ -41,14 +46,40 @@ const said = perFood<NameWrite, FoodNames>({
 })
 export const useNamesWaiting = said.useWaiting
 
+// Each answer is kept for the next start. Not while somebody signs in: it may be the last account's.
+const LIST = list.pathKey()[0].join('.')
+queryClient.getQueryCache().subscribe(e => {
+  if (e.type !== 'updated' || e.action.type !== 'success' || !foodTurn()) return
+  const [path] = e.query.queryKey as [unknown]
+  if (Array.isArray(path) && path.join('.') === LIST) keepNames((e.query.state.data as { items: FoodNames[] }).items)
+})
+
+let last: { items: readonly FoodNames[]; waiting: readonly NameWrite[]; names: Names } | null = null
+/** One map for every screen, until a name changes: rows that go by it are not drawn again for nothing. */
+function namesOf(items: readonly FoodNames[], waiting: readonly NameWrite[]): Names {
+  if (last?.items !== items || last.waiting !== waiting) last = { items, waiting, names: withWaiting(items, waiting) }
+  return last.names
+}
+function useNamesOf(items: FoodNames[] | undefined): Names {
+  const whose = useFoodWaiting(s => s.whose)
+  const waiting = useNamesWaiting(s => s.waiting)
+  return useMemo(() => namesOf(items ?? keptNames(whose), waiting), [items, whose, waiting])
+}
+
+/** What this person calls their foods, as this phone knows it. Asks for nothing. */
+export const useShownNames = (): Names =>
+  useNamesOf(useQuery(list.queryOptions(undefined, { enabled: false, select: r => r.items })).data)
+/** The same outside a screen: for a message, and for what a tap opens. */
+export const namesNow = (): Names =>
+  namesOf(queryClient.getQueryData(list.queryKey())?.items ?? keptNames(), said.waiting())
+
 /**
- * The names of every food that has some. `served`: an older server keeps none, so there is no field for them.
+ * The same, asked for: for the screen itself. `served`: an older server keeps none, so there is no field for them.
  * `fresh`: to change them, asked again now: an assistant may have added one.
  */
 export function useFoodNames(fresh = false): { names: Names; known: boolean; served: boolean } {
   const q = useQuery(list.queryOptions(undefined, { staleTime: fresh ? 0 : SETTLED, select: r => r.items }))
-  const w = useNamesWaiting(s => s.waiting)
-  const names = useMemo(() => withWaiting(q.data ?? [], w), [q.data, w])
+  const names = useNamesOf(q.data)
   return { names, known: !!q.data, served: !q.error || !notServed(q.error as { status?: number; code?: string }) }
 }
 

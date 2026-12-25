@@ -10,6 +10,7 @@ import { isPending } from '../lib/food-outbox.ts'
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import type { Ingredient } from '../lib/recipe.ts'
 import type { RecipeDraft } from '../lib/recipe-draft.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import Icon from './Icon.tsx'
 import { Row, Section, Switch } from './ui.tsx'
 import type { DiaryEntry } from '@forklift/contract/food/types'
@@ -49,6 +50,7 @@ export function MealOffer({
   ings: Ingredient[]
   onUse: (d: RecipeDraft) => void
 }) {
+  const names = useShownNames()
   if (!meal?.offered || ings.length || meal.entries.some(e => isPending(e.id))) return null
   return (
     <button type="button" className="lrow tap food-entry food-add-ing" onClick={() => onUse(meal.draft)}>
@@ -57,7 +59,7 @@ export function MealOffer({
       </span>
       <span className="lrow-m">
         <span className="lrow-t">{t('Use the foods in {0}', meal.label)}</span>
-        <span className="lrow-s">{shortNames(meal.draft.ings, 3)}</span>
+        <span className="lrow-s">{shortNames(meal.draft.ings, names, 3)}</span>
       </span>
     </button>
   )

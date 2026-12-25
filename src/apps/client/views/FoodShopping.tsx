@@ -9,6 +9,7 @@ import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
 import { copyText } from '../lib/clipboard.ts'
+import { realName, shownName } from '../lib/food-names.ts'
 import { shoppingAmount, shoppingKey, shoppingRange, shoppingText } from '../lib/food-plan.ts'
 import { trpc } from '../lib/query.ts'
 import { readTicks, tick, toBuy } from '../lib/shopping-ticks.ts'
@@ -17,6 +18,7 @@ import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { useFoodPrefs } from '../store/useFood.ts'
+import { useFoodNames } from '../store/useFoodNames.ts'
 import { addDays } from '@forklift/core/time'
 import './food.css'
 import './food-numbers.css'
@@ -35,6 +37,8 @@ export default function FoodShopping() {
     refetch
   } = useQuery(trpc.food.diary.shopping.queryOptions(days, { select: r => r.items }))
   const [done, setDone] = useState(() => readTicks(today))
+  const { names } = useFoodNames()
+  // the text leaves the app: it says what is on the package, not what only this person calls it
   const copy = async () => {
     const text = shoppingText(items ?? [], fmtNum, system)
     toast((await copyText(text)) ? t('List copied') : t('Could not copy the list.'))
@@ -81,6 +85,7 @@ export default function FoodShopping() {
             const k = shoppingKey(i)
             const open = toBuy(done, i, items, today)
             const on = !open
+            const real = realName(names, i.foodId, i.name)
             return (
               <button
                 key={k}
@@ -93,7 +98,8 @@ export default function FoodShopping() {
                   {on && <Icon name="check" />}
                 </span>
                 <span className="lrow-m">
-                  <span className="lrow-t">{i.name}</span>
+                  <span className="lrow-t">{shownName(names, i.foodId, i.name)}</span>
+                  {real && <span className="lrow-s">{real}</span>}
                 </span>
                 <span className="lrow-v fnum-v">{shoppingAmount(open ?? i, fmtNum, system)}</span>
               </button>

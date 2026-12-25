@@ -6,7 +6,7 @@
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import type { FoodAnswers } from './api-client.ts'
-import { MACROS, call, foundBy, named, portion, portionsView, total } from './food-tools.ts'
+import { MACROS, call, foundBy, named, ownNameView, portion, portionsView, total } from './food-tools.ts'
 import { asPreviewed, digestIn, fail, saveKeyArg, saveKeyOf } from './preview.ts'
 
 type Recipe = FoodAnswers['recipe']['recipe']
@@ -84,7 +84,9 @@ function lineView(l: Line, estimated: boolean) {
   const is = lineAmount(l)
   return {
     ...(l.text === null ? {} : { text: l.text }),
-    ...(food ? { food_id: food.id, name: food.name, ...(food.brand ? { brand: food.brand } : {}) } : {}),
+    ...(food
+      ? { food_id: food.id, name: food.name, ...ownNameView(food), ...(food.brand ? { brand: food.brand } : {}) }
+      : {}),
     ...foundBy(l),
     ...(is === null
       ? { problem: l.problem, ...(food ? portionsView(food.servings) : {}) }
@@ -194,6 +196,7 @@ export const getRecipe = defineTool({
       ingredients: r.ingredients.map(i => ({
         food_id: i.foodId,
         name: i.name,
+        ...ownNameView(i),
         ...(i.brand ? { brand: i.brand } : {}),
         amount: i.amount,
         unit: i.unit,

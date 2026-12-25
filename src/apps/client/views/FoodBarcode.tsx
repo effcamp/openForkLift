@@ -10,6 +10,7 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
+import { useFoodNames } from '../store/useFoodNames.ts'
 import { pantry, pantryPlace } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
@@ -196,6 +197,7 @@ export default function FoodBarcode() {
   useWaitingRecipe(recipe)
   const format = formatOf(params.get('format'))
   const day = useDiaryDay(date) // the meals to log into
+  useFoodNames() // the product is shown by one
   const [typed, setTyped] = useState('')
   const code = raw ? canonicalBarcode(raw, format) : null
 

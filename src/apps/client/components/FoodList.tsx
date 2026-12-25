@@ -14,6 +14,7 @@ import { fmtNum, todayISO } from '@forklift/core/format'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { foodsCount, measureText } from '../lib/food-labels.ts'
+import { shownName } from '../lib/food-names.ts'
 import { inPantryLike } from '../lib/food-pantry.ts'
 import { givenNames, listNames } from '../lib/food-name.ts'
 import { ALONE, useFavourites, useFoodPages, useSavedMeals, withNamed } from '../lib/food-queries.ts'
@@ -21,7 +22,7 @@ import { mostOften, namedLike, tidySearches, usualFirst } from '../lib/food-shor
 import { trpc } from '../lib/query.ts'
 import { useHeldOrder } from '../lib/use-held-order.ts'
 import { useSettled } from '../lib/use-settled.ts'
-import { useFoodNames } from '../store/useFoodNames.ts'
+import { useFoodNames, useShownNames } from '../store/useFoodNames.ts'
 import { logAgain, logNow, logSheet, recipeToLog, type LogInto } from './FoodLog.ts'
 import EmptyState from './EmptyState.tsx'
 import { MoreButton, mealActions, recipeActions } from './FoodLibraryMenu.tsx'
@@ -111,6 +112,7 @@ function SavedMealSheet({
   close: () => void
 }) {
   const nav = useNavigate()
+  const names = useShownNames()
   const [busy, setBusy] = useState(false)
   const log = async () => {
     setBusy(true)
@@ -130,7 +132,7 @@ function SavedMealSheet({
         {m.items.map((i, n) => (
           <div key={n} className="lrow">
             <span className="lrow-m">
-              <span className="lrow-t">{i.name}</span>
+              <span className="lrow-t">{shownName(names, i.foodId, i.name)}</span>
             </span>
             <span className="lrow-v">
               {i.unit === 'g' || i.unit === 'ml' ? measureText(i.amount, i.unit) : `${fmtNum(i.amount)} ×`}
@@ -175,7 +177,7 @@ function MealRow({
     <LogRow
       name={m.name}
       fold={fold}
-      sub={shortNames(m.items, 3)}
+      sub={shortNames(m.items, useShownNames(), 3)}
       kcal={m.totals.totals.energy}
       atLeast={m.totals.flags.energy === 'partial'}
       portion={foodsCount(m.items.length)}
@@ -250,7 +252,7 @@ function Recent({ into, tab, onSearch }: { into: LogInto; tab: boolean; onSearch
     key: `${often} ${into.meal}`,
     asking: often ? most.asking : asking(latest)
   })
-  const names = listNames(data ?? [])
+  const names = listNames(data ?? [], useShownNames())
   // an error of last time says nothing about rows that are only waiting
   const error = (often ? most.data : latest.data) ? null : (often ? most : latest).error
   return (
@@ -293,7 +295,7 @@ function Recent({ into, tab, onSearch }: { into: LogInto; tab: boolean; onSearch
 
 function Favourites({ into }: { into: LogInto }) {
   const { data, error } = useFavourites()
-  const names = listNames(data ?? [])
+  const names = listNames(data ?? [], useShownNames())
   return (
     <Rows
       list={data}
@@ -352,7 +354,7 @@ function Meals({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
 
 function Mine({ into, edit }: { into: LogInto; edit: (id: string) => void }) {
   const list = useFoodPages({ q: '', mine: true, pageSize: 50 })
-  const names = listNames(list.items ?? [])
+  const names = listNames(list.items ?? [], useShownNames())
   return (
     <>
       <Button icon="plus" className="food-new" onClick={() => edit('new')}>
@@ -403,7 +405,7 @@ function Categories({ onOpen }: { onOpen: (c: string) => void }) {
 
 function InCategory({ name, into }: { name: string; into: LogInto }) {
   const list = useFoodPages({ q: '', category: name })
-  const names = listNames(list.items ?? [])
+  const names = listNames(list.items ?? [], useShownNames())
   return (
     <Pages list={list} empty={<EmptyState icon="magnifier" title={t('No foods found')} />}>
       {(f, i) => <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} />}
@@ -443,7 +445,7 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
   )
   // what another search found online is not an answer to this one
   const onlineItems = online.variables?.q === words ? online.data?.items : undefined
-  const names = listNames(onlineItems ?? [])
+  const names = listNames(onlineItems ?? [], useShownNames())
 
   return (
     <>
@@ -488,7 +490,7 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
 
 /** What a search finds in the pantry: first, and not again further down. */
 function AtHome({ foods, into, density }: { foods: Food[]; into: LogInto; density: boolean }) {
-  const names = listNames(foods)
+  const names = listNames(foods, useShownNames())
   if (!foods.length) return null
   return (
     <>
@@ -519,10 +521,10 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
     { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
     { enabled: !!asked }
   )
-  const ownName = useFoodNames().names
+  const ownName = useShownNames()
   const atHome = inPantryLike(usePantry().home, words, ownName)
   const others = withNamed(items, ownName, words, byProtein)?.filter(f => !atHome.some(x => x.id === f.id))
-  const names = listNames(others ?? [])
+  const names = listNames(others ?? [], ownName)
   const busy = isFetching || asked !== words
   const own = recipes.length + meals.length + atHome.length + (others?.length ?? 0) > 0
   return (
@@ -612,6 +614,7 @@ export default function FoodList({
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
+  useFoodNames() // every part shows foods by them
   usePantry() // logged from any part, what is at home can be marked as used up
   const view = VIEWS.find(v => v === params.get('view')) ?? 'recent'
   const category = view === 'categories' ? params.get('category') : null

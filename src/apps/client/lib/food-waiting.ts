@@ -16,6 +16,8 @@ const KEYS = {
   /** What the server refused, until the person has seen it. It waits for nobody, so it is not counted. */
   refused: 'forklift_food_refused'
 }
+/** What this person calls foods, as the server said it last (food-names.ts): a copy to start from, which waits for nothing. */
+export const CALLED_KEY = 'forklift_food_called'
 export type FoodList = keyof typeof KEYS
 const LISTS = Object.keys(KEYS) as FoodList[]
 const SENT: FoodList[] = ['weights', 'outbox', 'pantry', 'details', 'names']
@@ -137,9 +139,15 @@ function move(from: string, to: string): void {
     }
   }
 }
-/** Removes all that waits for `whose`. */
+/** Removes all that waits for `whose`, and what they call foods. */
 export function dropFood(whose: string): void {
   for (const list of LISTS) writeRaw(listKey(list, whose), [])
+  try {
+    const called = JSON.parse(localStorage.getItem(CALLED_KEY) ?? 'null') as { whose?: string } | null
+    if (called?.whose === whose) localStorage.removeItem(CALLED_KEY)
+  } catch {
+    /* storage blocked, or nothing that can be read */
+  }
 }
 
 /** What waits for `from`, another address of the owner's server, goes with what waits here. */

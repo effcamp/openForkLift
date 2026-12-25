@@ -4,10 +4,11 @@
 import { useState } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { t } from '@forklift/core/i18n'
 import { trpc } from '../lib/query.ts'
 import { useSave } from '../lib/use-save.ts'
-import { sameNameText } from '../lib/food-names.ts'
+import { realName, sameNameText, shownName } from '../lib/food-names.ts'
 import { energyNum, energyText, foodsCount } from '../lib/food-labels.ts'
 import { basisOf, unitName, unitOptions } from '../lib/food-amount.ts'
 import { describedItems, describedNutrients, describedTotal, type DescribedItem } from '../lib/food-shortcuts.ts'
@@ -26,6 +27,7 @@ const unitLabel = (i: DescribedItem) =>
   (i.food ? unitOptions(basisOf(i.food)).find(o => o.value === i.unit)?.label : null) ?? unitName(i.unit)
 
 function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
+  const names = useShownNames()
   const [text, setText] = useState('')
   const [items, setItems] = useState<DescribedItem[] | null>(null)
   const [meal, setMeal] = useState(m0)
@@ -89,11 +91,17 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
             {items.map(i =>
               i.food ? (
                 <div key={i.key} className="lrow food-describe-row" role="listitem">
-                  <Check checked={i.on} onChange={v => set(i.key, { on: v })} label={i.food.name} />
+                  <Check
+                    checked={i.on}
+                    onChange={v => set(i.key, { on: v })}
+                    label={shownName(names, i.food.id, i.food.name)}
+                  />
                   <span className="lrow-m">
-                    <span className="lrow-t">{i.food.name}</span>
+                    <span className="lrow-t">{shownName(names, i.food.id, i.food.name)}</span>
                     <span className="lrow-s">
-                      {[`“${i.line}”`, sameNameText(i.sameName)].filter(Boolean).join(' · ')}
+                      {[`“${i.line}”`, realName(names, i.food.id, i.food.name), sameNameText(i.sameName)]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                     <span className="food-describe-amt">
                       <NumberField

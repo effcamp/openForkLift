@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// "You call it chickpeas": typed on the food's page, and then why that food comes up in the search and the
-// picker, with its real name still there to read.
+// "You call it chickpeas": typed on the food's page, and then why that food comes up in the picker, with its real
+// name still there to read. Where else it is shown: views/FoodOwnNames.test.tsx.
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Food, FoodNames } from '@forklift/contract/food/types'
 import { foodPickerSheet } from '../sheets/FoodPickerSheet.tsx'
@@ -128,10 +128,11 @@ it('the picker puts it first, and says why it is there', async () => {
     )
   })
   await screen.tap('Pick')
-  await screen.get(/^Pois chiches/)
+  await screen.get(/^chickpeasPois chiches/)
   await screen.type('Search foods', 'chickpea')
   await screen.get(/^Chickpeas, raw/)
   const page = document.querySelector('#modal-root')?.textContent ?? ''
-  expect(page).toContain('Pois chichesYou call it “chickpeas” · Exemple')
+  // shown by the name that was typed, so there is nothing more to say about it
+  expect(page).toContain('chickpeasPois chiches · Exemple')
   expect(page.indexOf('Pois chiches')).toBeLessThan(page.indexOf('Chickpeas, raw'))
 })

@@ -75,9 +75,14 @@ export function portion(amount: number, unit: string, servings: Entry['servings'
   const size = s.unit === 'serving' || s.label.includes(`${s.quantity} ${s.unit}`) ? '' : ` (${s.quantity} ${s.unit})`
   return amount === 1 ? s.label + size : `${amount} × ${s.label}${size}`
 }
+/** What the user calls it, which is the name they see in the app; `name` beside it is the food's real one. */
+export const ownNameView = (f: { ownName: string | null }) => (f.ownName ? { users_own_name: f.ownName } : {})
+/** The same in one line: "Nutella cookies (biscuits)". */
+const bothNames = (f: { name: string; ownName: string | null }) => (f.ownName ? `${f.ownName} (${f.name})` : f.name)
 export const entryView = (e: Entry) => ({
   entry_id: e.id,
   name: e.name,
+  ...ownNameView(e),
   ...(e.brand ? { brand: e.brand } : {}),
   portion: portion(e.amount, e.unit, e.servings),
   ...named(e.nutrients, MACROS),
@@ -94,7 +99,9 @@ const foodView = (f: Food) => ({
   food_id: f.id,
   name: f.name,
   ...(f.brand ? { brand: f.brand } : {}),
-  ...(f.called ? { users_own_name: f.called } : {}),
+  ...ownNameView({ ownName: f.ownName ?? f.called }),
+  // another of their names than the one the app shows
+  ...(f.called && f.ownName && f.called !== f.ownName ? { found_by_own_name: f.called } : {}),
   per: PER[f.basisUnit],
   ...named(f.nutrients, MACROS),
   ...portionsView(f.servings),
@@ -133,7 +140,7 @@ const rangeArgs = (days: number) => ({
 export const getFoodDay = defineTool({
   name: 'get_food_day',
   description:
-    "Show one day of the user's food diary: each meal with its entries (what, how much, energy and macros), drinks, supplements taken, the day's totals and the targets that hold on that day. A day in the future holds what the user planned, and today is still in progress. `incomplete` lists totals that are a lower bound, because some foods do not state that value. Entries carry an `entry_id`.",
+    "Show one day of the user's food diary: each meal with its entries (what, how much, energy and macros), drinks, supplements taken, the day's totals and the targets that hold on that day. A day in the future holds what the user planned, and today is still in progress. `incomplete` lists totals that are a lower bound, because some foods do not state that value. Entries carry an `entry_id`. `users_own_name` is what the user calls that food and sees in the app: use it when you talk to them, `name` is its real one.",
   schema: { date: dateArg('The day') },
   handler: async ({ date }) => {
     const now = today()
@@ -433,7 +440,7 @@ export const getNutrients = defineTool({
           ...(i.upperLimit === null ? {} : { upper_limit: i.upperLimit }),
           status: i.status,
           coverage_pct: Math.round(i.coverage * 100),
-          top_sources: i.sources.slice(0, 3).map(s => `${s.name} (${Math.round(s.share * 100)}%)`)
+          top_sources: i.sources.slice(0, 3).map(s => `${bothNames(s)} (${Math.round(s.share * 100)}%)`)
         }))
     }
   }
@@ -443,7 +450,7 @@ const LIBRARY_MAX = 30
 export const searchFoods = defineTool({
   name: 'search_foods',
   description:
-    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. `users_own_name` is what the user calls a food, when that is why it was found. Without `query` it answers the foods the user logged lately or put in a recipe (`last_logged` only on the logged ones) and everything they saved, and `in_pantry`: what they have at home, which says nothing about being eaten. Searches the user's server only, never the internet. For a meal described in words use match_meal, for a recipe's amounts get_recipe.",
+    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. `users_own_name` is what the user calls a food and sees in the app, `found_by_own_name` another name of theirs that the words matched. Without `query` it answers the foods the user logged lately or put in a recipe (`last_logged` only on the logged ones) and everything they saved, and `in_pantry`: what they have at home, which says nothing about being eaten. Searches the user's server only, never the internet. For a meal described in words use match_meal, for a recipe's amounts get_recipe.",
   schema: {
     query: z.string().trim().min(1).max(120).optional().describe('The words to look for, such as "greek yogurt".'),
     mine: z.boolean().optional().describe('Only foods the user added themselves.'),
@@ -483,14 +490,14 @@ export const searchFoods = defineTool({
       saved_meals: meals.map(m => ({
         saved_meal_id: m.id,
         name: m.name,
-        foods: m.items.map(i => i.name),
+        foods: m.items.map(bothNames),
         ...total(m.totals, MACROS)
       })),
       recipes: recipes.map(r => ({
         recipe_id: r.id,
         name: r.name,
         makes_servings: r.servings,
-        ingredients: r.ingredients.map(i => i.name),
+        ingredients: r.ingredients.map(bothNames),
         per_serving: total({ nutrients: r.perServing, flags: r.flags }, MACROS)
       })),
       meals_of_the_day: mealSlots.map(s => ({ meal_id: s.id, name: s.name }))
