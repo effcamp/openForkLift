@@ -2,7 +2,7 @@
 // "You call it chickpeas", over a server that comes and goes, and what is found by it on this phone.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Food, FoodNames } from '@forklift/contract/food/types'
-import { alsoCalled, calledLike, loadNameWrites, namesTyped, withWaiting } from '../lib/food-names.ts'
+import { _forgetNames, alsoCalled, calledLike, loadNameWrites, namesTyped, withWaiting } from '../lib/food-names.ts'
 import { inPantryLike } from '../lib/food-pantry.ts'
 import { withNamed } from '../lib/food-queries.ts'
 import { queryClient, trpc } from '../lib/query.ts'
@@ -20,6 +20,7 @@ const read = () => queryClient.query({ ...trpc.food.foodNames.list.queryOptions(
 beforeEach(async () => {
   queryClient.clear()
   localStorage.clear()
+  _forgetNames()
   useNamesWaiting.setState({ waiting: [] })
   kept = []
   broken = false

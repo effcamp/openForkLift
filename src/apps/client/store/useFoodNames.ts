@@ -24,6 +24,8 @@ import { perFood } from './perFood.ts'
 
 const SETTLED = 5 * 60_000
 const list = trpc.food.foodNames.list
+const named = ({ foodId, names }: Pick<NameWrite, 'foodId' | 'names'>, was: FoodNames | undefined) =>
+  names.length ? { name: '', brand: null, ...was, foodId, names } : null
 const said = perFood<NameWrite, FoodNames>({
   load: loadNameWrites,
   save: saveNameWrites,
@@ -36,8 +38,15 @@ const said = perFood<NameWrite, FoodNames>({
     const now = items.find(f => f.foodId === foodId)?.names ?? []
     const all = names.concat(savedNames(names, seen, now).slice(names.length, NAMES_PER_FOOD))
     await trpcClient.food.foodNames.set.mutate({ foodId, names: all }, how)
+    // the kept copy too: until the list is read again, this is no longer waiting and would show the old name
+    if (how.signal.aborted) return
+    const item = named(
+      { foodId, names: all },
+      keptNames().find(f => f.foodId === foodId)
+    )
+    keepNames([...keptNames().filter(f => f.foodId !== foodId), ...(item ? [item] : [])])
   },
-  item: ({ foodId, names }, was) => (names.length ? { name: '', brand: null, ...was, foodId, names } : null),
+  item: named,
   changed: () => {
     // the list again too: the food's real name is the server's to say
     void queryClient.invalidateQueries(trpc.food.foodNames.pathFilter())

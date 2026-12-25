@@ -198,7 +198,7 @@ export default function FoodDetails() {
       <PageHeader
         back={from}
         from={t('Back')}
-        title={f ? shownName(names, f.id, f.name) : t('Food')}
+        title={shownName(names, id, f?.name ?? t('Food'))}
         sub={f && about(f, realName(names, f.id, f.name))}
       />
       {!f && error && <LoadError error={error} retry={() => void refetch()} />}

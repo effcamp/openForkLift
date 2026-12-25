@@ -67,6 +67,8 @@ an assistant can add and remove them too (`name_food`).
   and the shopping list. The diary says it only when two foods of a meal have the same name. *You call it "garbanzos"* is said where the search
   matched another of the names than the one that shows.
 - **What was typed wins**: a quick entry and a recipe's own line text stay as they were written.
+- **A recipe made from a meal** is offered the own name of its main food as its name, in the field where it can be changed: once saved, that is
+  the recipe's name, like any that was typed. It is the one place where an own name is written into something else.
 - **Copied text has the real names** (the shopping list): it leaves the app, and another person may read it.
 - **Assistants** get both: `name`, the real one, and `users_own_name`; `found_by_own_name` when another of the names matched.
 
@@ -87,7 +89,7 @@ an assistant can add and remove them too (`name_food`).
   once. The field is only there once the names on the server are known, asked again as the page opens, and
   asked once more before a save is sent, also a late one: a name that came in meanwhile stays, and one that was taken away in the field goes.
   The server's last answer is kept on the phone too, with the account it belongs to, so the names are there after a restart without a connection
-  and never for another account.
+  and never for another account; a sign-out removes the copy.
 - **No request of its own**: a screen asks for the names in one go with what else it asks (`useFoodNames`), and sheets, rows and messages only
   read what is there (`useShownNames`, `namesNow`).
 - **Speed**: a person's names are few, so they are read whole and matched in code, and the catalogue's query is only told the ids. On 129,000 foods (the bundled ones and 113,000 made-up

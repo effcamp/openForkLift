@@ -1,4 +1,4 @@
-import { sendFood } from '../../lib/food-waiting.ts'
+import { forgetCalled, sendFood } from '../../lib/food-waiting.ts'
 import { forgetHeart } from '../../lib/heart-kept.ts'
 import { settleMedia } from '../../lib/media-owed.ts'
 import { mediaStore, mediaStoreInUse } from '../../lib/media-store.ts'
@@ -106,6 +106,7 @@ export async function clearLocalSession(
   save(ctx)
   tellPhone(ctx, true) // no reminders of an account that has left
   forgetHeart()
+  forgetCalled()
   // The account's photos and videos go with its copy (a shared device keeps nothing of it),
   // except the ones a stash still refers to — whatever was pending is in a stash by now
   // (signOut refuses otherwise) and comes back with it. A file picked from here on is kept.

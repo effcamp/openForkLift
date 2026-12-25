@@ -6,15 +6,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DiaryEntry, Food as FoodItem, FoodNames } from '@forklift/contract/food/types'
 import * as FoodLog from '../components/FoodLog.ts'
 import { _forgetNames, keepNames, keptNames } from '../lib/food-names.ts'
-import { dropFood, foodOwner, setFoodOwner } from '../lib/food-waiting.ts'
+import { CALLED_KEY, dropFood, foodOwner, setFoodOwner } from '../lib/food-waiting.ts'
 import { queryClient, trpc } from '../lib/query.ts'
-import { nameFood } from '../store/useFoodNames.ts'
-import { aDay, aFood, anEntry } from '../test/utils/food-fixtures.ts'
+import { flushNames, nameFood, namesNow } from '../store/useFoodNames.ts'
+import { aDay, aFood, anEntry, aRecipe } from '../test/utils/food-fixtures.ts'
+import { Refuse } from '../test/utils/food-server.ts'
 import { foodScreen, serveFood, type Procedures } from '../test/utils/food-screen.tsx'
 import Food from './Food.tsx'
 import FoodAdd from './FoodAdd.tsx'
 import FoodDetails from './FoodDetails.tsx'
 import FoodShopping from './FoodShopping.tsx'
+import RecipeEdit from './RecipeEdit.tsx'
 
 // counts how often a row is drawn: each says its portion once
 vi.mock('../components/FoodLog.ts', async whole => {
@@ -66,7 +68,8 @@ const open = (path: string) =>
     '/food': <Food />,
     '/food/add': <FoodAdd />,
     '/food/details/:id': <FoodDetails />,
-    '/food/shopping': <FoodShopping />
+    '/food/shopping': <FoodShopping />,
+    '/food/recipes/:id': <RecipeEdit />
   })
 /** The day with its lunch open, which starts as one line. */
 const lunch = async () => {
@@ -156,12 +159,53 @@ describe('without a connection', () => {
     await lunch()
     await screen.get(/Nutty cookies/)
     expect(screen.page()).not.toContain('biscuits')
-    // signed out, and what was theirs removed
+    // what was kept for the first one is removed
     await screen.open('/', {})
     dropFood(whose)
     _forgetNames()
     expect(keptNames(whose)).toEqual([])
   })
+
+  it('goes along when the server has another address', () => {
+    keepNames([called(COOKIES, 'biscuits')])
+    setFoodOwner('https://new.example.com', 'u', true)
+    expect(keptNames()).toMatchObject([{ names: ['biscuits'] }])
+    expect(localStorage.getItem(CALLED_KEY)).toContain('new.example.com')
+  })
+
+  it('a new name that has reached the server stays, also when the list can’t be read after it', async () => {
+    keepNames([called(COOKIES, 'biscuits')])
+    kept = [called(COOKIES, 'biscuits')]
+    let reads = 0
+    s = serve({
+      'food.foodNames.list': () => {
+        if (++reads > 1) throw new Refuse(503)
+        return { items: kept }
+      }
+    })
+    nameFood(COOKIES.id, ['galletas'], ['biscuits'])
+    await screen.until(() => expect(s.sent('food.foodNames.set')).toHaveLength(1))
+    await flushNames()
+    expect(namesNow().get(COOKIES.id)?.names).toEqual(['galletas'])
+  })
+})
+
+it('recipes and the pantry show it, and the recipe is saved with nothing of it', async () => {
+  kept = [called(COOKIES, 'biscuits')]
+  const recipe = aRecipe(9, 'Cheesecake', [[COOKIES, 200]])
+  s = serve({
+    'food.recipes.get': () => ({ recipe }),
+    'food.recipes.update': () => ({ recipe }),
+    'food.pantry.list': () => ({
+      items: [{ id: 'p1', barcode: null, addedAt: '2026-12-01T09:00:00.000Z', usedUpAt: null, food: COOKIES }]
+    })
+  })
+  await open('/food/recipes/' + recipe.id)
+  await screen.until(() => expect(screen.page()).toContain('biscuitsNutty cookies · Exemple'))
+  await screen.type('Name', 'Cheesecake 2')
+  await screen.tap('Save')
+  await screen.until(() => expect(s.sent('food.recipes.update')).toHaveLength(1))
+  expect(JSON.stringify(s.sent('food.recipes.update'))).not.toContain('biscuits')
 })
 
 describe('the search', () => {
