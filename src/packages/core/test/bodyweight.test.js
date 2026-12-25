@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readingsOf } from '../weigh-ins.ts'
-import { weeklyWeights, weighInAt, logWeighIn } from '../bodyweight.ts'
+import { weeklyWeights, weighInAt, logWeighIn, towardsTarget, weightMoved } from '../bodyweight.ts'
 
 // Discord 'Weight': every weigh-in, week by week, with the week's mean.
 describe('weeklyWeights', () => {
@@ -98,5 +98,20 @@ describe('logWeighIn', () => {
       expect(logWeighIn(S, w, at('2026-10-15T07:00:00')), String(w)).toBe(false)
       expect(S.bodyweight).toEqual([{ d: '2026-10-15', w: 82 }])
     }
+  })
+})
+
+describe('a change of the weight', () => {
+  it('is the difference of the two numbers as shown', () => {
+    expect(weightMoved(74.6, 75)).toBe(-0.4)
+    expect(weightMoved(85.4, 85.25)).toBe(0.1) // 85.4 and 85.3
+    expect(weightMoved(80.04, 80)).toBe(0)
+  })
+  it('goes towards the target or away from it', () => {
+    expect(towardsTarget(-0.4, 74.6, 70)).toBe(true)
+    expect(towardsTarget(0.4, 74.6, 70)).toBe(false)
+    expect(towardsTarget(0.4, 74.6, 80)).toBe(true)
+    expect(towardsTarget(0.4, 74.6, null)).toBe(null)
+    expect(towardsTarget(0, 74.6, 70)).toBe(null)
   })
 })

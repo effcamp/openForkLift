@@ -1,7 +1,7 @@
 // Weigh-ins read back week by week (Discord 'Weight'). From one morning to the next, body weight
 // moves with water, salt and the last meal by more than it moves in a month, so the number worth
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
-import { weekKey } from './format.ts'
+import { shownNum, weekKey } from './format.ts'
 import { addWeighIn, readingsOf, readingAt, timeOf, type WeighInState } from './weigh-ins.ts'
 import { DAY_MS, dayOf, isDay, isInstant } from './time.ts'
 
@@ -14,6 +14,19 @@ export interface BwEntry {
 }
 const listOf = <T>(v: readonly T[] | null | undefined): readonly T[] => (isList(v) ? v : [])
 const isList = <T>(v: readonly T[] | null | undefined): v is readonly T[] => Array.isArray(v)
+
+/** What a weight moved, as the difference of the two numbers shown, so it never contradicts them. */
+export const weightMoved = (now: number, before: number): number => shownNum(shownNum(now) - shownNum(before))
+
+/** Whether a change of the weight, now at `w`, goes towards the target. Null without a target or a change. */
+export function towardsTarget(
+  delta: number | null | undefined,
+  w: number | null,
+  target: number | null | undefined
+): boolean | null {
+  if (!delta || !target) return null
+  return delta > 0 === target > (w ?? 0)
+}
 
 /** One week of weighInsByWeek. */
 export interface WeightWeek<E extends BwEntry = BwEntry> {

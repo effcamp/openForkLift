@@ -26,6 +26,7 @@ import {
   type Reading,
   type Seen,
   type StoredReading,
+  type WeighInDay,
   type WeighInState
 } from './weigh-ins.ts'
 
@@ -400,6 +401,20 @@ export interface BodyDay {
   values: BodyValues
   ours: { [K in BodyKind]?: boolean }
 }
+interface Said {
+  v: number
+  ours: boolean
+}
+/** The one of a day's values, in their order, that the profile's daily value picks. */
+function pickOf(log: WeighInLog): (had: readonly Said[]) => Said | undefined {
+  const mode = dailyModeOf(log)
+  return had => {
+    const first = had[0]
+    if (mode !== 'avg' || !first) return mode === 'last' ? had.at(-1) : first
+    const same = had.filter(x => x.ours === first.ours)
+    return { v: Math.round((same.reduce((sum, x) => sum + x.v, 0) / same.length) * 100) / 100, ours: first.ours }
+  }
+}
 /**
  * What a scale said of the body besides the weight, by day, oldest first. Of several on a day, the one that the profile's
  * daily value picks: the first, the last or the average (of those from the first
@@ -414,21 +429,15 @@ export function bodyDaysOf(log: WeighInLog): BodyDay[] {
   for (const r of allReadings(log.bodyweight))
     if (r.body && isDay(r.d)) all.push({ d: r.d, t: r.seen?.t ?? r.t ?? 0, values: r.body, ours: true })
   all.sort((a, b) => a.t - b.t)
-  const mode = dailyModeOf(log)
-  const days = new Map<ISODate, Map<BodyKind, { v: number; ours: boolean }[]>>()
+  const pick = pickOf(log)
+  const days = new Map<ISODate, Map<BodyKind, Said[]>>()
   for (const { d, values, ours } of all) {
-    const day = days.get(d) ?? new Map<BodyKind, { v: number; ours: boolean }[]>()
+    const day = days.get(d) ?? new Map<BodyKind, Said[]>()
     days.set(d, day)
     for (const k of BODY_KINDS) {
       const v = bodyValue(k, values[k])
       if (v !== null) day.set(k, [...(day.get(k) ?? []), { v, ours }])
     }
-  }
-  const pick = (had: readonly { v: number; ours: boolean }[]) => {
-    const first = had[0]
-    if (mode !== 'avg' || !first) return mode === 'last' ? had.at(-1) : first
-    const same = had.filter(x => x.ours === first.ours)
-    return { v: Math.round((same.reduce((sum, x) => sum + x.v, 0) / same.length) * 100) / 100, ours: first.ours }
   }
   return [...days]
     .map(([d, kinds]) => {
@@ -442,6 +451,53 @@ export function bodyDaysOf(log: WeighInLog): BodyDay[] {
       return out
     })
     .sort((a, b) => (a.d < b.d ? -1 : 1))
+}
+
+/**
+ * The day a weigh-in of our scale is kept under, wherever it went: onto a reading from before midnight, or moved by hand. Not
+ * worked out from its moment, which is another day in another time zone; only for one that is not in the log.
+ */
+export function dayOfWeighIn(log: WeighInLog, w: Seen): ISODate {
+  const all = allReadings(log.bodyweight).filter(r => isDay(r.d))
+  const own = all.find(r => r.id === idOf('scale', w.t) || r.seen?.t === w.t)
+  if (own) return own.d
+  // On one that a scale gave before, a moment earlier.
+  const near = all.flatMap(r => {
+    const seen = measured(r, log.unit)
+    return seen && sameWeighIn(seen, w) ? [{ d: r.d, off: Math.abs(seen.t - w.t) }] : []
+  })
+  return near.sort((a, b) => a.off - b.off)[0]?.d ?? dayOf(w.t)
+}
+
+/** What a weigh-in is held against: a day with a weight, as the app takes it. */
+export interface DayBefore {
+  d: ISODate
+  /** In the profile's unit. */
+  w: number
+  /** What a scale of ours or openScale's history said that day. Not what came through the health hub: another formula. */
+  values: BodyValues
+  /** The body water in %, as a scale says it. */
+  waterPct?: number
+}
+/** The last day before `d` that has a weight; null when there is none. */
+export function dayBefore(log: WeighInLog, d: ISODate): DayBefore | null {
+  let day: WeighInDay | null = null
+  for (const b of log.bodyweight ?? [])
+    if (b && isDay(b.d) && b.d < d && Number(b.w) > 0 && (!day || b.d > day.d)) day = b
+  if (!day) return null
+  const on = day.d
+  const bodyComp = Object.fromEntries(Object.entries(log.bodyComp ?? {}).filter(([, v]) => v?.d === on))
+  const said = bodyDaysOf({ ...log, bodyweight: [day], bodyComp })[0]
+  const values = Object.fromEntries(Object.entries(said?.values ?? {}).filter(([k]) => said?.ours[k as BodyKind]))
+  const out: DayBefore = { d: on, w: Number(day.w), values }
+  if (values.water === undefined) return out
+  // Each against the weight it was measured with, which need not be the one that counts for the day.
+  const shares = allReadings([day])
+    .map(r => ({ t: r.seen?.t ?? r.t ?? 0, water: bodyValue('water', r.body?.water), kg: measured(r, log.unit)?.kg }))
+    .sort((a, b) => a.t - b.t)
+    .flatMap(x => (x.water !== null && x.kg ? [{ v: (x.water / x.kg) * 100, ours: true }] : []))
+  const share = pickOf(log)(shares)
+  return share ? { ...out, waterPct: share.v } : out
 }
 
 /** What a scale said with one weigh-in. `hub`: which of it came through the health hub. */
