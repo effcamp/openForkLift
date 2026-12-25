@@ -72,6 +72,10 @@ describe('finding a food by a name of one’s own', () => {
     expect(await search('secret stash', ben)).toEqual([])
     expect(await line('secret stash', ben)).toEqual([undefined, null])
     expect(await ask('foodNames.list', {}, ben)).toEqual({ items: [] })
+    // what they log of it is by its real name, for both
+    const eaten = { date: clientToday(null), mealSlot: 'lunch', foodId: ids.can, amount: 100, unit: 'g' }
+    for (const who of [ann, ben]) expect((await ask('diary.add', eaten, who)).entry.name).toBe('Pois chiches')
+    expect(JSON.stringify(await ask('diary.day', { date: clientToday(null) }, ben))).not.toContain('Chickpeas')
     expect(JSON.stringify([await ask('foods.get', { id: ids.can }, ben), await ask('foods.details', { id: ids.can }, ben), await exportedJson(ben)])).not.toContain('secret stash')
     // and theirs for the same food are their own
     await call('can', ['ben’s'], ben)

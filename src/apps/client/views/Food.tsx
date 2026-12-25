@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { useFoodNames, useShownNames } from '../store/useFoodNames.ts'
 import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs, type FoodDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
@@ -122,7 +123,10 @@ function Totals({
 
 /** The foods of a meal, or the drinks. */
 function Entries({ list, meals }: { list: DiaryEntry[]; meals: { id: string; name: string }[] }) {
-  const names = listNames(list.map(e => ({ name: e.name, brand: e.brand, source: e.snapshot.source })))
+  const names = listNames(
+    list.map(e => ({ id: e.foodId, name: e.name, brand: e.brand, source: e.snapshot.source })),
+    useShownNames()
+  )
   return list.map((e, i) => <EntryRow key={e.id} e={e} shown={names[i]} meals={meals} />)
 }
 
@@ -143,7 +147,7 @@ function EntryRow({
   // a food still waiting has no amounts from the server to change: it can only be taken back
   const takeBack = () =>
     confirmSheet({
-      title: t('Do not send “{0}”?', e.name),
+      title: t('Do not send “{0}”?', shown?.text ?? e.name),
       message: t('It has not reached the server yet.'),
       confirmText: t('Delete'),
       danger: true,
@@ -208,7 +212,9 @@ function EntryRow({
         <span className="lrow-s">
           {waiting
             ? t('Waiting to send')
-            : [e.brand, amountLabel(b, e.amount, e.unit, fmtNum)].filter(Boolean).join(' · ')}
+            : [shown?.alike && shown.real, e.brand, amountLabel(b, e.amount, e.unit, fmtNum)]
+                .filter(Boolean)
+                .join(' · ')}
         </span>
       </span>
       <span className="lrow-v">{kcal == null || waiting ? '–' : energyNum(kcal)}</span>
@@ -224,6 +230,7 @@ function Waiting() {
   const n = useFood(s => s.outbox.filter(x => !(x.op === 'add' && x.gone)).length)
   const refused = useFood(s => s.refused)
   const meals = useFoodUser()?.settings.mealSlots
+  const names = useShownNames()
   if (!n && !refused.length) return null
   return (
     <>
@@ -237,7 +244,7 @@ function Waiting() {
           <div>{t('The server did not take these. Log them again another way if you still want them.')}</div>
           <ul className="food-refused">
             {refused.map(x => (
-              <li key={x.key}>{refusedText(x, meals)}</li>
+              <li key={x.key}>{refusedText(x, names, meals)}</li>
             ))}
           </ul>
           <div style={{ height: 10 }} />
@@ -290,6 +297,7 @@ function Meals({
     open: folded === tapped.includes(id),
     toggle: () => setTapped(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]))
   })
+  const names = useShownNames()
   const again = date === todayISO() ? t('Same as yesterday') : t('Same as the day before')
   return (
     <div className="food-meals">
@@ -319,7 +327,7 @@ function Meals({
                 </span>
                 <span className="lrow-m">
                   <span className="lrow-t">{again}</span>
-                  <span className="lrow-s">{shortNames(was.entries)}</span>
+                  <span className="lrow-s">{shortNames(was.entries, names)}</span>
                 </span>
                 <span className="lrow-v muted">{wasKcal == null ? '' : energyNum(wasKcal)}</span>
               </button>
@@ -488,6 +496,7 @@ export default function Food() {
   const before = useDiaryDay(prev)
   // the meal plan: saved meals set to this weekday, each in its meal until eaten, skipped or the day is over
   useFoodPrefs()
+  useFoodNames() // asked here, in one go with the day
   const onPlan = plannedOn(useFoodUser()?.settings.mealPlan, date, today)
   const savedMeals = useSavedMeals(onPlan.length > 0).data
   const planned = plannedFor(onPlan, savedMeals, read ? day : null)

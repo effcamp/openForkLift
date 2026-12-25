@@ -19,6 +19,7 @@ import Modals from '../../components/Modals.tsx'
 import Toast from '../../components/Toast.tsx'
 import { bindUI } from '../../components/ui.tsx'
 import { _forgetDays } from '../../lib/food-days.ts'
+import { _forgetNames } from '../../lib/food-names.ts'
 import { queryClient } from '../../lib/query.ts'
 import { useFood } from '../../store/useFood.ts'
 import { useDetailsWaiting } from '../../store/useFoodDetails.ts'
@@ -150,6 +151,7 @@ export function foodScreen() {
     queryClient.clear()
     localStorage.clear()
     _forgetDays()
+    _forgetNames()
     useFood.setState({ outbox: [], refused: [] })
     usePantryWaiting.setState({ waiting: [] })
     useWeightsWaiting.setState({ waiting: [] })

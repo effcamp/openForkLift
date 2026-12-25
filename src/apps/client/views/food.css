@@ -163,6 +163,7 @@ h2.lrow-m{margin:0;font:inherit}
 .food-ing{align-items:flex-start}
 .food-ing-amt{display:flex;align-items:center;gap:8px;margin-top:8px}
 .food-miss,.lrow-s.food-miss{color:var(--orange-ink)}
+.food-entry .lrow-s{text-wrap:pretty}   /* a real name, a brand and a portion: no lone "g" on the second line */
 .food-import{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
 .food-recipe-sum{margin-top:14px}
 /* the unit stays beside the amount: a long portion name is cut short, it never drops under it (#290) */

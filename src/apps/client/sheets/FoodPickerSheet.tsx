@@ -5,7 +5,7 @@
 // words of a recipe line that found no food, it searches them, so a tap or two places it.
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useFoodNames } from '../store/useFoodNames.ts'
+import { useFoodNames, useShownNames } from '../store/useFoodNames.ts'
 import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { usePantry } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
@@ -53,7 +53,7 @@ const VIEW_NAME: Record<View, () => string> = {
 }
 
 function FoodRows({ items, pick }: { items: Food[]; pick: (f: Food) => void }) {
-  const names = listNames(items)
+  const names = listNames(items, useShownNames())
   const { weights } = useFoodWeights()
   return (
     <div className="sect-b food-picker-list">
@@ -66,7 +66,14 @@ function FoodRows({ items, pick }: { items: Food[]; pick: (f: Food) => void }) {
             <span className="lrow-m">
               <span className={'lrow-t' + (names[i]?.fold ? ' food-name' : '')}>{names[i]?.text ?? f.name}</span>
               <span className="lrow-s">
-                {[calledText(f), f.brand, amountLabel(b, s.amount, s.unit, fmtNum)].filter(Boolean).join(' · ')}
+                {[
+                  calledText(f, names[i]?.text ?? f.name),
+                  names[i]?.real,
+                  f.brand,
+                  amountLabel(b, s.amount, s.unit, fmtNum)
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </span>
             <span className="lrow-v">{typeof kcal === 'number' ? energyNum(kcal) : '–'}</span>
@@ -143,7 +150,7 @@ function Found({ q, pick, pantry }: { q: string; pick: (f: Food) => void; pantry
   // an ingredient is not one of the person's searches: not kept among them
   const found = useFoodPages({ q: query, pageSize: 15 }, { enabled })
   // what is at home comes first, and once
-  const { names } = useFoodNames()
+  const names = useShownNames()
   const atHome = inPantryLike(usePantry(pantry).home, pantry ? q : '', names)
   if (!enabled) return null
   const others = withNamed(found.items, names, q)?.filter(f => !atHome.some(x => x.id === f.id))
@@ -222,6 +229,7 @@ function Picker({
   more: PickMore
   close: () => void
 }) {
+  useFoodNames() // every part shows foods by them
   const [q, setQ] = useState(initial)
   const [view, setView] = useState<View>('recent')
   const words = q.trim()

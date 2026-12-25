@@ -2,6 +2,7 @@
 // and say it is used up. Each says so with Undo and asks nothing.
 import { t } from '@forklift/core/i18n'
 import { shortName } from '../lib/food-name.ts'
+import { namesNow } from '../store/useFoodNames.ts'
 import { pantry, pantryHas, pantryPlace, usePantry } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
 import { Button } from './ui.tsx'
@@ -19,13 +20,14 @@ function change(run: Promise<unknown>, said: string, back: () => Promise<unknown
 export function putInPantry(food: Food): void {
   const was = pantryPlace({ food })
   // a barcode nobody knew becomes this food: that is news
-  if (was === 'home' && pantryHas(food)) return ui().toast(t('Already in your pantry: {0}', shortName(food)))
-  change(pantry.put({ food }), t('Put away {0}', shortName(food)), () =>
+  if (was === 'home' && pantryHas(food))
+    return ui().toast(t('Already in your pantry: {0}', shortName(food, namesNow())))
+  change(pantry.put({ food }), t('Put away {0}', shortName(food, namesNow())), () =>
     was === 'usedUp' ? pantry.usedUp({ food }) : pantry.forget({ food })
   )
 }
 export function markUsedUp(food: Food): void {
-  change(pantry.usedUp({ food }), t('Used up {0}', shortName(food)), () => pantry.put({ food }))
+  change(pantry.usedUp({ food }), t('Used up {0}', shortName(food, namesNow())), () => pantry.put({ food }))
 }
 /** Off the list for good, with what is used up too. */
 export function removeFromPantry(food: Food): void {

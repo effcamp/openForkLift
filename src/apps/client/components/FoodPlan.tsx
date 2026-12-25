@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { basisNow } from '../store/useFoodWeights.ts'
 import { diary, patchSettings } from '../store/useFood.ts'
 import { useStore } from '../store/useStore.ts'
@@ -18,6 +19,7 @@ import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { ON_TARGET_KCAL, PROTEIN_GAP, candidatesOf, remaining, weekSoFar, whatFits } from '../lib/food-fits.ts'
 import { skipOn, toggleDay } from '../lib/food-plan.ts'
 import { shortNames } from '../lib/food-copy.ts'
+import { shownName } from '../lib/food-names.ts'
 import { loggedText, shortName } from '../lib/food-name.ts'
 import { energyNum, energyText } from '../lib/food-labels.ts'
 import { foodUser } from '../lib/food-queries.ts'
@@ -43,6 +45,7 @@ export function WhatFits({
   targets: DayTargets | null
   meals: { id: string; name: string }[]
 }) {
+  const names = useShownNames()
   const recent = useQuery(trpc.food.foods.recent.queryOptions(undefined, { select: r => r.items })).data
   // read again after each log: the list's last portions and what is left both change
   useEffect(() => {
@@ -57,7 +60,7 @@ export function WhatFits({
     try {
       const e = await diary.logLast(f, date, mealFor(meals, null, date, mealClock()))
       if (e)
-        toast(loggedText(shortName(f)), {
+        toast(loggedText(shortName(f, names)), {
           action: t('Undo'),
           onAction: () => {
             diary.remove(e).catch(err => toast(errText(err)))
@@ -94,6 +97,7 @@ export function WhatFits({
       <div className="sect-b">
         {picks.map(p => {
           const f = p.food.food
+          const name = shownName(names, f.id, f.name)
           const portion = f.last ? amountLabel(basisOf(f), f.last.amount, f.last.unit, fmtNum) : ''
           const sub = [
             portion,
@@ -108,13 +112,13 @@ export function WhatFits({
               type="button"
               className="lrow tap food-entry food-offer"
               onClick={() => void log(f)}
-              aria-label={t('Log {0} again, {1}', f.name, portion)}
+              aria-label={t('Log {0} again, {1}', name, portion)}
             >
               <span className="food-offer-i" aria-hidden="true">
                 <Icon name="plus" />
               </span>
               <span className="lrow-m">
-                <span className="lrow-t">{f.name}</span>
+                <span className="lrow-t">{name}</span>
                 <span className="lrow-s">{sub}</span>
               </span>
               <span className="lrow-v muted">{p.food.energy !== undefined ? energyNum(p.food.energy) : ''}</span>
@@ -183,6 +187,7 @@ export type PlannedFor = { p: MealPlanItem; meal: SavedMeal }[]
 
 /** A saved meal the plan puts here: tap it when it is eaten, and it is logged; × skips it on this day only. */
 export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal; date: string }) {
+  const names = useShownNames()
   const [busy, setBusy] = useState(false)
   const kcal = meal.totals.totals.energy
   const log = async () => {
@@ -236,7 +241,7 @@ export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal
         <span className="lrow-m">
           <span className="lrow-t">{meal.name}</span>
           <span className="lrow-s">
-            {t('Planned')} · {shortNames(meal.items)}
+            {t('Planned')} · {shortNames(meal.items, names)}
           </span>
         </span>
         <span className="lrow-v muted">{typeof kcal === 'number' ? energyNum(kcal) : ''}</span>

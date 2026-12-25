@@ -3,9 +3,11 @@
 // quick entry has no food of its own to add, so it shows but cannot be picked.
 import { useState } from 'react'
 import { useDiaryDay } from '../store/useFood.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
+import { shownName } from '../lib/food-names.ts'
 import { energyNum, foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { dayTitle } from '../components/FoodDayBar.tsx'
 import Icon from '../components/Icon.tsx'
@@ -17,6 +19,7 @@ const canAdd = (e: DiaryEntry) => !!e.foodId
 
 function EntryRow({ e, on, flip }: { e: DiaryEntry; on: boolean; flip: () => void }) {
   const ok = canAdd(e)
+  const name = shownName(useShownNames(), e.foodId, e.name)
   const kcal = e.nutrients.energy
   const sub = ok
     ? [e.brand, amountLabel(basisOf(e.snapshot), e.amount, e.unit, fmtNum)].filter(Boolean).join(' · ')
@@ -26,12 +29,12 @@ function EntryRow({ e, on, flip }: { e: DiaryEntry; on: boolean; flip: () => voi
   return (
     <li className={'lrow food-describe-row' + (ok ? '' : ' food-pick-off')}>
       {ok ? (
-        <Check checked={on} onChange={flip} label={e.name} />
+        <Check checked={on} onChange={flip} label={name} />
       ) : (
         <span className="chk food-pick-none" aria-hidden="true" />
       )}
       <span className="lrow-m">
-        <span className="lrow-t">{e.name}</span>
+        <span className="lrow-t">{name}</span>
         <span className="lrow-s">{sub}</span>
       </span>
       <span className="lrow-v">{typeof kcal === 'number' ? energyNum(kcal) : '–'}</span>

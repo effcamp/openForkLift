@@ -29,6 +29,7 @@ import {
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import { draftFor, editorPath, forgetDraft, leaveRecipe, type RecipeDraft } from '../lib/recipe-draft.ts'
 import { measuredBy } from '../lib/food-weights.ts'
+import { useFoodNames } from '../store/useFoodNames.ts'
 import { useFoodWeights } from '../store/useFoodWeights.ts'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useSave } from '../lib/use-save.ts'
@@ -363,6 +364,7 @@ export default function RecipeEditor({
   save: (body: RecipeBody, recipe: boolean, replace?: DiaryEntry[]) => Promise<void>
   onDelete?: () => void
 }) {
+  useFoodNames() // its lines and the picker show foods by them
   const { path, draft, leave } = useDraft()
   const first = firstOf(draft, start, meal)
   const [name, setName] = useState(first.name)

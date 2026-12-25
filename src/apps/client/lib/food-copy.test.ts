@@ -79,10 +79,25 @@ describe('mealBefore', () => {
 describe('shortNames', () => {
   it('keeps the first words of the first names and counts the rest', () => {
     expect(
-      shortNames([{ name: 'Eggs, Grade A, Large' }, { name: 'Bananas, raw' }, { name: 'Skyr' }, { name: 'Oats' }])
+      shortNames(
+        [{ name: 'Eggs, Grade A, Large' }, { name: 'Bananas, raw' }, { name: 'Skyr' }, { name: 'Oats' }],
+        new Map()
+      )
     ).toBe('Eggs, Bananas +2')
-    expect(shortNames([{ name: 'Skyr' }])).toBe('Skyr')
-    expect(shortNames([])).toBe('')
+    expect(shortNames([{ name: 'Skyr' }], new Map())).toBe('Skyr')
+    expect(shortNames([], new Map())).toBe('')
+  })
+  it('says what this person calls a food', () => {
+    const own = new Map([['f1', { names: ['huevos'], name: 'Eggs, Grade A, Large', brand: null }]])
+    expect(
+      shortNames(
+        [
+          { name: 'Eggs, Grade A, Large', foodId: 'f1' },
+          { name: 'Skyr', foodId: 'f2' }
+        ],
+        own
+      )
+    ).toBe('huevos, Skyr')
   })
 })
 

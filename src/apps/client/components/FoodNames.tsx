@@ -1,5 +1,5 @@
 // "You call it": one field on a food's page for the names this person knows it by ("chickpeas" for a can that
-// only says "pois chiches"). The food keeps its real name; a search finds it by these too, for them alone.
+// only says "pois chiches"). The first is shown in place of the real name, for them alone; a search finds it by all.
 import { useState, type ChangeEvent } from 'react'
 import { t } from '@forklift/core/i18n'
 import { alsoCalled, namesTyped, savedNames } from '../lib/food-names.ts'
@@ -49,7 +49,9 @@ export function FoodNamesField({ foodId }: { foodId: string }) {
         }}
       />
       <p id="fnames-help" className="muted small fnames-help">
-        {t('Your own names, with commas between. You find it by them too, and only you see them.')}
+        {t(
+          'Your own names, with commas between. The first is the one shown, the others only help to find it. Only you see them.'
+        )}
       </p>
       {same.map(o => (
         <p key={o.name + o.called} className="muted small fnames-help">

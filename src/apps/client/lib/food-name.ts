@@ -2,17 +2,22 @@
 // fryers, breast, skinless, boneless, meat only, cooked, grilled". Only for display: what is stored,
 // searched, exported and written on the food's own sheet is the full name.
 //
+// What this person calls a food themselves (lib/food-names.ts) goes before all of that, as they wrote it.
+//
 // The rule: leave out what goes without saying (skinless, boneless, trimmed), keep what does not ("with
 // skin"), and never lose whether it is raw or how it was cooked. Two foods of one list that would read
 // the same get back what tells them apart.
 
 import { t } from '@forklift/core/i18n'
+import { ownName, realName, type Names } from './food-names.ts'
 
 export interface Named {
   name: string
   brand?: string | null
   source: string
 }
+/** One with its food's id, by which this person's own name for it is found. */
+export type NamedFood = Named & { id?: string | null | undefined }
 
 /** What fits on two lines at 360 px. In a longer name the middle gives way to "…". */
 const TWO_LINES = 46
@@ -166,7 +171,9 @@ function said(
 const isCatalogue = (f: Named) => !f.brand && (f.source === 'usda' || f.source === 'cnf')
 
 /** One food by itself, for a message. */
-export function shortName(f: Named): string {
+export const shortName = (f: NamedFood, names: Names): string => ownName(names, f.id) ?? inShort(f)
+
+function inShort(f: Named): string {
   if (!isCatalogue(f)) return f.name
   const parts = partsOf(f.name)
   return said(parts, spare(parts))
@@ -197,6 +204,10 @@ export interface Shown {
   text: string
   /** a given name past two lines may be cut off there: none of the list starts like it */
   fold: boolean
+  /** the food's real name, where `text` is this person's own for it */
+  real?: string
+  /** another food of the list is shown by the same name of one's own: only `real` tells them apart */
+  alike?: boolean
 }
 
 /** A given name is cut off at two lines, about this many letters, unless another one starts the same. */
@@ -209,22 +220,30 @@ const look = (name: string) =>
     .replaceAll(/[ ,…]+/g, ' ')
     .trim()
 
-/** The names of one list, in its order: no two different foods of it read the same. */
-export function listNames(list: readonly Named[]): Shown[] {
-  const names = toldApart(list)
+/** The names of one list, in its order: no two different foods of it read the same, unless this person calls both so. */
+export function listNames(list: readonly NamedFood[], own: Names): Shown[] {
+  const real = toldApart(list)
+  const names = list.map((f, i) => ownName(own, f.id) ?? real[i] ?? f.name)
   const starts = names.map(n => n.slice(0, STARTS).toLowerCase())
   return list.map((f, i) => {
     const text = names[i] ?? f.name
-    return { text, fold: !isCatalogue(f) && !names.some((n, k) => n !== text && starts[k] === starts[i]) }
+    const given = !!ownName(own, f.id) || !isCatalogue(f)
+    const fold = given && !names.some((n, k) => n !== text && starts[k] === starts[i])
+    if (!realName(own, f.id, f.name)) return { text, fold }
+    const alike = names.some((n, k) => list[k]?.id !== f.id && look(n) === look(text))
+    return { text, fold, real: real[i] ?? f.name, alike }
   })
 }
 
 /** The same for recipes and saved meals, which all have the name they were given. */
 export const givenNames = (list: readonly { name: string }[]): Shown[] =>
-  listNames(list.map(x => ({ name: x.name, source: 'user' })))
+  listNames(
+    list.map(x => ({ name: x.name, source: 'user' })),
+    new Map()
+  )
 
 function toldApart(list: readonly Named[]): string[] {
-  let names = list.map(shortName)
+  let names = list.map(inShort)
   // what tells them apart, on two lines, else on three, else the full name
   for (const max of [TWO_LINES, THREE_LINES, Infinity]) {
     const by = new Map<string, Set<string>>()

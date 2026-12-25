@@ -285,7 +285,7 @@ function supplementAmount(intakes: ReadonlyArray<{ counts: boolean; nutrients: N
  */
 export async function nutrientReport(db: Db, user: User, from: string, to: string) {
   const entries = await db
-    .select({ date: diaryEntries.date, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
+    .select({ date: diaryEntries.date, foodId: diaryEntries.foodId, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
   const intakes = await db
@@ -295,6 +295,10 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
   const days = new Set(entries.map((e) => e.date)).size
   const { sex, age } = await whoFor(db, user)
   const totalEnergy = entries.reduce((a, e) => a + (e.nutrients.energy ?? 0), 0)
+  // which food a name is: none when several have it, or a supplement does
+  const foodOf = new Map<string, string | null>()
+  for (const { name, foodId } of [...entries, ...intakes.map((i) => ({ name: i.name.name, foodId: null }))])
+    foodOf.set(name, foodOf.has(name) && foodOf.get(name) !== foodId ? null : foodId)
   const items = DRI_CODES.map((code) => {
     const base = referenceFor(code, sex, age)!
     const own = user.settings.nutrientRefs?.[code]
@@ -309,7 +313,7 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     // a supplement that alone covers the reference settles it, whatever the food data says
     let status = driStatus(avg, ref, coverage)
     if (status === 'unknown' && !ref.limit && avgSupp >= ref.value && (ref.ul === null || avg <= ref.ul)) status = 'good'
-    const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, v]) => ({ name, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
+    const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, v]) => ({ name, foodId: foodOf.get(name) ?? null, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
     return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, standard: base.value, own: !!own, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources }
   })
   return { from, to, days, sex, age, items }

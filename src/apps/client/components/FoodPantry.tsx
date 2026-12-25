@@ -9,6 +9,7 @@ import { dayOf } from '@forklift/core/time'
 import { listNames } from '../lib/food-name.ts'
 import type { PantryRow } from '../lib/food-pantry.ts'
 import { barcodePath } from '../lib/food-scan.ts'
+import { useShownNames } from '../store/useFoodNames.ts'
 import { pantry, usePantry } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
 import { foodPickerSheet } from '../sheets/FoodPickerSheet.tsx'
@@ -63,7 +64,10 @@ function UnknownRow({ row, onOpen }: { row: PantryRow; onOpen: () => void }) {
 /** What there was, the last one used up first. Bought again, a tap on its button puts it back. */
 function UsedUp({ rows, into, edit }: { rows: (PantryRow & { food: Food })[]; into: LogInto; edit: EditFood }) {
   const [open, setOpen] = useState(false)
-  const names = listNames(rows.map(r => r.food))
+  const names = listNames(
+    rows.map(r => r.food),
+    useShownNames()
+  )
   return (
     <details className="pantry-used" onToggle={e => setOpen(e.currentTarget.open)}>
       <summary>{t('Used up ({0})', rows.length)}</summary>
@@ -77,7 +81,11 @@ function UsedUp({ rows, into, edit }: { rows: (PantryRow & { food: Food })[]; in
               kind="search"
               into={into}
               note={usedUpAt ? t('Used up {0}', dayText(usedUpAt)) : undefined}
-              act={{ icon: 'jar', label: t('Put {0} back in the pantry', food.name), run: () => putInPantry(food) }}
+              act={{
+                icon: 'jar',
+                label: t('Put {0} back in the pantry', names[i]?.text ?? food.name),
+                run: () => putInPantry(food)
+              }}
               {...editOf(food, edit)}
               actions={{ onForget: () => removeFromPantry(food) }}
             />
@@ -95,7 +103,10 @@ const editOf = (f: Food, edit: EditFood) => (f.source === 'user' ? { edit } : {}
 export default function FoodPantry({ into, tab, edit }: { into: LogInto; tab: boolean; edit: EditFood }) {
   const nav = useNavigate()
   const { unknown, home, used, known, error } = usePantry()
-  const names = listNames(home.map(r => r.food))
+  const names = listNames(
+    home.map(r => r.food),
+    useShownNames()
+  )
   const back = { date: tab ? null : into.date, meal: tab ? null : into.meal, to: 'pantry', tab: tab ? 'foods' : null }
   const go = (to: string) => void nav(to)
   const byName = () =>

@@ -6,8 +6,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { useDiaryDay } from '../store/useFood.ts'
+import { useFoodNames } from '../store/useFoodNames.ts'
 import { t } from '@forklift/core/i18n'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
+import { shownName } from '../lib/food-names.ts'
 import { pctOf, per100kcal } from '../lib/food-numbers.ts'
 import { getFood } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
@@ -31,6 +33,7 @@ export default function FoodSources() {
     error,
     refetch
   } = useQuery(trpc.food.analytics.sources.queryOptions({ nutrient: code, per, date: today }))
+  const { names } = useFoodNames()
   const day = useDiaryDay(today) // the meals to log into
   const name = nutrientLabel(code)
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
@@ -67,7 +70,7 @@ export default function FoodSources() {
                   onClick={() => m.foodId && void open(m.foodId)}
                 >
                   <span className="lrow-m">
-                    <span className="lrow-t">{m.name}</span>
+                    <span className="lrow-t">{shownName(names, m.foodId, m.name)}</span>
                     <span className="lrow-s">{t('Your usual portion, logged {0}×', m.times)}</span>
                   </span>
                   <span className="lrow-v fnum-v">
@@ -107,7 +110,7 @@ export default function FoodSources() {
                       onClick={() => void open(f.id)}
                     >
                       <span className="lrow-m">
-                        <span className="lrow-t">{f.name}</span>
+                        <span className="lrow-t">{shownName(names, f.id, f.name)}</span>
                         <span className="lrow-s">
                           {per === '100kcal'
                             ? t('Per 100 kcal')
