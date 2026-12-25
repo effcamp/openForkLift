@@ -6,6 +6,7 @@ import { RESTING_WEEK, type RestingPoint } from '@forklift/core/heart-zones'
 import { t } from '@forklift/core/i18n'
 import { addDays, noonOf } from '@forklift/core/time'
 import { askHeartAgain, useResting } from '../lib/heart-zones.ts'
+import { heartView, keepHeartView } from '../lib/heart-view.ts'
 import { useToday } from '../lib/today.ts'
 import { rangeOptions } from '../views/stats/common.ts'
 import LineChart, { type ChartPoint } from './LineChart.tsx'
@@ -51,7 +52,7 @@ function Said({ all, shown, today }: { all: RestingPoint[]; shown: RestingPoint[
 export default function RestingCard({ alone = false }: { alone?: boolean }) {
   const today = useToday()
   const { points: all, error, from } = useResting()
-  const [range, setRange] = useState(365)
+  const [range, setRange] = useState(() => heartView().resting)
   const begin = range ? addDays(today, -range) : ''
   const shown = useMemo(() => all?.filter(p => p.day >= begin) ?? [], [all, begin])
   const { days, line } = useMemo(() => {
@@ -89,7 +90,10 @@ export default function RestingCard({ alone = false }: { alone?: boolean }) {
         className="seg-range"
         of={t('Resting heart rate')}
         value={range}
-        onChange={setRange}
+        onChange={days => {
+          keepHeartView({ resting: days })
+          setRange(days)
+        }}
         options={rangeOptions().filter(o => o.value !== 30)}
       />
       {shown.length > 0 && (

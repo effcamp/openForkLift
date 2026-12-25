@@ -28,6 +28,7 @@ import {
   type ShownPeriod
 } from '../lib/heart-zones.ts'
 import type { HeartAbout } from '../lib/heart-kept.ts'
+import { heartView, keepHeartView } from '../lib/heart-view.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { useToday } from '../lib/today.ts'
 import { heartZonesSheet } from '../sheets.tsx'
@@ -172,8 +173,11 @@ function How() {
 /** The last weeks or months, once there are limits to count with. */
 function Counted({ about, zones }: Pick<ReturnType<typeof useHeartZones>, 'zones'> & { about: HeartAbout }) {
   const today = useToday()
-  const [kind, setKind] = useState<PeriodKind>('week')
-  const [asked, setAsked] = useState<string | null>(null)
+  const [{ kind, from: asked }, setView] = useState(heartView)
+  const pick = (picked: { kind?: PeriodKind; from: string | null }) => {
+    keepHeartView(picked)
+    setView(heartView())
+  }
   const { periods, waiting, error, from } = useHeartPeriods(zones.limits, about, kind, COUNT)
   const picked = periods.find(p => p.from === asked) ?? periods.at(-1)
   if (!picked) return null
@@ -183,10 +187,7 @@ function Counted({ about, zones }: Pick<ReturnType<typeof useHeartZones>, 'zones
         className="seg-range"
         of={t('Heart rate zones')}
         value={kind}
-        onChange={k => {
-          setKind(k)
-          setAsked(null)
-        }}
+        onChange={k => pick({ kind: k, from: null })}
         options={[
           { value: 'week', label: t('Weeks') },
           { value: 'month', label: t('Months') }
@@ -199,7 +200,7 @@ function Counted({ about, zones }: Pick<ReturnType<typeof useHeartZones>, 'zones
           {from && error ? ' ' + t('Some of it could not be read.') : null}
         </output>
       )}
-      <Bars periods={periods} kind={kind} picked={picked} onPick={setAsked} />
+      <Bars periods={periods} kind={kind} picked={picked} onPick={d => pick({ from: d })} />
       {!picked.unread && <Days period={picked} today={today} about={about} />}
     </>
   )

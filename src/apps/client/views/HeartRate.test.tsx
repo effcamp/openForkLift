@@ -12,6 +12,7 @@ import type * as Api from '../lib/api.ts'
 import HeartDay from './HeartDay.tsx'
 import HeartRate from './HeartRate.tsx'
 import { HeartZonesCard } from './stats/HeartZonesCard.tsx'
+import { forgetHeartView } from '../lib/heart-view.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { heartZonesSheet } from '../sheets.tsx'
 import { useStore } from '../store/useStore.ts'
@@ -71,6 +72,7 @@ beforeEach(() => {
   answer = server
   asked.length = 0
   queryClient.clear()
+  forgetHeartView()
   useStore.setState({ user: { id: 'u1', name: 'Lifter' } })
 })
 afterEach(() => {
@@ -149,6 +151,28 @@ it('a tap opens another week, and months are the sum of the same days', async ()
   ])
   await press(/^May 2026: Moderate 10 min/)
   expect(parts()[1]).toBe('Other activities15 min | Moderate 10 min · Vigorous 5 min')
+})
+
+it('back from a day the week picked is still there, and from Stats it starts anew', async () => {
+  await show('/stats/heart')
+  await press(/All$/)
+  await press(/^1 Jun to 7 Jun: Moderate 7 min/)
+  await press(/^\w+ [1-7] Jun/)
+  expect(text()).not.toContain('Rest of the day7 min')
+  await press(/^Heart rate$/)
+  expect(parts()[2]).toBe('Rest of the day7 min | Moderate 7 min')
+  expect(host.querySelector('.hz-rest [aria-pressed="true"]')?.textContent).toBe('All')
+  // Months too.
+  await press(/Months$/)
+  await press(/^May 2026: Moderate 10 min/)
+  await press(/^\w+ \d+ May/)
+  await press(/^Heart rate$/)
+  expect(parts()[1]).toBe('Other activities15 min | Moderate 10 min · Vigorous 5 min')
+  act(() => root?.unmount())
+  await show('/stats')
+  await press(/Heart rate zones/)
+  expect(parts()[0]).toBe('Lifting35 min | Moderate 23 min · Vigorous 12 min')
+  expect(text()).toContain('Tue 9 Jun')
 })
 
 it('days the phone has not sent are not days without heart rate', async () => {
