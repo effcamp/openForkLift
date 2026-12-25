@@ -17,6 +17,7 @@ import {
   zoneName,
   zonesText
 } from '../../lib/heart-zones.ts'
+import { forgetHeartView } from '../../lib/heart-view.ts'
 import { useToday } from '../../lib/today.ts'
 import { useHealthFile } from '../../lib/use-health-file.ts'
 import { useHealthUpload } from '../../lib/use-health-upload.ts'
@@ -84,7 +85,12 @@ export function HeartZonesCard() {
         {...head}
         title={t('This week')}
         sub={now.unread && waiting ? t('Adding up…') : measuredIn(now)}
-        open={{ onClick: () => void nav('/stats/heart') }}
+        open={{
+          onClick: () => {
+            forgetHeartView()
+            void nav('/stats/heart')
+          }
+        }}
         action={<Icon name="chevronRight" className="chev" />}
       />
       <div className="hz-parts">
