@@ -890,10 +890,9 @@ function loopFootText({ qv, looped, external }: Loop, editing: boolean) {
   )
 }
 
-/* The weekday routines ride along beside a loop (effectiveRoutineIds, history.ts) and feed the same
-   tally (weekTally, queue.ts), so the days that still add one stay in sight; a day whose only
-   routines are in the loop already adds nothing and is left out. A routine that is in the loop
-   already is the loop's session, the same rule Home follows. */
+/* The weekday routines ride along beside a loop (effectiveRoutineIds, history.ts), so the days that
+   still add one stay in sight; a day whose only routines are in the loop already adds nothing and is
+   left out. A routine that is in the loop already is the loop's session, the same rule Home follows. */
 function BesideTheLoop({
   S,
   seq,

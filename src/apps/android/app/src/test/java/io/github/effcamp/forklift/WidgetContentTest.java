@@ -83,6 +83,11 @@ public class WidgetContentTest {
         assertEquals("1 / 2", WidgetContent.of("week", snap(), TODAY, "").value);
         // last week's snapshot: nothing done this week yet
         assertEquals("0 / 2", WidgetContent.of("week", snap(), "2026-10-20", "").value);
+        // A loop has nothing it is out of: the number alone, with its title.
+        JSONObject loop = snap().put("week", new JSONObject("{\"done\":3,\"planned\":0}"));
+        assertEquals("3", WidgetContent.of("week", loop, TODAY, "").value);
+        assertEquals("This week", WidgetContent.of("week", loop, TODAY, "").title);
+        assertEquals("0", WidgetContent.of("week", loop, "2026-10-20", "").value);
         WidgetContent r = WidgetContent.of("records", snap(), TODAY, "");
         assertEquals("3", r.value);
         assertEquals("Squat · 120 kg", r.caption);
