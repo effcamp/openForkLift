@@ -62,6 +62,15 @@ export function loopWeek(
   return done || planned ? { done, planned } : null
 }
 
+/**
+ * The week's count, for Home's week card and the widgets: the workouts done over what the week has planned (weekTally).
+ * `planned` is 0 with no plan, and always in a loop, which only has what was done this calendar week, as loopWeek says it.
+ */
+export function weekCount(S: Partial<State>, today: string = todayISO()): { done: number; planned: number } {
+  const st = whole(S)
+  return daysOfLoop(st) ? { done: loopWeek(st, today)?.done ?? 0, planned: 0 } : weekTally(st, today)
+}
+
 /** `{ left, of, done }` for the week `today` is in, or null when there is no plan to count down, as in a loop. */
 export function workoutsLeft(
   S: Partial<State> | null | undefined,

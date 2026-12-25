@@ -241,11 +241,22 @@ describe('Home: the week card beside a queue', () => {
     expect(card()).toMatch(/^1 \/ 3 this week · 1 workout total$/)
   })
 
-  it('counts your own day beside it, planned and done, for a coach week and your own loop alike', () => {
-    for (const plan of [{}, loop()]) {
-      setS({ ...plan, week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), doneToday('own')] })
-      mount()
-      expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
-    }
+  it('counts your own day beside it, planned and done', () => {
+    setS({ week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), doneToday('own')] })
+    mount()
+    expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
+  })
+
+  it('says only what is done this week in your own loop, as the line beside Today does (#620)', () => {
+    // One of a round that began last week, which a round's count would still have.
+    const d = daysFromToday(-8), start = new Date(d + 'T12:00:00').getTime()
+    const before = { ...logged('d1'), d, start, end: start + 3600000 }
+    setS(loop({ week: { [new Date().getDay()]: ['own'] }, weekTarget: 4, workouts: [before, doneToday('d2')], queue: queue({ label: '', rotationId: 'r1', since: start - 1, startsOn: d }) }))
+    void mount()
+    expect(card()).toBe('1 this week · 2 workouts total')
+    expect(host.querySelector('.wkleft').textContent).toBe('1 done this week')
+    setS(loop({ workouts: [] }))
+    void mount()
+    expect(card()).toBe('0 this week · 0 workouts total')
   })
 })

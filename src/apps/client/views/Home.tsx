@@ -14,10 +14,10 @@ import Icon from '../components/Icon.tsx'
 import BodyWeightCard from '../components/BodyWeightCard.tsx'
 import CardHead from '../components/CardHead.tsx'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
-import { queueOf, weekTally, pinState } from '@forklift/core/queue'
+import { queueOf, pinState } from '@forklift/core/queue'
 import { nextUp, todaysRoutineIds, type NextUp } from '@forklift/core/next-up'
 import { daysOfLoop } from '@forklift/core/coming-days'
-import { loopWeek, workoutsLeft } from '@forklift/core/week-left'
+import { loopWeek, weekCount, workoutsLeft } from '@forklift/core/week-left'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 import { rotationIds, scheduleModeOf } from '@forklift/core/rotation'
 import { canRestOn, plannedWithoutRest, setDayPlan } from '@forklift/core/rest-day'
@@ -617,8 +617,8 @@ function WeekCard({ S }: { S: State }) {
   const nav = useNavigate()
   const workouts = useWorkouts()
   // The week card's fraction: this calendar week's workouts over the weekdays with a plan, or,
-  // in a coach week, the queue's sessions and your own days together (core/queue.ts weekTally).
-  const { done: doneThisWeek, planned: plannedPerWeek } = weekTally(S, todayISO())
+  // in a coach week, the queue's sessions and your own days together. A loop has only what was done (core/week-left.ts).
+  const { done: doneThisWeek, planned: plannedPerWeek } = weekCount(S, todayISO())
   return (
     <div className="card tap-host week-card">
       <CardHead

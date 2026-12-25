@@ -21,8 +21,8 @@ import { t, tn, dateLocale } from '@forklift/core/i18n'
 import { liveRows } from '@forklift/core/cut-sets'
 import { effectiveRoutineIds, exLine, bestWeightForEntry, sessionVolume, lastBW } from '@forklift/core/history'
 import { deriveSessionName } from './session-merge.ts'
-import { queueOf, weekTally } from '@forklift/core/queue'
-import { workoutsLeft } from '@forklift/core/week-left'
+import { queueOf } from '@forklift/core/queue'
+import { weekCount, workoutsLeft } from '@forklift/core/week-left'
 import { nextUp, todaysRoutineIds } from '@forklift/core/next-up'
 import {
   todayISO,
@@ -297,7 +297,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
   for (let i = 0; i < WIDGET_DAYS; i++) days.push(dayOf(st, shift(today, i), today))
   let week = { done: 0, planned: 0 }
   try {
-    week = weekTally(st, today)
+    week = weekCount(st, today)
   } catch {
     /* the widget shows no fraction then */
   }
@@ -313,6 +313,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
     accent: pair.accent,
     ink: pair.ink,
     days,
+    // `planned` 0, as in a loop (#620): the widget shows the number done alone.
     week: { done: week.done || 0, planned: week.planned || 0 },
     // v1.4.5 (#753): what is left of the week's plan, { left, of }, or null with no plan (a
     // loop has none, #620). The native widgets do not read it yet.

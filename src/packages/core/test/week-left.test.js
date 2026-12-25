@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { loopWeek, workoutsLeft, weekTargetOf } from '../week-left.ts'
+import { loopWeek, weekCount, workoutsLeft, weekTargetOf } from '../week-left.ts'
 import { planDay } from '../day-plans.ts'
 
 // 2026-10-28 is a Wednesday; the week (Monday start) runs 26 Oct to 1 Nov.
@@ -98,5 +98,13 @@ describe('the week of a loop (#620)', () => {
     const coach = base({ queue: { ...queue, startsOn: '2026-10-26', rotationId: undefined }, workouts: [wk('2026-10-26')] })
     expect(loopWeek(coach, TODAY)).toBe(null)
     expect(workoutsLeft(coach, TODAY)).toEqual({ left: 2, of: 3, done: 1 })
+    expect(weekCount(week, TODAY)).toEqual({ done: 1, planned: 2 })
+    expect(weekCount(coach, TODAY)).toEqual({ done: 1, planned: 3 })
+  })
+  test('the week card’s count is what is done, out of nothing', () => {
+    const dayPlan = { '2026-10-31': 'C' }
+    expect(weekCount(loop({ workouts: two, dayPlan, weekTarget: 4 }), TODAY)).toEqual({ done: 2, planned: 0 })
+    expect(weekCount(loop({ dayPlan }), TODAY)).toEqual({ done: 0, planned: 0 })
+    expect(weekCount(loop(), TODAY)).toEqual({ done: 0, planned: 0 })
   })
 })

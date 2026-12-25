@@ -136,6 +136,11 @@ describe('buildWidgetSnapshot: the configurable widget\'s blocks', () => {
       expect(snap.days[1]).toMatchObject({ name: null, next: { name: 'Pull', iso: null, today: false } })
     })
 
+    it('the week is what was done in it, with nothing it is out of (#620)', () => {
+      expect(snapOf({ weekTarget: 4, workouts: [did('r1', '2026-10-09'), did('r3')] })).toMatchObject({ week: { done: 1, planned: 0 }, weekLeft: null })
+      expect(snapOf().week).toEqual({ done: 0, planned: 0 })
+    })
+
     it('a coach week answers the same way', () => {
       const { rotationId: _, ...coach } = queue
       const snap = snapOf({ rotation: null, scheduleMode: 'week', week: {}, queue: coach, workouts: [did('r1')] })
