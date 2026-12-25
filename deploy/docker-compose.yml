@@ -144,7 +144,7 @@ services:
   # the Cloudflare dashboard, and the tunnel's public hostname pointed at http://web:8081 there.
   tunnel:
     profiles: [tunnel]
-    image: cloudflare/cloudflared:2026.12.0
+    image: cloudflare/cloudflared:2026.12.2
     restart: unless-stopped
     logging: *logging
     # Only web is on this network with it: where the tunnel leads is set in the Cloudflare dashboard,
