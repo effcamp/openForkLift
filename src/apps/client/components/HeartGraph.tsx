@@ -44,6 +44,8 @@ const TOP = 10
 /** Under the line: a lane for the marks, and the hours. */
 const LANE = H - 30
 const BOTTOM = LANE - 6
+/** What stays free over the highest of the line and the limits, as a part of the height under it. */
+const HEADROOM = 0.1
 /** The points in rows without a hole: a watch that reads every few minutes is no row of dots. */
 function rowsOf({ at, step, bpm, hole }: Pick<HeartGraphProps, 'at' | 'step' | 'bpm' | 'hole'>): [number, number][][] {
   const apart = at.slice(1).map((v, i) => v - (at[i] ?? 0))
@@ -62,11 +64,11 @@ function rowsOf({ at, step, bpm, hole }: Pick<HeartGraphProps, 'at' | 'step' | '
 function placeOf({ start, end, bpm, limits, low }: Pick<HeartGraphProps, 'start' | 'end' | 'bpm' | 'limits' | 'low'>) {
   // Without spreading a day of readings into Math.min's arguments.
   const least = bpm.reduce((a, b) => Math.min(a, b), low)
-  const most = bpm.reduce((a, b) => Math.max(a, b), limits ? limits[1] : 120)
+  // Peak is always in the picture: a line that ends at the top would not say how far below it that is.
+  const most = bpm.reduce((a, b) => Math.max(a, b), limits ? limits[2] : 120)
   const lo = Math.floor(least / 10) * 10
-  const hi = Math.ceil((most + 2) / 10) * 10
+  const hi = most + (most - lo) * HEADROOM
   return {
-    hi,
     X: (at: number) => LEFT + ((at - start) / (end - start)) * (W - LEFT - RIGHT),
     Y: (v: number) => TOP + ((hi - v) / (hi - lo)) * (BOTTOM - TOP)
   }
@@ -76,7 +78,7 @@ export default function HeartGraph(p: HeartGraphProps) {
   const { start, end, at, step, bpm, hole, limits, low } = p
   const id = useId()
   const [on, setOn] = useState<number | null>(null)
-  const { hi, X, Y } = useMemo(() => placeOf({ start, end, bpm, limits, low }), [start, end, bpm, limits, low])
+  const { X, Y } = useMemo(() => placeOf({ start, end, bpm, limits, low }), [start, end, bpm, limits, low])
   const path = useMemo(
     () =>
       rowsOf({ at, step, bpm, hole })
@@ -88,7 +90,7 @@ export default function HeartGraph(p: HeartGraphProps) {
   )
   // The line takes its colour from its height: hard steps where the zones begin. Averages are counted in whole beats.
   const steps = limits?.map((l, i) => ({ y: (Y(l - 0.5) - TOP) / (BOTTOM - TOP), zone: HEART_ZONES[i] ?? 'peak' }))
-  const levels = limits ? limits.filter(l => l < hi) : [100].filter(l => l < hi)
+  const levels = limits ?? [100]
 
   const read = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
@@ -146,16 +148,16 @@ export default function HeartGraph(p: HeartGraphProps) {
             </g>
           )
         })}
-        {levels.map(l => (
+        {levels.map((l, i) => (
           <g key={l}>
             <line
               x1={LEFT}
               x2={W - RIGHT}
               y1={Y(l)}
               y2={Y(l)}
-              stroke="var(--sep)"
-              strokeWidth="1"
-              strokeDasharray="2 3"
+              {...(HEART_ZONES[i] === 'peak'
+                ? { stroke: 'var(--red)', strokeWidth: 1.5, strokeLinecap: 'round', strokeDasharray: '0 4' }
+                : { stroke: 'var(--sep)', strokeWidth: 1, strokeDasharray: '2 3' })}
             />
             <text x={LEFT - 4} y={Y(l) + 3.5} textAnchor="end">
               {l}

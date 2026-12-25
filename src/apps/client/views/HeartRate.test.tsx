@@ -372,6 +372,10 @@ it('a day has its line, a gap in it, its minutes and what was done', async () =>
   expect(text()).toContain('Push day')
   // Two lines: nothing is drawn through the hour without readings.
   expect(host.querySelector('.hgraph svg > path')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
+  // Peak is in the picture although the day never came near it, and neither it nor the line touches the top.
+  const peak = [...host.querySelectorAll('.hgraph line')].find(l => l.getAttribute('stroke') === 'var(--red)')
+  expect(peak?.parentElement?.textContent).toBe('160')
+  expect(Number(peak?.getAttribute('y1'))).toBeGreaterThan(20)
 })
 
 it('two nights in a day say which is which', async () => {
