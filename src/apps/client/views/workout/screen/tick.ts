@@ -60,7 +60,7 @@ const cheerRecord = (idx: number, i: number) => {
 // effort sheet or the next exercise moves in. WebKit keeps the input focused across the
 // button tap, and a focused input with its keyboard gone is what leaves the tab bar
 // mid-screen on iOS (lib/viewport-guard.ts).
-function dropKeyboard() {
+export function dropKeyboard() {
   if (typeof document === 'undefined') return
   const a = document.activeElement as HTMLElement | null
   if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) a.blur?.()

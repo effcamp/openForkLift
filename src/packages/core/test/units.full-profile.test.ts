@@ -83,7 +83,8 @@ const plan = {
   rpeTarget: 8,
   nextRestSec: 100,
   warmupRestSec: 45,
-  sideRestSec: 10
+  sideRestSec: 10,
+  countInSec: 5
 } satisfies Omit<Every<ExCfg>, 'subCfg'> & ExCfg
 
 const slot = {
@@ -215,6 +216,7 @@ const profile = {
   measureSpots: { thighLeft: { note: '15 cm above the kneecap', _ts: 1 } },
   warmupRestSec: 45,
   nextRestSec: 120,
+  countInSec: 10,
   prefs: { display: { text: 1.1 } },
   cardioBy: { run: 'distance' },
   hints: { swipeSets: true },
@@ -269,7 +271,7 @@ const OWN_UNIT = [
 const NO_WEIGHT = new Set(
   `r reps repsMin repsMax sets setsMax rowReps pyramid pyramidDraft count pct cut rounds dup rir rpe rpeTarget wp
    sec restSec restMin rest min every durationMin short shortMin pyramidRest nextRestSec warmupRestSec
-   sideRestSec compoundRestSec restPauseSec m km speed incline level warmupSets deloadFactor cur at start end t _ts
+   sideRestSec countInSec compoundRestSec restPauseSec m km speed incline level warmupSets deloadFactor cur at start end t _ts
    limits highest ahead nth of pausedAt pausedMs resetAt since cycle bump weekStart accV birthYear heightCm text
    sleep energy fresh calm sleepHours freshAt`.split(/\s+/)
 )

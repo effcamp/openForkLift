@@ -12,6 +12,7 @@ import { circuitOf } from '../../../lib/circuit.ts'
 import { menuSheet } from '../../../sheets.tsx'
 import type { MenuItem } from '../../../sheets/MenuSheet.tsx'
 import { useCircuit } from '../../../store/useCircuit.ts'
+import { dropCountIn } from '../../../store/drop-count-in.ts'
 import { useUI } from '../../../store/useUI.ts'
 import type { Active, Live } from '../types.ts'
 import type { Flow } from './flow.ts'
@@ -48,8 +49,7 @@ function change(flow: Flow, apply: (A: Active, opts: { parked: boolean }) => Mov
   // A clock that ran out and still asks for its last reps writes by index: it ends without them, as at the finish.
   if (useCircuit.getState().ask) useCircuit.getState().finish(0)
   // So does an old timed callback. A running rest goes on: it belongs to its exercise.
-  const counting = !!useUI.getState().countIn
-  useUI.getState().stopCountIn()
+  const countOn = dropCountIn()
   useUI.getState().stopWork()
   update((s: Live) => {
     const A = s.active
@@ -58,8 +58,7 @@ function change(flow: Flow, apply: (A: Active, opts: { parked: boolean }) => Mov
     if (moved && moved.indices[A.cur] !== was) flow.current.reveal = true
   }, true)
   useUI.getState().rebookRest()
-  // Holds that start by themselves go on with who is next now.
-  if (counting) useUI.getState().autoAfterRest()
+  countOn()
   return !!moved
 }
 

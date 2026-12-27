@@ -1641,9 +1641,6 @@
    "typescript(prefer-nullish-coalescing)": 2,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
-  "src/apps/client/views/Workout.auto-holds.test.jsx": {
-   "typescript(no-floating-promises)": 8
-  },
   "src/apps/client/views/Workout.dumbbells.test.jsx": {
    "typescript(no-floating-promises)": 9
   },
@@ -1773,8 +1770,7 @@
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/views/workout/screen/holds.ts": {
-   "typescript(no-non-null-assertion)": 8,
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(no-non-null-assertion)": 6
   },
   "src/apps/client/views/workout/screen/keep-in-routine.ts": {
    "typescript(no-non-null-assertion)": 2

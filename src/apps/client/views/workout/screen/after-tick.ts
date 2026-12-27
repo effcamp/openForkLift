@@ -102,7 +102,7 @@ function switchSides({ A, idx, i, rest }: After): boolean {
 }
 
 // The set's rest, and in a superset the step to its next exercise.
-function restAndStep({ A, idx, i, unit, unitDone, nextUnit, workoutDone, rest }: After) {
+function restAndStep({ A, idx, i, unit, unitDone, nextUnit, workoutDone, rest }: After, mode: string) {
   // Singleton units are ordinary exercises: they rest between sets and after the closing
   // one (also when the next exercise starts with warm-ups, #853), and never enter superset
   // navigation.
@@ -125,6 +125,9 @@ function restAndStep({ A, idx, i, unit, unitDone, nextUnit, workoutDone, rest }:
   if (step.roundDone) startRest(rest, idx, { forSet: i, rest: 'superset' })
   // The rest before this round is over with its first set: it would ring in the middle of it.
   else if (opensRound(A.entries, unit, idx, i)) useUI.getState().stopRest()
+  // Straight on to a hold that starts by itself: with no rest between them, it counts in now. After a
+  // hold it does so from when that one ended (holds.ts afterHold).
+  if (mode !== 'time') useUI.getState().autoAfterHold()
 }
 
 /** After a set is done: only progress beyond this exercise's high-water mark may navigate or change rest.
@@ -157,6 +160,6 @@ export function moveOn(
   if (mode === 'time' && switchSides(after)) return
   // stopRest() first so a rest that belongs after this set replaces the one that was running.
   if (unitDone) useUI.getState().stopRest()
-  restAndStep(after)
+  restAndStep(after, mode)
   onFocusProgress?.({ unitDone })
 }

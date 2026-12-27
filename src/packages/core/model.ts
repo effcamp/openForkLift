@@ -283,6 +283,8 @@ export interface ExCfg {
   sideRestOff?: boolean
   /** A hold that starts by itself, this exercise's own say (lib/auto-holds.ts). */
   autoHold?: boolean
+  /** The countdown before its holds, in seconds, 0 for none; the profile's without one (lib/auto-holds.ts). */
+  countInSec?: number
   /** A pyramid's rest and weight per set (pyramid.ts). */
   pyramidRest?: number[]
   pyramidWeight?: number[]
@@ -501,6 +503,8 @@ export interface State {
   /** Rest after a warm-up set (rest-defaults.ts warmupRestChoice) and before the next exercise, when picked. */
   warmupRestSec?: number
   nextRestSec?: number
+  /** The countdown before a timed set, in seconds, 0 for none (lib/auto-holds.ts countInSecFor). */
+  countInSec?: number
   /** Display preferences (motion, text size) the devices share (lib/device-prefs-sync.ts). */
   prefs?: { display?: unknown; [key: string]: unknown }
   /** Which weigh-in of a day counts: 'first', 'last' or 'avg' (weigh-ins.ts). */

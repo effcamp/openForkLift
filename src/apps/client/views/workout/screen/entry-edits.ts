@@ -28,6 +28,7 @@ import { followSet } from '../../../lib/live-effort.ts'
 import { rerampOpen } from '../reramp.ts'
 import type { Live, LiveEntry } from '../types.ts'
 import { isEditing, liveState, update } from './live.ts'
+import { shiftRowRefs } from './rows.ts'
 
 // An exercise with a unit of its own (#657) is changed in that unit, as it is shown and typed:
 // a weight from its row, a cascade, an added set or warm-up, the watch's numbers.
@@ -114,7 +115,10 @@ export const removeSet = (idx: number) =>
     if (!isEditing()) noteCut(e, was.slice(e.sets.length))
   })
 
-export const addWarmup = (idx: number) =>
+export const addWarmup = (idx: number) => {
+  // It goes above the work sets, which a hold or its count-in may be on.
+  const first = liveState().active.entries[idx]?.sets.findIndex((x: SetRow) => !isWarmupRow(x)) ?? -1
+  if (first >= 0) shiftRowRefs(idx, first, 1)
   mutEntry(idx, (e: LiveEntry) => {
     const m = modeOf({ ...e.target, id: e.id })
     const V = exView(liveState(), e.id)
@@ -126,6 +130,7 @@ export const addWarmup = (idx: number) =>
     const added = at === -1 ? e.sets.length - 1 : at
     e.sets[added] = markWarmupEdited(e.sets[added]!)
   })
+}
 
 /** − and + from a live widget on a plain set: the screen's own setter (cascade, warm-up ramp), in the
  *  exercise's unit; a per-side set is left to lib/live-activity.ts applyAdjust. */

@@ -5,15 +5,15 @@ import { exerciseNameText } from '@forklift/core/format'
 import { modeOf } from '@forklift/core/history'
 import { SWITCH_SIDES_SEC } from '@forklift/core/rest-in-unit'
 import { useEffect } from 'react'
-import { autoHoldsFor, forecastHolds, nextAutoHold } from '../../../lib/auto-holds.ts'
+import { autoHoldsFor, countInSecFor, forecastHolds, holdPlanSec, nextAutoHold } from '../../../lib/auto-holds.ts'
 import { unlock } from '../../../lib/sound.ts'
-import { type RestTimer, useUI } from '../../../store/useUI.ts'
+import { type AutoOwner, type RestTimer, useUI } from '../../../store/useUI.ts'
 import type { FocusProgress, Live, LiveEntry } from '../types.ts'
 import { mutEntry } from './entry-edits.ts'
 import type { Flow } from './flow.ts'
 import { isEditing, liveState, update } from './live.ts'
 import { takeHold, trackHold } from './rows.ts'
-import { tickSet } from './tick.ts'
+import { dropKeyboard, tickSet } from './tick.ts'
 
 /** The row a running hold belongs to. */
 interface Owner {
@@ -34,27 +34,57 @@ interface HoldEnd {
 // finish logs 0:38 of a 0:45 target rather than crediting the full prescription — and then
 // checks the set off through the normal path, so rest, supersets and the finish prompt all
 // behave exactly as they do for a reps set.
-// `startedAt`/`auto`: a hold the chain started by itself when its count-in ended (lib/auto-holds.ts).
-export function startTimed(
-  flow: Flow,
-  idx: number,
-  i: number,
-  onFocusProgress?: FocusProgress,
-  { startedAt = null }: { startedAt?: number | null } = {}
-) {
+// Tapping play counts in first (#630), for as long as Settings or the exercise says
+// (lib/auto-holds.ts countInSecFor); with no countdown the clock starts at once. A second tap while it
+// counts changes nothing, and goes on with a paused one.
+export function startTimed(flow: Flow, idx: number, i: number, onFocusProgress?: FocusProgress) {
   if (isEditing()) return
   const S = liveState()
   const e = S.active.entries[idx]!
   // This tap may be the only one before the hold's countdown beeps (a timed first exercise):
   // get the audio context running while it still counts as a gesture (iOS, #152).
   unlock(S.sound)
+  const countIn = countInSecFor(S, e.target)
+  if (!countIn) return runHold(flow, idx, i, { onFocusProgress })
+  const ui = useUI.getState()
+  const now = ui.countIn
+  if (now?.owner.idx === idx && now.owner.i === i) return ui.resumeCountIn()
+  // The value being typed in the row is in before the count-in looks whether a field has the keyboard.
+  dropKeyboard()
+  ui.abandonWork()
+  ui.stopRest()
+  const plan = holdPlanSec(e.sets[i])
+  ui.startCountIn(
+    { idx, i, id: e.id, plan, countIn, label: exerciseNameText(exOr(e.id)), current: true },
+    { byHand: !autoHoldsFor(S, e.target), start: (owner, at) => startCounted(flow, owner, at, onFocusProgress) }
+  )
+}
+
+// A count-in is over: its hold starts, from when it ended. Only the set it counted in for, while it
+// is still that one and still open.
+function startCounted(flow: Flow, owner: AutoOwner, startedAt: number, onFocusProgress?: FocusProgress) {
+  const en = liveState().active?.entries?.[owner.idx]
+  if (!en?.sets?.[owner.i] || en.id !== owner.id || !timedAt(owner.idx) || !isOpen(en, owner.i)) return
+  if (useUI.getState().work) return
+  runHold(flow, owner.idx, owner.i, { startedAt, onFocusProgress })
+}
+
+/** What a hold is started with: when it began, if that was a while ago (a phone that was locked). */
+interface HoldStart {
+  startedAt?: number
+  onFocusProgress?: FocusProgress | undefined
+}
+
+function runHold(flow: Flow, idx: number, i: number, { startedAt, onFocusProgress }: HoldStart) {
+  const S = liveState()
+  const e = S.active.entries[idx]!
   // How long to hold: the row's own seconds, unless it is carrying a plan from a hold that was
   // displaced before it finished. `sec` on a timed row is both the plan and the log, so writing
   // what a part-held set managed would otherwise become the next hold's target — 3 seconds of a
   // 30 second plank, and every hold after it is 3 seconds. planSec keeps the plan aside until
   // the row is held to the end, ticked, or given a duration you typed yourself, and it never
   // reaches S.workouts (core/finish-workout.ts).
-  const plan = Number((!e.sets[i]!.done && e.sets[i]!.planSec) || e.sets[i]!.sec || 45)
+  const plan = holdPlanSec(e.sets[i])
   const owner = { idx, i }
   // A hold of an exercise whose holds run themselves gets the chain's controls on its bar, also
   // when it was started by hand: after it the chain carries on by itself.
@@ -65,8 +95,8 @@ export function startTimed(
       plan,
       exerciseNameText(exOr(e.id)),
       holdDone(flow, owner, plan, onFocusProgress),
-      { idx, i, id: e.id },
-      { startedAt, auto }
+      { idx, i, id: e.id, countIn: countInSecFor(S, e.target) },
+      { startedAt: startedAt ?? null, auto }
     )
   // After startWork: a hold it displaced has already written its seconds to its own row.
   trackHold(owner)
@@ -146,13 +176,7 @@ export function useHolds(flow: Flow) {
             if (s.active && s.active.entries?.[owner.idx]?.id === owner.id) s.active.cur = owner.idx
           })
         },
-        startHold: (owner: Owner, startedAt: number | null) => {
-          const en = liveState().active?.entries?.[owner.idx]
-          const row = en?.sets?.[owner.i]
-          // Only the set it counted in for, while it is still that one and still open.
-          if (!row || en?.id !== owner.id || !isOpen(en, owner.i) || useUI.getState().work) return
-          startTimed(flow, owner.idx, owner.i, undefined, { startedAt })
-        },
+        startHold: (owner, startedAt) => startCounted(flow, owner, startedAt),
         forecast: (owner: Owner) =>
           forecastHolds(liveState(), owner, { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }),
         stop: () =>

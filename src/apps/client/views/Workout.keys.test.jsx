@@ -170,6 +170,7 @@ describe('workout keys (issue #133)', () => {
     const plank = { id: '1001', target: { mode: 'time', sets: 1, sec: 45 }, sets: [{ sec: 45, w: 0, done: false }] }
     renderWorkout([plank])
     press(' ')
+    act(() => { vi.advanceTimersByTime(3000) })   // it counts in first
     expect(useUI.getState().work).not.toBeNull()
     expect(doneOf(0)).toEqual([false])
     act(() => { vi.advanceTimersByTime(10_000) })
@@ -183,6 +184,7 @@ describe('workout keys (issue #133)', () => {
     // A USB button that bounces, or a double press.
     const plank = { id: '1001', target: { mode: 'time', sets: 1, sec: 45 }, sets: [{ sec: 45, w: 0, done: false }] }
     renderWorkout([plank])
+    act(() => useStore.setState(s => ({ S: { ...s.S, countInSec: 0 } })))
     press(' ')
     act(() => { vi.advanceTimersByTime(200) })
     const second = press(' ')
@@ -194,6 +196,19 @@ describe('workout keys (issue #133)', () => {
     expect(useUI.getState().work).toBeNull()
     expect(doneOf(0)).toEqual([true])
     expect(active().entries[0].sets[0].sec).toBe(2)
+  })
+
+  it('a press while a hold counts in neither starts it early nor counts again, and goes on with a paused one', () => {
+    const plank = { id: '1001', target: { mode: 'time', sets: 1, sec: 45 }, sets: [{ sec: 45, w: 0, done: false }] }
+    renderWorkout([plank])
+    press(' ')
+    act(() => { vi.advanceTimersByTime(1000) })
+    press(' ')
+    expect(useUI.getState().countIn).toMatchObject({ left: 2 })
+    act(() => useUI.getState().pauseAuto())
+    press(' ')
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(useUI.getState().work).toMatchObject({ total: 45 })
   })
 
   it('stops listening when the workout screen goes away', () => {

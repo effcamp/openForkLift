@@ -25,6 +25,7 @@ let container
 function renderWorkout(entries) {
   const S = clone(DEF)
   S.sound = true
+  S.countInSec = 0 // the count-in before it: Workout.count-in.test.jsx
   S.active = { id: 'hold-test', d: '2026-09-23', start: Date.now(), routineId: null, name: 'Hold', bw: null, cur: 0, entries }
   useStore.setState({ S, user: null })
   container = document.createElement('div')

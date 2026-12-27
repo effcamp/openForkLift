@@ -143,7 +143,8 @@ public final class RestAlert {
         lastAlarmBuzz = alarmBuzz;
         lastChannel = channelId;
         lastCues = cues == null ? "" : cues;
-        remember(ctx, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
+        // A hold's alert is no rest's: the next rest from the card would ring with its words.
+        if (countdown) remember(ctx, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
         if (countdown) startCountdown(ctx, at, totalMs, countdownTitle);
         else stopCountdown(ctx);
     }
