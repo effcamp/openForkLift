@@ -84,10 +84,12 @@ export const PROFILE = {
   // The daily check-in (v1.4.5): { [iso]: { sleep, energy, fresh, calm, where, lighter, _ts } }
   // (the app's lib/daily-form.ts), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false. `dailyFormDay` is the day it was put away. `dailyFormOn` is from which day it was on or
-  // off, { [iso]: boolean }: a day without an answer counts as fine only while it was on (#631).
+  // off, { [iso]: boolean }: a day without an answer counts as fine only while it was on (#631). `nightHours` are the hours slept,
+  // { [iso]: 7.1 }, of days that were answered before the watch sent them.
   dayForm: { map: 'day_form', token: 'none' },
   dailyFormDay: { setting: null },
   dailyFormOn: { map: true, token: 'none', kept: 'app' },
+  nightHours: { map: true, token: 'none', kept: 'app' },
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (measurements.ts); each with an id of its own.
   measurements: { list: 'measurement', days: 'items', token: 'measurements' },

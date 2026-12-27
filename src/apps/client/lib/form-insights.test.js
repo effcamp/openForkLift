@@ -82,9 +82,11 @@ describe('the comparisons', () => {
     S.dayForm[day(4)] = { ...S.dayForm[day(4)], sleep: 1, sleepTapped: true }
     S.dayForm[day(6)] = { ...S.dayForm[day(6)], sleep: 1, sleepTapped: false }
     expect(sides(strength(S, { vitals }).sleep)).toEqual([8, 10])
-    // On a device without the watch: the hours kept beside the answers.
+    // On a device without the watch: the hours kept with the days, the ones that came in later first.
     S.workouts.forEach((w, i) => { S.dayForm[w.d] = { energy: 5, fresh: 5, calm: 5, sleepHours: i % 2 ? 6.9 : 7, _ts: 1 } })
     expect(sides(strength(S).sleep)).toEqual([9, 9])
+    S.nightHours = { [day(3)]: 7.5 }
+    expect(sides(strength(S).sleep)).toEqual([8, 10])
   })
   it('puts all that was wrong together when that is more than one thing, a night slept badly too', () => {
     const S = now()
@@ -92,6 +94,12 @@ describe('the comparisons', () => {
     S.workouts.forEach((w, i) => { S.dayForm[w.d] = { energy: i % 4 === 1 ? 1 : 5, fresh: 5, calm: 5, ...(i % 4 === 3 ? { sleep: 1, sleepTapped: true } : {}), _ts: 1 } })
     expect(Object.keys(strength(S))).toEqual(['any'])
     expect(sides(strength(S).any)).toEqual([9, 9])
+  })
+  it('shows what was wrong together when none of the things has enough to be shown', () => {
+    const S = { ...profile(16), dayForm: {} }
+    // From the third workout on: five Tired, four not, and five from before where only the muscles were answered.
+    S.workouts.slice(2).forEach((w, i) => { S.dayForm[w.d] = i < 5 ? { energy: 1, _ts: 1 } : i < 9 ? { energy: 5, _ts: 1 } : { fresh: 5, _ts: 1 } })
+    expect(sides(strength(S).any)).toEqual([5, 9])
   })
   it('stays quiet until there is enough on both sides, and says how far it is', () => {
     expect(formInsights(profile(MIN_GROUP + 2))).toEqual([])

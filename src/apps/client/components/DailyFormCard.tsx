@@ -283,7 +283,7 @@ export default function DailyFormCard({
   )
   const insights = useMemo(
     () => (needPerf ? formInsights(S, { vitals, perf }) : []),
-    [needPerf, perf, S.dayForm, S.dailyFormOn, vitals]
+    [needPerf, perf, S.dayForm, S.dailyFormOn, S.nightHours, vitals]
   )
   /* oxlint-enable react-hooks/exhaustive-deps, react/memo-dependencies */
   const shows = cardShows({ checkins: days.length > 0, anyVital: !!anyVital, on: S.dailyForm === true, offer, compact })

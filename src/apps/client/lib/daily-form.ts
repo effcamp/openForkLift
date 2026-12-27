@@ -16,7 +16,8 @@
 //
 // `energy`, `fresh` and `calm` are written together: 1 for what is wrong (Tired, Sore, Stressed or headache) and 5 for what
 // isn't, so All good is three times 5. Sleep is apart: `sleep` is there only when it was said, 1 (Slept badly) or 5 (Slept
-// well), and wins over the hours that Health Connect measured, which are kept beside it whenever they arrive (sleepHours).
+// well), and wins over the hours that Health Connect measured, which are kept beside it: in
+// `sleepHours`, or in S.nightHours, { [iso]: 7.1 }, when they arrive after the answer.
 // Beside sore muscles: where, if that was said (lib/sore-spots.ts; a place that is not there was not said to be fine), and
 // beside every muscles answer when it was given, for the recovery estimate (lib/recovery-check-in.ts). Each day is a
 // record of its own, so the phone and the laptop each keep the days they answered, and a day answered twice keeps the
@@ -107,9 +108,8 @@ export const saidSleep = (f: Pick<DayForm, 'sleep' | 'sleepTapped'>): number | n
 export const isAnswered = (f: DayForm | null): f is DayForm =>
   !!f && (THINGS.some(k => f[k] != null) || saidSleep(f) != null)
 
-/** Whether All good was said: nothing is wrong. Says nothing of the sleep. */
-export const allGood = (f: FormAnswers): boolean =>
-  THINGS.some(k => f[k] != null) && THINGS.every(k => f[k] == null || sayOf(f[k]) === 'fine')
+/** Whether All good was said: none of the three is wrong. Says nothing of the sleep. */
+export const allGood = (f: FormAnswers): boolean => THINGS.every(k => sayOf(f[k]) === 'fine')
 
 /** The check-in of `iso`, or null. */
 export const formOf = (S: Profile, iso: ISODate) => readForm(isMap(S?.dayForm) ? S.dayForm[iso] : null)
@@ -252,27 +252,36 @@ export function addAnswers(day: DayForm | null, f: DayForm): DayForm {
   }
 }
 
+/** The hours slept that are kept with the day: those that came in after it was answered, else those of the answer. */
+export function keptHours(S: Profile, iso: ISODate): number | null {
+  const late = isMap(S?.nightHours) ? hoursOf(S.nightHours[iso]) : null
+  return late ?? formOf(S, iso)?.sleepHours ?? null
+}
+
 /**
- * The hours of sleep that a read of Health Connect brought, put beside the answers of their days: a watch often sends a night
- * after the check-in was answered. What was said stays. Only what this read changed or a day lacks is written, so two phones
- * that measured differently don't keep correcting each other. Mutates `s`; true when something changed.
+ * Keeps the hours of sleep that a read of Health Connect brought for the days from `from` on that have an answer: a watch often
+ * sends a night after the check-in was answered. In S.nightHours, not in the day itself: nobody tapped anything, and writing the
+ * day again would put this phone's copy over what was answered since on another device. Only what this read changed or a day
+ * lacks is written, so two phones that measured differently don't keep correcting each other. Changes `s`, but nothing in
+ * it in place; true when there was something.
  */
 export function addSleepHours(
   s: Partial<State>,
   before: Partial<VitalsStore> | null | undefined,
   after: VitalsStore,
-  now: Millis = Date.now()
+  from: ISODate
 ): boolean {
-  let changed = false
+  const late: Record<ISODate, number> = {}
   for (const d of Object.keys(after.days)) {
     const hours = sleepHoursOn(after, d)
-    const f = formOf(s, d)
-    if (hours == null || !isAnswered(f) || f.sleepHours === hours) continue
-    if (f.sleepHours != null && sleepHoursOn(before, d) === hours) continue
-    s.dayForm = withForm(s.dayForm, d, { ...f, sleepHours: hours }, now)
-    changed = true
+    if (d < from || hours == null || !isAnswered(formOf(s, d))) continue
+    const kept = keptHours(s, d)
+    if (kept === hours || (kept != null && sleepHoursOn(before, d) === hours)) continue
+    late[d] = hours
   }
-  return changed
+  if (!Object.keys(late).length) return false
+  s.nightHours = { ...s.nightHours, ...late }
+  return true
 }
 
 /* ---------- days without an answer ---------- */

@@ -789,9 +789,8 @@ async function readVitalsDays(r: ReadPass) {
     const before = h.vitals
     const vitals = mergeVitals(before, res || {}, { from, today: dayOf(now) })
     h.vitals = vitals
-    // Last night's hours go beside the check-in's answers, also when it was answered before the watch sent them.
     // It changes nothing in place, so a look needs no copy of the whole log.
-    const fill = (s: State) => addSleepHours(s, before, vitals, now)
+    const fill = (s: State) => addSleepHours(s, before, vitals, from)
     if (fill({ ...r.getState() } as State)) r.applyFn?.(s => void fill(s))
   } catch (e) {
     if (!r.error) r.fail(e)

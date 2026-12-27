@@ -148,7 +148,8 @@ describe('the check-in on Home', () => {
     expect(on()).toEqual(['Sore'])
     comeBack()
     mount({ dayForm: { [TODAY]: { sleep: 5, sleepTapped: false, sleepHours: 7.4, energy: 5, _ts: 1 } } })
-    expect(line().textContent).toBe('All good')
+    // Three were left out, so nobody said All good.
+    expect(line().textContent).toBe('Energy high')
   })
 })
 
@@ -228,6 +229,11 @@ describe('sleep', () => {
     tap('Slept well')
     expect(today()).toMatchObject({ energy: 5, sleepHours: 8 })
     expect(today()).not.toHaveProperty('sleep')
+  })
+  it('on another device, the hours kept with the day are shown', () => {
+    mount({ dayForm: { [TODAY]: { sleep: 1, sleepTapped: true, _ts: 1 } }, nightHours: { [TODAY]: 7.5 } })
+    act(() => { line().click() })
+    expect(sleep()).toContain('7 h 30 min')
   })
   it('is not read when the vitals are switched off', () => {
     slept(444)

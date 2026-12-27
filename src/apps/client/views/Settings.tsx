@@ -3429,7 +3429,7 @@ function ReadRows({
         iconTint="var(--indigo)"
         title={t('Sleep, resting heart rate, HRV and steps')}
         subtitle={t(
-          'For the Daily form card in Stats and your check-in. This switch reads them on this phone only and sends them nowhere.'
+          'For the Daily form card in Stats and your check-in. They stay on this phone, but for the hours you slept before a day with a check-in: those are saved with it.'
         )}
       >
         <Switch
@@ -3440,7 +3440,7 @@ function ReadRows({
               ? confirmSheet({
                   title: t('Read your vitals?'),
                   message: t(
-                    'ForkLift asks Health Connect for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. For this they stay on this phone, in ForkLift’s own file. Only “Send all Health Connect data to my server”, further down, sends them anywhere.'
+                    'ForkLift asks Health Connect for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. For this they stay on this phone, in ForkLift’s own file. On a day with a check-in, the hours you slept are saved with it, like the rest of your log. Apart from that, only “Send all Health Connect data to my server”, further down, sends them anywhere.'
                   ),
                   confirmText: t('Continue'),
                   onConfirm: () => toggleRead('vitals')(true)

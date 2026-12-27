@@ -25,11 +25,11 @@ import {
 } from '../lib/daily-form.ts'
 import { SPOTS, firstSpots, type SpotId } from '../lib/sore-spots.ts'
 
-/** What can be wrong: its icon and its words, and how the middle answer of before #631 reads. */
-export const THING_WORDS: Record<Thing, () => { icon: string; label: string; between: string }> = {
-  energy: () => ({ icon: 'bolt', label: t('Tired'), between: t('Energy OK') }),
-  fresh: () => ({ icon: 'figureStrength', label: t('Sore'), between: t('Muscles meh') }),
-  calm: () => ({ icon: 'cloud', label: t('Stressed or headache'), between: t('Mind OK') })
+/** What can be wrong: its icon and its words, and how the middle and the good answer of before #631 read. */
+export const THING_WORDS: Record<Thing, () => { icon: string; label: string; between: string; fine: string }> = {
+  energy: () => ({ icon: 'bolt', label: t('Tired'), between: t('Energy OK'), fine: t('Energy high') }),
+  fresh: () => ({ icon: 'figureStrength', label: t('Sore'), between: t('Muscles meh'), fine: t('Muscles fresh') }),
+  calm: () => ({ icon: 'cloud', label: t('Stressed or headache'), between: t('Mind OK'), fine: t('Mind calm') })
 }
 export const sleptWord = (v: number): string =>
   sayOf(v) === 'wrong' ? t('Slept badly') : sayOf(v) === 'fine' ? t('Slept well') : t('Slept OK')

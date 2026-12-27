@@ -2,10 +2,9 @@
 import { describe, it, expect } from 'vitest'
 import {
   WRONG, FINE, offerCheckin, readForm, formOf, formDays, checkinMode, withForm, openDay, isAnswered, allGood, tapAllGood, tapThing, tapSleep,
-  tapSpot, addAnswers, addSleepHours, wasOn, noteSwitch,
+  tapSpot, addAnswers, addSleepHours, keptHours, wasOn, noteSwitch,
 } from './daily-form.ts'
 import { newDayForm } from './profile-records.ts'
-import { sleepHoursOn } from './vitals.ts'
 
 describe('reading and storing a check-in', () => {
   it('keeps 1 to 5 answers and drops anything else', () => {
@@ -107,7 +106,9 @@ describe('answering', () => {
     expect(allGood(old)).toBe(false)
     expect(tapThing(old, 'calm', 9)).toMatchObject({ energy: 2, fresh: 5, calm: 1, where: [], freshAt: 9 })
     expect(tapThing(old, 'fresh', 9)).toMatchObject({ energy: 2, fresh: 1, calm: 5, where: ['quads'], freshAt: 9 })
-    expect(allGood(readForm({ energy: 4 }))).toBe(true)
+    expect(allGood(readForm({ energy: 4, fresh: 5, calm: 4 }))).toBe(true)
+    // Answered in part there, so nobody said All good.
+    expect(allGood(readForm({ energy: 5 }))).toBe(false)
   })
 })
 
@@ -126,25 +127,26 @@ describe('last night’s sleep', () => {
     // The rest of the night comes in later: another number, the same answer.
     expect(openDay(badly, 300)).toMatchObject({ sleep: 1, sleepHours: 5 })
   })
-  it('hours that arrive after the answer are put beside it, once', () => {
-    const S = { dayForm: withForm({}, D, tapSleep(openDay(null, null), WRONG), 1) }
-    expect(addSleepHours(S, null, vitals(444), 2)).toBe(true)
-    expect(S.dayForm[D]).toEqual({ sleep: 1, sleepTapped: true, sleepHours: 7.4, _ts: 2 })
-    expect(addSleepHours(S, vitals(444), vitals(444), 3)).toBe(false)
-    expect(addSleepHours(S, vitals(444), vitals(480), 4)).toBe(true)
-    expect(S.dayForm[D]).toMatchObject({ sleep: 1, sleepHours: 8 })
+  it('hours that arrive after the answer are kept with the day, once, and the day itself is not written again', () => {
+    const dayForm = withForm({}, D, tapSleep(openDay(null, null), WRONG), 1)
+    const S = { dayForm }
+    expect(keptHours(S, D)).toBeNull()
+    expect(addSleepHours(S, null, vitals(444), D)).toBe(true)
+    expect(S).toEqual({ dayForm, nightHours: { [D]: 7.4 } })
+    expect(addSleepHours(S, vitals(444), vitals(444), D)).toBe(false)
+    expect(addSleepHours(S, vitals(444), vitals(480), D)).toBe(true)
+    expect(keptHours(S, D)).toBe(8)
     // Another phone measured this night differently and wrote that. This one's read brought nothing new.
-    S.dayForm = withForm(S.dayForm, D, { ...formOf(S, D), sleepHours: 7.2 }, 5)
-    expect(addSleepHours(S, vitals(480), vitals(480), 6)).toBe(false)
+    S.nightHours = { [D]: 7.2 }
+    expect(addSleepHours(S, vitals(480), vitals(480), D)).toBe(false)
+    expect(formOf(S, D)).toMatchObject({ sleep: 1, sleepTapped: true })
   })
-  it('hours alone make no check-in, and change nothing else of the day', () => {
-    const S = { dayForm: { '2026-11-05': { _ts: 1 } } }
-    expect(addSleepHours(S, null, { days: { '2026-11-05': { sleepMin: 400 }, [D]: { sleepMin: 444 } } })).toBe(false)
-    expect(S.dayForm).toEqual({ '2026-11-05': { _ts: 1 } })
-    const sore = { fresh: 1, energy: 5, calm: 5, where: ['quads'], freshAt: 7, mood: 'x', _ts: 7 }
-    const T = { dayForm: { [D]: sore } }
-    addSleepHours(T, null, vitals(425), 9)
-    expect(T.dayForm[D]).toEqual({ ...sore, sleepHours: sleepHoursOn(vitals(425), D), _ts: 9 })
+  it('only for days with an answer that the read was about, and without a change nothing is written', () => {
+    const S = { dayForm: { '2026-11-01': { energy: 5, _ts: 1 }, '2026-11-05': { _ts: 1 }, [D]: { energy: 5, sleepHours: 7.4, _ts: 1 } } }
+    const all = { days: Object.fromEntries(['2026-11-01', '2026-11-04', '2026-11-05', D].map(d => [d, { sleepMin: 444 }])) }
+    expect(addSleepHours(S, null, all, '2026-11-04')).toBe(false)
+    expect(S.nightHours).toBeUndefined()
+    expect(keptHours(S, D)).toBe(7.4)
   })
 })
 

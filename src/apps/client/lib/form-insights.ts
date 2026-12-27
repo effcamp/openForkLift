@@ -22,7 +22,7 @@ import { bestSetOf, formulaOf } from '@forklift/core/onerm'
 import { isCardio } from '@forklift/core/exercises'
 import { isWarmupRow } from '@forklift/core/workout-model'
 import { rirOf } from './effort.ts'
-import { THINGS, formOf, isAnswered, saidSleep, sayOf, wasOn } from './daily-form.ts'
+import { THINGS, formOf, isAnswered, keptHours, saidSleep, sayOf, wasOn } from './daily-form.ts'
 import { sleepHoursOn, type VitalsStore } from './vitals.ts'
 import type { DayForm, Thing } from './daily-form.ts'
 import type { State, Workout } from '@forklift/core/model'
@@ -140,18 +140,17 @@ export const METRICS: Metric[] = ['strength', 'volume', 'effort']
 type Side = 'wrong' | 'other' | null
 const side = (say: ReturnType<typeof sayOf>): Side => (say === 'wrong' ? 'wrong' : say === 'fine' ? 'other' : null)
 
-// Which side of the comparison the day is on, or null for neither. `f` is its check-in, and `on` whether a day without an
-// answer counts as fine.
-function sideOf(factor: Factor, f: DayForm | null, on: boolean, vitals: Vitals, d: string): Side {
+// Which side of the comparison the day is on, or null for neither. `f` is its check-in.
+function sideOf(S: Profile, factor: Factor, f: DayForm | null, vitals: Vitals, d: string): Side {
   if (factor === 'any') {
     const said = isAnswered(f) ? [...THINGS.map(k => f[k]), saidSleep(f)].map(sayOf).filter(x => x != null) : []
     if (said.includes('wrong')) return 'wrong'
-    return said.includes('between') || (!said.length && !on) ? null : 'other'
+    return said.includes('between') || (!said.length && !wasOn(S, d)) ? null : 'other'
   }
   const own = !f ? null : factor === 'sleep' ? saidSleep(f) : f[factor]
   if (own != null) return side(sayOf(own))
-  if (factor !== 'sleep') return on ? 'other' : null
-  const hours = sleepHoursOn(vitals, d) ?? f?.sleepHours
+  if (factor !== 'sleep') return wasOn(S, d) ? 'other' : null
+  const hours = sleepHoursOn(vitals, d) ?? keptHours(S, d)
   return hours == null ? null : hours < GOOD_NIGHT_H ? 'wrong' : 'other'
 }
 
@@ -163,7 +162,7 @@ function sidesOf(S: Profile, factor: Factor, metric: Metric, perf: readonly Perf
     if (v == null) continue
     const f = formOf(S, p.d)
     if (f?.lighter) continue
-    const at = sideOf(factor, f, wasOn(S, p.d), vitals, p.d)
+    const at = sideOf(S, factor, f, vitals, p.d)
     if (at) out[at].push(v)
   }
   return out
@@ -200,12 +199,12 @@ export function formInsights(S: Profile, { vitals = null, perf = workoutPerforma
   const out: Insight[] = []
   for (const metric of METRICS) {
     const things = new Set<number>()
-    // 'any' last: when it is the very days of one thing, it says nothing more.
+    // 'any' last: when it is the very days of one thing that is shown, it says nothing more.
     for (const factor of [...FACTORS].reverse()) {
       const { wrong, other } = sidesOf(S, factor, metric, perf, vitals)
       if (factor === 'any' && things.has(wrong.length)) continue
-      if (factor !== 'sleep') things.add(wrong.length)
       if (wrong.length < MIN_GROUP || other.length < MIN_GROUP || wrong.length + other.length < MIN_TOTAL) continue
+      if (factor !== 'sleep') things.add(wrong.length)
       out.push(compare(factor, metric, wrong, other))
     }
   }

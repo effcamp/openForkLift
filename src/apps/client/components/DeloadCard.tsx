@@ -175,7 +175,7 @@ export function DeloadRows() {
         iconTint="var(--indigo)"
         title={t('Suggest a deload when I need one')}
         subtitle={t(
-          'When your numbers dip two weeks running (and your check-ins say tired, if you log them), Home asks.'
+          'When your numbers dip two weeks running, or stand still while several check-ins have more than one thing wrong, Home asks.'
         )}
       >
         <Switch

@@ -225,7 +225,8 @@ const MAP_SCHEMAS = {
     })
   ),
   planSince: z.nullable(z.number()),
-  dailyFormOn: z.nullable(z.boolean())
+  dailyFormOn: z.nullable(z.boolean()),
+  nightHours: z.nullable(z.number())
 }
 const MAP_VALUES: Record<string, Schema> = MAP_SCHEMAS
 

@@ -316,7 +316,7 @@ describe('vitals (v1.4.5)', () => {
     expect(off.readVitals).toBe(false)
     expect(off.vitals.days['2026-10-15'].steps).toBe(6400)
   })
-  it('puts the hours slept beside a check-in that was answered before the watch sent them, and does it once', async () => {
+  it('keeps the hours slept with a check-in that was answered before the watch sent them, and does it once', async () => {
     const said = { sleep: 1, sleepTapped: true, _ts: 1 }
     S.dayForm = { '2026-10-15': said, '2026-10-14': { _ts: 1 } }
     h.granted = { heartRate: false, weight: false, vitals: true }
@@ -326,7 +326,8 @@ describe('vitals (v1.4.5)', () => {
     h.vitals = { sleep: [14, 15].map(d => ({ s: new Date(2026, 9, d - 1, 23).getTime(), e: new Date(2026, 9, d, 7).getTime(), a: 0 })) }
     for (const min of [11, 22]) await hs.readHealth(getState, { now: NOW + min * 60e3, apply })
     expect(applied).toBe(1)
-    expect(S.dayForm).toEqual({ '2026-10-15': { sleep: 1, sleepTapped: true, sleepHours: 8, _ts: NOW + 11 * 60e3 }, '2026-10-14': { _ts: 1 } })
+    expect(S.nightHours).toEqual({ '2026-10-15': 8 })
+    expect(S.dayForm).toEqual({ '2026-10-15': said, '2026-10-14': { _ts: 1 } })
   })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }

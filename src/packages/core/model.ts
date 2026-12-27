@@ -316,7 +316,7 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 /** One day's check-in: the answers given, 1 (wrong) or 5 (fine), and what is kept beside them (the app's lib/daily-form.ts).
     Days from before #631 also have 2 to 4. */
 export interface DayFormEntry {
-  /** Only what was said. The hours measured are `sleepHours`. */
+  /** Only what was said. The hours measured are `sleepHours`, or State.nightHours. */
   sleep?: number
   energy?: number
   fresh?: number
@@ -437,11 +437,12 @@ export interface State {
   recoveryHint?: boolean
   recoveryHintDay?: string | null
   /** The daily check-in (the app's lib/daily-form.ts): its switch, undefined until asked once; its days, by date; the
-      day it was put away; and from which day it was on or off. */
+      day it was put away; from which day it was on or off; and hours slept that came in after the answer. */
   dailyForm?: boolean
   dayForm?: Record<string, DayFormEntry | undefined>
   dailyFormDay?: string | null
   dailyFormOn?: Record<ISODate, boolean>
+  nightHours?: Record<ISODate, number>
   /** The standing note per exercise id. */
   exNotes?: Record<string, string | undefined>
   /** Exercises logged with bands (bands.ts usesBands). */

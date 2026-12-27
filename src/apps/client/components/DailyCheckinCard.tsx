@@ -12,6 +12,7 @@ import {
   checkinMode,
   formOf,
   isAnswered,
+  keptHours,
   openDay,
   sayOf,
   withForm,
@@ -52,12 +53,15 @@ function Folded({ form, onOpen, focus }: { form: DayForm; onOpen: () => void; fo
     ref.current?.scrollIntoView({ block: 'nearest' })
   }, [focus])
   const places = SPOTS.filter(s => form.where.includes(s.id)).map(s => t(s.name))
+  // An app from before #631 could leave one out, and then the good ones it has don't say All good.
+  const partly = THINGS.some(k => form[k] == null)
   const said: { icon: string; word: string; more?: string }[] = allGood(form)
     ? [{ icon: 'check', word: t('All good') }]
     : THINGS.flatMap(k => {
-        const { icon, label, between } = THING_WORDS[k]()
+        const { icon, label, between, fine } = THING_WORDS[k]()
         const say = sayOf(form[k])
         if (say === 'between') return [{ icon, word: between }]
+        if (say === 'fine' && partly) return [{ icon, word: fine }]
         return say === 'wrong' ? [{ icon, word: label, more: k === 'fresh' ? places.join(', ') : '' }] : []
       })
   if (form.sleep != null) said.push({ icon: 'moon', word: sleptWord(form.sleep) })
@@ -107,7 +111,8 @@ function Card({ S, today }: { S: State; today: string }) {
   const h = useHealthFile()
   const day = formOf(S, today)
   const answered = isAnswered(day)
-  const min = h?.readVitals ? sleepMinOn(h.vitals, today) : null
+  const kept = keptHours(S, today)
+  const min = (h?.readVitals ? sleepMinOn(h.vitals, today) : null) ?? (kept && Math.round(kept * 60))
   const form = openDay(day, min)
   // Open until it has an answer; after that as it was last left.
   const [left, setLeft] = useState<'answering' | 'opened' | 'folded' | null>(null)
