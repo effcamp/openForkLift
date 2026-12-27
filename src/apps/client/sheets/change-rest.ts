@@ -4,6 +4,7 @@ import { t } from '@forklift/core/i18n'
 import type { Entry, Workout } from '@forklift/core/model'
 import type { Run } from '../lib/circuit.ts'
 import { useCircuit } from '../store/useCircuit.ts'
+import { dropCountIn } from '../store/drop-count-in.ts'
 import { useUI } from '../store/useUI.ts'
 import { S, toast, ui, update } from './shared.ts'
 
@@ -37,8 +38,7 @@ export function changeRest(active: Workout, { entries, ...marks }: { entries: En
     toast(t('The workout moved on meanwhile. Try again.'))
     return
   }
-  const counting = !!useUI.getState().countIn
-  useUI.getState().stopCountIn()
+  const countOn = dropCountIn()
   useUI.getState().stopWork()
   update(s => {
     if (!s.active) return
@@ -50,7 +50,7 @@ export function changeRest(active: Workout, { entries, ...marks }: { entries: En
     s.active.cur = open.find(i => i >= at) ?? open[0] ?? at
   })
   useUI.getState().rebookRest()
-  if (counting) useUI.getState().autoAfterRest()
+  countOn()
   ui().toast(done(), {
     action: t('Undo'),
     onAction: () => {

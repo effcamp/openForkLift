@@ -112,7 +112,7 @@ function Holds({ d }: SectionProps) {
           })
         }
         options={[
-          { value: 'default', label: t('As in Settings ({0})', fmtRest(countInSecFor(st, null))) },
+          { value: 'default', label: t('Default ({0})', fmtRest(countInSecFor(st, null))) },
           ...countInOptions(c.countInSec)
         ]}
       />

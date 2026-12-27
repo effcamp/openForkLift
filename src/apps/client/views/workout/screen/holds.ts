@@ -64,7 +64,8 @@ export function startTimed(flow: Flow, idx: number, i: number, onFocusProgress?:
 // is still that one and still open.
 function startCounted(flow: Flow, owner: AutoOwner, startedAt: number, onFocusProgress?: FocusProgress) {
   const en = liveState().active?.entries?.[owner.idx]
-  if (!en?.sets?.[owner.i] || en.id !== owner.id || !isOpen(en, owner.i) || useUI.getState().work) return
+  if (!en?.sets?.[owner.i] || en.id !== owner.id || !timedAt(owner.idx) || !isOpen(en, owner.i)) return
+  if (useUI.getState().work) return
   runHold(flow, owner.idx, owner.i, { startedAt, onFocusProgress })
 }
 

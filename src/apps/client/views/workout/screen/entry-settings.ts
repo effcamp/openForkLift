@@ -16,6 +16,7 @@ import { fmtRest, REST_MAX, restStartValue } from '../../../lib/duration.ts'
 import { easeAgain } from '../../../lib/easy-session.ts'
 import { followSet } from '../../../lib/live-effort.ts'
 import { exConfigSheet, menuSheet } from '../../../sheets.tsx'
+import { dropCountIn } from '../../../store/drop-count-in.ts'
 import type { Live, LiveEntry } from '../types.ts'
 import { liveState, update } from './live.ts'
 
@@ -163,12 +164,15 @@ export function openProgressionSettings(idx: number) {
     // exercise at the captured index is what "nothing shifted" means.
     const now = liveState().active
     if (now?.id !== activeId || now.entries?.length !== entryCount || now.entries?.[idx]?.id !== entryId) return
+    // The rows are built anew, and may be no holds any more.
+    const countOn = dropCountIn(idx)
     update((s: Live) => {
       const e = s.active?.id === activeId ? s.active.entries?.[idx] : null
       if (!e || e.id !== entryId) return
       rebuild(s, e, planFrom(cfg, opened as { weight?: number }, e), typedWeight({ ...cfg, id: e.id }, opened, e))
       inEntryUnit(s, idx, (en: LiveEntry) => followSet(s, en))
     })
+    countOn()
   }
   exConfigSheet(exOr(entryId), opened, save, null, routine, null, null, undefined, {
     freestyle: routine ? false : 'edit',

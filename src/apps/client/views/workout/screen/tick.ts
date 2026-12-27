@@ -16,7 +16,6 @@ import { entryRecords, liveRecordsOn, recordBaseline, recordSoundOn } from '../.
 import { beep, vibrate } from '../../../lib/sound.ts'
 import { bestsFor, lastRowFor, oddValues } from '../../../lib/typo-check.ts'
 import { confirmSheet, workoutCompleteSheet } from '../../../sheets.tsx'
-import { useUI } from '../../../store/useUI.ts'
 import type { FocusProgress, Live, LiveEntry } from '../types.ts'
 import { moveOn, restBetweenSides } from './after-tick.ts'
 import type { Flow } from './flow.ts'
@@ -126,9 +125,6 @@ export function tickSet(flow: Flow, at: TickAt, { quiet = false, when, onFocusPr
   const { idx, i, side } = at
   const mode = modeAt(idx)
   const { checked, exDone, workoutDone } = writeTick(at, quiet, when)
-  // The set that is counting in, ticked by hand: there is nothing left to count in for.
-  const { countIn, stopCountIn } = useUI.getState()
-  if (countIn?.owner.idx === idx && countIn.owner.i === i) stopCountIn()
   if (isEditing()) return
   if (checked && !quiet) cheerRecord(idx, i)
   if (workoutDone) workoutCompleteSheet()

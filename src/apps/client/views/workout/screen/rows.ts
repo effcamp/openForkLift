@@ -16,6 +16,7 @@ import type { SetRow } from '@forklift/core/model'
 import { isSameEntry } from '@forklift/core/routines'
 import { isWarmupRow } from '@forklift/core/workout-model'
 import { endAsking, useCircuit } from '../../../store/useCircuit.ts'
+import { dropCountIn } from '../../../store/drop-count-in.ts'
 import { useUI } from '../../../store/useUI.ts'
 import { setNumberAt } from '../names.ts'
 import { type Live, type LiveEntry, useLiveStore as useStore } from '../types.ts'
@@ -57,7 +58,8 @@ let flashSeq = 0
 // UI state written from here and from effects; a test that stubs the UI store without setState
 // simply does not see it.
 export const setUI = (patch: Record<string, unknown>) => useUI.setState?.(patch)
-const shiftRowRefs = (idx: number, from: number, by: number) => {
+/** Rows are about to come (`by` above 0) or go before row `from` of exercise `idx`: what points at a row moves along. */
+export const shiftRowRefs = (idx: number, from: number, by: number) => {
   if (holdAt?.idx === idx && holdAt.i >= from) holdAt = { ...holdAt, i: holdAt.i + by }
   // The hold's saved owner (useUI.work.owner, what a reload brings it back to) moves with it.
   const wk = useUI.getState().work
@@ -230,8 +232,7 @@ export function removeActiveExercise(idx: number) {
   endAsking(idx)
   // Clear the work callback before indexes can shift. This also protects a confirmation sheet
   // that was opened first and confirmed after a timed hold started.
-  const counting = !!useUI.getState().countIn
-  useUI.getState().stopCountIn()
+  const countOn = dropCountIn()
   useUI.getState().stopWork()
   // A rest countdown belongs to the exercise whose set started it (timer.forIdx). Removing that
   // exercise ends the rest — there is nothing left to rest for. Removing any other exercise
@@ -249,5 +250,5 @@ export function removeActiveExercise(idx: number) {
     if (idx < s.active.cur) s.active.cur--
     if (s.active.cur >= s.active.entries.length) s.active.cur = Math.max(0, s.active.entries.length - 1)
   }, true)
-  if (counting) useUI.getState().autoAfterRest()
+  countOn()
 }

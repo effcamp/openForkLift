@@ -1,7 +1,8 @@
 // Timed holds that run themselves (Settings → Workout → "Timed holds start by themselves").
 //
 // Without it a hold waits for its play button after every rest. With it the chain goes on its
-// own: the rest ends (or a set is ticked with no rest before the hold), the next timed set counts
+// own: the rest ends (or a hold's set is ticked with no rest after it, or a superset goes straight on
+// to a hold), the next timed set counts
 // in (3, 2, 1, with the Timer alerts' sound and buzz), the hold starts, at 0 its set is ticked
 // with the planned time, the set's rest starts, and round again. The two sides of a per-side hold
 // keep their short switch pause, and a superset keeps its own turn order: the chain only ever
@@ -63,7 +64,7 @@ export const COUNT_IN_SEC = 3
 export const COUNT_IN_CHOICES: readonly number[] = [0, 3, 5, 10, 15]
 const COUNT_IN_MAX = 60
 
-/** A hold with no seconds of its own holds this long (Workout.tsx startTimed does the same). */
+/** A hold with no seconds of its own holds this long. */
 export const DEFAULT_HOLD_SEC = 45
 
 /**

@@ -14,7 +14,7 @@ import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNativ
 import { useStore } from './useStore.ts'
 import { REST_MAX } from '../lib/duration.ts'
 import type { ForecastHold } from '../lib/auto-holds.ts'
-import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.ts'
+import { COUNT_IN_SEC, chainCues, heldSec, holdPlanSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.ts'
 import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
 import type { SetRow, State } from '@forklift/core/model'
 
@@ -186,7 +186,7 @@ export interface UIState {
   resumeWork: () => void
   startCountIn: (
     owner: AutoOwner | null | undefined,
-    opts?: { from?: number; byHand?: boolean; start?: StartHold | null | undefined }
+    opts?: { from?: number; byHand?: boolean; start?: StartHold | null }
   ) => void
   stopCountIn: () => void
   pauseCountIn: () => void
@@ -212,8 +212,11 @@ type Get = () => UIState
 //   forecast(owner)          the holds after it, for the alerts a locked phone rings
 //   stop()                   "Stop auto": off for the rest of this workout
 let autoHooks: AutoHooks | null = null
+// The last screen's startHold stays: a hold that counts in or runs goes on when you leave the screen.
+let screenStart: StartHold | null = null
 export function bindAuto(h: AutoHooks): () => void {
   autoHooks = h
+  screenStart = h.startHold ?? null
   return () => {
     if (autoHooks === h) autoHooks = null
   }
@@ -883,11 +886,13 @@ function restSlice(
       timerTick?.()
     },
     stopRest() {
+      const { timer, work, countIn } = get()
       stopRestTicking()
       // Skip, Dismiss, a rest replacing this one and "rest off" all take the native alarm and
       // its notifications down with it, or the alert fires after the user already moved on.
-      disarmRestAlert()
-      if (get().timer) cancelPushRestTimer()
+      // With no rest, what is booked may be a hold's or its count-in's, which go on.
+      if (timer || !(work ?? countIn)) disarmRestAlert()
+      if (timer) cancelPushRestTimer()
       set({ timer: null })
     }
 
@@ -1045,12 +1050,11 @@ function autoSlice(
   | 'stopAuto'
 > {
   return {
-    // `start`: what it starts when it ends, else the workout screen's hook. Kept from here on, so the
-    // hold also starts when you have left that screen meanwhile, as a hold goes on there.
-    startCountIn(owner, { from = Date.now(), byHand = false, start = autoHooks?.startHold } = {}) {
+    // `start`: what it starts when it ends, else the workout screen's hook, also when you have left it.
+    startCountIn(owner, { from = Date.now(), byHand = false, start = screenStart } = {}) {
       if (!owner) return
       stopCountInTicking()
-      countInStart = start ?? null
+      countInStart = start
       try {
         autoHooks?.focus?.(owner)
       } catch {
@@ -1060,7 +1064,8 @@ function autoSlice(
       const endsAt = from + total * 1000
       const ci: CountIn = { owner, total, left: null, endsAt, ...(byHand ? { byHand } : {}) }
       // Typing in a sheet, or any sheet on top: held until it closes (autoResumeWhenFree).
-      if (autoMustWait() && endsAt >= Date.now()) {
+      // One that ended while the phone was locked is caught up instead.
+      if (autoMustWait() && endsAt > Date.now() - LATE_END_MS) {
         set({ countIn: { ...ci, left: total, paused: true, waiting: true }, autoSay: '' })
         if (MOBILE) disarmRestAlert()
         return
@@ -1114,7 +1119,8 @@ function autoSlice(
       get().startCountIn(owner, { from: Math.min(at, Date.now()) })
       return true
     },
-    // A hold's set was ticked and no rest followed (the rest timer is off): straight to the next count-in.
+    // A set was ticked and no rest followed (the rest timer is off, or a superset goes straight on): straight to
+    // the next count-in.
     autoAfterHold(at = Date.now()) {
       const tm = get().timer
       if (tm && !tm.ready) return false
@@ -1264,10 +1270,22 @@ useUI.subscribe((s, prev) => {
   if (s.countIn.waiting) setTimeout(autoResumeWhenFree, 0)
   else autoHoldWhenBusy()
 })
-// A workout finished or discarded mid count-in takes the count-in with it.
+// A count-in goes when its set does: ticked by hand, removed, or the workout finished or discarded.
+// With the set's time changed, its alerts are booked again.
 try {
-  useStore.subscribe?.(st => {
-    if (!st?.S?.active && useUI.getState().countIn) useUI.getState().stopCountIn()
+  useStore.subscribe?.(() => {
+    const { countIn, stopCountIn } = useUI.getState()
+    if (!countIn) return
+    const row = ownerSet(countIn.owner)
+    if (!row) {
+      stopCountIn()
+      return
+    }
+    const plan = holdPlanSec(row)
+    if (plan === countIn.owner.plan) return
+    const owner = { ...countIn.owner, plan }
+    useUI.setState({ countIn: { ...countIn, owner } })
+    if (!countIn.paused) bookHold('countin', countIn.endsAt, owner)
   })
 } catch {
   /* a test's stand-in store */
@@ -1277,6 +1295,29 @@ if (typeof document !== 'undefined') {
   document.addEventListener('focusout', () => {
     if (useUI.getState().countIn?.waiting) setTimeout(autoResumeWhenFree, 0)
   })
+}
+
+// A count-in does not outlive a reload, as a rest and a hold do below: tapping play again is quicker.
+// Its alerts would, so they are called off at the next start.
+const COUNT_IN_KEY = 'gym_count_in'
+const markCountIn = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(COUNT_IN_KEY, '1')
+    else localStorage.removeItem(COUNT_IN_KEY)
+  } catch {
+    /* they ring once for nothing */
+  }
+}
+if (MOBILE) {
+  useUI.subscribe((s, prev) => {
+    if (!s.countIn !== !prev.countIn) markCountIn(!!s.countIn)
+  })
+  try {
+    if (localStorage.getItem(COUNT_IN_KEY)) disarmRestAlert()
+  } catch {
+    /* no storage, no mark */
+  }
+  markCountIn(false)
 }
 
 // A reload in the middle of a rest (pull to refresh, a WebView restart, an update) used to drop

@@ -24,6 +24,7 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { copyActiveSet, deleteActiveSet, removeActiveExercise } from './workout/screen/rows.ts'
 import { skipExercise } from './workout/screen/skip-exercise.ts'
+import { addWarmup, removeSet } from './workout/screen/entry-edits.ts'
 import { togglePause } from './workout/screen/session-menu.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -170,6 +171,17 @@ describe('a superset of a reps exercise and a hold', () => {
     idle()
   })
 
+  it('with the countdown off, the hold still waits for an open sheet, however late the end of the rest is seen', () => {
+    open([hang()], { autoHolds: true, countInSec: 0 })
+    run(() => { ui().openSheet(() => null); ui().startRest(10, 0) })
+    run(() => { vi.setSystemTime(Date.now() + 10_007); document.dispatchEvent(new Event('visibilitychange')) })
+    expect(ui().work).toBeNull()
+    expect(ui().countIn).toMatchObject({ waiting: true })
+    run(() => ui().closeAll())
+    wait(300)
+    expect(ui().work).toMatchObject({ total: 20 })
+  })
+
   it('a hold that starts by itself starts at the end of the rest with the countdown off', () => {
     open([hang()], { autoHolds: true, countInSec: 0 })
     tap(play())
@@ -181,19 +193,32 @@ describe('a superset of a reps exercise and a hold', () => {
 
 describe('while it counts in', () => {
   it('ticking the set by hand ends the count-in', () => {
-    open([hang([20], { restOff: true })])
+    open([hang([20, 20], { restOff: true })])
     tap(play())
     tick(0)
     expect(ui().countIn).toBeNull()
-    expect(phone.booked).toBeNull()
+    // Only the rest's own alert is left.
+    expect(phone.booked).toMatchObject({ title: expect.stringContaining('Rest’s over') })
     wait(10_000)
     expect(ui().work).toBeNull()
   })
 
-  it('a changed time is the one that is held', () => {
+  it('ticking another set of the superset goes on with it, its alerts too', () => {
+    open(superset(), { countInSec: 10 })
+    tap(play(0))
+    const { at, title } = phone.booked
+    tick(0)
+    expect(ui().countIn).toMatchObject({ owner: { idx: 1, i: 0 } })
+    expect(phone.booked).toMatchObject({ at, title })
+    wait(10_000)
+    expect(ui().work).toMatchObject({ total: 20 })
+  })
+
+  it('a changed time is the one that is held, and the one the phone rings at', () => {
     open([hang()])
     tap(play())
     run(() => useStore.getState().update(s => { s.active.entries[0].sets[0].sec = 35 }))
+    expect(phone.booked.cues).toMatchObject([{ dt: 35_000 }])
     wait(3000)
     expect(ui().work.total).toBe(35)
   })
@@ -238,6 +263,26 @@ describe('while it counts in', () => {
     expect(ui().work).toMatchObject({ total: 40, owner: { i: 1 } })
   })
 
+  it('stays with its set when a warm-up is added above, and goes when the last set is taken off', () => {
+    open([hang([40, 50])], { countInSec: 10 })
+    tap(play(0))
+    run(() => { addWarmup(0) })
+    expect(sets()[ui().countIn.owner.i]).toMatchObject({ sec: 40 })
+    run(() => ui().stopCountIn())
+    tap(play(2))
+    run(() => { removeSet(0) })
+    expect(ui().countIn).toBeNull()
+    expect(phone.booked).toBeNull()
+  })
+
+  it('starts nothing on an exercise that is no hold any more', () => {
+    open([hang()])
+    tap(play())
+    run(() => useStore.getState().update(s => { s.active.entries[0].target = { mode: 'reps', sets: 2, reps: 8 } }))
+    wait(5000)
+    expect([ui().countIn, ui().work]).toEqual([null, null])
+  })
+
   it('goes with its set or its exercise, and its alerts too', () => {
     open([hang(), dips()])
     const flow = { current: { marks: [0, 0], lastCur: null, reveal: false } }
@@ -264,6 +309,17 @@ describe('while it counts in', () => {
     expect(sets()[0]).toMatchObject({ done: true, sec: 20 })
   })
 
+  it('a hold of a chain can be started over away from the workout screen', () => {
+    open([hang()], { autoHolds: true })
+    tap(play())
+    wait(5000)
+    run(() => root.unmount())
+    root = null
+    run(() => ui().restartHold())
+    wait(3000)
+    expect(ui().work).toMatchObject({ total: 20 })
+  })
+
   it('discarding the workout ends it', () => {
     open([hang()])
     tap(play())
@@ -285,6 +341,16 @@ describe('on a locked phone', () => {
     expect(phone.booked).toMatchObject({ at: t0 + 30_000, cues: [] })
     run(() => ui().finishWorkEarly())
     expect(phone.booked.title).not.toMatch(/Hold done/)
+  })
+
+  it('a reload while it counts calls its alerts off at the next start, and no others', async () => {
+    const boot = async () => { vi.resetModules(); phone.booked = 'left'; await import('../store/useUI.ts') }
+    open([hang()])
+    tap(play())
+    await boot()
+    expect(phone.booked).toBeNull()
+    await boot()
+    expect(phone.booked).toBe('left')
   })
 
   it('catches up from the clock: the hold ran from the end of the count-in, its rest from the hold’s end', () => {
