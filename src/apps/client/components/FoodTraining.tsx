@@ -45,7 +45,9 @@ export function TrainingChips({ date }: { date: string }) {
     weightKg: latestWeightKg(S)
   })
   const open = isOpenDay(S, date)
-  if (!d.done.length && !d.planned.length && !d.rest) return null
+  // An open today is no rest day yet.
+  const rest = d.rest && !(open && date === todayISO())
+  if (!d.done.length && !d.planned.length && !rest) return null
   return (
     <div className="food-train" role="group" aria-label={t('Training')}>
       {d.done.map((w, i) => {
@@ -83,7 +85,7 @@ export function TrainingChips({ date }: { date: string }) {
           {plannedText(d.planned.join(' + '), d.usual, open)}
         </span>
       )}
-      {d.rest && !(open && date === todayISO()) && (
+      {rest && (
         <span className="food-train-chip rest">
           <Icon name="moon" />
           {t('Rest day')}

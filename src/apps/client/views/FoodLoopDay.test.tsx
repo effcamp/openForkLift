@@ -82,6 +82,7 @@ describe('a day in a loop', () => {
     await open()
     await screen.until(() => expect(text()).toContain('No workout yet: 150 kcal less'))
     expect(text()).not.toContain('Rest day')
+    expect(document.querySelector('.food-train')).toBeNull()
   })
 
   it('with weekdays of food’s own, a workout changes nothing and none is waited for', async () => {
