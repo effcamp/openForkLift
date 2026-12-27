@@ -433,7 +433,8 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
   const S = useStore(s => s.S)
   const { targets, targetsKnown, training, error } = fd
   const prev = addDays(date, -1)
-  const repeat = repeatCount(day, before, useFoodUser()?.settings.mealSlots)
+  const settings = useFoodUser()?.settings
+  const repeat = repeatCount(day, before, settings?.mealSlots)
   return (
     <>
       <Totals
@@ -442,7 +443,7 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
         targets={targets}
         targetsKnown={targetsKnown}
         training={training}
-        open={date === today && isOpenDay(S, date)}
+        open={date === today && settings?.dayTargets?.source !== 'weekdays' && isOpenDay(S, date)}
         swipe={swipe}
       />
       <TrainingChips date={date} />

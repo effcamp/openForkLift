@@ -63,7 +63,7 @@ export interface UserSettings {
   mealSlots: { id: string; name: string; proteinMeal?: boolean }[]
   /** more food on training days, less on rest days, same weekly total */
   dayTargets?: DayTargetsConf
-  /** the server's own note, never sent by the app: from which day a loop's workouts a week balance the rest days */
+  /** the server's own note, never sent by the app: from which day a loop said which days are training days */
   loopWeeks?: LoopWeeks
   /** Open Food Facts country (ISO code) a search can stay in */
   offCountry?: string | null

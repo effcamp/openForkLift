@@ -11,15 +11,15 @@ import { addDays } from '@forklift/core/time'
 
 export type DayResolver = (t: MacroTargets | null, date: string) => { targets: MacroTargets | null; delta: number; training: boolean | null }
 
-/** Notes what balances the week from today on, when that is something else than before. Read again under a lock, as in updateMe. */
-async function noteLoop(db: Db, user: User, today: string, perWeek: number | null): Promise<LoopWeeks> {
+/** Notes which rule holds from today on, when that is another than before. Read again under a lock, as in updateMe. */
+async function noteLoop(db: Db, user: User, today: string, loop: number | null, weekdays: number): Promise<LoopWeeks> {
   const known = user.settings.loopWeeks ?? []
-  if (noteLoopWeek(known, today, perWeek) === known) return known
+  if (noteLoopWeek(known, today, loop, weekdays) === known) return known
   return db.transaction(async (tx) => {
     const [now] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, user.id)).for('update')
     const settings = now?.settings ?? user.settings
     const before = settings.loopWeeks ?? []
-    const loopWeeks = noteLoopWeek(before, today, perWeek)
+    const loopWeeks = noteLoopWeek(before, today, loop, weekdays)
     if (loopWeeks !== before) await tx.update(users).set({ settings: { ...settings, loopWeeks } }).where(eq(users.id, user.id))
     return loopWeeks
   })
@@ -43,10 +43,10 @@ export async function dayTargetsResolver(db: Db, user: User, today?: string): Pr
   // While a loop runs its open days say nothing about how often somebody trains: the workouts a week that are set do.
   const plan = og?.plan
   const now = plan?.loop ? (plan.loop.perWeek ?? fallback) : null
-  const notes = plan ? await noteLoop(db, user, plan.today, now) : []
-  const perWeek = (date: string) => (plan && date >= plan.today ? now : loopWeekOn(notes, date)) ?? byWeekdays
+  const notes = plan ? await noteLoop(db, user, plan.today, now, byWeekdays) : []
+  const perWeek = (date: string) => (plan && date >= plan.today ? now : loopWeekOn(notes, date)?.perWeek) ?? byWeekdays
   return (t, date) => {
-    const training = isTrainingDay(conf, date, og)
+    const training = isTrainingDay(conf, date, og, notes)
     return { ...adjustForDay(t, conf, training, perWeek(date), date), training }
   }
 }

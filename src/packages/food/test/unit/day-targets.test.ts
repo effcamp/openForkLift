@@ -38,18 +38,32 @@ describe('training-day targets', () => {
     const on = (d: string) => isTrainingDay({ ...conf, source: 'gym' }, d, og)
     expect(['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22'].map(on)).toEqual([true, false, false, true])
   })
-  it('keeps from when a loop balanced the week', () => {
-    const on = noteLoopWeek([], '2026-10-10', 4)
-    expect(on).toEqual([{ from: '2026-10-10', perWeek: 4 }])
-    expect(noteLoopWeek(on, '2026-10-15', 4)).toBe(on)
-    const off = noteLoopWeek(on, '2026-10-20', null)
-    expect(['2026-10-09', '2026-10-10', '2026-10-19', '2026-10-20'].map((d) => loopWeekOn(off, d))).toEqual([null, 4, 4, null])
-    // back and forth on one day leaves nothing behind
-    expect(noteLoopWeek(off, '2026-10-20', 4)).toEqual(on)
+  it('keeps from when a loop ran, and what the weekdays said before it', () => {
     const none: LoopWeeks = []
-    expect(noteLoopWeek(none, '2026-10-10', null)).toBe(none)
+    expect(noteLoopWeek(none, '2026-10-10', null, 3)).toBe(none)
+    const on = noteLoopWeek(none, '2026-10-10', 4, 3)
+    expect(noteLoopWeek(on, '2026-10-15', 4, 2)).toBe(on)
+    const off = noteLoopWeek(on, '2026-10-20', null, 2)
+    const at = (notes: LoopWeeks) => ['2026-10-09', '2026-10-10', '2026-10-19', '2026-10-20'].map((d) => loopWeekOn(notes, d)?.perWeek)
+    expect(at(off)).toEqual([3, 4, 4, null])
+    // the next loop keeps what the weekdays said in between too
+    expect(at(noteLoopWeek(off, '2026-10-25', 5, 1))).toEqual([3, 4, 4, 1])
+    // back and forth on one day leaves nothing behind
+    expect(noteLoopWeek(off, '2026-10-20', 4, 2)).toEqual(on)
+    expect(at(noteLoopWeek(on, '2026-10-10', null, 3))).toEqual([null, null, null, null])
     // a number changed twice in a day: the last one holds
-    expect(noteLoopWeek(noteLoopWeek(on, '2026-10-20', 5), '2026-10-20', 3)).toEqual([...on, { from: '2026-10-20', perWeek: 3 }])
+    const twice = noteLoopWeek(noteLoopWeek(on, '2026-10-20', 5, 2), '2026-10-20', 3, 2)
+    expect(twice).toEqual([...on, { from: '2026-10-20', loop: true, perWeek: 3 }])
+  })
+  it('a day gone by keeps the rule it had', () => {
+    const c = { ...conf, source: 'gym' as const }
+    const week = { '2026-10-19': true, '2026-10-20': true }
+    const notes = noteLoopWeek([], '2026-10-20', 4, 3)
+    const looping = { done: new Set<string>(), plan: { today: '2026-10-20', week, loop: { days: [], perWeek: 4 } } }
+    expect(['2026-10-19', '2026-10-20'].map((d) => isTrainingDay(c, d, looping, notes))).toEqual([true, false])
+    const stopped = { done: new Set<string>(), plan: { today: '2026-10-21', week: { ...week, '2026-10-21': true }, loop: null } }
+    const after = noteLoopWeek(notes, '2026-10-21', null, 3)
+    expect(['2026-10-20', '2026-10-21'].map((d) => isTrainingDay(c, d, stopped, after))).toEqual([false, true])
   })
 })
 

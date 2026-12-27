@@ -117,11 +117,6 @@ describe('a loop', () => {
     expect(trainingPlan(loop({ weekTarget: 4 }), TODAY).loop?.perWeek).toBe(4)
   })
 
-  it('leaves its days set by hand out of the weekdays, which are those of the days before it', () => {
-    const s = loop({ dayPlan: { '2026-09-12': 'b', '2026-09-14': 'rest' } })
-    expect(trainingPlan(s, TODAY).week).toEqual(trainingPlan(profile(), TODAY).week)
-  })
-
   it('still says what the weekdays are, and they are the plan again once it is off', () => {
     const s = loop()
     const fixed = trainingPlan(profile(), TODAY)

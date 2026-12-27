@@ -28,8 +28,10 @@ const train = (over: object = {}) =>
   }))
 
 let training: boolean
+let source: string
 beforeEach(() => {
   training = false
+  source = 'gym'
   serveFood({
     'food.diary.day': ({ date }: { date: string }) => aDay(date, []),
     'food.targets.get': () => {
@@ -39,7 +41,9 @@ beforeEach(() => {
     'food.stack.list': () => ({ items: [] }),
     'food.intakes.list': () => ({ items: [] }),
     'food.savedMeals.list': () => ({ items: [] }),
-    'food.me.get': () => ({ user: { id: 'u', energyUnit: 'kcal', unitSystem: 'metric', settings: {} } })
+    'food.me.get': () => ({
+      user: { id: 'u', energyUnit: 'kcal', unitSystem: 'metric', settings: { dayTargets: { source } } }
+    })
   })
 })
 const text = () => document.body.textContent ?? ''
@@ -70,6 +74,20 @@ describe('a day in a loop', () => {
   it('so is an open day to come', async () => {
     train()
     await open(addDays(TODAY, 2))
+    await screen.until(() => expect(text()).toContain('Rest day: 150 kcal less'))
+  })
+
+  it('today with everything planned for later days says one thing', async () => {
+    train({ dayPlan: { [addDays(TODAY, 1)]: 'Push', [addDays(TODAY, 2)]: 'Pull' } })
+    await open()
+    await screen.until(() => expect(text()).toContain('No workout yet: 150 kcal less'))
+    expect(text()).not.toContain('Rest day')
+  })
+
+  it('with weekdays of food’s own, a workout changes nothing and none is waited for', async () => {
+    source = 'weekdays'
+    train()
+    await open()
     await screen.until(() => expect(text()).toContain('Rest day: 150 kcal less'))
   })
 

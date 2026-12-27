@@ -435,12 +435,14 @@ function dayTargetsFooter(
                 : 'Your week has {0} less than seven normal days.',
               energyText(Math.abs(off))
             )
-        : t(
-            '{0} more on a training day, {1} less on a rest day ({2} training days a week), so the week stays the same.',
-            energyText(c.extraKcal),
-            energyText(restDayLess(c.extraKcal, perWeek)),
-            perWeek
-          )
+        : perWeek <= 0 || perWeek >= 7
+          ? t('With {0} training days a week, every day has the same targets.', perWeek)
+          : t(
+              '{0} more on a training day, {1} less on a rest day ({2} training days a week), so the week stays the same.',
+              energyText(c.extraKcal),
+              energyText(restDayLess(c.extraKcal, perWeek)),
+              perWeek
+            )
 }
 
 /** kcal in the unit shown, on a stepper. A number is saved as typed once it is within the limits, and else when the field is left. */

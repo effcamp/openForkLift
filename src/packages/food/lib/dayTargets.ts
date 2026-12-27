@@ -48,11 +48,15 @@ export interface GymDays {
  * Whether a date is a training day. Weekdays: fixed. The gym: a workout done that day, else the plan
  * for that day; a day it says nothing of counts as rest, an open day of a loop too.
  */
-export function isTrainingDay(conf: DayTargetsConf, date: string, og?: GymDays | null): boolean | null {
+export function isTrainingDay(conf: DayTargetsConf, date: string, og?: GymDays | null, notes: LoopWeeks = []): boolean | null {
   if (!conf.enabled || conf.source === 'custom') return null
   if (conf.source === 'weekdays' || !og) return conf.weekdays.includes(weekdayOf(date))
   if (og.done.has(date)) return true
-  return og.plan?.loop ? og.plan.loop.days.includes(date) : (og.plan?.week[date] ?? false)
+  if (!og.plan) return false
+  const { today, week, loop } = og.plan
+  // a day gone by keeps the rule it had, whether a loop runs now or not
+  if (date < today) return !loopWeekOn(notes, date)?.loop && (week[date] ?? false)
+  return loop ? loop.days.includes(date) : (week[date] ?? false)
 }
 
 /** How many training days a week the balancing assumes: by the fixed weekdays, whether a loop runs or not. */
@@ -64,19 +68,30 @@ export function trainingPerWeek(conf: DayTargetsConf, og?: Pick<GymDays, 'plan'>
 }
 
 /**
- * From which day the balancing went by a loop's workouts a week, and by the weekdays again (null). A loop leaves no
- * trace of when it ran, and without this the rest days gone by would get other targets each time one starts or stops.
+ * Which rule held from which day: a loop's, or the weekdays'. A loop leaves no trace of when it ran, and without this the
+ * days gone by would get other targets each time one starts or stops. `perWeek` balances the rest days; null goes by the
+ * weekdays as they are now, until a loop starts and what they said is kept.
  */
-export type LoopWeeks = { from: string; perWeek: number | null }[]
+export type LoopWeeks = { from: string; loop: boolean; perWeek: number | null }[]
 
-const lastOf = (notes: LoopWeeks): number | null => notes.at(-1)?.perWeek ?? null
+/** The note that holds on a day; none is the weekdays. */
+export const loopWeekOn = (notes: LoopWeeks, date: string): LoopWeeks[number] | undefined => notes.filter((n) => n.from <= date).at(-1)
 
-/** The notes with what holds from `today` on; the same list when they say so already. */
-export function noteLoopWeek(notes: LoopWeeks, today: string, perWeek: number | null): LoopWeeks {
-  if (lastOf(notes) === perWeek) return notes
+/**
+ * The notes with what holds from `today` on: a loop with so many workouts a week, or null for the weekdays. The same list
+ * when they say so already. `weekdays` is how many training days the weekdays say now.
+ */
+export function noteLoopWeek(notes: LoopWeeks, today: string, loop: number | null, weekdays: number): LoopWeeks {
+  const last = notes.at(-1)
+  if (loop === null ? !last?.loop : last?.loop && last.perWeek === loop) return notes
   const before = notes.filter((n) => n.from < today)
-  return lastOf(before) === perWeek ? before : [...before, { from: today, perWeek }]
+  const held = before.at(-1)
+  if (loop === null) {
+    // stopped on the day it started: the weekdays go on as if nothing had been
+    if (held?.loop) return [...before, { from: today, loop: false, perWeek: null }]
+    return before.map((n) => (n === held ? { ...n, perWeek: null } : n))
+  }
+  if (held?.loop && held.perWeek === loop) return before
+  const kept = before.length ? before.map((n) => (n.loop ? n : { ...n, perWeek: n.perWeek ?? weekdays })) : [{ from: '', loop: false, perWeek: weekdays }]
+  return [...kept, { from: today, loop: true, perWeek: loop }]
 }
-
-/** What held on a day: a loop's workouts a week, or null for the weekdays. */
-export const loopWeekOn = (notes: LoopWeeks, date: string): number | null => lastOf(notes.filter((n) => n.from <= date))

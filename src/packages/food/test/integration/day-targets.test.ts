@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { freshDb, run, signUp, userOf } from '../helpers'
 import { useTrainingSource } from '@/modules/training/source'
 import type { State } from '@forklift/core/model'
+import { today as todayIn } from '@forklift/core/time'
 import { chooseFixedWeek, startPass } from '@forklift/core/rotation'
 import { trainingPlan } from '@forklift/core/training-days'
 
@@ -73,8 +74,8 @@ describe('training days while a loop runs', () => {
   const wed = '2026-12-16'
   let S: State
   let carol: Awaited<ReturnType<typeof signUp>>
-  const deltas = async (from: string, to: string) => {
-    const { json } = (await run(carol, 'analytics.history', { from, to })) as { json: { days: { targets: { energy: number } }[] } }
+  const deltas = async (from: string, to: string, who = carol) => {
+    const { json } = (await run(who, 'analytics.history', { from, to })) as { json: { days: { targets: { energy: number } }[] } }
     return json.days.map((d) => d.targets.energy - 2500)
   }
   beforeAll(async () => {
@@ -88,7 +89,7 @@ describe('training days while a loop runs', () => {
       workouts: [{ id: 'w1', d: '2026-12-14', start: Date.now() - 2 * day, end: Date.now() - 2 * day + 1, routineIds: ['a'], entries: [] }],
       rotation: { id: 'r', sequence: ['a', 'b'], label: '' },
     }
-    useTrainingSource({ state: async () => ({ workouts: S.workouts }), plan: async (from) => trainingPlan(S, from) })
+    useTrainingSource({ state: async () => ({ workouts: S.workouts }), plan: async (from) => trainingPlan(S, todayIn('UTC'), from) })
     await run(carol, 'targets.set', { effectiveFrom: '2026-10-01', targets: { energy: 2500, carbohydrate: 280 } })
     await run(carol, 'me.update', { settings: { dayTargets: { enabled: true, source: 'gym', weekdays: [], extraKcal: 200 } } })
   })
@@ -105,7 +106,10 @@ describe('training days while a loop runs', () => {
     expect(await deltas('2026-12-13', '2026-12-18')).toEqual([-150, 200, -150, -500, -500, 200])
     // what the app saves of the settings leaves the note alone
     await run(carol, 'me.update', { settings: { mealSlots: [{ id: 'm', name: 'Meal' }] } })
-    expect((await userOf(carol)).settings.loopWeeks).toEqual([{ from: wed, perWeek: 5 }])
+    expect((await userOf(carol)).settings.loopWeeks).toEqual([
+      { from: '', loop: false, perWeek: 3 },
+      { from: wed, loop: true, perWeek: 5 },
+    ])
   })
   it('a day asked about beside today reads the same, and two asked at once note one thing', async () => {
     const at = await Promise.all(['2026-12-15', wed].map((date) => run(carol, 'targets.get', { date })))
@@ -120,6 +124,29 @@ describe('training days while a loop runs', () => {
     const profile = { goal: 'maintain', sex: 'male', birthYear: 1990, heightCm: 180, everyday: 'mixed', trainingDays: 2 }
     await run(carol, 'me.update', { settings: { profile } })
     expect(await deltas('2026-12-17', '2026-12-17')).toEqual([-80])
+  })
+  it('yesterday opened by itself, and rest days set by hand, stay as they were when a loop starts and stops', async () => {
+    const dana = await signUp('dana')
+    await run(dana, 'targets.set', { effectiveFrom: '2026-10-01', targets: { energy: 2500, carbohydrate: 280 } })
+    await run(dana, 'me.update', { settings: { dayTargets: { enabled: true, source: 'gym', weekdays: [], extraKcal: 200 } } })
+    const was = S
+    const on = async (date: string) => ((await run(dana, 'targets.get', { date })) as { json: { day: unknown } }).json.day
+    // Monday was planned and not trained; the weekend is set to rest, which counts in the week's number
+    S = { ...was, workouts: [], queue: null, weekTarget: 4, dayPlan: { '2026-12-19': 'rest', '2026-12-20': 'rest' } }
+    vi.setSystemTime(new Date('2026-12-15T12:00:00Z'))
+    const gone = async () => [await on('2026-12-14'), (await deltas('2026-12-10', '2026-12-15', dana)).slice(0, -1)]
+    const before = await gone()
+    expect(before).toEqual([{ training: true, delta: 200 }, [-500, -500, -500, -500, -500]])
+    startPass(S, '2026-12-15', Date.now())
+    expect(await gone()).toEqual(before)
+    S.dayPlan = { '2026-12-18': 'a' }
+    expect(await gone()).toEqual(before)
+    vi.setSystemTime(new Date('2026-12-17T12:00:00Z'))
+    expect(await on('2026-12-16')).toEqual({ training: false, delta: -267 })
+    chooseFixedWeek(S, '2026-12-17')
+    expect(await on('2026-12-16')).toEqual({ training: false, delta: -267 })
+    S = was
+    vi.setSystemTime(new Date(`${wed}T12:00:00Z`))
   })
   it('the loop is switched off: the weekdays count again from that day, and its days stay as they were', async () => {
     vi.setSystemTime(new Date('2026-12-20T12:00:00Z'))

@@ -258,6 +258,13 @@ describe('training days', () => {
       expect(document.body.textContent).not.toContain(PLANNED)
     })
 
+    it('every day of the week says that no day is different', async () => {
+      train({ queue, weekTarget: 7 })
+      await open()
+      await says('With 7 training days a week, every day has the same targets.')
+      expect(document.body.textContent).not.toContain('less on a rest day')
+    })
+
     it('without one running, the weekdays as before', async () => {
       train({ queue: null, weekTarget: 4 })
       await open()
