@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { legacySyncKey, startTimeOf, sameWorkout, retimeWorkout, rebuildPrHistory, moveWorkout, durationMinOf, setWorkoutDuration } from '../workout-date.ts'
+import { describe, expect, it, vi } from 'vitest'
+import { knownTimes, legacySyncKey, startTimeOf, sameWorkout, retimeWorkout, rebuildPrHistory, moveWorkout, durationMinOf, setWorkoutDuration } from '../workout-date.ts'
 import { backfillStart } from '../backfill.ts'
+import { buildLoggedWorkout } from '../log-workout.ts'
+import { uid } from '../format.ts'
+import { startOfDay } from '../time.ts'
 
 const set = w => ({ w, r: 5, done: true })
 const entry = (id, w) => ({ id, sets: [set(w)] })
@@ -18,6 +21,57 @@ describe('startTimeOf', () => {
   it('pads and survives a missing start', () => {
     expect(startTimeOf({ start: backfillStart('2026-03-10', '06:05') })).toBe('06:05')
     expect(startTimeOf({})).toMatch(/^\d\d:\d\d$/)
+  })
+})
+
+describe('knownTimes', () => {
+  const MIN = 60000
+  it('is the start and the end, with the pauses in it', () => {
+    const one = w('a', '2026-03-10', '17:05', 45)
+    expect(knownTimes(one)).toEqual({ start: one.start, end: one.end })
+    expect(knownTimes({ ...one, pausedMs: 15 * MIN })).toEqual({ start: one.start - 15 * MIN, end: one.end })
+    // 18:00 of the app's own workouts is what somebody saw and saved.
+    expect(knownTimes(w('a', '2026-03-10', '18:00', 45))).not.toBeNull()
+  })
+  it('is nothing without a start or a length', () => {
+    expect(knownTimes(null)).toBeNull()
+    expect(knownTimes({ id: 'a', d: '2026-03-10' })).toBeNull()
+    expect(knownTimes(w('a', '2026-03-10', '17:05', 0))).toBeNull()
+  })
+  it('an import that had only the day has no times, one with a clock has', () => {
+    expect(knownTimes(w('iw1', '2026-03-10', '18:00', 45))).toBeNull()
+    expect(knownTimes(w('iw1', '2026-03-10', '00:00', 45))).toBeNull()
+    expect(knownTimes(w('iw1', '2026-03-10', '17:05', 45))).not.toBeNull()
+    // The importer counted from midnight, so on a day the clocks changed its 18 hours are not 18:00.
+    for (const d of ['2026-03-08', '2026-11-01', '2026-10-04', '2026-04-05']) {
+      const start = startOfDay(d) + 18 * 60 * MIN
+      expect(knownTimes({ id: 'iw1', d, start, end: start + 45 * MIN })).toBeNull()
+    }
+  })
+  it('a live workout has its times in every month, also where its id begins as an assistant’s does', () => {
+    vi.useFakeTimers()
+    try {
+      for (const d of ['2026-11-10', '2026-11-27', '2026-12-10']) {
+        const start = backfillStart(d, '17:05') + 23456
+        vi.setSystemTime(start)
+        const id = uid()
+        expect(id.startsWith('mw')).toBe(d.startsWith('2026-11'))
+        const live = { id, d, start, end: start + 45 * MIN }
+        expect(knownTimes(live)).toEqual({ start, end: live.end })
+        // Resuming moved the start on by the pause.
+        expect(knownTimes({ ...live, start: start + 10 * MIN, pausedMs: 10 * MIN })).toEqual({ start, end: live.end })
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('a session logged for you has times only when its start was said', () => {
+    const now = backfillStart('2026-03-10', '20:00') + 12345
+    const log = said => buildLoggedWorkout({ workouts: [] }, { exercises: [{ exercise: 'barbell bench press', sets: [{ reps: 5, weight: 60 }] }], durationMin: 45, ...said }, { now }).workout
+    const day = { date: '2026-03-09' }
+    expect(knownTimes(log(day))).toBeNull()
+    expect(knownTimes(log({ date: '2026-03-10' }))).toBeNull()
+    expect(knownTimes(log({ ...day, start: '17:05' }))).toEqual({ start: backfillStart('2026-03-09', '17:05'), end: backfillStart('2026-03-09', '17:50') })
   })
 })
 

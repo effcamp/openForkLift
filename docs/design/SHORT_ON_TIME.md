@@ -22,7 +22,8 @@ of the app (`time-left.ts`).
 
 ## Where it is offered
 
-- Before a workout: Home, the + on Lift, the start sheet and the preview. Picking it switches it on for the next
+- Before a workout: the + on Lift, the start sheet (Home's *Choose a different workout*) and the preview. Not on Home
+  itself (#627). Picking it switches it on for the next
   workouts too (`shortMin` in the profile): Start then opens this sheet, until *Do the full workout* switches it off.
 - During one: the workout's ⋯ menu, for the sets not done yet. That does not switch it on for the next one.
 
