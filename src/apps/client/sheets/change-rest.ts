@@ -37,6 +37,8 @@ export function changeRest(active: Workout, { entries, ...marks }: { entries: En
     toast(t('The workout moved on meanwhile. Try again.'))
     return
   }
+  const counting = !!useUI.getState().countIn
+  useUI.getState().stopCountIn()
   useUI.getState().stopWork()
   update(s => {
     if (!s.active) return
@@ -48,6 +50,7 @@ export function changeRest(active: Workout, { entries, ...marks }: { entries: En
     s.active.cur = open.find(i => i >= at) ?? open[0] ?? at
   })
   useUI.getState().rebookRest()
+  if (counting) useUI.getState().autoAfterRest()
   ui().toast(done(), {
     action: t('Undo'),
     onAction: () => {

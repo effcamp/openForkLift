@@ -4,6 +4,8 @@ import { defaultRest, warmupRest, warmupRestChoice } from '@forklift/core/rest-d
 import { ownExerciseRest } from '@forklift/core/supersetFlow'
 import { RestRow } from '../../components/RestRow.tsx'
 import { SelectRow } from '../../components/ui.tsx'
+import { countInSecFor } from '../../lib/auto-holds.ts'
+import { countInOptions } from '../../lib/count-in-options.ts'
 import type { SectionProps } from './draft.ts'
 
 const restText = (sec: number) => (sec > 0 ? fmtRest(sec) : t('No timer'))
@@ -91,12 +93,29 @@ function SideRest({ d }: SectionProps) {
   )
 }
 
-// Holds that start by themselves (Settings → Workout): as Settings says, or always on or off
-// for this exercise (a plank yes, a dead hang you want to chalk up for, no).
-function AutoHold({ d }: SectionProps) {
-  const { c, setC } = d
+// The countdown before a hold and holds that start by themselves (both Settings → Workout): as
+// Settings says, or this exercise's own (a plank starts by itself, a dead hang you want to chalk up
+// for does not). The one never switches the other.
+function Holds({ d }: SectionProps) {
+  const { c, setC, st } = d
   return (
     <div className="sect-b" style={{ marginBottom: 18 }}>
+      <SelectRow<number | 'default'>
+        icon="timer"
+        iconTint="var(--teal)"
+        title={t('Countdown before a hold')}
+        value={c.countInSec ?? 'default'}
+        onChange={v =>
+          setC(x => {
+            const { countInSec, ...rest } = x
+            return v === 'default' ? rest : { ...rest, countInSec: v }
+          })
+        }
+        options={[
+          { value: 'default', label: t('As in Settings ({0})', fmtRest(countInSecFor(st, null))) },
+          ...countInOptions(c.countInSec)
+        ]}
+      />
       <SelectRow
         icon="stopwatch"
         iconTint="var(--orange)"
@@ -129,7 +148,7 @@ export function Rests({ d }: SectionProps) {
       <NextRest d={d} />
       {!cardio && <WarmupRest d={d} />}
       {!cardio && perSide && <SideRest d={d} />}
-      {!cardio && mode === 'time' && <AutoHold d={d} />}
+      {!cardio && mode === 'time' && <Holds d={d} />}
     </>
   )
 }

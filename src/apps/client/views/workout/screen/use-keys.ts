@@ -22,6 +22,13 @@ function tickNext(flow: Flow, showCurrent: () => void) {
     if (Date.now() - (work.endsAt - work.total * 1000) >= HOLD_KEY_GRACE_MS) useUI.getState().finishWorkEarly()
     return
   }
+  // Counting in to one: a press goes on with a paused count-in and is no short cut past it, since the
+  // press that started it may bounce too.
+  const { countIn, resumeAuto } = useUI.getState()
+  if (countIn) {
+    if (countIn.paused) resumeAuto()
+    return
+  }
   const fresh = liveState().active
   const next = nextOpenSet(fresh?.entries, fresh?.cur)
   if (!next) return

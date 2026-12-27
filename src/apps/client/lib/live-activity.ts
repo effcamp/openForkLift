@@ -569,7 +569,8 @@ function clocksOf(
   const ci = !cc && hold && hold.countIn
   const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null
   // A circuit's clock is never a chain of holds: only a hold of useUI's is `auto`.
-  const auto = !!(ci || (wk && (wk as Partial<WorkTimer>).auto) || autoAfterRest(timer, hold))
+  const chained = ci ? !ci.byHand : (wk as Partial<WorkTimer> | null)?.auto === true
+  const auto = chained || autoAfterRest(timer, hold)
   return { rest, clock: ci || wk, holdKind: ci ? 'countin' : wk ? 'hold' : null, auto }
 }
 
@@ -606,7 +607,7 @@ function unitStartsOf(next: UpcomingSet[]): UpcomingSet[] {
 /**
  * The activity's fixed part (`attributes`: what stays the same for the workout) and its state, or
  * null when no workout is running here. `timer` is the rest as useUI holds it; `hold` the hold
- * (`work`) and the count-in before one that starts by itself (`countIn`), also from useUI.
+ * (`work`) and the count-in before one (`countIn`), also from useUI.
  */
 export function buildLiveActivity(
   S: Maybe<State>,

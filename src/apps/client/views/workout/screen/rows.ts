@@ -5,7 +5,7 @@
 // written back over newer state.
 //
 // Rows have no id of their own, so whatever points at a row by its index has to move with it:
-// the running hold (its callback writes the seconds to a row) and the rest a set started
+// the running hold (its callback writes the seconds to a row) or its count-in, and the rest a set started
 // (timer.forSet). Removing the set either one belongs to stops it first; Undo does not start it
 // again. Rows above or below just shift.
 import { noteCut } from '@forklift/core/cut-sets'
@@ -63,12 +63,15 @@ const shiftRowRefs = (idx: number, from: number, by: number) => {
   const wk = useUI.getState().work
   if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from)
     setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
+  const ci = useUI.getState().countIn
+  if (ci?.owner.idx === idx && ci.owner.i >= from)
+    setUI({ countIn: { ...ci, owner: { ...ci.owner, i: ci.owner.i + by } } })
   const rest = useUI.getState().timer
   if (rest?.forIdx === idx && rest.forSet != null && rest.forSet >= from)
     setUI({ timer: { ...rest, forSet: rest.forSet + by } })
 }
 
-// Stops the hold and the rest that belong to these rows. True when one of them was still counting.
+// Stops the hold, its count-in and the rest that belong to these rows. True when one of them was still counting.
 function stopTimersOf(idx: number, inSpan: (j: number | null | undefined) => boolean): boolean {
   const ui = useUI.getState()
   const owner = ui.work?.owner
@@ -76,6 +79,10 @@ function stopTimersOf(idx: number, inSpan: (j: number | null | undefined) => boo
   if (ui.work && ((holdAt?.idx === idx && inSpan(holdAt.i)) || (owner?.idx === idx && inSpan(owner.i)))) {
     holdAt = null
     ui.stopWork()
+    stopped = true
+  }
+  if (ui.countIn?.owner.idx === idx && inSpan(ui.countIn.owner.i)) {
+    ui.stopCountIn()
     stopped = true
   }
   const rest = ui.timer
@@ -223,6 +230,8 @@ export function removeActiveExercise(idx: number) {
   endAsking(idx)
   // Clear the work callback before indexes can shift. This also protects a confirmation sheet
   // that was opened first and confirmed after a timed hold started.
+  const counting = !!useUI.getState().countIn
+  useUI.getState().stopCountIn()
   useUI.getState().stopWork()
   // A rest countdown belongs to the exercise whose set started it (timer.forIdx). Removing that
   // exercise ends the rest — there is nothing left to rest for. Removing any other exercise
@@ -240,4 +249,5 @@ export function removeActiveExercise(idx: number) {
     if (idx < s.active.cur) s.active.cur--
     if (s.active.cur >= s.active.entries.length) s.active.cur = Math.max(0, s.active.entries.length - 1)
   }, true)
+  if (counting) useUI.getState().autoAfterRest()
 }

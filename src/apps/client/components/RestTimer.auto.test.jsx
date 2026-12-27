@@ -14,7 +14,7 @@ vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime:
 
 let host, root, saved
 const spies = () => ({
-  pauseAuto: vi.fn(), resumeAuto: vi.fn(), restartHold: vi.fn(), stopAuto: vi.fn(), goNow: vi.fn(),
+  pauseAuto: vi.fn(), resumeAuto: vi.fn(), restartHold: vi.fn(), stopAuto: vi.fn(), goNow: vi.fn(), stopCountIn: vi.fn(),
   finishWorkEarly: vi.fn(), stopWork: vi.fn(), skipRest: vi.fn(),
 })
 const owner = { idx: 0, i: 1, id: 'plank', plan: 30, label: 'Plank' }
@@ -54,6 +54,12 @@ describe('the count-in', () => {
     expect(s.pauseAuto).toHaveBeenCalledOnce()
     expect(s.restartHold).toHaveBeenCalledOnce()
     expect(s.stopAuto).toHaveBeenCalledOnce()
+  })
+  it('started by a tap on play it has Pause and Cancel, and nothing of a chain', () => {
+    const s = show({ countIn: { owner, left: 3, total: 3, endsAt: Date.now() + 3000, byHand: true } })
+    expect(buttons()).toEqual(['Go now', 'Pause', 'Cancel'])
+    void press('Cancel')
+    expect(s.stopCountIn).toHaveBeenCalledOnce()
   })
   it('offers Resume while paused, and says why it waits under a sheet', () => {
     const s = show({ countIn: { owner, left: 3, total: 3, endsAt: 0, paused: true, waiting: true } })

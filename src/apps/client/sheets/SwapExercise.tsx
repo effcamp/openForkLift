@@ -98,6 +98,8 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
   const apply = (options?: Parameters<typeof swapActiveExercise>[3]) => {
     // A timed callback closes over entry/set indexes. Invalidate it before the selected
     // occurrence can be replaced or a new entry shifts those indexes.
+    const counting = !!ui().countIn
+    ui().stopCountIn()
     ui().stopWork()
     endAsking(index)
     let swapped = null as { inserted?: boolean; index: number } | null
@@ -124,6 +126,7 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
     }
     // What comes after the rest is the replacement now, also in its alert.
     ui().rebookRest()
+    if (counting) ui().autoAfterRest()
   }
   if (!hasLoggedSet(current)) {
     apply()

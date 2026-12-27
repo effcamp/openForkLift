@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => {
   state.uiSnapshot = () => ({
     timer: state.timer, work: state.work,
     startRest: state.startRest, stopRest: state.stopRest, stopWork: state.stopWork,
-    shiftRestOwner: vi.fn(), startWork: state.startWork, toast: state.toast,
+    shiftRestOwner: vi.fn(), autoAfterHold: vi.fn(), startWork: state.startWork, toast: state.toast,
   })
   return state
 })
