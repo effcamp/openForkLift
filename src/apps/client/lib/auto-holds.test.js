@@ -1,7 +1,7 @@
 // Timed holds that run themselves: the pure decisions (which hold comes next, what a hold logs,
 // when the chain waits, what a locked phone is told). The clocks are store/useUI.auto-holds.test.js.
 import { describe, expect, it } from 'vitest'
-import { COUNT_IN_SEC, autoHoldsFor, chainCues, forecastHolds, heldSec, holdPlanSec, nextAutoHold, phaseLeft, resumedEnd, shouldWait } from './auto-holds.ts'
+import { COUNT_IN_SEC, autoHoldsFor, chainCues, countInSecFor, forecastHolds, heldSec, holdPlanSec, nextAutoHold, phaseLeft, resumedEnd, shouldWait } from './auto-holds.ts'
 
 const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })
 const timedEntry = (id, sets, target = {}, extra = {}) => ({ id, target: { mode: 'time', ...target }, sets, ...extra })
@@ -29,7 +29,7 @@ describe('whether holds start by themselves', () => {
 describe('the next hold', () => {
   it('is the next open timed set of the current exercise, with its seconds', () => {
     const S = session([timedEntry('plank', [hold(30, { done: true }), hold(40)])])
-    expect(nextAutoHold(S, isTimedIn(S))).toEqual({ idx: 0, i: 1, id: 'plank', plan: 40, current: true })
+    expect(nextAutoHold(S, isTimedIn(S))).toEqual({ idx: 0, i: 1, id: 'plank', plan: 40, countIn: 3, current: true })
   })
   it('keeps the plan a hold that did not finish put aside', () => {
     expect(holdPlanSec({ sec: 3, planSec: 30 })).toBe(30)
@@ -70,6 +70,28 @@ describe('the next hold', () => {
       repsEntry('row', [{ w: 40, r: 10 }], { sg: 'a' }),
     ], { active: { cur: 1 } })
     expect(nextAutoHold(S, isTimedIn(S))).toBeNull()
+  })
+})
+
+describe('the seconds of the count-in', () => {
+  it('are three until somebody picks, then the profile’s, and the exercise’s own before those', () => {
+    expect(countInSecFor({}, {})).toBe(3)
+    expect(countInSecFor(null, null)).toBe(3)
+    expect(countInSecFor({ countInSec: 10 }, {})).toBe(10)
+    expect(countInSecFor({ countInSec: 10 }, { countInSec: 5 })).toBe(5)
+  })
+  it('0 is none, for all timed sets or for one exercise', () => {
+    expect(countInSecFor({ countInSec: 0 }, {})).toBe(0)
+    expect(countInSecFor({ countInSec: 10 }, { countInSec: 0 })).toBe(0)
+    expect(countInSecFor({ countInSec: 0 }, { countInSec: 5 })).toBe(5)
+  })
+  it('reads past what is no length', () => {
+    for (const v of [null, '5', -1, NaN]) expect(countInSecFor({ countInSec: v }, { countInSec: v }), String(v)).toBe(3)
+  })
+  it('go along with the next hold of a chain, and never make a hold start by itself', () => {
+    const S = session([timedEntry('hang', [hold(20)], { countInSec: 15 })])
+    expect(nextAutoHold(S, isTimedIn(S))).toMatchObject({ countIn: 15 })
+    expect(nextAutoHold({ ...S, autoHolds: false }, isTimedIn(S))).toBeNull()
   })
 })
 
@@ -120,6 +142,13 @@ describe('what a locked phone is told', () => {
       { dt: 96_000, title: 'go Plank' },
       { dt: 136_000, title: 'done Plank' },
     ])
+  })
+  it('goes by the length of the count-in, and without one says go at the rest’s end', () => {
+    const opts = { start: 'rest', at: 0, name: 'Hang', plan: 30, forecast: [{ restBefore: 60, plan: 40 }], words }
+    expect(chainCues({ ...opts, countIn: 10 }).cues.map(c => c.dt)).toEqual([10_000, 40_000, 100_000, 110_000, 150_000])
+    expect(chainCues({ ...opts, countIn: 0 })).toEqual({ at: 0, title: 'go Hang', cues: [
+      { dt: 30_000, title: 'done Hang' }, { dt: 90_000, title: 'go Hang' }, { dt: 130_000, title: 'done Hang' },
+    ] })
   })
   it('starts from the count-in’s end or the hold’s end', () => {
     expect(chainCues({ start: 'countin', at: 0, name: 'L-sit', plan: 20, words })).toEqual({ at: 0, title: 'go L-sit', cues: [{ dt: 20_000, title: 'done L-sit' }] })

@@ -127,6 +127,7 @@ export async function clearLocalSession(
 export async function stopTimers() {
   try {
     const ui = (await import('../useUI.ts')).useUI.getState()
+    ui.stopCountIn?.()
     ui.abandonWork?.()
     ui.stopRest?.()
   } catch {

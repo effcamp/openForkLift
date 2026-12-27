@@ -138,8 +138,9 @@ const setRestsOf = (d: SaveDraft): ExCfg => ({
   ...nextRestOf(d),
   ...sideRestOf(d),
   // Holds that start by themselves, this exercise's own say (lib/auto-holds.ts autoHoldsFor):
-  // written only when picked, so every other hold follows Settings.
-  ...(d.mode === 'time' && typeof d.c.autoHold === 'boolean' ? { autoHold: d.c.autoHold } : {})
+  // written only when picked, so every other hold follows Settings. The countdown before them likewise.
+  ...(d.mode === 'time' && typeof d.c.autoHold === 'boolean' ? { autoHold: d.c.autoHold } : {}),
+  ...(d.mode === 'time' && typeof d.c.countInSec === 'number' ? { countInSec: d.c.countInSec } : {})
 })
 
 const setsOf = ({ c, cardio }: SaveDraft) =>

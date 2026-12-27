@@ -64,6 +64,8 @@ export const PROFILE = {
   vibrateOnSilent: { setting: false },
   timerFlash: { setting: false },
   timedSetOvertime: { setting: false },
+  // The countdown before a timed set, in seconds, 0 for none (the app's lib/auto-holds.ts countInSecFor).
+  countInSec: { setting: 3 },
   keepAwake: { setting: true },
   theme: { setting: 'dark' },
   body: { setting: 'male' },

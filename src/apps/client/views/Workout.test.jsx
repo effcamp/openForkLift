@@ -821,7 +821,7 @@ describe('a hold a rest displaced', () => {
   }
 
   it('keeps its seconds, stays unticked and starts no rest', async () => {
-    await mount([timed()])
+    await mount([timed()], 0, { countInSec: 0 })
     await pressStart(0)
     mocks.startRest.mockClear()
 
@@ -832,7 +832,7 @@ describe('a hold a rest displaced', () => {
   })
 
   it('shows what it held without becoming the next hold\'s target', async () => {
-    await mount([timed(30)])
+    await mount([timed(30)], 0, { countInSec: 0 })
     await pressStart(0)
     expect(mocks.startWork.mock.calls[0][0]).toBe(30)
 
@@ -844,7 +844,7 @@ describe('a hold a rest displaced', () => {
   })
 
   it('a plan you edited yourself survives the same way', async () => {
-    await mount([timed(55)])
+    await mount([timed(55)], 0, { countInSec: 0 })
     await pressStart(0)
     expect(mocks.startWork.mock.calls[0][0]).toBe(55)
     await handBack(4)
@@ -853,7 +853,7 @@ describe('a hold a rest displaced', () => {
   })
 
   it('and typing a duration is the new plan, so the plan it kept aside goes', async () => {
-    await mount([timed(30)])
+    await mount([timed(30)], 0, { countInSec: 0 })
     await pressStart(0)
     await handBack(3)
     expect(mocks.S.active.entries[0].sets[0].planSec).toBe(30)
@@ -871,7 +871,7 @@ describe('a hold a rest displaced', () => {
   })
 
   it('and once the row is ticked, the plan it kept aside goes', async () => {
-    await mount([timed(30)])
+    await mount([timed(30)], 0, { countInSec: 0 })
     await pressStart(0)
     await handBack(3)
     expect(mocks.S.active.entries[0].sets[0].planSec).toBe(30)
@@ -885,7 +885,7 @@ describe('a hold a rest displaced', () => {
   // the rest, the rest displaces the hold, and the hand-back lands on the row the tick just
   // ticked. So the row logs what was actually held rather than its target, and keeps no plan.
   it('ticking the held row by hand logs what was held, not the target', async () => {
-    await mount([timed(30)])
+    await mount([timed(30)], 0, { countInSec: 0 })
     await pressStart(0)
     mocks.work = { left: 12, total: 30, endsAt: Date.now() + 12_000, label: 'timed-plank' }
     await rerender()
@@ -898,7 +898,7 @@ describe('a hold a rest displaced', () => {
   })
 
   it('a hold held to the end still logs and ticks, and keeps no plan behind', async () => {
-    await mount([timed(30)])
+    await mount([timed(30)], 0, { countInSec: 0 })
     await pressStart(0)
     await act(async () => { mocks.startWork.mock.calls[0][2](30) })   // no abandoned flag: a finish
     await rerender()

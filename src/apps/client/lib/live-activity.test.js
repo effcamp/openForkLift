@@ -101,6 +101,8 @@ describe('timed holds that run themselves on the Lock Screen', () => {
   const A = { id: 'w1', cur: 0, entries: [entry('0025', [set(), set()])] }
   it('counts the count-in and the hold down under their own words, and says the chain runs', () => {
     const live = L.buildLiveActivity(S(A), null, { countIn: { endsAt: 9000, total: 3, left: 3 } })
+    // One started by a tap on play has no chain to stop.
+    expect(L.buildLiveActivity(S(A), null, { countIn: { endsAt: 9000, total: 3, left: 3, byHand: true } }).state).toMatchObject({ holdKind: 'countin', auto: false })
     expect(live.state).toMatchObject({ holdEndsAt: 9000, holdTotal: 3, holdLeft: null, holdKind: 'countin', auto: true })
     for (const k of ['hold', 'getReady', 'stopAuto']) expect(typeof live.attributes.labels[k], k).toBe('string')
     expect(L.buildLiveActivity(S(A), null, { work: { endsAt: 40_000, total: 30, left: 30, auto: true } }).state).toMatchObject({ holdEndsAt: 40_000, holdKind: 'hold', auto: true })

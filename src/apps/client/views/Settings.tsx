@@ -101,6 +101,8 @@ import { warmupAutoOf } from '@forklift/core/warmup-ramp'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button } from '../components/ui.tsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.tsx'
+import { countInSecFor } from '../lib/auto-holds.ts'
+import { countInOptions } from '../lib/count-in-options.ts'
 import { liveOff } from '../lib/live-activity.ts'
 import LookRows from '../components/LookRows.tsx'
 import ForgottenRows from '../components/ForgottenRows.tsx'
@@ -1278,13 +1280,28 @@ function AdvancedPage({ p }: { p: PageCtx }) {
             }
           />
         </Row>
+        {/* How long a timed set counts in before its clock starts (lib/auto-holds.ts countInSecFor). It
+          never makes one start: that is the switch below. */}
+        <SelectRow
+          icon="timer"
+          iconTint="var(--green)"
+          title={t('Countdown before a timed set')}
+          subtitle={t('Tap play and it counts down first, so you can get into position.')}
+          value={countInSecFor(S, null)}
+          onChange={v =>
+            update((s: State) => {
+              s.countInSec = v
+            })
+          }
+          options={countInOptions(countInSecFor(S, null))}
+        />
         {/* Timed holds that run themselves (lib/auto-holds.ts): rest over, 3-2-1, the hold, its
           rest, and round again. Off by default; an exercise can say otherwise in its settings. */}
         <Row
           icon="timer"
           iconTint="var(--teal)"
           title={t('Timed holds start by themselves')}
-          subtitle={t('When the rest ends: 3, 2, 1 and the hold starts. Pause, restart or stop it any time.')}
+          subtitle={t('When the rest ends, it counts down and the hold starts. Pause, restart or stop it any time.')}
         >
           <Switch
             aria-label={t('Timed holds start by themselves')}

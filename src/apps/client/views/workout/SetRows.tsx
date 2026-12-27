@@ -83,7 +83,11 @@ function SidePill({ side }: { side: unknown }) {
 // A timed set is started, not typed: the timer counts the hold down and checks the set off itself. The
 // check stays for anyone who timed it on their own watch.
 function StartHold({ b, s, i }: { b: Block; s: SetRow; i: number }) {
-  const working = useUI(u => !!u.work)
+  // Off while a hold runs, and while this one counts in: the bar has its Go now, Pause and Cancel.
+  const working = useUI(u => {
+    const { owner, paused } = u.countIn ?? {}
+    return !!u.work || (!paused && owner?.idx === b.props.entryIdx && owner.i === i)
+  })
   return (
     <button
       className="setgo"

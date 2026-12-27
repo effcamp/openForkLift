@@ -35,7 +35,7 @@ export const moveUnitAt = (flow: Flow, at: number, direction: number, member = f
   const ui = useUI.getState()
   const active = liveState().active
   const canMove = member ? canMoveActiveWorkoutEntry : canMoveActiveWorkoutUnit
-  if (ui.work || !canMove(active, at, direction)) return
+  if (ui.work || ui.countIn || !canMove(active, at, direction)) return
   // Invalidate an old timed callback before indexes shift. A running rest is not cancelled:
   // it belongs to an exercise (timer.forIdx), and that exercise only changes position.
   ui.stopWork()
@@ -47,11 +47,11 @@ export const moveUnitAt = (flow: Flow, at: number, direction: number, member = f
 // The list's hold-to-move (lib/use-list-reorder.ts, the same gesture as Plan, the
 // rotation and Customize): hold an exercise's header line, or press its grip, and drag the
 // whole exercise or superset to its new place (Discord 2026-11-21). `to` is the unit's index
-// after the move. Not while a timed set runs: it writes by index.
+// after the move. Not while a timed set runs or counts in: it writes by index.
 export const moveUnitTo = (flow: Flow, fromUnit: number, toUnit: number) => {
   const ui = useUI.getState()
   const at = supersetUnits(liveState().active.entries)[fromUnit]?.[0]
-  if (ui.work || at == null) return
+  if (ui.work || ui.countIn || at == null) return
   ui.stopWork()
   update((s: Live) => {
     remapMoved(flow, s, moveActiveWorkoutUnitTo(s.active, at, toUnit))

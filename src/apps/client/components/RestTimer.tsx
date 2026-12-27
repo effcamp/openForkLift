@@ -103,10 +103,11 @@ function useSkipFits(actsRef: RefObject<HTMLElement | null>, deps: DependencyLis
 // the clock of the count-in and of the hold. Pause holds whichever clock runs, Restart takes the
 // hold back to its count-in (nothing logged for the try it drops), Stop auto ends the chain and
 // leaves the rest of the workout as it always was. Big enough for a thumb mid-plank.
-function AutoRow({ paused, restart = true }: { paused?: boolean; restart?: boolean }) {
-  const { pauseAuto, resumeAuto, restartHold, stopAuto } = useUI.getState()
+// `byHand`: a count-in that a tap on play started, with no chain to restart or to stop: Pause and Cancel.
+function AutoRow({ paused, byHand = false }: { paused?: boolean; byHand?: boolean }) {
+  const { pauseAuto, resumeAuto, restartHold, stopAuto, stopCountIn } = useUI.getState()
   return (
-    <div className="autorow" role="group" aria-label={t('Timed holds start by themselves')}>
+    <div className="autorow" role="group" aria-label={byHand ? t('Countdown') : t('Timed holds start by themselves')}>
       <Button
         size="sm"
         icon={paused ? 'play' : 'pause'}
@@ -115,13 +116,13 @@ function AutoRow({ paused, restart = true }: { paused?: boolean; restart?: boole
       >
         {t(paused ? 'Resume' : 'Pause')}
       </Button>
-      {restart && (
+      {!byHand && (
         <Button size="sm" icon="reset" onClick={() => restartHold()}>
           {t('Restart')}
         </Button>
       )}
-      <Button size="sm" icon="xmark" onClick={() => stopAuto()}>
-        {t('Stop auto')}
+      <Button size="sm" icon="xmark" onClick={byHand ? stopCountIn : stopAuto}>
+        {byHand ? t('Cancel') : t('Stop auto')}
       </Button>
     </div>
   )
@@ -132,9 +133,10 @@ interface BarProps {
   pct: number
 }
 
-// The 3-2-1 before a hold that starts by itself.
+// The 3-2-1 before a hold.
 function CountInBar({ countIn, pct }: BarProps & { countIn: NonNullable<UIS['countIn']> }) {
   const goNow = useUI(s => s.goNow)
+  // No number for a hold with no countdown that waits for a sheet to close.
   const n = countIn.left ?? countIn.total
   const name = countIn.owner?.label || ''
   return (
@@ -144,7 +146,7 @@ function CountInBar({ countIn, pct }: BarProps & { countIn: NonNullable<UIS['cou
       </div>
       <div className="tclock">
         <span className="t" key={n} aria-hidden="true">
-          {n}
+          {n || ''}
         </span>
         <span className="lbl">{countIn.waiting ? t('Waiting till you close that') : t('Get ready: {0}', name)}</span>
       </div>
@@ -153,7 +155,7 @@ function CountInBar({ countIn, pct }: BarProps & { countIn: NonNullable<UIS['cou
           {t('Go now')}
         </Button>
       </div>
-      <AutoRow paused={countIn.paused} />
+      <AutoRow paused={countIn.paused} byHand={countIn.byHand} />
     </div>
   )
 }
@@ -328,7 +330,7 @@ export default function RestTimer() {
     </span>
   )
   if (!on) return say
-  const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100))
+  const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / (on.total || 1)) * 100))
 
   if (countIn)
     return (

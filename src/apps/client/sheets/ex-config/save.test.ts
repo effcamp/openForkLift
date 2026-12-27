@@ -58,6 +58,12 @@ describe('what the exercise settings sheet saves', () => {
     expect(saved({ sets: 3, reps: 8, side: true, sideRestSec: 10 })).toHaveProperty('sideRestSec', 10)
   })
 
+  it('keeps a countdown of its own, off included, for a hold only', () => {
+    expect(saved({ mode: 'time', sets: 2, sec: 40, countInSec: 10 })).toHaveProperty('countInSec', 10)
+    expect(saved({ mode: 'time', sets: 2, sec: 40, countInSec: 0 })).toHaveProperty('countInSec', 0)
+    expect(saved({ sets: 3, reps: 8, countInSec: 10 })).not.toHaveProperty('countInSec')
+  })
+
   it('stores an even total for per-side reps, and no more sets than a workout can hold', () => {
     expect(saved({ sets: 999, reps: 15, side: true })).toMatchObject({ sets: 50, reps: 16, side: true })
   })

@@ -116,6 +116,7 @@ const cfgFields = {
   speed: num,
   weight: num,
   restSec: num,
+  countInSec: num,
   note: text,
   rpeTarget: num,
   backoffSets: z.optional(z.nullable(z.looseObject({ sets: num, pct: num, reps: num }))),

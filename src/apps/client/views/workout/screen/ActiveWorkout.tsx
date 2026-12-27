@@ -56,7 +56,8 @@ export function ActiveWorkout() {
   const { A, units, unitKeys, editing, paused } = w
   // Only what this screen shows of the timers: the whole UI store here re-rendered every card
   // of the workout once a second while a rest or a hold counted down (`left` changes each tick).
-  const working = useUI(s => !!s.work)
+  // A count-in is part of it: both write by index.
+  const working = useUI(s => !!(s.work ?? s.countIn))
   // Paused here, by a reload of a paused workout or on another device (#976): the timers hold too.
   useEffect(() => {
     if (paused) useUI.getState().pauseAuto()

@@ -35,8 +35,12 @@ function renderWorkout(entries, over = {}) {
 }
 const entriesNow = () => useStore.getState().S.active.entries
 const doneOf = (idx = 0) => entriesNow()[idx].sets.map(s => s.done)
-const tapStart = () => act(() => container.querySelector('button[aria-label*=": Start set"]').click())
 const wait = ms => act(() => { vi.advanceTimersByTime(ms) })
+// A tap on play, and the three seconds it counts in (Workout.count-in.test.jsx).
+const tapStart = () => {
+  act(() => container.querySelector('button[aria-label*=": Start set"]').click())
+  wait(3000)
+}
 
 beforeEach(() => {
   vi.useFakeTimers()
