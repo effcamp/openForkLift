@@ -56,7 +56,7 @@ export const minutesLate = (time: string | undefined, now: Now): number =>
 // The shared rules expect the app's profile, checked when the app loaded it; here it comes from the
 // records as they are, where a record without data is a null in its list. And a queue without a
 // start day starts on the day it was applied where the user is, not in the server's zone.
-function readable(S: Profile): State {
+export function readable(S: Profile): State {
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [])
   const q = S.queue
   const since = q?.since

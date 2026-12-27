@@ -140,7 +140,7 @@ describe('weekly check-in', () => {
 
   it('puts the gym\'s lifts next to the diet: a slipping bench on a cut, sessions inside the burn', async () => {
     const push = (ago: number, w: number) => ({ d: day(ago), name: 'Push', start: 0, end: 3_600_000, entries: [{ id: '0025', sets: [{ w, r: 1, done: true }] }] })
-    useTrainingSource({ state: async () => ({ workouts: [push(25, 110), push(18, 111), push(9, 105), push(2, 106)] }) })
+    useTrainingSource({ state: async () => ({ workouts: [push(25, 110), push(18, 111), push(9, 105), push(2, 106)] }), plan: async () => null })
     const r = await run(alice, 'checkIn.get', { date: TODAY })
     useTrainingSource(null)
     expect(r.json.training.verdict).toBe('slipping')

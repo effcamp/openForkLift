@@ -8,6 +8,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtClock, fmtNum, todayISO } from '@forklift/core/format'
+import { comingDay, daysOfLoop } from '@forklift/core/coming-days'
 import { effectiveRoutines } from '@forklift/core/history'
 import { latestWeightKg } from '../lib/food-body.ts'
 import { proteinMealsOf, trainingDay } from '../lib/food-training.ts'
@@ -19,6 +20,17 @@ import { noonOf } from '@forklift/core/time'
 
 /** A clock time for minutes after midnight. */
 const clockAt = (m: number) => fmtClock(noonOf('2000-01-01') + (m - 720) * 60e3)
+
+const plannedText = (name: string, usual: number | null, open: boolean): string => {
+  if (usual == null) return open ? t('Next: {0}', name) : t('Planned: {0}', name)
+  return open
+    ? t('Next: {0}, usually around {1}', name, clockAt(usual))
+    : t('{0} today, usually around {1}', name, clockAt(usual))
+}
+
+/** A day from today on of your own loop that nothing is set for: its next routine may be trained then, but is not planned. */
+export const isOpenDay = (S: State, date: string): boolean =>
+  date >= todayISO() && daysOfLoop(S) && comingDay(S, date).kind === 'open'
 
 /** What the gym says about `date`: chips for the sessions done, the one planned, or a rest day. */
 export function TrainingChips({ date }: { date: string }) {
@@ -33,7 +45,6 @@ export function TrainingChips({ date }: { date: string }) {
     weightKg: latestWeightKg(S)
   })
   if (!d.done.length && !d.planned.length && !d.rest) return null
-  const name = d.planned.join(' + ')
   return (
     <div className="food-train" role="group" aria-label={t('Training')}>
       {d.done.map((w, i) => {
@@ -68,7 +79,7 @@ export function TrainingChips({ date }: { date: string }) {
       {d.planned.length > 0 && (
         <span className="food-train-chip">
           <Icon name="dumbbell" />
-          {d.usual != null ? t('{0} today, usually around {1}', name, clockAt(d.usual)) : t('Planned: {0}', name)}
+          {plannedText(d.planned.join(' + '), d.usual, isOpenDay(S, date))}
         </span>
       )}
       {d.rest && (

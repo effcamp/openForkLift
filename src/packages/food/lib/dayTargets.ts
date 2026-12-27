@@ -2,6 +2,7 @@
 // rest, and the weekly total stays exactly what your targets say. Protein and fat do not move.
 import type { MacroTargets } from '@/db/schema'
 import { weekdayOf } from '@forklift/core/time'
+import type { TrainingPlan } from '@forklift/core/training-days'
 
 export interface DayTargetsConf {
   enabled: boolean
@@ -37,22 +38,45 @@ export function adjustForDay(t: MacroTargets | null, conf: DayTargetsConf | unde
   return { targets: out, delta }
 }
 
+/** What the gym says of the days: those with a finished workout, and the coming ones (core/training-days.ts). */
+export interface GymDays {
+  done: Set<string>
+  plan: TrainingPlan | null
+}
+
 /**
  * Whether a date is a training day. Weekdays: fixed. The gym: a workout done that day, else the plan
- * for that day (routine = training, 'rest' = rest); unknown days count as rest.
+ * for that day; a day it says nothing of counts as rest, an open day of a loop too.
  */
-export function isTrainingDay(conf: DayTargetsConf, date: string, og?: { done: Set<string>; plan: Record<string, string> } | null): boolean | null {
+export function isTrainingDay(conf: DayTargetsConf, date: string, og?: GymDays | null): boolean | null {
   if (!conf.enabled || conf.source === 'custom') return null
   if (conf.source === 'weekdays' || !og) return conf.weekdays.includes(weekdayOf(date))
   if (og.done.has(date)) return true
-  const p = og.plan[date]
-  return p !== undefined ? p !== 'rest' : false
+  return og.plan?.loop ? og.plan.loop.days.includes(date) : (og.plan?.week[date] ?? false)
 }
 
-/** How many training days a week the balancing assumes. */
-export function trainingPerWeek(conf: DayTargetsConf, og?: { plan: Record<string, string> } | null, fallback = 3): number {
+/** How many training days a week the balancing assumes: by the fixed weekdays, whether a loop runs or not. */
+export function trainingPerWeek(conf: DayTargetsConf, og?: Pick<GymDays, 'plan'> | null, fallback = 3): number {
   if (conf.source === 'weekdays' || !og) return new Set(conf.weekdays).size
-  const planned = Object.values(og.plan)
-  if (planned.length >= 7) return Math.round((planned.filter((p) => p !== 'rest').length / planned.length) * 7)
+  const planned = Object.values(og.plan?.week ?? {})
+  if (planned.length >= 7) return Math.round((planned.filter(Boolean).length / planned.length) * 7)
   return fallback
 }
+
+/**
+ * From which day the balancing went by a loop's workouts a week, and by the weekdays again (null). A loop leaves no
+ * trace of when it ran, and without this the rest days gone by would get other targets each time one starts or stops.
+ */
+export type LoopWeeks = { from: string; perWeek: number | null }[]
+
+const lastOf = (notes: LoopWeeks): number | null => notes.at(-1)?.perWeek ?? null
+
+/** The notes with what holds from `today` on; the same list when they say so already. */
+export function noteLoopWeek(notes: LoopWeeks, today: string, perWeek: number | null): LoopWeeks {
+  if (lastOf(notes) === perWeek) return notes
+  const before = notes.filter((n) => n.from < today)
+  return lastOf(before) === perWeek ? before : [...before, { from: today, perWeek }]
+}
+
+/** What held on a day: a loop's workouts a week, or null for the weekdays. */
+export const loopWeekOn = (notes: LoopWeeks, date: string): number | null => lastOf(notes.filter((n) => n.from <= date))

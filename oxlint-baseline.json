@@ -2030,9 +2030,6 @@
   "src/packages/db/test/training.test.ts": {
    "typescript(no-non-null-assertion)": 1
   },
-  "src/packages/food/db/schema.ts": {
-   "typescript(consistent-type-imports)": 1
-  },
   "src/packages/food/jobs/import/lib.ts": {
    "typescript(no-unnecessary-type-arguments)": 1,
    "typescript(no-unsafe-assignment)": 2,

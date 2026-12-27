@@ -225,6 +225,47 @@ describe('training days', () => {
     expect(await screen.value('Extra on a training day')).toBe('300')
   })
 
+  describe('go by a loop while it runs', () => {
+    const train = (over: object) =>
+      useStore.setState(st => ({
+        S: {
+          ...st.S,
+          routines: ['a', 'b'].map(rid => ({ id: rid, name: rid.toUpperCase(), ex: [] })),
+          week: { 1: ['a'], 2: ['b'], 4: ['a'], 5: ['b'], 6: ['a'] },
+          rotation: { id: 'r', sequence: ['a', 'b'], label: '' },
+          ...over
+        }
+      }))
+    const queue = { ids: ['a', 'b'], since: 1, startsOn: '2026-01-05', label: '', rotationId: 'r' }
+    const says = (what: string) => screen.until(() => expect(document.body.textContent).toContain(what))
+    const PLANNED = 'A day with a workout done or planned counts as a training day.'
+    beforeEach(() => {
+      user.settings.dayTargets = { enabled: true, source: 'gym', weekdays: [], extraKcal: 200 }
+    })
+
+    it('the workouts a week that are set, not the weekdays from before it', async () => {
+      train({ queue, weekTarget: 4 })
+      await open()
+      await says('267 kcal less on a rest day (4 training days a week)')
+      expect(document.body.textContent).toContain('A loop has no fixed days.')
+    })
+
+    it('with none set, what the food setup says', async () => {
+      user.settings.profile = { trainingDays: 2 } as FoodSettings['profile']
+      train({ queue, weekTarget: null })
+      await open()
+      await says('(2 training days a week)')
+      expect(document.body.textContent).not.toContain(PLANNED)
+    })
+
+    it('without one running, the weekdays as before', async () => {
+      train({ queue: null, weekTarget: 4 })
+      await open()
+      await says('(5 training days a week)')
+      expect(document.body.textContent).toContain(PLANNED)
+    })
+  })
+
   it('takes the extra typed as a number', async () => {
     user.settings.dayTargets = { enabled: true, source: 'gym', weekdays: [1, 3, 5], extraKcal: 200 }
     await open()
