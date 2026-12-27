@@ -6,7 +6,7 @@ import { effectiveRoutineIds } from '@forklift/core/history'
 import { fmtDate, todayISO, weekStartOf, DAYS, DAYN } from '@forklift/core/format'
 import { t, tn, dateLocale } from '@forklift/core/i18n'
 import { dayOverrideSheet, calendarSheet, workoutDetailSheet } from '../sheets.tsx'
-import { startEasy, startOrPreview, startPickerSheet, startShort } from '../components/StartSheets.tsx'
+import { startOrPreview, startPickerSheet } from '../components/StartSheets.tsx'
 import { daySessionsStatus } from '../lib/day-sessions.ts'
 import { rememberPlanView } from '../lib/plan-view.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'
@@ -407,16 +407,6 @@ function TodayActions({
       <Button size="sm" variant="ghost" className="dim" icon={due ? 'swap' : 'play'} onClick={startPickerSheet}>
         {due ? t('Choose a different workout') : trained ? t('Start another workout') : t('Start a workout')}
       </Button>
-      {due && (
-        <Button size="sm" variant="ghost" className="dim" icon="stopwatch" onClick={() => startShort(due)}>
-          {t('Short on time')}
-        </Button>
-      )}
-      {due && (
-        <Button size="sm" variant="ghost" className="dim" icon="gauge" onClick={() => startEasy(due)}>
-          {t('Easy session')}
-        </Button>
-      )}
       {/* A day off, and back again: the plan waits behind it (core/rest-day.ts). */}
       {canRest ? (
         <Button size="sm" variant="ghost" className="dim" icon="moon" onClick={() => restToday(S, rotating, todayName)}>

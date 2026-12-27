@@ -187,7 +187,6 @@ describe('Home: today once something was trained', () => {
       expect(tag()).toBe('Done')
       expect(nextUp()).toBe('US W1 D2')
       expect(host.textContent).toContain('Start another workout')
-      expect(host.textContent).not.toContain('Short on time')
     }
   })
 
@@ -195,13 +194,18 @@ describe('Home: today once something was trained', () => {
     setS({ workouts: [doneToday('d1')], week: { [new Date().getDay()]: ['own'] } })
     mount()
     expect(todayTitle()).toBe('Core')
-    expect(host.textContent).toContain('Short on time')
+    expect(host.textContent).toContain('Choose a different workout')
     act(() => host.querySelector('.today-row').click())
     expect(startFlow).toHaveBeenCalledWith(['own'])
     act(() => setS({ workouts: [doneToday('d1'), doneToday('own')], week: { [new Date().getDay()]: ['own'] } }))
     expect(host.querySelectorAll('.today-row .tag')).toHaveLength(2)
     expect(host.textContent).toContain('Start another workout')
-    expect(host.textContent).not.toContain('Short on time')
+  })
+
+  it('says nothing of a short or an easy session: those are where a workout is started (#627)', () => {
+    setS({ queue: null, week: { [new Date().getDay()]: ['own'] } })
+    void mount()
+    expect([...host.querySelectorAll('.today-acts button')].map(b => b.textContent)).toEqual(['Choose a different workout', 'Rest today'])
   })
 
   it('a freestyle session on a planned day leaves the plan offered', () => {
