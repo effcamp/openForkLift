@@ -69,7 +69,7 @@ Sources read, in the upstream repos: both READMEs, both `docs/` folders, the CHA
 | Own reminder sounds | Pick or upload rest-alert sounds | `lib/user-sounds.ts`, `components/OwnSounds.jsx` | cut | Polish; one good default sound is enough |
 | Form videos per set | Film a set, attach it to the set | `lib/set-videos.js`, `components/SetVideo.jsx` | cut | Decided 2026-12-13: cut |
 | Live heart rate during a workout | From the watch via the health store | `components/LiveHeartRate.jsx` | later | Decided 2026-12-13: probably not needed; revisit later |
-| Daily form check-in | Four taps once a day, on Home or before a workout (sleep, energy, muscles and where, mind). "Go lighter" went: an easy session (#549) is offered beside *Short on time*, never by the check-in | `lib/daily-form.ts`, `components/DailyCheckinCard.tsx`, `components/DailyFormCard.tsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
+| Daily form check-in | One tap once a day, on Home or before a workout: all good, or what is wrong (tired, sore and where, stressed or a headache). A day without an answer counts as fine. Sleep comes from the watch, and *Slept badly* or *Slept well* wins over it (#631). "Go lighter" went: an easy session (#549) is offered beside *Short on time*, never by the check-in | `lib/daily-form.ts`, `components/DailyCheckinCard.tsx`, `components/DailyFormCard.tsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
 | Ask the Coach mid-workout | AI adapts the session in progress | `lib/coach-adapt.js`, `components/WorkoutCoachSheet.jsx` | cut | AI coach is cut (§13). Leftovers went in #69: the secure storage stays as `lib/secure-store.ts`, and `api/coach/core`, which only a test still read, went in the server TypeScript pass. The change engine, last used by "go lighter", went in #549 |
 
 ## 2. History and editing
@@ -140,7 +140,7 @@ Sources read, in the upstream repos: both READMEs, both `docs/` folders, the CHA
 | Strength levels | Level per lift vs body weight | `lib/strength-level.ts`, `lib/levels.js` | keep | Pure, cheap |
 | Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.ts`, `lib/lifetime.ts` | keep | Cheap |
 | Tools: calculators | %1RM, plate, body calculators | `views/Tools.tsx`, `lib/calculators.ts` | keep | Pure, tested |
-| Daily form insights | Compare sleep/energy days with how workouts went | `lib/form-insights.ts` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |
+| Daily form insights | Compare the days with something wrong, and bad nights, with all others in how workouts went | `lib/form-insights.ts` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |
 | Week/month recap, month story, Wrapped (year) | Summaries and a yearly recap with share cards | `lib/recap.js`, `lib/month-story.js`, `lib/wrapped.js`, `gym/api/wrapped.js` | cut | Decided 2026-12-13: cut; Claude writes recaps via MCP. Charts and progress views (Stats page etc.) stay. Removed in Wave 1 |
 | Streaks, monthly challenges, trophies | Motivation features | `lib/streak.js`, `lib/challenges.js`, `lib/prizes.js` | cut | Decided 2026-12-13: cut. Removed in Wave 1 (`lib/prizes.js` went with the seasonal themes in #59) |
 | Share workout as image | Rendered share card | `lib/share-card.js`, `components/ShareWorkout.jsx` | cut | Single user, private |

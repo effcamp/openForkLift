@@ -7,6 +7,7 @@ import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from '@forklift/core/format'
 import { applyLook } from './lib/look.ts'
+import { noteSwitch } from './lib/daily-form.ts'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
 import { setKnownBands } from '@forklift/core/bands'
 import { buzzAsAlarm } from './lib/rest-alert.ts'
@@ -180,6 +181,11 @@ function useProfileEffects(S: StoreState['S'], ready: boolean): void {
   useEffect(() => {
     syncPrefs(useStore.getState().S, useStore.getState().update)
   }, [S.prefs])
+  // From which day the daily check-in is on: only from then on a day without an answer counts as fine.
+  const { dailyForm, dailyFormOn } = S
+  useEffect(() => {
+    if (ready) noteSwitch({ dailyForm, dailyFormOn }, useStore.getState().update)
+  }, [ready, dailyForm, dailyFormOn])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the
   // native side as an alarm (#375). buzzAsAlarm answers false off Android.
   useEffect(() => {

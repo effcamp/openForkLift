@@ -82,7 +82,9 @@ test('join puts the document back as it was, lists in their order', () => {
     weighInsGone: {},
     measureRounds: {},
     measureSpots: {},
-    planSince: {}
+    planSince: {},
+    dailyFormOn: {},
+    nightHours: {}
   })
 })
 

@@ -366,7 +366,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/daily-form.ts": {
-   "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/day-sessions.ts": {
@@ -517,7 +516,7 @@
   },
   "src/apps/client/lib/form-insights.ts": {
    "typescript(no-non-null-assertion)": 8,
-   "typescript(prefer-nullish-coalescing)": 4,
+   "typescript(prefer-nullish-coalescing)": 3,
    "typescript(require-array-sort-compare)": 1
   },
   "src/apps/client/lib/gym-inventory.ts": {

@@ -224,7 +224,9 @@ const MAP_SCHEMAS = {
       spots: z.record(z.string(), z.looseObject({ tries: z.optional(z.array(z.number())) }))
     })
   ),
-  planSince: z.nullable(z.number())
+  planSince: z.nullable(z.number()),
+  dailyFormOn: z.nullable(z.boolean()),
+  nightHours: z.nullable(z.number())
 }
 const MAP_VALUES: Record<string, Schema> = MAP_SCHEMAS
 

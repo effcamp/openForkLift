@@ -188,8 +188,8 @@ exactly as trained: heavy top sets plus light ramp volume.
 
 ## The daily check-in (#550)
 
-The model knows the training and nothing of the person. The daily check-in (`lib/daily-form.ts`) asks one thing about the
-muscles, *Sore*, *Meh* or *Fresh*, and after the first two optionally where. `lib/recovery-check-in.ts` counts that answer on top
+The model knows the training and nothing of the person. The daily check-in (`lib/daily-form.ts`) can say *Sore*, and
+optionally where. `lib/recovery-check-in.ts` counts that answer on top
 of `fatigueOf()`, which stays as it is. It is a nudge, never the truth: how sore somebody feels follows how much a muscle
 has recovered only loosely, and it is one tap.
 
@@ -200,29 +200,27 @@ nothing.
 | Answer | Muscles | Rest, at the moment of the answer |
 |---|---|---|
 | Sore, with places | the ones picked | 24 h less |
-| Meh, with places | the ones picked | 12 h less |
-| Fresh | all | 12 h more |
-| Sore or Meh without a place, or no answer | none | as it was |
+| Sore without a place, not sore, or no answer | none | as it was |
 
-**`s` wears off evenly over 24 hours.** Why these numbers:
+**`s` wears off evenly over 24 hours.** *A day less* is what Sore says when it surprises the model: "this is still what I'd
+expect of yesterday". It is also the most that can be right about an answer that is asked again the next morning. While it wears off
+the number falls at double speed, so **rest still never raises fatigue**, also not at the end of the day, where the number is the
+training's again without a step.
 
-- *A day less* is what Sore says when it surprises the model: "this is still what I'd expect of yesterday". It is also the most that
-  can be right about an answer that is asked again the next morning. Meh is half of that.
-- *Fresh* is about the whole body at once, so it says less about each muscle: half as much as Sore. It has to stay
-  under 24 h: while `s` wears off, rest counts `1 - s/24` as fast, and at 24 h more the number would stand still, beyond it
-  rise. With 12 h it goes on falling at half speed. After Sore it falls at double speed. So **rest still never raises
-  fatigue**, also not at the end of the day, where the number is the training's again without a step.
+**Only something wrong moves it.** Until #631 *Fresh* gave every muscle 12 hours more rest, and *Meh* took 12 away. A day is now fine
+unless it is said otherwise, so "not sore" is what every other day says too, and it changes nothing. A *Meh* from an
+app that is not updated yet changes nothing either.
 
 What comes of it:
 
-| Without the check-in | Sore | Meh | Fresh |
-|---|---|---|---|
-| biceps 20 %, ready | 36 %, ready in 8 h | 27 %, ready in 2 h | 15 %, ready |
-| biceps 30 %, ready in 7 h | 49 %, ready in 16 h | 40 %, ready in 13 h | 22 %, ready |
-| quads 30 %, ready in 15 h | 40 %, ready in 19 h | 35 %, ready in 18 h | 26 %, ready in 6 h |
-| quads 40 %, ready in 40 h | 49 %, ready in 40 h | 46 %, ready in 40 h | 35 %, ready in 40 h |
+| Without the check-in | Sore |
+|---|---|
+| biceps 20 %, ready | 36 %, ready in 8 h |
+| biceps 30 %, ready in 7 h | 49 %, ready in 16 h |
+| quads 30 %, ready in 15 h | 40 %, ready in 19 h |
+| quads 40 %, ready in 40 h | 49 %, ready in 40 h |
 
-- **Bounded.** Sore keeps a muscle from *ready* for at most 12 hours, Meh for at most 8. One that is more than a day from ready
+- **Bounded.** Sore keeps a muscle from *ready* for at most 12 hours. One that is more than a day from ready
   gets another number for the day, and is ready when it was going to be.
 - **Never "fatigued" by itself.** Sore brings a muscle up to 49 % at most (`SORE_CEILING`); one that the training has above that
   stays at the training's number.
@@ -231,7 +229,7 @@ What comes of it:
 - **It ends with the next training of that muscle**, in the gym or outside it, also with a workout that was going on when it was
   given: the answer was about before.
 - **The last answer counts**, and it counts from the moment the muscles were answered (`freshAt`), so changing another answer or a
-  place in the evening doesn't start it again. One stamped in the future (a wrong clock) is passed over. One day's *Sore* and the next day's *Sore* don't add up.
+  place in the evening doesn't start it again. One stamped in the future (a wrong clock) is passed over. One day's *Sore* and the next day's *Sore* don't add up, and a day that is answered without *Sore* ends the one before.
 
 "Ready again" is worked out with the nudge wearing off on the way (`fatigueRecoveryMs`). Where the estimate is shown
 (Stats, the muscle map), it says that the check-in is counted.

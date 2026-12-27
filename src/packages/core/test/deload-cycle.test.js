@@ -81,15 +81,27 @@ describe('the automatic trigger', () => {
     expect(deloadSuggestion(falling(), '2026-11-04', { programmeOn: true })).toBe(null)
   })
 
-  it('reads the daily form through the hook, and needs both signals then', () => {
+  it('reads the daily form through the hook: rough days add to the numbers, good ones never hold them back', () => {
     const days = ['2026-10-25', '2026-10-27', '2026-10-30', '2026-11-01', '2026-11-03']
     setDailyFormSource((S, from, to) => days.filter(d => d >= from && d <= to).map(d => ({ d, score: 0.2 })).concat([{ d: 'bad' }]))
     expect(dailyFormScores({}, '2026-10-22', '2026-11-04')).toHaveLength(5)
-    expect(formTrend({}, '2026-11-04')).toMatchObject({ low: true, n: 5 })
+    expect(formTrend({}, '2026-11-04')).toEqual({ low: true, rough: 5, n: 5 })
     expect(deloadSuggestion(falling(), '2026-11-04')).toMatchObject({ reason: 'both' })
     // Feeling low but the numbers climb: no suggestion.
     const rising = { weekStart: 1, workouts: [sess('2026-10-12', 'a', 90), sess('2026-10-14', 'b', 70), sess('2026-10-27', 'a', 100), sess('2026-10-29', 'b', 80)] }
     expect(deloadSuggestion(rising, '2026-11-04')).toBe(null)
+    // Standing still: the rough days are what asks. Three of them are not enough.
+    const flat = { weekStart: 1, workouts: [sess('2026-10-12', 'a', 90), sess('2026-10-14', 'b', 70), sess('2026-10-27', 'a', 90), sess('2026-10-29', 'b', 70)] }
+    expect(deloadSuggestion(flat, '2026-11-04')).toMatchObject({ reason: 'form' })
+    const good = Array.from({ length: 9 }, (_, i) => ({ d: `2026-10-2${i + 1}`, score: 1 }))
+    const answers = rough => setDailyFormSource(() => [...days.slice(0, rough).map(d => ({ d, score: 0 })), ...good])
+    answers(3)
+    expect(deloadSuggestion(flat, '2026-11-04')).toBe(null)
+    // Good days beside them change nothing, and don't hold back what falling numbers alone ask.
+    answers(4)
+    expect(deloadSuggestion(flat, '2026-11-04')).toMatchObject({ reason: 'form' })
+    answers(0)
+    expect(deloadSuggestion(falling(), '2026-11-04')).toMatchObject({ reason: 'performance' })
     // A source that throws reads as no data.
     setDailyFormSource(() => { throw new Error('nope') })
     expect(dailyFormScores({}, '2026-10-22', '2026-11-04')).toEqual([])

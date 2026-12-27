@@ -3,7 +3,7 @@
 // lib/health-sync.ts reads them behind their own switch (Settings → Integrations → Health Connect)
 // and keeps them in the phone's health file, never in the log, so they do not sync and do not ride in
 // a backup (the server's own copy is another switch's, lib/health-upload.ts). The Daily form card in
-// Stats shows them, the check-in fills its sleep from them, and the insights (lib/form-insights.ts)
+// Stats shows them, the check-in keeps the night's hours beside its answers, and the insights (lib/form-insights.ts)
 // compare them with how the workouts went.
 //
 // The native side hands over what the store has from local midnight of `from` on (lib/health-sync.ts):
@@ -213,8 +213,13 @@ export function vitalsSummary(
   return out
 }
 
-/** Hours slept the night before `iso` (it ends on that day), or null. */
-export const sleepHoursOn = (store: Partial<VitalsStore> | null | undefined, iso: string): number | null => {
+/** Minutes slept the night before `iso` (it ends on that day), or null. */
+export const sleepMinOn = (store: Partial<VitalsStore> | null | undefined, iso: string): number | null => {
   const m = Number(store?.days?.[iso]?.sleepMin)
-  return m > 0 ? Math.round((m / 60) * 10) / 10 : null
+  return m > 0 ? m : null
+}
+/** The same in hours, to one decimal. */
+export const sleepHoursOn = (store: Partial<VitalsStore> | null | undefined, iso: string): number | null => {
+  const m = sleepMinOn(store, iso)
+  return m ? Math.round((m / 60) * 10) / 10 : null
 }
