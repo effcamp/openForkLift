@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '@forklift/core/format'
+import { addDays } from '@forklift/core/time'
 import Home from './Home.tsx'
 
 vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
@@ -71,6 +72,9 @@ describe('Home — rest today', () => {
     mount({ ...rotation, dayPlan: { [todayISO()]: 'ba' } })
     expect(title()).toContain('Bench A')
     tap('Rest today')
+    expect(plan()).toEqual({ [todayISO()]: 'rest', [addDays(todayISO(), 1)]: 'ba' })
+    expect(useUI.getState().toastMsg).toBe('Rest day. Bench A moves to tomorrow.')
+    expect(nextUp()).toBe('Bench A · tomorrow')
     act(() => { useUI.getState().runToastAction() })
     expect(plan()).toEqual({ [todayISO()]: 'ba' })
     expect(title()).toContain('Bench A')

@@ -20,7 +20,7 @@ import { daysOfLoop } from '@forklift/core/coming-days'
 import { loopWeek, weekCount, workoutsLeft } from '@forklift/core/week-left'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 import { rotationIds, scheduleModeOf } from '@forklift/core/rotation'
-import { canRestOn, plannedWithoutRest, setDayPlan } from '@forklift/core/rest-day'
+import { canRestOn, plannedWithoutRest, restOn, trainAfterAll, undoRest, type Rested } from '@forklift/core/rest-day'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
@@ -209,18 +209,29 @@ function doneTodayOf(S: State, todayRoutines: Routine[], loggedToday: Workout[])
   return (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
 }
 
+function restMessage(S: State, rotating: boolean, todayName: string, [first, ...more]: Rested['moves']) {
+  if (!first) return rotating ? t('Rest day. {0} stays up next.', todayName) : t('Rest day. Enjoy it.')
+  const [day, id] = first
+  const name = S.routines.find(r => r.id === id)?.name ?? todayName
+  return more.length
+    ? t('Rest day. {0} moves to {1}, and the workouts after it move too.', name, dayWord(day))
+    : t('Rest day. {0} moves to {1}.', name, dayWord(day))
+}
+
 // Today as a rest day, until you change your mind (core/rest-day.ts). In a rotation the session
-// stays next; on fixed weekdays today's is passed over.
+// stays next, or moves to the next day if it was set for today; on fixed weekdays today's is passed over.
 function restToday(S: State, rotating: boolean, todayName: string) {
-  const iso = todayISO()
-  const was = S.dayPlan?.[iso]
-  useStore.getState().update(s => setDayPlan(s, iso, 'rest'))
-  useUI.getState().toast(rotating ? t('Rest day. {0} stays up next.', todayName) : t('Rest day. Enjoy it.'), {
+  const { update } = useStore.getState()
+  let rested: Rested | undefined
+  update(s => {
+    rested = restOn(s, todayISO())
+  })
+  useUI.getState().toast(restMessage(S, rotating, todayName, rested?.moves ?? []), {
     action: t('Undo'),
-    onAction: () => useStore.getState().update(s => setDayPlan(s, iso, was))
+    onAction: () => update(s => rested && undoRest(s, rested))
   })
 }
-const trainAfterAll = () => useStore.getState().update(s => setDayPlan(s, todayISO(), undefined))
+const trainToday = () => useStore.getState().update(s => trainAfterAll(s, todayISO()))
 
 function doneRowsOf(S: State, splitDay: boolean, doneToday: Workout | null, loggedToday: Workout[]) {
   if (S.active || splitDay || !doneToday || loggedToday.length <= 1) return null
@@ -414,7 +425,7 @@ function TodayActions({
         </Button>
       ) : (
         behindRest.length > 0 && (
-          <Button size="sm" variant="tinted" icon="reset" onClick={trainAfterAll}>
+          <Button size="sm" variant="tinted" icon="reset" onClick={trainToday}>
             {t('Train after all')}
           </Button>
         )
