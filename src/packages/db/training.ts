@@ -16,11 +16,6 @@ export interface GymTraining {
   workouts: Record<string, unknown>[]
   /** The gym's own exercises: their ids and names. */
   customEx: { id: unknown; name: unknown }[]
-  /** Routines: ids and names, for the plan. */
-  routines: { id: unknown; name: unknown }[]
-  /** The weekly plan ({ '0'.'6': routine ids or 'rest' }) and the day overrides ({ date: ... }). */
-  week: Record<string, unknown>
-  dayPlan: Record<string, unknown>
 }
 
 const parse = (v: unknown): unknown => (typeof v === 'string' ? JSON.parse(v) : v)
@@ -32,7 +27,7 @@ async function settings(db: Db, ids: string[]): Promise<Record<string, unknown>>
   return Object.fromEntries(rows.map(r => [r.id, r.data == null ? null : parse(r.data)]))
 }
 
-/** The gym's workouts from `from` to `to` (YYYY-MM-DD, both included) and its plan. */
+/** The gym's workouts from `from` to `to` (YYYY-MM-DD, both included). Its plan is the core's to read (core/training-days.ts). */
 export async function gymTraining(
   db: Db,
   from: string,
@@ -46,22 +41,16 @@ export async function gymTraining(
     : await db.$client<{ data: string }[]>`
         select jsonb_build_object('d', data->'d', 'start', data->'start', 'end', data->'end')::text as data
           from gym.workouts where deleted_at is null and date between ${from} and ${to} order by date, seq`
-  const named = (table: string) =>
-    db.$client.unsafe<{ data: string }[]>(
-      `select jsonb_build_object('id', data->'id', 'name', data->'name')::text as data from ${table} where deleted_at is null`
-    )
-  const [customEx, routines, s] = await Promise.all([
-    named('gym.exercises'),
-    named('gym.routines'),
-    settings(db, ['unit', 'week', 'dayPlan'])
+  const [customEx, s] = await Promise.all([
+    db.$client<{ data: string }[]>`
+      select jsonb_build_object('id', data->'id', 'name', data->'name')::text as data
+        from gym.exercises where deleted_at is null`,
+    settings(db, ['unit'])
   ])
   return {
     unit: s.unit === 'lb' ? 'lb' : 'kg',
     workouts: workouts.map(r => parse(r.data)).filter(isMap),
-    customEx: customEx.map(r => parse(r.data) as { id: unknown; name: unknown }),
-    routines: routines.map(r => parse(r.data) as { id: unknown; name: unknown }),
-    week: isMap(s.week) ? s.week : {},
-    dayPlan: isMap(s.dayPlan) ? s.dayPlan : {}
+    customEx: customEx.map(r => parse(r.data) as { id: unknown; name: unknown })
   }
 }
 

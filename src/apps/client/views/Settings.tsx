@@ -1565,13 +1565,13 @@ function PlanPage({ p }: { p: PageCtx }) {
           />
         )}
         {/* A loop has no week of its own: this many sessions of it are what Stats counts as a week's planned
-          sets (core/muscles.ts). Home does not count it down (#620). */}
+          sets (core/muscles.ts), and what food takes back on rest days (core/training-days.ts). Home does not count it down (#620). */}
         {mode === 'rotation' && !externalQ && (
           <SelectRow
             icon="target"
             iconTint="var(--green)"
             title={t('Workouts per week')}
-            subtitle={t('For the planned sets per muscle in Stats.')}
+            subtitle={t('For the planned sets per muscle in Stats, and the food targets of rest days.')}
             value={weekTargetOf(S) || 0}
             onChange={v =>
               update((s: State) => {

@@ -158,6 +158,39 @@ test('training-day targets, the check-in\'s lifts and the goal weight read the g
   assert.equal(ci.body.training.trends[0].key, 'bench');
 });
 
+// A loop runs, and the weekdays saved from before it are still there (#611): every day of the week, so any day tells.
+test('training-day targets go by the loop that runs, not by the weekdays from before it', async t => {
+  const h = await startServer(t);
+  await h.ready();
+  const iso = n => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const at = Date.now();
+  let since = 0;
+  const sync = async edits => {
+    const r = await h.req('POST', rpcPath('sync.exchange'), { cookie: h.cookie, body: { unit: 'kg', since, edits } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    since = r.body.cursor;
+  };
+  const setting = (id, data) => ({ kind: 'setting', id, at: Date.now(), data });
+  const day = async n => (await h.food('targets.get', { date: iso(n) })).body.day;
+  await sync([
+    ...['a', 'b'].map((id, i) => ({ kind: 'routine', id, at, ord: i, movedAt: at, data: { id, name: id, ex: [] } })),
+    setting('week', Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, ['a']]))),
+    setting('tz', 'UTC'),
+    setting('weekTarget', 5),
+    setting('rotation', { id: 'r', sequence: ['a', 'b'], label: '' }),
+    setting('queue', { ids: ['a', 'b'], since: at, startsOn: iso(0), label: '', rotationId: 'r' }),
+    setting('dayPlan', { [iso(1)]: 'b' }),
+  ]);
+  await h.write('targets.set', { effectiveFrom: iso(-60), targets: { energy: 2000, carbohydrate: 200 } });
+  await h.write('me.update', { settings: { dayTargets: { enabled: true, source: 'gym', weekdays: [], extraKcal: 100 } } });
+  assert.deepEqual(await day(0), { training: false, delta: -250 }, 'nothing trained yet');
+  assert.deepEqual(await day(1), { training: true, delta: 100 }, 'set by hand');
+  await sync([{ kind: 'workout', id: 'w', at, ord: 0, movedAt: at, data: { id: 'w', d: iso(0), start: at + 1, end: at + 2, name: 'b', routineIds: ['b'], entries: [] } }]);
+  assert.deepEqual(await day(0), { training: true, delta: 100 }, 'trained');
+  await sync([setting('queue', null), setting('scheduleMode', 'week')]);
+  assert.equal((await day(1)).training, true, 'the weekdays are the plan again');
+});
+
 test('a new server seeds the bundled food catalogue once, in the background', async t => {
   const h = await startServer(t, { NUTRITION_SEED_ON_START: '1' });
   await h.ready();

@@ -34,7 +34,9 @@ import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
 import { energyIn, energyStep, kcalFrom, kcalTyped, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
+import { runningLoopIds } from '@forklift/core/queue'
 import { addDays } from '@forklift/core/time'
+import { weekTargetOf } from '@forklift/core/week-left'
 import { leave, useUnsaved } from '../lib/unsaved.ts'
 import './food.css'
 
@@ -391,19 +393,26 @@ function TargetsForm({
   )
 }
 
+const DEFAULT_TRAINING_DAYS = 3
+
 const pct = (v: number | null) => (v === null ? '' : `${v} %`)
 
-// the gym's weekly plan says how many days a week; without one the setup's answer, else three
+// How many training days a week, as the server has it (packages/food/lib/dayTargets.ts). A loop has no weekdays, so it
+// goes by the workouts a week that are set, else the food setup's answer, else three. Without a loop the weekly plan says it.
 function perWeekOf(
   S: State,
   c: DayTargetsConf,
   source: DayTargetsConf['source'],
   user: ReturnType<typeof useFoodUser>
 ) {
+  if (source === 'gym' && runningLoopIds(S).size)
+    return weekTargetOf(S) ?? user?.settings.profile?.trainingDays ?? DEFAULT_TRAINING_DAYS
   const planned = Object.values(S.week ?? {}).filter(v =>
     Array.isArray(v) ? v.length > 0 : typeof v === 'string' && v !== 'rest'
   ).length
-  return source === 'weekdays' ? c.weekdays.length : planned || user?.settings.profile?.trainingDays || 3
+  return source === 'weekdays'
+    ? c.weekdays.length
+    : planned || user?.settings.profile?.trainingDays || DEFAULT_TRAINING_DAYS
 }
 function dayTargetsFooter(
   base: DayTargets | null,
@@ -426,12 +435,14 @@ function dayTargetsFooter(
                 : 'Your week has {0} less than seven normal days.',
               energyText(Math.abs(off))
             )
-        : t(
-            '{0} more on a training day, {1} less on a rest day ({2} training days a week), so the week stays the same.',
-            energyText(c.extraKcal),
-            energyText(restDayLess(c.extraKcal, perWeek)),
-            perWeek
-          )
+        : perWeek <= 0 || perWeek >= 7
+          ? t('With {0} training days a week, every day has the same targets.', perWeek)
+          : t(
+              '{0} more on a training day, {1} less on a rest day ({2} training days a week), so the week stays the same.',
+              energyText(c.extraKcal),
+              energyText(restDayLess(c.extraKcal, perWeek)),
+              perWeek
+            )
 }
 
 /** kcal in the unit shown, on a stepper. A number is saved as typed once it is within the limits, and else when the field is left. */
@@ -542,7 +553,13 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
           </div>
           {source === 'gym' && (
             <div className="lrow">
-              <span className="lrow-s">{t('A day with a workout done or planned counts as a training day.')}</span>
+              <span className="lrow-s">
+                {runningLoopIds(S).size
+                  ? t(
+                      'A loop has no fixed days. A day you planned counts as a training day, any other day once a workout is done on it.'
+                    )
+                  : t('A day with a workout done or planned counts as a training day.')}
+              </span>
             </div>
           )}
           {source === 'weekdays' && (

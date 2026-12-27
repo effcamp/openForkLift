@@ -146,7 +146,7 @@ export async function checkInState(db: Db, owner: User, today: string) {
   const due = ready && !user.settings.checkIn?.paused && (!last || daysBetween(last.date, today) >= 7)
   const proposal = ready ? proposeTargets({ tdee: est.tdee, trendKg: trendKg!, kgPerWeek: pace.kgPerWeek, current, floor: floorFor(user), perKg: user.settings.macroPerKg }) : null
   // the gym: strength next to the diet, and what the sessions roughly cost (already inside the estimate)
-  const og = await gymTraining(db, user.id, addDays(today, -34), today, { today })
+  const og = await gymTraining(db, user.id, addDays(today, -34), today)
   const recentSessions = og.workouts.filter((w) => w.d >= addDays(today, -20) && w.d <= to)
   const trends = og.linked ? liftTrends(og.workouts, today) : []
   const trainingInfo = og.linked

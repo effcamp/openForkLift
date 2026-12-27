@@ -2,6 +2,7 @@
 // rest, and the weekly total stays exactly what your targets say. Protein and fat do not move.
 import type { MacroTargets } from '@/db/schema'
 import { weekdayOf } from '@forklift/core/time'
+import type { TrainingPlan } from '@forklift/core/training-days'
 
 export interface DayTargetsConf {
   enabled: boolean
@@ -37,22 +38,60 @@ export function adjustForDay(t: MacroTargets | null, conf: DayTargetsConf | unde
   return { targets: out, delta }
 }
 
+/** What the gym says of the days: those with a finished workout, and the coming ones (core/training-days.ts). */
+export interface GymDays {
+  done: Set<string>
+  plan: TrainingPlan | null
+}
+
 /**
  * Whether a date is a training day. Weekdays: fixed. The gym: a workout done that day, else the plan
- * for that day (routine = training, 'rest' = rest); unknown days count as rest.
+ * for that day; a day it says nothing of counts as rest, an open day of a loop too.
  */
-export function isTrainingDay(conf: DayTargetsConf, date: string, og?: { done: Set<string>; plan: Record<string, string> } | null): boolean | null {
+export function isTrainingDay(conf: DayTargetsConf, date: string, og?: GymDays | null, notes: LoopWeeks = []): boolean | null {
   if (!conf.enabled || conf.source === 'custom') return null
   if (conf.source === 'weekdays' || !og) return conf.weekdays.includes(weekdayOf(date))
   if (og.done.has(date)) return true
-  const p = og.plan[date]
-  return p !== undefined ? p !== 'rest' : false
+  if (!og.plan) return false
+  const { today, week, loop } = og.plan
+  // a day gone by keeps the rule it had, whether a loop runs now or not
+  if (date < today) return !loopWeekOn(notes, date)?.loop && (week[date] ?? false)
+  return loop ? loop.days.includes(date) : (week[date] ?? false)
 }
 
-/** How many training days a week the balancing assumes. */
-export function trainingPerWeek(conf: DayTargetsConf, og?: { plan: Record<string, string> } | null, fallback = 3): number {
+/** How many training days a week the balancing assumes: by the fixed weekdays, whether a loop runs or not. */
+export function trainingPerWeek(conf: DayTargetsConf, og?: Pick<GymDays, 'plan'> | null, fallback = 3): number {
   if (conf.source === 'weekdays' || !og) return new Set(conf.weekdays).size
-  const planned = Object.values(og.plan)
-  if (planned.length >= 7) return Math.round((planned.filter((p) => p !== 'rest').length / planned.length) * 7)
+  const planned = Object.values(og.plan?.week ?? {})
+  if (planned.length >= 7) return Math.round((planned.filter(Boolean).length / planned.length) * 7)
   return fallback
+}
+
+/**
+ * Which rule held from which day: a loop's, or the weekdays'. A loop leaves no trace of when it ran, and without this the
+ * days gone by would get other targets each time one starts or stops. `perWeek` balances the rest days; null goes by the
+ * weekdays as they are now, until a loop starts and what they said is kept.
+ */
+export type LoopWeeks = { from: string; loop: boolean; perWeek: number | null }[]
+
+/** The note that holds on a day; none is the weekdays. */
+export const loopWeekOn = (notes: LoopWeeks, date: string): LoopWeeks[number] | undefined => notes.filter((n) => n.from <= date).at(-1)
+
+/**
+ * The notes with what holds from `today` on: a loop with so many workouts a week, or null for the weekdays. The same list
+ * when they say so already. `weekdays` is how many training days the weekdays say now.
+ */
+export function noteLoopWeek(notes: LoopWeeks, today: string, loop: number | null, weekdays: number): LoopWeeks {
+  const last = notes.at(-1)
+  if (loop === null ? !last?.loop : last?.loop && last.perWeek === loop) return notes
+  const before = notes.filter((n) => n.from < today)
+  const held = before.at(-1)
+  if (loop === null) {
+    // stopped on the day it started: the weekdays go on as if nothing had been
+    if (held?.loop) return [...before, { from: today, loop: false, perWeek: null }]
+    return before.map((n) => (n === held ? { ...n, perWeek: null } : n))
+  }
+  if (held?.loop && held.perWeek === loop) return before
+  const kept = before.length ? before.map((n) => (n.loop ? n : { ...n, perWeek: n.perWeek ?? weekdays })) : [{ from: '', loop: false, perWeek: weekdays }]
+  return [...kept, { from: today, loop: true, perWeek: loop }]
 }

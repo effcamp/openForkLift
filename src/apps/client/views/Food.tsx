@@ -43,7 +43,7 @@ import { copyOnce, mealBefore, repeatCount, shortNames, type Copy } from '../lib
 import { FoodMealGap } from '../components/FoodMealGap.tsx'
 import { WaterCard, drinkSheet } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
-import { Bar, ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
+import { Bar, isOpenDay, ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
 import { PlannedDay, PlannedRow, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
 import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import Icon from '../components/Icon.tsx'
@@ -67,6 +67,7 @@ function Totals({
   targets,
   targetsKnown,
   training,
+  open,
   swipe
 }: {
   day: DiaryDay
@@ -74,6 +75,8 @@ function Totals({
   targets: DayTargets | null
   targetsKnown: boolean
   training: { training: boolean | null; delta: number } | null
+  /** Today, in a loop, with nothing set or trained: a workout still makes it a training day. */
+  open: boolean
   swipe: ReturnType<typeof useDaySwipe>
 }) {
   const nav = useNavigate()
@@ -109,7 +112,9 @@ function Totals({
           <div className="muted small food-note">
             {training.training
               ? t('Training day: {0} more', energyText(training.delta))
-              : t('Rest day: {0} less', energyText(Math.abs(training.delta)))}
+              : open
+                ? t('No workout yet: {0} less', energyText(Math.abs(training.delta)))
+                : t('Rest day: {0} less', energyText(Math.abs(training.delta)))}
           </div>
         )}
         {partial && (
@@ -428,7 +433,8 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
   const S = useStore(s => s.S)
   const { targets, targetsKnown, training, error } = fd
   const prev = addDays(date, -1)
-  const repeat = repeatCount(day, before, useFoodUser()?.settings.mealSlots)
+  const settings = useFoodUser()?.settings
+  const repeat = repeatCount(day, before, settings?.mealSlots)
   return (
     <>
       <Totals
@@ -437,6 +443,7 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
         targets={targets}
         targetsKnown={targetsKnown}
         training={training}
+        open={date === today && settings?.dayTargets?.source !== 'weekdays' && isOpenDay(S, date)}
         swipe={swipe}
       />
       <TrainingChips date={date} />
