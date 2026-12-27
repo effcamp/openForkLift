@@ -10,7 +10,9 @@
 import { insertChronological, backfillStart } from './backfill.ts'
 import { bestWeightForEntry } from './history.ts'
 import { beatsWeight } from './exercises.ts'
-import type { Entry, ISODate, Workout } from './model.ts'
+import { workoutTimes } from './heart-zones.ts'
+import { instantAt, isDay, startOfDay } from './time.ts'
+import type { Entry, ISODate, Millis, Workout } from './model.ts'
 
 /** A saved workout as these edits read it: its day and times, and what it trained. */
 type Saved = Pick<Workout, 'd' | 'start' | 'end'> & {
@@ -34,6 +36,34 @@ export const startTimeOf = (w: Ref): string => {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
+
+// The app's own ids begin with the moment they were made (format.ts uid), and all through November 2026 that reads "mw"
+// too. A workout logged live got its id as it began, so then the two moments are the same.
+const beganWithItsId = (id: string, start: number, pausedMs: unknown): boolean =>
+  Math.abs(parseInt(id.slice(0, 8), 36) - (start - (Number(pausedMs) || 0))) < 60000
+
+// Whether a session's start was filled in, because whoever filed it knew only the day. An import (its id begins with
+// "iw") and a session an assistant logged ("mw", log-workout.ts) then got 18:00, an export may have
+// had the day as midnight, and an assistant's "just did it" was counted back from the moment it was told, which is no
+// whole minute. The record doesn't say so itself, so a session of theirs that did begin at 18:00 counts as filled in too.
+function startFilledIn(w: { id?: unknown; d?: unknown; start?: unknown; pausedMs?: unknown }): boolean {
+  const { id, d, start } = w
+  if (typeof id !== 'string' || !/^(iw|mw)/.test(id) || typeof start !== 'number' || !isDay(d)) return false
+  if (beganWithItsId(id, start, w.pausedMs)) return false
+  const midnight = startOfDay(d as ISODate)
+  return (
+    start === midnight ||
+    start === instantAt(d as ISODate, '18:00') ||
+    // The importer counted 18 hours from midnight, also on a day the clocks changed.
+    start === midnight + 18 * 3600000 ||
+    (id.startsWith('mw') && start % 60000 !== 0)
+  )
+}
+
+/** When a saved session began and ended by the clock, its pauses in it; null when nobody ever said. */
+export const knownTimes = (
+  w: { id?: unknown; d?: unknown; start?: unknown; end?: unknown; pausedMs?: unknown } | null | undefined
+): { start: Millis; end: Millis } | null => (w && !startFilledIn(w) ? workoutTimes(w) : null)
 
 // Which workout an edit is about. Ids are the identity everywhere else, but a legacy record
 // has none and `x.id === undefined` would happily match the wrong one, so it is compared by the

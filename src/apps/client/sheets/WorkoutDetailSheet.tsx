@@ -7,7 +7,7 @@ import { exUnitOf, exUnitTag, viewEntry } from '@forklift/core/ex-unit'
 import { EXIDX, isAssisted } from '@forklift/core/exercises'
 import { workoutGymLabel } from '../lib/gym-inventory.ts'
 import { workoutKcal } from '../lib/active-energy.ts'
-import { fmtDate, fmtNum, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart } from '@forklift/core/format'
+import { fmtClock, fmtDate, fmtNum, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart } from '@forklift/core/format'
 import {
   workoutVolume,
   sessionVolume,
@@ -39,7 +39,7 @@ import { isWarmupRow, hasCompletedWork, isSideSet, sidesAgree } from '@forklift/
 import { entryTimes } from '../lib/exercise-time.ts'
 import { saveSessionAsRoutine } from '../lib/session-routines.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
-import { sameWorkout } from '@forklift/core/workout-date'
+import { knownTimes, sameWorkout } from '@forklift/core/workout-date'
 import { editCompletedSession } from '../lib/session-edit.ts'
 import { sanitizeHr } from '../lib/heart-rate.ts'
 import { setName } from '../lib/set-name.ts'
@@ -309,12 +309,23 @@ function RoutineSection({
   )
 }
 
-// The line under the name: day, gym, duration, volume, body weight, energy.
-function summaryLine(st: State, w: Workout, kcal: ReturnType<typeof workoutKcal>): string {
+// The first line under the name: when it was. From start to end is by the clock, the length without the pauses. No
+// times without a length worth showing, nor where only the day was ever known (knownTimes).
+function whenLine(w: Workout): string {
+  const length = durPart(w.end! - w.start!)
+  const times = length.length ? knownTimes(w) : null
   return [
     fmtDate(w.d, true),
+    // The spaces around "to" never break the line.
+    ...(times ? [t('{0}\u00a0to\u00a0{1}', fmtClock(times.start), fmtClock(times.end))] : []),
+    ...length
+  ].join(' · ')
+}
+
+// The second: gym, volume, body weight, energy.
+function summaryLine(st: State, w: Workout, kcal: ReturnType<typeof workoutKcal>): string {
+  return [
     ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []),
-    ...durPart(w.end! - w.start!),
     fmtVol(sessionVolume(w, st), st.unit),
     ...(isEasy(w) ? [t('Easy session')] : []),
     ...(isShort(w) ? [t('Short, {0} min', w.short)] : []),
@@ -491,7 +502,8 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
         Connect gets, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {summaryLine(st, w, kcal)}
+        <div>{whenLine(w)}</div>
+        <div>{summaryLine(st, w, kcal)}</div>
       </div>
       <WorkoutHeart w={w} close={close} />
       {/* What the pair of numbers beside a set is (lib/heart-rate.ts hrFromSamples). */}
