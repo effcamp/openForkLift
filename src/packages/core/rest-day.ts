@@ -96,7 +96,7 @@ export function restOn(s: State, iso: string, today: string = todayISO()): Reste
     notes: Object.fromEntries(Object.entries(s.planSince ?? {}).filter(([key]) => touched.includes(key.slice(0, 10))))
   }
   // The last one first, so that no day is written over before its workout has moved.
-  for (const [day, id] of moves.toReversed()) planDay(s, day, id, today)
+  for (const [day, id] of [...moves].reverse()) planDay(s, day, id, today)
   setDayPlan(s, iso, 'rest')
   return rested
 }
