@@ -434,6 +434,10 @@ let workDone: WorkDone | null = null
 const MAX_WORK_OVERTIME_SEC = 15 * 60
 // A tick that finds its end this far behind it did not see it happen (see seenLive below).
 const LATE_END_MS = 2500
+// With the app in the background the phone rings an end, and books what follows it in a chain. The page's own tick
+// comes in the same millisecond and would call that alert off before it rang, so it leaves the end alone this long.
+const PHONE_RINGS_MS = 1200
+const phoneRings = (endsAt: number): boolean => MOBILE && document.hidden && Date.now() - endsAt < PHONE_RINGS_MS
 
 // When the hold's next whole second is, counted back from its end, so the digits, the 3-2-1 and the
 // end itself land on the second (Discord "Problem With Timed holds": a 7 s front lever ran about 9 s).
@@ -455,7 +459,7 @@ const runWork = (set: Set, get: Get) => {
     // started by itself) is caught up quietly, like one that ended while the page was hidden.
     const seenLive = !document.hidden && pageHiddenAt === null && Date.now() - wk.endsAt < LATE_END_MS
     if (!document.hidden) pageHiddenAt = null
-    if (left === wk.left) return
+    if (left === wk.left || (left <= 0 && !wk.overtime && phoneRings(wk.endsAt))) return
     const { S: st } = useStore.getState()
     const snd = st.sound,
       endSound = toneFor(st, 'hold') // a timed hold's own slot (lib/user-sounds.ts)
@@ -1226,7 +1230,7 @@ const runCountIn = (set: Set, get: Get) => {
     if (!ci || ci.paused) return
     const now = Date.now()
     const left = phaseLeft(ci, now)
-    if (left === ci.left) return
+    if (left === ci.left || (left <= 0 && phoneRings(ci.endsAt))) return
     const snd = useStore.getState().S.sound
     const visible = typeof document === 'undefined' || !document.hidden
     if (left > 0) {

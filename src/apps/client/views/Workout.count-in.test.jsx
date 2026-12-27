@@ -353,6 +353,27 @@ describe('on a locked phone', () => {
     expect(phone.booked).toBe('left')
   })
 
+  it('with the app in the background, leaves each end to the phone’s own alert before it goes on', () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    open([hang()])
+    const t0 = Date.now()
+    tap(play())
+    const alert = phone.booked
+    wait(3500)
+    // Still the one that says go, untouched: it is ringing now.
+    expect(phone.booked).toBe(alert)
+    wait(1000)
+    expect(ui().work).toMatchObject({ total: 20, endsAt: t0 + 23_000 })
+    const done = phone.booked
+    expect(done).toMatchObject({ at: t0 + 23_000 })
+    run(() => { vi.advanceTimersByTime(t0 + 23_500 - Date.now()) })
+    expect(phone.booked).toBe(done)
+    wait(2000)
+    expect(sets()[0]).toMatchObject({ done: true, sec: 20, at: t0 + 23_000 })
+    expect(ui().timer).toMatchObject({ endsAt: t0 + 83_000 })
+    hidden.mockRestore()
+  })
+
   it('catches up from the clock: the hold ran from the end of the count-in, its rest from the hold’s end', () => {
     open([hang()], { countInSec: 5 })
     const t0 = Date.now()
