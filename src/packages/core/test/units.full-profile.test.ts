@@ -158,6 +158,7 @@ const profile = {
   weekApart: { 1: true },
   dayPlan: { '2026-12-02': 'r' },
   planSince: { '2026-12-02:r': 1 },
+  dailyFormOn: { '2026-12-02': true },
   active,
   wc: { rpe: true },
   customEx: [{ id: 'own', n: 'Own', media: { m: 'photo', w: 640, h: 480 } }],
@@ -298,7 +299,7 @@ describe('the unit switch over a full profile', () => {
   it('has everything that is declared, or says here that there is no weight in it', () => {
     const none =
       `dayNotes gymCards balanceOverrides loadKind exMerged exGym exMedia recoverySessions activities gymNotes
-      journalFolders dayPhotos dailyFormOn`.split(/\s+/)
+      journalFolders dayPhotos`.split(/\s+/)
     const many = Object.keys(SYNCED).filter(field => isMany(SYNCED[field]))
     expect(many.filter(field => !(field in profile) && !none.includes(field))).toEqual([])
   })
