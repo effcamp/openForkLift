@@ -141,6 +141,7 @@
 "customMeasurements": {"type":"array","items":{"type":"object","properties":{"enabled":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"},"unit":{"type":"string"}},"required":["id","name"]}},
 "dailyForm": {"type":"boolean"},
 "dailyFormDay": {"anyOf":[{"type":"null"},{"type":"string"}]},
+"dailyFormOn": {"type":"object","additionalProperties":{"type":"boolean"}},
 "dayForm": {"type":"object","additionalProperties":{"anyOf":[{"type":"object","properties":{"_ts":{"type":"number"},"calm":{"type":"number"},"energy":{"type":"number"},"fresh":{"type":"number"},"freshAt":{"type":"number"},"lighter":{"enum":["load","sets"]},"sleep":{"type":"number"},"sleepHours":{"type":"number"},"sleepTapped":{"type":"boolean"},"where":{"type":"array","items":{"type":"string"}}},"required":["_ts"]},{"type":"undefined"}]}},
 "dayPlan": {"type":"object","additionalProperties":{"type":"string"}},
 "dbLoad": {"type":"object","additionalProperties":{"anyOf":[{"type":"object","properties":{"_ts":{"type":"number"},"mode":{"anyOf":[{"enum":["as","each","total"]},{"type":"null"}]}}},{"type":"undefined"}]}},

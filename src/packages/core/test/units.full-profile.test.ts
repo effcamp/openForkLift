@@ -298,7 +298,7 @@ describe('the unit switch over a full profile', () => {
   it('has everything that is declared, or says here that there is no weight in it', () => {
     const none =
       `dayNotes gymCards balanceOverrides loadKind exMerged exGym exMedia recoverySessions activities gymNotes
-      journalFolders dayPhotos`.split(/\s+/)
+      journalFolders dayPhotos dailyFormOn`.split(/\s+/)
     const many = Object.keys(SYNCED).filter(field => isMany(SYNCED[field]))
     expect(many.filter(field => !(field in profile) && !none.includes(field))).toEqual([])
   })

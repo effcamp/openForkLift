@@ -313,8 +313,10 @@ export interface Routine {
 /** 0 (Sunday) to 6, as Date#getDay. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
-/** One day's check-in: the answers given, 1 (bad) to 5 (good), and what is kept beside them (the app's lib/daily-form.ts). */
+/** One day's check-in: the answers given, 1 (wrong) or 5 (fine), and what is kept beside them (the app's lib/daily-form.ts).
+    Days from before #631 also have 2 to 4. */
 export interface DayFormEntry {
+  /** Only what was said. The hours measured are `sleepHours`. */
   sleep?: number
   energy?: number
   fresh?: number
@@ -434,11 +436,12 @@ export interface State {
   /** Home's recovery tips (lib/recovery-hint.ts): false switches them off; the day the card was put away. */
   recoveryHint?: boolean
   recoveryHintDay?: string | null
-  /** The daily check-in (the app's lib/daily-form.ts): its switch, undefined until asked once; its days, by date; and the
-      day it was put away. */
+  /** The daily check-in (the app's lib/daily-form.ts): its switch, undefined until asked once; its days, by date; the
+      day it was put away; and from which day it was on or off. */
   dailyForm?: boolean
   dayForm?: Record<string, DayFormEntry | undefined>
   dailyFormDay?: string | null
+  dailyFormOn?: Record<ISODate, boolean>
   /** The standing note per exercise id. */
   exNotes?: Record<string, string | undefined>
   /** Exercises logged with bands (bands.ts usesBands). */

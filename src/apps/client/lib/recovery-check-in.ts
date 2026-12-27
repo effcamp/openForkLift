@@ -2,20 +2,20 @@
 // works out from the training how much fatigue is left; this moves the hours of rest behind that number a little, for a
 // day, by what was answered about the muscles. A nudge, never the truth:
 //
-//   - Sore: the places picked count as a day less rested, Meh as half a day. Never up into "fatigued", and a muscle
+//   - Sore: the places picked count as a day less rested. Never up into "fatigued", and a muscle
 //     with nothing left from training stays at nothing.
-//   - Fresh: every muscle counts as half a day more rested.
-//   - Sore or Meh without a place says nothing of any muscle, and a place that was not picked is unknown, not fine.
+//   - Sore without a place says nothing of any muscle, and a place that was not picked is unknown, not fine.
+//   - Not sore, or the "meh" of an app from before #631, changes nothing.
 //
 // It wears off evenly over the day after the answer, and ends for a muscle that is trained again. While it wears off, rest
-// counts double after Sore and half after Fresh, so resting never makes the number rise.
+// counts double, so resting never makes the number rise.
 import { EXIDX } from '@forklift/core/exercises'
 import { workoutAt } from '@forklift/core/history'
-import { MUSCLES, musclesOf } from '@forklift/core/muscles'
+import { musclesOf } from '@forklift/core/muscles'
 import { DAY_MS } from '@forklift/core/time'
 import type { State } from '@forklift/core/model'
 import { activityStimuli } from './activities.ts'
-import { asksWhere, readForm } from './daily-form.ts'
+import { readForm, sayOf } from './daily-form.ts'
 import { fatigueHalfLifeOf } from './recovery.ts'
 import { spotMuscles } from './sore-spots.ts'
 
@@ -24,10 +24,8 @@ type Profile = Pick<State, 'dayForm' | 'workouts' | 'activities' | 'activityReco
 
 /** How long an answer counts. */
 export const CHECK_IN_WEARS_OFF_MS = DAY_MS
-/** The rest an answer takes away from a muscle, or (less than nothing) gives it, at the moment it is given. */
+/** The rest that Sore takes away from a muscle at the moment it is said. */
 export const SORE_MS = DAY_MS
-export const MEH_MS = DAY_MS / 2
-export const FRESH_MS = -DAY_MS / 2
 /** As far up as sore can bring a muscle: just inside "recovering" (lib/recovery-view.ts). */
 export const SORE_CEILING = 0.49
 // Fatigue from training below this is as good as gone, and no answer brings it back.
@@ -37,7 +35,7 @@ const NOTHING_LEFT = 0.01
 export interface Nudge {
   /** The fatigue by the training alone. */
   plain: number
-  /** The rest it takes away now (less than nothing: gives), and how long until it has worn off. */
+  /** The rest it takes away now, and how long until it has worn off. */
   byMs: number
   leftMs: number
 }
@@ -86,24 +84,22 @@ export function withCheckIn(
   const last = lastAnswer(S, now)
   if (!last) return { fatigue, nudges: {} }
   const { form, at, leftMs } = last
-  const sore = asksWhere(form)
-  const muscles = sore ? spotMuscles(form.where) : MUSCLES
+  const muscles = sayOf(form.fresh) === 'wrong' ? spotMuscles(form.where) : []
   if (!muscles.length) return { fatigue, nudges: {} }
-  const full = !sore ? FRESH_MS : (form.fresh ?? 0) < 3 ? SORE_MS : MEH_MS
-  const byMs = (full * leftMs) / CHECK_IN_WEARS_OFF_MS
+  const byMs = (SORE_MS * leftMs) / CHECK_IN_WEARS_OFF_MS
   const trained = trainedSince(S, at, now)
   const out = { ...fatigue }
   const nudges: Record<string, Nudge> = {}
   for (const slug of muscles) {
     const plain = fatigue[slug] || 0
-    if ((sore && plain < NOTHING_LEFT) || trained.has(slug)) continue
+    if (plain < NOTHING_LEFT || trained.has(slug)) continue
     // The fatigue left is 1 - exp(-v), and v halves with every half-life of rest: so much less rest is v times 2^(…).
     const moved = 1 - (1 - plain) ** (2 ** (byMs / fatigueHalfLifeOf(slug)))
-    const v = sore ? Math.max(plain, Math.min(moved, SORE_CEILING)) : moved
+    const v = Math.max(plain, Math.min(moved, SORE_CEILING))
     // A muscle that is that tired anyway is not moved, and is more than a day from ready.
     if (v === plain) continue
     out[slug] = v
-    if (plain >= NOTHING_LEFT) nudges[slug] = { plain, byMs, leftMs }
+    nudges[slug] = { plain, byMs, leftMs }
   }
   return { fatigue: out, nudges }
 }

@@ -1125,7 +1125,7 @@ function BeforeSection({ p }: { p: PageCtx }) {
             icon="moon"
             iconTint="var(--indigo)"
             title={t('Daily check-in')}
-            subtitle={t('Sleep, energy, muscles and mind in four taps, once a day on Home or before you train.')}
+            subtitle={t('One tap on Home or before you train. A day without an answer counts as fine.')}
           >
             <Switch
               aria-label={t('Daily check-in')}

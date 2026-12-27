@@ -52,7 +52,7 @@ export function fatigueRecoveryMs(
     if (v <= target) return null
     const rest = halfLife * Math.log2(v0 / -Math.log(1 - target))
     // Sore never brings a muscle up into "fatigued", so it doesn't keep one there either.
-    if (!nudge || (nudge.byMs > 0 && target >= FATIGUE_RECOVERING_BELOW)) return Math.max(0, rest)
+    if (!nudge || target >= FATIGUE_RECOVERING_BELOW) return Math.max(0, rest)
     const nudged = (rest + nudge.byMs) / (1 + nudge.byMs / nudge.leftMs)
     return Math.max(0, nudged < nudge.leftMs ? nudged : rest)
   }

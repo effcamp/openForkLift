@@ -1,7 +1,11 @@
 // The daily-form check-in (lib/daily-form.ts): what it stores, and when it asks.
 import { describe, it, expect } from 'vitest'
-import { offerCheckin, readForm, formOf, formDays, formScore, checkinMode, withForm, sleepRatingOf, suggestSleep, tapAnswer, tapSpot, addAnswers } from './daily-form.ts'
+import {
+  WRONG, FINE, offerCheckin, readForm, formOf, formDays, checkinMode, withForm, openDay, isAnswered, allGood, tapAllGood, tapThing, tapSleep,
+  tapSpot, addAnswers, addSleepHours, wasOn, noteSwitch,
+} from './daily-form.ts'
 import { newDayForm } from './profile-records.ts'
+import { sleepHoursOn } from './vitals.ts'
 
 describe('reading and storing a check-in', () => {
   it('keeps 1 to 5 answers and drops anything else', () => {
@@ -22,7 +26,9 @@ describe('reading and storing a check-in', () => {
   it('keeps the hours measured beside the sleep answer, and whether it was tapped', () => {
     const d = '2026-11-06'
     const stored = f => withForm({}, d, f, 1)[d]
-    expect(stored({ sleep: 5, sleepHours: 7.4, sleepTapped: false })).toEqual({ sleep: 5, sleepHours: 7.4, sleepTapped: false, _ts: 1 })
+    // Filled in from the hours by an app from before #631: read as it is beside an answer, and none by itself.
+    expect(stored({ energy: 3, sleep: 5, sleepHours: 7.4, sleepTapped: false })).toEqual({ energy: 3, sleep: 5, sleepHours: 7.4, sleepTapped: false, _ts: 1 })
+    expect(stored({ sleep: 5, sleepHours: 7.4, sleepTapped: false })).toEqual({ _ts: 1 })
     expect(stored({ sleep: 1, sleepHours: 7.4, sleepTapped: true })).toEqual({ sleep: 1, sleepHours: 7.4, sleepTapped: true, _ts: 1 })
     // Taken back: the hours stay, and there is no answer to say anything of.
     expect(stored({ sleep: null, energy: 3, sleepHours: 7.4, sleepTapped: true })).toEqual({ energy: 3, sleepHours: 7.4, _ts: 1 })
@@ -34,10 +40,10 @@ describe('reading and storing a check-in', () => {
     const map = { '2026-11-06': { energy: 1, lighter: 'sets', _ts: 1 } }
     const form = formOf({ dayForm: map }, '2026-11-06')
     expect(form.lighter).toBe('sets')
-    expect(withForm(map, '2026-11-06', addAnswers(form, tapAnswer(form, 'calm', 3)), 2)['2026-11-06']).toMatchObject({ energy: 1, calm: 3, lighter: 'sets' })
+    expect(withForm(map, '2026-11-06', addAnswers(form, tapThing(form, 'calm')), 2)['2026-11-06']).toMatchObject({ energy: 1, calm: 1, lighter: 'sets' })
   })
   it('lists the answered days oldest first', () => {
-    const S = { dayForm: { '2026-11-02': { energy: 4, _ts: 1 }, '2026-11-01': { sleep: 5, _ts: 1 }, '2026-11-03': { _ts: 1 } } }
+    const S = { dayForm: { '2026-10-31': { sleep: 5, sleepTapped: false, sleepHours: 8, _ts: 1 }, '2026-11-02': { energy: 4, _ts: 1 }, '2026-11-01': { sleep: 5, _ts: 1 }, '2026-11-03': { _ts: 1 } } }
     expect(formDays(S).map(d => d.d)).toEqual(['2026-11-01', '2026-11-02'])
   })
 })
@@ -51,23 +57,22 @@ describe('where it is sore', () => {
     expect(stored({ fresh: 5, where: ['quads'], freshAt: 7 })).toEqual({ fresh: 5, freshAt: 7, _ts: 9 })
     expect(stored({ sleep: 3, where: ['quads'], freshAt: 7 })).toEqual({ sleep: 3, _ts: 9 })
   })
-  it('goes with Fresh, or with the answer taken back, and stays between Sore and Meh', () => {
-    const sore = tapSpot(tapSpot(tapAnswer(suggestSleep(null, null).form, 'fresh', 1, 1), 'quads'), 'chest')
+  it('goes when it is not sore any more, and stays while something else is tapped', () => {
+    const sore = tapSpot(tapSpot(tapThing(openDay(null, null), 'fresh', 1), 'quads'), 'chest')
     expect(sore).toMatchObject({ fresh: 1, where: ['chest', 'quads'], freshAt: 1 })
     expect(tapSpot(sore, 'quads')).toMatchObject({ where: ['chest'], freshAt: 1 })
-    expect(tapAnswer(sore, 'fresh', 3, 5)).toMatchObject({ fresh: 3, where: ['chest', 'quads'], freshAt: 5 })
-    expect(tapAnswer(sore, 'fresh', 5, 5)).toMatchObject({ fresh: 5, where: [], freshAt: 5 })
-    expect(tapAnswer(sore, 'fresh', 1, 5)).toMatchObject({ fresh: null, where: [], freshAt: null })
-    expect(tapAnswer(sore, 'calm', 1, 5)).toMatchObject({ where: ['chest', 'quads'], freshAt: 1 })
+    expect(tapThing(sore, 'calm', 5)).toMatchObject({ calm: 1, where: ['chest', 'quads'], freshAt: 1 })
+    expect(tapSleep(sore, WRONG)).toMatchObject({ where: ['chest', 'quads'], freshAt: 1 })
+    expect(tapAllGood(sore, 5)).toMatchObject({ fresh: 5, where: [], freshAt: 5 })
+    expect(tapThing(tapThing(sore, 'energy', 5), 'fresh', 6)).toMatchObject({ energy: 1, fresh: 5, where: [], freshAt: 6 })
+    expect(tapThing(sore, 'fresh', 5)).toMatchObject({ fresh: null, where: [], freshAt: null })
   })
   it('answers of the sheet go over the day’s, and take none away', () => {
-    const day = readForm({ sleep: 1, sleepTapped: true, energy: 3, fresh: 1, where: ['quads'], freshAt: 7 })
-    const asked = suggestSleep(null, 7.4).form
-    // Another device's answers came in while the sheet was open, and only the suggestion is on it.
-    expect(addAnswers(day, asked)).toEqual(day)
-    expect(addAnswers(day, tapAnswer(asked, 'calm', 5))).toEqual({ ...day, calm: 5 })
-    expect(addAnswers(day, tapAnswer(asked, 'sleep', 5))).toMatchObject({ sleep: 5, sleepHours: 7.4, sleepTapped: true, energy: 3 })
-    expect(addAnswers(day, tapAnswer(asked, 'fresh', 3, 9))).toMatchObject({ sleep: 1, fresh: 3, where: [], freshAt: 9 })
+    const day = readForm({ sleep: 1, sleepTapped: true, energy: 1, fresh: 1, calm: 5, where: ['quads'], freshAt: 7 })
+    const asked = openDay(null, 444)
+    // Another device's answers came in while the sheet was open.
+    expect(addAnswers(day, tapSleep(asked, FINE))).toEqual({ ...day, sleep: 5, sleepHours: 7.4 })
+    expect(addAnswers(day, tapAllGood(asked, 9))).toEqual({ ...day, energy: 5, fresh: 5, where: [], freshAt: 9, sleepHours: 7.4 })
     expect(addAnswers(null, asked)).toEqual(asked)
   })
   it('what another version keeps with the day stays when it is saved again', () => {
@@ -76,51 +81,97 @@ describe('where it is sore', () => {
   })
 })
 
-describe('last night’s sleep, filled in', () => {
-  const day = f => readForm(withForm({}, 'x', f, 1).x)
-  it('is a suggestion until it is tapped, and is saved as one beside another answer', () => {
-    const { form, suggested } = suggestSleep(null, 7.4)
-    expect(form).toMatchObject({ sleep: 5, sleepHours: 7.4, sleepTapped: false })
-    expect(suggested).toBe(true)
-    const kept = day(tapAnswer(form, 'energy', 3))
-    expect(kept).toMatchObject({ sleep: 5, energy: 3, sleepTapped: false })
-    // The night turns out shorter when the watch has sent all of it: still the phone's answer.
-    expect(suggestSleep(kept, 6.5)).toMatchObject({ form: { sleep: 3, sleepHours: 6.5 }, suggested: true })
-    expect(suggestSleep(kept, null)).toMatchObject({ form: { sleep: 5, sleepHours: 7.4 }, suggested: true })
+describe('answering', () => {
+  const said = f => [f.energy, f.fresh, f.calm]
+  const none = openDay(null, null)
+  it('All good says that nothing is wrong, and nothing of the sleep; again takes it back', () => {
+    const good = tapAllGood(none, 3)
+    expect(good).toMatchObject({ energy: 5, fresh: 5, calm: 5, freshAt: 3, sleep: null })
+    expect([allGood(good), isAnswered(good)]).toEqual([true, true])
+    expect(tapAllGood(good)).toEqual(none)
+    expect(tapAllGood(tapSleep(tapThing(none, 'energy'), WRONG), 3)).toMatchObject({ energy: 5, sleep: 1, sleepTapped: true })
   })
-  it('stays yours once tapped, also on the next look', () => {
-    const mine = day(tapAnswer(suggestSleep(null, 7.4).form, 'sleep', 5))
-    expect(mine).toMatchObject({ sleep: 5, sleepTapped: true })
-    expect(suggestSleep(mine, 5)).toMatchObject({ form: { sleep: 5 }, suggested: false })
-    expect(suggestSleep(readForm({ sleep: 4 }), 5)).toMatchObject({ form: { sleep: 4 }, suggested: false })
+  it('several things can be wrong, and what is not marked is fine; the last one taken off leaves no answer', () => {
+    const tired = tapThing(none, 'energy', 3)
+    expect(said(tired)).toEqual([1, 5, 5])
+    const both = tapThing(tired, 'calm', 4)
+    expect(said(both)).toEqual([1, 5, 1])
+    expect(both.freshAt).toBe(3)
+    expect(allGood(both)).toBe(false)
+    expect(said(tapThing(both, 'energy'))).toEqual([5, 5, 1])
+    expect(tapThing(tired, 'energy')).toEqual(none)
   })
-  it('taken back beside another answer, it is not filled in again', () => {
-    let f = tapAnswer(suggestSleep(null, 7.4).form, 'energy', 3)
-    f = tapAnswer(tapAnswer(f, 'sleep', 5), 'sleep', 5)
-    expect(f.sleep).toBeNull()
-    expect(suggestSleep(day(f), 7.4)).toMatchObject({ form: { sleep: null, energy: 3 }, suggested: false })
-  })
-  it('comes in when the hours arrive after the first answer', () => {
-    expect(suggestSleep(day({ energy: 3 }), 6.2)).toMatchObject({ form: { sleep: 3, energy: 3 }, suggested: true })
+  it('an answer of before #631 can be tapped over: wrong stays wrong, and the middle one makes way', () => {
+    const old = openDay(readForm({ energy: 2, fresh: 3, where: ['quads'], freshAt: 7, sleep: 5, sleepTapped: false, sleepHours: 7.4 }), null)
+    expect(old).toMatchObject({ sleep: null, sleepTapped: null, sleepHours: 7.4 })
+    expect(allGood(old)).toBe(false)
+    expect(tapThing(old, 'calm', 9)).toMatchObject({ energy: 2, fresh: 5, calm: 1, where: [], freshAt: 9 })
+    expect(tapThing(old, 'fresh', 9)).toMatchObject({ energy: 2, fresh: 1, calm: 5, where: ['quads'], freshAt: 9 })
+    expect(allGood(readForm({ energy: 4 }))).toBe(true)
   })
 })
 
-describe('how good a day looks', () => {
-  it('averages what was answered, high being good for every one', () => {
-    expect(formScore({ sleep: 5, energy: 5, fresh: 5, calm: 5 })).toBe(5)
-    expect(formScore({ sleep: 1, energy: null, fresh: 1, calm: null })).toBe(1)
-    expect(formScore({ sleep: 3, energy: 4, fresh: null, calm: null })).toBe(3.5)
-    expect(formScore({})).toBeNull()
+describe('last night’s sleep', () => {
+  const D = '2026-11-06'
+  const vitals = sleepMin => ({ days: { [D]: { sleepMin } } })
+  it('is measured, and no answer; what is said of it wins, and the hours stay beside it', () => {
+    const open = openDay(null, 444)
+    expect(open).toMatchObject({ sleep: null, sleepHours: 7.4 })
+    expect(isAnswered(open)).toBe(false)
+    const badly = tapSleep(open, WRONG)
+    expect(badly).toMatchObject({ sleep: 1, sleepTapped: true, sleepHours: 7.4 })
+    expect(isAnswered(badly)).toBe(true)
+    expect(tapSleep(badly, FINE)).toMatchObject({ sleep: 5, sleepTapped: true })
+    expect(tapSleep(badly, WRONG)).toEqual(open)
+    // The rest of the night comes in later: another number, the same answer.
+    expect(openDay(badly, 300)).toMatchObject({ sleep: 1, sleepHours: 5 })
   })
-  it('scores a day from before #487 as it always did, once it is turned round', () => {
-    // As the version before scored it: soreness and stress turned round on every read.
-    const before = f => { const v = [f.sleep, f.energy, f.sore && 6 - f.sore, f.stress && 6 - f.stress].filter(Boolean); return Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 }
-    for (const old of [{ sleep: 2, energy: 3, sore: 4, stress: 1 }, { sore: 2 }, { energy: 5, stress: 5 }, { sleep: 4, energy: 4, sore: 2, stress: 2 }])
-      expect(formScore(readForm(newDayForm(old)))).toBe(before(old))
+  it('hours that arrive after the answer are put beside it, once', () => {
+    const S = { dayForm: withForm({}, D, tapSleep(openDay(null, null), WRONG), 1) }
+    expect(addSleepHours(S, null, vitals(444), 2)).toBe(true)
+    expect(S.dayForm[D]).toEqual({ sleep: 1, sleepTapped: true, sleepHours: 7.4, _ts: 2 })
+    expect(addSleepHours(S, vitals(444), vitals(444), 3)).toBe(false)
+    expect(addSleepHours(S, vitals(444), vitals(480), 4)).toBe(true)
+    expect(S.dayForm[D]).toMatchObject({ sleep: 1, sleepHours: 8 })
+    // Another phone measured this night differently and wrote that. This one's read brought nothing new.
+    S.dayForm = withForm(S.dayForm, D, { ...formOf(S, D), sleepHours: 7.2 }, 5)
+    expect(addSleepHours(S, vitals(480), vitals(480), 6)).toBe(false)
   })
-  it('turns hours of sleep into one of the three answers', () => {
-    expect([4, 5.9, 6, 6.9, 7, 9].map(sleepRatingOf)).toEqual([1, 1, 3, 3, 5, 5])
-    expect(sleepRatingOf(null)).toBeNull()
+  it('hours alone make no check-in, and change nothing else of the day', () => {
+    const S = { dayForm: { '2026-11-05': { _ts: 1 } } }
+    expect(addSleepHours(S, null, { days: { '2026-11-05': { sleepMin: 400 }, [D]: { sleepMin: 444 } } })).toBe(false)
+    expect(S.dayForm).toEqual({ '2026-11-05': { _ts: 1 } })
+    const sore = { fresh: 1, energy: 5, calm: 5, where: ['quads'], freshAt: 7, mood: 'x', _ts: 7 }
+    const T = { dayForm: { [D]: sore } }
+    addSleepHours(T, null, vitals(425), 9)
+    expect(T.dayForm[D]).toEqual({ ...sore, sleepHours: sleepHoursOn(vitals(425), D), _ts: 9 })
+  })
+})
+
+describe('from which day no answer counts as fine', () => {
+  const S = {}
+  const at = (day, on) => {
+    S.dailyForm = on
+    noteSwitch(S, fn => fn(S), day)
+    return S.dailyFormOn
+  }
+  it('from the first day with it on, and not while it was off', () => {
+    expect(at('2026-12-20', undefined)).toBeUndefined()
+    expect(at('2026-12-27', true)).toEqual({ '2026-12-27': true })
+    expect(at('2026-12-30', true)).toEqual({ '2026-12-27': true })
+    at('2027-01-10', false)
+    at('2027-02-01', true)
+    const on = d => wasOn(S, d)
+    expect(['2026-12-26', '2026-12-27', '2027-01-09', '2027-01-10', '2027-01-31', '2027-02-01', '2027-05-05'].map(on)).toEqual([false, true, true, false, false, true, true])
+  })
+  it('switched off and on again on one day, the days before stay', () => {
+    at('2027-02-10', false)
+    at('2027-02-10', true)
+    expect(wasOn(S, '2027-02-09')).toBe(true)
+    expect(wasOn(S, '2027-02-10')).toBe(true)
+  })
+  it('a profile that says nothing, or nonsense, counts nothing', () => {
+    for (const dailyFormOn of [undefined, null, {}, [], { '2026-12-27': 'yes' }]) expect(wasOn({ dailyFormOn }, '2026-12-28')).toBe(false)
   })
 })
 
@@ -140,6 +191,9 @@ describe('when the check-in shows', () => {
   })
   it('not twice a day', () => {
     expect(checkinMode({ dailyForm: true, dayForm: { [today]: { energy: 3, _ts: 1 } } }, today)).toBe('done')
+    expect(checkinMode({ dailyForm: true, dayForm: { [today]: { sleep: 1, sleepTapped: true, _ts: 1 } } }, today)).toBe('done')
+    // Sleep that an app from before #631 filled in and nobody tapped.
+    expect(checkinMode({ dailyForm: true, dayForm: { [today]: { sleep: 5, sleepTapped: false, sleepHours: 8, _ts: 1 } } }, today)).toBe('ask')
   })
   it('not on a day it was put away, unless that day has an answer', () => {
     expect(checkinMode({ dailyForm: true, dailyFormDay: today }, today)).toBeNull()
@@ -149,11 +203,18 @@ describe('when the check-in shows', () => {
 })
 
 describe('the deload suggestion reads the check-ins', () => {
-  it('turns each answered day into a 0 to 1 score, only inside the window', async () => {
+  it('scores each answered day by how much was wrong, only inside the window', async () => {
     const { dailyFormSource } = await import('./daily-form.ts')
-    const S = { dayForm: { '2026-10-20': { sleep: 5, energy: 5, _ts: 1 }, '2026-10-28': { sleep: 1, energy: 2, fresh: 1, _ts: 1 }, '2026-11-05': { _ts: 1 } } }
-    expect(dailyFormSource(S, '2026-10-22', '2026-11-04')).toEqual([{ d: '2026-10-28', score: 0.08 }])
-    expect(dailyFormSource(S, '2026-10-01', '2026-11-04')[0]).toEqual({ d: '2026-10-20', score: 1 })
+    const S = { dayForm: {
+      '2026-10-20': { sleep: 5, energy: 5, _ts: 1 },
+      '2026-10-28': { energy: 1, fresh: 5, calm: 5, sleep: 5, sleepTapped: true, _ts: 1 },
+      '2026-10-29': { energy: 1, fresh: 5, calm: 5, sleep: 1, sleepTapped: true, _ts: 1 },
+      '2026-10-30': { energy: 1, fresh: 5, calm: 5, sleep: 1, sleepTapped: false, _ts: 1 },
+      '2026-10-31': { energy: 1, fresh: 1, calm: 1, _ts: 1 },
+      '2026-11-01': { energy: 5, fresh: 5, calm: 5, _ts: 1 },
+      '2026-11-05': { _ts: 1 },
+    } }
+    expect(dailyFormSource(S, '2026-10-22', '2026-11-04').map(x => [x.d.slice(5), x.score])).toEqual([['10-28', 0.5], ['10-29', 0], ['10-30', 0.5], ['10-31', 0], ['11-01', 1]])
   })
   it('once registered, a run of rough check-ins and falling numbers suggest a deload for both reasons', async () => {
     const { registerDailyFormSource } = await import('./daily-form.ts')

@@ -24,8 +24,6 @@ function mountTopSheet() {
   return host
 }
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
-// Row 0 to 3, and the choice: 0 bad, 1 middle, 2 good.
-const pip = (host, row, i) => host.querySelectorAll('.dfc-scale')[row].querySelectorAll('button')[i]
 
 function install(extra = {}) {
   const st = clone(DEF)
@@ -61,7 +59,7 @@ describe('the daily check-in on Start', () => {
     act(() => startFlow(['A']))
     expect(S().active).toBeNull()
     const host = mountTopSheet()
-    expect(host.querySelectorAll('.dfc-scale')).toHaveLength(4)
+    expect(host.querySelectorAll('.dfc-pick')).toHaveLength(6)
     act(() => button(host, 'Skip for today').click())
     expect(S().active).not.toBeNull()
     expect(S().dayForm).toEqual({})
@@ -72,6 +70,15 @@ describe('the daily check-in on Start', () => {
     act(() => startFlow(['A']))
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(S().active).not.toBeNull()
+  })
+
+  it('Start works without answering, and stores nothing', () => {
+    install({ dailyForm: true })
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => button(host, 'Start without answering').click())
+    expect(S().active).not.toBeNull()
+    expect([S().dayForm, S().dailyFormDay]).toEqual([{}, null])
   })
 
   it('put away on Home, it does not ask', () => {
@@ -85,20 +92,20 @@ describe('the daily check-in on Start', () => {
     install({ dailyForm: true })
     act(() => startFlow(['A']))
     const host = mountTopSheet()
-    act(() => pip(host, 2, 0).click())
+    act(() => button(host, 'Sore').click())
     act(() => button(host, 'Quads').click())
     act(() => button(host, 'Start workout').click())
-    expect(S().dayForm['2026-11-06']).toEqual({ fresh: 1, where: ['quads'], freshAt: expect.any(Number), _ts: expect.any(Number) })
+    expect(S().dayForm['2026-11-06']).toEqual({ energy: 5, fresh: 1, calm: 5, where: ['quads'], freshAt: expect.any(Number), _ts: expect.any(Number) })
   })
 
   it('a good day: the answers are kept for today and nothing about the session changes', () => {
     install({ dailyForm: true })
     act(() => startFlow(['A']))
     const host = mountTopSheet()
-    act(() => pip(host, 0, 1).click())
-    act(() => pip(host, 1, 2).click())
+    act(() => button(host, 'All good').click())
+    act(() => button(host, 'Slept well').click())
     act(() => button(host, 'Start workout').click())
-    expect(S().dayForm['2026-11-06']).toEqual({ sleep: 3, energy: 5, sleepTapped: true, _ts: expect.any(Number) })
+    expect(S().dayForm['2026-11-06']).toEqual({ sleep: 5, energy: 5, fresh: 5, calm: 5, sleepTapped: true, freshAt: expect.any(Number), _ts: expect.any(Number) })
     const work = S().active.entries[0].sets.filter(r => !isWarmupRow(r))
     expect(work.every(r => r.w === 80)).toBe(true)
     expect(S().active.noProg).toBeUndefined()
@@ -108,7 +115,7 @@ describe('the daily check-in on Start', () => {
     install({ dailyForm: true })
     act(() => startFlow(['A']))
     const host = mountTopSheet()
-    for (const row of [0, 1, 2, 3]) act(() => pip(host, row, 0).click())
+    for (const wrong of ['Tired', 'Sore', 'Stressed or headache', 'Slept badly']) act(() => button(host, wrong).click())
     expect(host.textContent).not.toMatch(/rough|easy|easier|lighter|fewer/i)
     act(() => button(host, 'Start workout').click())
     expect(S().dayForm['2026-11-06']).toMatchObject({ sleep: 1, energy: 1, fresh: 1, calm: 1 })
@@ -122,7 +129,7 @@ describe('the daily check-in on Start', () => {
     const entries = [{ id: BENCH, target: { sets: 2, reps: 5, weight: 80 }, easy: true, sets: [{ w: 70, r: 5, done: false }] }]
     act(() => startFlow(['A'], { short: 20, easy: true, entries }))
     const host = mountTopSheet()
-    act(() => pip(host, 2, 0).click())
+    act(() => button(host, 'Sore').click())
     act(() => button(host, 'Start workout').click())
     expect(S().active).toMatchObject({ short: 20, easy: true, entries })
   })
@@ -135,61 +142,36 @@ describe('the daily check-in on Start', () => {
   })
 })
 
-describe('the questions', () => {
+describe('the answers on the sheet', () => {
   let done
-  async function open(hours) {
+  async function open(min) {
     done = null
     const host = document.createElement('div')
     document.body.appendChild(host)
     const root = createRoot(host)
     mounted.push(root)
-    const sleep = hours === undefined ? null : Promise.resolve({ hours })
+    const sleep = min === undefined ? null : Promise.resolve(min)
     await act(async () => root.render(<DailyCheckin sleep={sleep} onDone={r => { done = r }} onSkip={() => {}} />))
     return host
   }
-  const start = host => { act(() => button(host, 'Start workout').click()); return done }
-  const state = b => [b.className.replace('dfc-pip', '').trim(), b.getAttribute('aria-checked'), b.getAttribute('aria-label')]
-  const SUGGESTED = 'Great, suggested by Health Connect'
+  const tap = (host, text) => { act(() => button(host, text).click()) }
+  const start = host => { tap(host, 'Start workout'); return done }
 
-  it('say the question and three words, bad to good, and no number', async () => {
+  it('are the card’s: a second tap takes one back, and the last one leaves no answer', async () => {
     const host = await open()
-    const rows = [...host.querySelectorAll('[role="radiogroup"]')].map(g => [
-      document.getElementById(g.getAttribute('aria-labelledby')).textContent,
-      ...[...g.querySelectorAll('[role="radio"]')].map(b => b.getAttribute('aria-label') ?? b.textContent)
-    ])
-    expect(rows).toEqual([['Sleep', 'Poor', 'OK', 'Great'], ['Energy', 'Low', 'OK', 'High'], ['Muscles', 'Sore', 'Meh', 'Fresh'], ['Mind', 'Stressed', 'OK', 'Calm']])
-    expect(host.querySelector('[aria-checked="true"]')).toBeNull()
+    tap(host, 'Tired')
+    tap(host, 'Sore')
+    tap(host, 'Tired')
+    expect(start(host)).toMatchObject({ sleep: null, energy: 5, fresh: 1, calm: 5, sleepHours: null })
+    tap(host, 'Sore')
+    expect(button(host, 'Start without answering')).toBeTruthy()
   })
 
-  it('write 1, 3 and 5; a second tap clears, another answer replaces', async () => {
-    const host = await open()
-    for (const [row, i] of [0, 1, 2, 2].entries()) act(() => pip(host, row, i).click())
-    act(() => pip(host, 3, 2).click())
-    act(() => pip(host, 2, 0).click())
-    expect(start(host)).toMatchObject({ sleep: 1, energy: 3, fresh: 1, calm: null, sleepHours: null, sleepTapped: true, where: [], lighter: null })
-  })
-
-  it('sleep from Health Connect looks suggested until a tap confirms it; the next one clears it', async () => {
-    const host = await open(7.4)
-    expect(state(pip(host, 0, 2))).toEqual(['suggested', 'true', SUGGESTED])
-    expect(start(host)).toMatchObject({ sleep: 5, sleepHours: 7.4, sleepTapped: false })
-    act(() => pip(host, 1, 1).click()) // another question says nothing of it
-    expect(state(pip(host, 0, 2))).toEqual(['suggested', 'true', SUGGESTED])
-    act(() => pip(host, 0, 2).click())
-    expect(state(pip(host, 0, 2))).toEqual(['on', 'true', null])
-    expect(start(host)).toMatchObject({ sleep: 5, sleepHours: 7.4, sleepTapped: true })
-    act(() => pip(host, 0, 2).click())
-    expect(state(pip(host, 0, 2))).toEqual(['', 'false', null])
-    expect(start(host)).toMatchObject({ sleep: null, energy: 3, sleepHours: 7.4 })
-    act(() => pip(host, 0, 2).click())
-    expect(state(pip(host, 0, 2))).toEqual(['on', 'true', null])
-  })
-
-  it('another sleep answer overrides the suggestion, and the hours stay', async () => {
-    const host = await open(5.4)
-    expect(state(pip(host, 0, 0))[0]).toBe('suggested')
-    act(() => pip(host, 0, 1).click())
-    expect([0, 1, 2].map(i => state(pip(host, 0, i))[0])).toEqual(['', 'on', ''])
-    expect(start(host)).toMatchObject({ sleep: 3, sleepHours: 5.4, sleepTapped: true })
+  it('the hours measured are shown and kept beside the answer, whatever is said of the night', async () => {
+    const host = await open(324)
+    expect(host.textContent).toContain('5 h 24 min')
+    expect(button(host, 'Start without answering')).toBeTruthy()
+    tap(host, 'Slept well')
+    expect(start(host)).toMatchObject({ sleep: 5, sleepHours: 5.4, sleepTapped: true, energy: null })
   })
 })

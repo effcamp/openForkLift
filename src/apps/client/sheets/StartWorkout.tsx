@@ -10,8 +10,8 @@ import { repeatSessionEntries } from '../lib/session-repeat.ts'
 import { buildSessionEntry } from '@forklift/core/session-start'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.ts'
 import { leadEntries, type Leftovers } from '../lib/leftovers.ts'
-import { checkinMode, withForm, addAnswers, formOf, readForm } from '../lib/daily-form.ts'
-import { sleepHoursOn } from '../lib/vitals.ts'
+import { checkinMode, withForm, addAnswers, formOf, isAnswered } from '../lib/daily-form.ts'
+import { sleepMinOn } from '../lib/vitals.ts'
 import DailyCheckin from '../components/DailyCheckin.tsx'
 import { hasOpenSets } from '@forklift/core/cut-sets'
 import type { Entry, ExCfg, Workout } from '@forklift/core/model'
@@ -50,7 +50,7 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.ts).
   const sleep = MOBILE
     ? loadHealth()
-        .then(h => (h?.readVitals ? { hours: sleepHoursOn(h.vitals, today) } : null))
+        .then(h => (h?.readVitals ? sleepMinOn(h.vitals, today) : null))
         .catch(() => null)
     : null
   const go = () => startFlow(routineIds, { ...opts, checked: true })
@@ -59,7 +59,7 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
       sleep={sleep}
       onDone={form => {
         close()
-        if (readForm(form))
+        if (isAnswered(form))
           update(s => {
             s.dayForm = withForm(s.dayForm, today, addAnswers(formOf(s, today), form))
           })

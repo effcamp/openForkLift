@@ -14,9 +14,13 @@ import { formDays, offerCheckin } from '../lib/daily-form.ts'
 import { useStore } from '../store/useStore.ts'
 import { Button } from './ui.tsx'
 import {
+  GOOD_NIGHT_H,
+  MIN_GROUP,
+  MIN_TOTAL,
   formInsights,
   insightProgress,
   workoutPerformance,
+  type Factor,
   type Insight,
   type Performance
 } from '../lib/form-insights.ts'
@@ -28,14 +32,13 @@ import { addDays } from '@forklift/core/time'
 
 export type { Insight }
 
-// The good side of each factor, as the row's title.
-const FACTOR_LABEL: Record<string, (() => string) | undefined> = {
-  sleepHours: () => t('After 7 hours of sleep or more'),
-  sleep: () => t('When you rate your sleep Great'),
-  energy: () => t('When your energy is High'),
-  fresh: () => t('When your muscles are Fresh'),
-  calm: () => t('When your mind is Calm'),
-  form: () => t('On your good-form days')
+// The days each comparison is about, as the row's title: named by what was tapped.
+const FACTOR_LABEL: Record<Factor, () => string> = {
+  any: () => t('On days with something wrong'),
+  sleep: () => t('After a bad night'),
+  energy: () => t('On days marked Tired'),
+  fresh: () => t('On days marked Sore'),
+  calm: () => t('On days marked Stressed or headache')
 }
 const METRIC_LABEL: Record<string, (() => string) | undefined> = {
   strength: () => t('Estimated strength'),
@@ -62,10 +65,10 @@ export function insightWords(x: Insight, S: State) {
       : signed(x.diff) + ' %'
   const sub = [
     METRIC_LABEL[x.metric]?.() ?? x.metric,
-    t('{0} vs {1} workouts', fmtNum(x.good.n), fmtNum(x.other.n)),
+    t('{0} vs {1} workouts', fmtNum(x.wrong.n), fmtNum(x.other.n)),
     SURE[x.confidence]?.() ?? x.confidence
   ].join(' · ')
-  return { title: FACTOR_LABEL[x.factor]?.() ?? x.factor, value, sub }
+  return { title: FACTOR_LABEL[x.factor](), value, sub }
 }
 
 function Vital({ label, value, unit, usual }: { label: string; value: string; unit?: string; usual?: string | null }) {
@@ -103,7 +106,7 @@ function OfferCard({ setOn }: { setOn: (v: boolean) => void }) {
         eyebrow={t('Daily form')}
         title={t('Check in once a day?')}
         sub={t(
-          'Four taps on sleep, energy, muscles and mind, on Home or before a workout. After a few weeks you see what your good days have in common.'
+          'One tap on Home or before a workout: all good, or what is wrong. A day without an answer counts as fine. After a few weeks you see how those days and your workouts line up.'
         )}
       />
       <div className="card-head-indent row" style={{ gap: 8, marginTop: 10 }}>
@@ -219,16 +222,23 @@ function Findings({
       {shown.length > 0 && <InsightRows shown={shown} S={S} />}
       {!shown.length && flatOnes.length > 0 && (
         <div className="small muted dfc-note">
-          {t('So far your good and rough days end in about the same workouts. Nice and steady.')}
+          {t('So far the days with something wrong and the others end in about the same workouts.')}
         </div>
       )}
       {progress && (
         <div className="small muted dfc-note">
           {t(
-            'Insights show up once there is enough to compare: {0} of {1} workouts so far.',
-            fmtNum(Math.min(progress.have, progress.need)),
-            fmtNum(progress.need)
+            'Comparing takes {0} workouts, with at least {1} on days with something wrong or after a bad night, and {1} on others. So far: {2} and {3}.',
+            fmtNum(MIN_TOTAL),
+            fmtNum(MIN_GROUP),
+            fmtNum(progress.wrong),
+            fmtNum(progress.other)
           )}
+        </div>
+      )}
+      {shown.some(x => x.factor === 'sleep') && (
+        <div className="small dim dfc-note">
+          {t('A bad night: one you said you slept badly, or under {0} hours measured.', fmtNum(GOOD_NIGHT_H))}
         </div>
       )}
       {insights.length > 0 && (
@@ -273,7 +283,7 @@ export default function DailyFormCard({
   )
   const insights = useMemo(
     () => (needPerf ? formInsights(S, { vitals, perf }) : []),
-    [needPerf, perf, S.dayForm, vitals]
+    [needPerf, perf, S.dayForm, S.dailyFormOn, vitals]
   )
   /* oxlint-enable react-hooks/exhaustive-deps, react/memo-dependencies */
   const shows = cardShows({ checkins: days.length > 0, anyVital: !!anyVital, on: S.dailyForm === true, offer, compact })

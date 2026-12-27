@@ -1,8 +1,7 @@
-// Daily form insights (v1.4.5, gm-insights): how the days you slept well, felt full of beans or
-// woke up sore compare with how the workout went. Patterns, not proof: the card says how many
+// Daily form insights (v1.4.5, gm-insights): how the days with something wrong, and the ones after a bad night, compare with
+// all the others in how the workout went. Patterns, not proof: the card says how many
 // workouts are on each side, says when a gap could just be chance, and shows nothing until there is
-// enough to compare (MIN_GROUP workouts on each side, MIN_TOTAL in all, which is about three weeks
-// of training with the check-in on).
+// enough to compare (MIN_GROUP workouts on each side, MIN_TOTAL in all).
 //
 // How a workout "went", three ways, each against your own recent normal so that a light day and a
 // heavy day of a different routine can be compared:
@@ -12,8 +11,10 @@
 //   volume    the session's volume over the median of the last five sessions of the same routine;
 //   effort    the mean reps in reserve of the rated work sets (lib/effort.ts rirOf).
 //
-// What a day "was": the check-in's answers (lib/daily-form.ts) and the hours slept from the phone's
-// health store (lib/vitals.ts). An easy session, and a day the check-in made lighter before #549, is left out
+// What a day "was" (sideOf): what the check-in says is wrong (lib/daily-form.ts), against every other workout. A day without an
+// answer is one of the others while the check-in was on, and unknown otherwise; the middle answers of before #631 are on
+// neither side. A night is what was said of it, else the hours from the phone's health store (lib/vitals.ts), bad under
+// GOOD_NIGHT_H. An easy session, and a day the check-in made lighter before #549, is left out
 // of every comparison: it was easier on purpose. Pure, and nothing here is sent anywhere.
 import { isEasy } from '@forklift/core/cut-sets'
 import { workoutDay, sessionVolume } from '@forklift/core/history'
@@ -21,9 +22,9 @@ import { bestSetOf, formulaOf } from '@forklift/core/onerm'
 import { isCardio } from '@forklift/core/exercises'
 import { isWarmupRow } from '@forklift/core/workout-model'
 import { rirOf } from './effort.ts'
-import { formOf, formScore } from './daily-form.ts'
+import { THINGS, formOf, isAnswered, saidSleep, sayOf, wasOn } from './daily-form.ts'
 import { sleepHoursOn, type VitalsStore } from './vitals.ts'
-import type { DayForm } from './daily-form.ts'
+import type { DayForm, Thing } from './daily-form.ts'
 import type { State, Workout } from '@forklift/core/model'
 
 type Profile = State | null | undefined
@@ -37,13 +38,14 @@ export interface Performance {
   effort: number | null
 }
 export type Metric = 'strength' | 'volume' | 'effort'
-export type Factor = 'sleepHours' | 'sleep' | 'energy' | 'fresh' | 'calm' | 'form'
+/** 'any': something of the check-in was wrong, a night slept badly included. */
+export type Factor = Thing | 'sleep' | 'any'
 /** One comparison: see formInsights. */
 export interface Insight {
   factor: Factor
   metric: Metric
   diff: number
-  good: { n: number; mean: number }
+  wrong: { n: number; mean: number }
   other: { n: number; mean: number }
   flat: boolean
   confidence: 'chance' | 'maybe' | 'consistent'
@@ -56,6 +58,8 @@ export interface InsightOpts {
 
 export const MIN_GROUP = 5
 export const MIN_TOTAL = 14
+/** From how many hours a measured night is no bad one. */
+export const GOOD_NIGHT_H = 7
 const LOOKBACK = 5
 // Gaps smaller than these read as "about the same".
 const FLAT_PCT = 2
@@ -130,36 +134,53 @@ export function workoutPerformance(S: Profile): Performance[] {
   return out
 }
 
-// The factors, each with the side of it that counts as the good one.
-export const FACTORS: Record<Factor, { good: (v: number) => boolean }> = {
-  sleepHours: { good: v => v >= 7 },
-  sleep: { good: v => v >= 4 },
-  energy: { good: v => v >= 4 },
-  fresh: { good: v => v >= 4 },
-  calm: { good: v => v >= 4 },
-  form: { good: v => v >= 3.5 }
-}
+export const FACTORS: readonly Factor[] = ['any', 'sleep', ...THINGS]
 export const METRICS: Metric[] = ['strength', 'volume', 'effort']
 
-function factorValue(name: Factor, f: DayForm | null, vitals: Vitals, d: string): number | null {
-  if (name === 'sleepHours') return sleepHoursOn(vitals, d)
-  if (!f) return null
-  if (name === 'form') return formScore(f)
-  return f[name] ?? null
+type Side = 'wrong' | 'other' | null
+const side = (say: ReturnType<typeof sayOf>): Side => (say === 'wrong' ? 'wrong' : say === 'fine' ? 'other' : null)
+
+// Which side of the comparison the day is on, or null for neither. `f` is its check-in, and `on` whether a day without an
+// answer counts as fine.
+function sideOf(factor: Factor, f: DayForm | null, on: boolean, vitals: Vitals, d: string): Side {
+  if (factor === 'any') {
+    const said = isAnswered(f) ? [...THINGS.map(k => f[k]), saidSleep(f)].map(sayOf).filter(x => x != null) : []
+    if (said.includes('wrong')) return 'wrong'
+    return said.includes('between') || (!said.length && !on) ? null : 'other'
+  }
+  const own = !f ? null : factor === 'sleep' ? saidSleep(f) : f[factor]
+  if (own != null) return side(sayOf(own))
+  if (factor !== 'sleep') return on ? 'other' : null
+  const hours = sleepHoursOn(vitals, d) ?? f?.sleepHours
+  return hours == null ? null : hours < GOOD_NIGHT_H ? 'wrong' : 'other'
 }
 
-// The sessions where the factor was good against the rest: the difference, and how sure it is.
-function compare(factor: Factor, metric: (typeof METRICS)[number], good: number[], other: number[]): Insight {
-  const mg = mean(good),
+// The readings of one kind on each side.
+function sidesOf(S: Profile, factor: Factor, metric: Metric, perf: readonly Performance[], vitals: Vitals) {
+  const out = { wrong: [] as number[], other: [] as number[] }
+  for (const p of perf) {
+    const v = p[metric]
+    if (v == null) continue
+    const f = formOf(S, p.d)
+    if (f?.lighter) continue
+    const at = sideOf(factor, f, wasOn(S, p.d), vitals, p.d)
+    if (at) out[at].push(v)
+  }
+  return out
+}
+
+// The sessions with something wrong against the rest: the difference, and how sure it is.
+function compare(factor: Factor, metric: Metric, wrong: number[], other: number[]): Insight {
+  const mw = mean(wrong),
     mo = mean(other)
-  const se = Math.sqrt(variance(good) / good.length + variance(other) / other.length)
-  const tStat = se > 0 ? Math.abs(mg - mo) / se : mg === mo ? 0 : Infinity
-  const diff = metric === 'effort' ? Math.round((mg - mo) * 10) / 10 : Math.round((mg / mo - 1) * 1000) / 10
+  const se = Math.sqrt(variance(wrong) / wrong.length + variance(other) / other.length)
+  const tStat = se > 0 ? Math.abs(mw - mo) / se : mw === mo ? 0 : Infinity
+  const diff = metric === 'effort' ? Math.round((mw - mo) * 10) / 10 : Math.round((mw / mo - 1) * 1000) / 10
   return {
     factor,
     metric,
     diff,
-    good: { n: good.length, mean: mg },
+    wrong: { n: wrong.length, mean: mw },
     other: { n: other.length, mean: mo },
     flat: Math.abs(diff) < (metric === 'effort' ? FLAT_RIR : FLAT_PCT),
     confidence: tStat >= 2 ? 'consistent' : tStat >= 1 ? 'maybe' : 'chance',
@@ -169,44 +190,49 @@ function compare(factor: Factor, metric: (typeof METRICS)[number], good: number[
 
 /**
  * The comparisons there is enough data for, most telling first:
- *   [{ factor, metric, good: { n, mean }, other: { n, mean }, diff, flat, confidence }]
- * `diff` is in percent for strength and volume (good side over the other, minus one) and in reps
- * in reserve for effort (good side minus the other: more means the sets felt easier). `confidence`
+ *   [{ factor, metric, wrong: { n, mean }, other: { n, mean }, diff, flat, confidence }]
+ * `diff` is in percent for strength and volume (the days with something wrong over the others, minus one) and in reps
+ * in reserve for effort (those days minus the others: more means the sets felt easier). `confidence`
  * is 'chance' (the gap is within the day-to-day noise), 'maybe' or 'consistent', from a plain
  * two-sample t statistic; `flat` is a gap too small to mention as one.
  */
 export function formInsights(S: Profile, { vitals = null, perf = workoutPerformance(S) }: InsightOpts = {}): Insight[] {
   const out: Insight[] = []
-  for (const factor of Object.keys(FACTORS) as Factor[]) {
-    for (const metric of METRICS) {
-      const good: number[] = [],
-        other: number[] = []
-      for (const p of perf) {
-        const v = p[metric]
-        if (v == null) continue
-        const f = formOf(S, p.d)
-        if (f?.lighter) continue
-        const x = factorValue(factor, f, vitals, p.d)
-        if (x == null) continue
-        ;(FACTORS[factor].good(x) ? good : other).push(v)
-      }
-      if (good.length < MIN_GROUP || other.length < MIN_GROUP || good.length + other.length < MIN_TOTAL) continue
-      out.push(compare(factor, metric, good, other))
+  for (const metric of METRICS) {
+    const things = new Set<number>()
+    // 'any' last: when it is the very days of one thing, it says nothing more.
+    for (const factor of [...FACTORS].reverse()) {
+      const { wrong, other } = sidesOf(S, factor, metric, perf, vitals)
+      if (factor === 'any' && things.has(wrong.length)) continue
+      if (factor !== 'sleep') things.add(wrong.length)
+      if (wrong.length < MIN_GROUP || other.length < MIN_GROUP || wrong.length + other.length < MIN_TOTAL) continue
+      out.push(compare(factor, metric, wrong, other))
     }
   }
   return out.sort((a, b) => Number(a.flat) - Number(b.flat) || b.t - a.t)
 }
 
-/**
- * How far the data is from the first insight: { have, need } workouts with both a check-in (or a
- * night's sleep) and a performance reading. For the card's "come back in a while" line.
- */
-export function insightProgress(S: Profile, { vitals = null, perf = workoutPerformance(S) }: InsightOpts = {}) {
-  const have = perf.filter(
-    p =>
-      (p.strength != null || p.volume != null) &&
-      (formOf(S, p.d) || sleepHoursOn(vitals, p.d) != null) &&
-      !formOf(S, p.d)?.lighter
-  ).length
-  return { have, need: MIN_TOTAL }
+/** How far the data is from the first comparison: the workouts on each side of the one that is closest to it. */
+export function insightProgress(
+  S: Profile,
+  { vitals = null, perf = workoutPerformance(S) }: InsightOpts = {}
+): {
+  wrong: number
+  other: number
+} {
+  let best = { wrong: 0, other: 0 },
+    most = -1
+  for (const metric of ['strength', 'volume'] as const)
+    for (const factor of FACTORS) {
+      const { wrong, other } = sidesOf(S, factor, metric, perf, vitals)
+      const has =
+        Math.min(wrong.length, MIN_GROUP) +
+        Math.min(other.length, MIN_GROUP) +
+        Math.min(wrong.length + other.length, MIN_TOTAL)
+      if (has > most) {
+        most = has
+        best = { wrong: wrong.length, other: other.length }
+      }
+    }
+  return best
 }

@@ -1,5 +1,5 @@
-// Daily form insights (lib/form-insights.ts): only with enough data, with counts on both sides,
-// a word on how sure, and lighter days left out.
+// Daily form insights (lib/form-insights.ts): days with something wrong against the others, only with enough data, with counts
+// on both sides, a word on how sure, and lighter days left out.
 import { describe, it, expect } from 'vitest'
 import { newDayForm } from './profile-records.ts'
 import { workoutPerformance, formInsights, insightProgress, MIN_GROUP, MIN_TOTAL } from './form-insights.ts'
@@ -31,42 +31,79 @@ describe('how a workout went', () => {
   })
 })
 
-describe('the insights', () => {
-  it('finds that good-energy days lift more, says how many on each side and how sure', () => {
+describe('the comparisons', () => {
+  const strength = (S, opts) => Object.fromEntries(formInsights(S, opts).filter(i => i.metric === 'strength').map(i => [i.factor, i]))
+  const sides = i => i && [i.wrong.n, i.other.n]
+  // The check-in as it is now: Tired on every other day.
+  const now = (n = 20) => {
+    const S = profile(n)
+    S.workouts.forEach((w, i) => { S.dayForm[w.d] = { energy: i % 2 ? 1 : 5, fresh: 5, calm: 5, _ts: 1 } })
+    return S
+  }
+
+  it('finds that tired days lift less, says how many on each side and how sure', () => {
     const ins = formInsights(profile())
     const x = ins.find(i => i.factor === 'energy' && i.metric === 'strength')
-    expect(x.diff).toBeGreaterThan(5)
-    expect(x.good.n + x.other.n).toBeGreaterThanOrEqual(MIN_TOTAL)
+    expect(x.diff).toBeLessThan(-5)
+    expect(sides(x)).toEqual([9, 9])
     expect(x.confidence).toBe('consistent')
     expect(x.flat).toBe(false)
     expect(ins[0].flat).toBe(false)
   })
-  it('counts more as better for all four, old days and new ones together', () => {
-    const S = profile()
+  it('reads old answers and new ones together, and the middle ones count on neither side', () => {
+    const S = now()
     S.workouts.forEach((w, i) => {
       const good = i % 2 === 0
-      S.dayForm[w.d] = i < 10
-        ? newDayForm({ sleep: good ? 4 : 2, energy: good ? 5 : 1, sore: good ? 2 : 4, stress: good ? 1 : 3, _ts: 1 })
-        : { sleep: good ? 5 : 3, energy: good ? 5 : 1, fresh: good ? 5 : 3, calm: good ? 5 : 1, _ts: 1 }
+      if (i < 6) S.dayForm[w.d] = newDayForm({ sleep: good ? 4 : 2, energy: good ? 5 : 1, sore: good ? 2 : 4, stress: good ? 1 : 5, _ts: 1 })
+      else if (i < 8) S.dayForm[w.d] = { energy: 3, fresh: 3, calm: 3, _ts: 1 }
     })
-    const ins = formInsights(S).filter(i => i.metric === 'strength')
-    expect(ins.map(i => i.factor).sort()).toEqual(['calm', 'energy', 'form', 'fresh', 'sleep'])
-    for (const i of ins) expect([i.factor, i.diff > 5, i.good.n + i.other.n]).toEqual([i.factor, true, 18])
+    expect(sides(strength(S).energy)).toEqual([8, 8])
+    expect(strength(S).any).toBeUndefined()
   })
-  it('stays quiet until there is enough on both sides', () => {
+  it('days without an answer count as fine from when the check-in was on, and are unknown before', () => {
+    const S = now()
+    S.dayForm = Object.fromEntries(Object.entries(S.dayForm).filter(([, f]) => f.energy === 1))
+    expect(strength(S)).toEqual({})
+    S.dailyFormOn = { [day(0)]: true }
+    expect(sides(strength(S).energy)).toEqual([9, 9])
+    S.dailyFormOn = { [day(0)]: true, [day(4)]: false, [day(8)]: true }
+    expect(sides(strength(S).energy)).toEqual([9, 7])
+    // Nothing is saved for them.
+    expect(Object.keys(S.dayForm)).toHaveLength(10)
+  })
+  it('a night is what was said of it, else the hours, and a day says nothing about it', () => {
+    const S = now()
+    const vitals = { days: Object.fromEntries(S.workouts.map((w, i) => [w.d, { sleepMin: i % 2 ? 330 : 480 }])) }
+    expect(sides(strength(S, { vitals }).sleep)).toEqual([9, 9])
+    expect(strength({ ...S, dayForm: {}, dailyFormOn: { [day(0)]: true } }).sleep).toBeUndefined()
+    // Slept well after a short night, and badly after a long one. An old answer that was only filled in says nothing.
+    S.dayForm[day(3)] = { ...S.dayForm[day(3)], sleep: 5, sleepTapped: true }
+    S.dayForm[day(5)] = { ...S.dayForm[day(5)], sleep: 5, sleepTapped: true }
+    S.dayForm[day(4)] = { ...S.dayForm[day(4)], sleep: 1, sleepTapped: true }
+    S.dayForm[day(6)] = { ...S.dayForm[day(6)], sleep: 1, sleepTapped: false }
+    expect(sides(strength(S, { vitals }).sleep)).toEqual([8, 10])
+    // On a device without the watch: the hours kept beside the answers.
+    S.workouts.forEach((w, i) => { S.dayForm[w.d] = { energy: 5, fresh: 5, calm: 5, sleepHours: i % 2 ? 6.9 : 7, _ts: 1 } })
+    expect(sides(strength(S).sleep)).toEqual([9, 9])
+  })
+  it('puts all that was wrong together when that is more than one thing, a night slept badly too', () => {
+    const S = now()
+    expect(strength(S).any).toBeUndefined()
+    S.workouts.forEach((w, i) => { S.dayForm[w.d] = { energy: i % 4 === 1 ? 1 : 5, fresh: 5, calm: 5, ...(i % 4 === 3 ? { sleep: 1, sleepTapped: true } : {}), _ts: 1 } })
+    expect(Object.keys(strength(S))).toEqual(['any'])
+    expect(sides(strength(S).any)).toEqual([9, 9])
+  })
+  it('stays quiet until there is enough on both sides, and says how far it is', () => {
     expect(formInsights(profile(MIN_GROUP + 2))).toEqual([])
-    const p = insightProgress(profile(8))
-    expect(p.need).toBe(MIN_TOTAL)
-    expect(p.have).toBeLessThan(p.need)
+    expect(insightProgress(profile(8))).toEqual({ wrong: 3, other: 3 })
+    const S = { ...profile(MIN_TOTAL + 10), dayForm: {}, dailyFormOn: { [day(0)]: true } }
+    S.dayForm[day(7)] = { energy: 5, fresh: 1, calm: 5, _ts: 1 }
+    expect(formInsights(S)).toEqual([])
+    expect(insightProgress(S)).toEqual({ wrong: 1, other: 21 })
+    expect(insightProgress({ unit: 'kg', workouts: [], dayForm: {} })).toEqual({ wrong: 0, other: 0 })
   })
   it('leaves the days made lighter on purpose out of it', () => {
     expect(formInsights(profile(20, { lighter: true })).filter(i => i.factor === 'energy')).toEqual([])
-  })
-  it('reads the hours slept from the phone’s vitals', () => {
-    const S = profile()
-    const vitals = { days: Object.fromEntries(S.workouts.map((w, i) => [w.d, { sleepMin: i % 2 === 0 ? 480 : 330 }])) }
-    const x = formInsights({ ...S, dayForm: {} }, { vitals }).find(i => i.factor === 'sleepHours' && i.metric === 'strength')
-    expect(x.diff).toBeGreaterThan(0)
   })
   it('calls a gap within the noise what it is', () => {
     const S = profile()
