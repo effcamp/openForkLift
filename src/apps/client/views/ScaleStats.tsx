@@ -179,9 +179,11 @@ function Makeup({ courses, from, unit }: { courses: Courses; from: string | null
     const ranges = parts.map(p => Math.max(...p.points.map(q => q.y)) - Math.min(...p.points.map(q => q.y)))
     return { parts, span: Math.max(inUnit('lean', PART_SPAN_KG, unit), ...ranges.filter(Number.isFinite)) }
   }, [lean, fatKg, from, unit])
+  // Without either graph there is nothing for the words under them to be about.
+  if (!parts.length) return null
   return (
     <div className="card sc-chart">
-      {parts.length > 0 && <h2>{t('What your weight is made of')}</h2>}
+      <h2>{t('What your weight is made of')}</h2>
       {parts.map(p => (
         <div className="sc-part" key={p.kind}>
           <div className="sc-head">
@@ -200,7 +202,7 @@ function Makeup({ courses, from, unit }: { courses: Courses; from: string | null
       ))}
       <p className="muted small">
         {t(
-          'A scale measures two things: your weight and the electrical resistance of your body. The rest is worked out from those with your height, age and sex. So it can’t tell whether lost weight was fat or muscle.'
+          'A scale measures only two things: your weight and the electrical resistance of your body. Fat and the rest are estimates: a formula works them out, usually with your height, age and sex. When you lose weight, such a formula usually counts most of it as fat, whatever it really was. So watch the direction over months, not what a small change was made of.'
         )}
       </p>
     </div>

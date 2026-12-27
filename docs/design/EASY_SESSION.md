@@ -25,7 +25,7 @@ It is the sister of [SHORT_ON_TIME](SHORT_ON_TIME.md): easy decides how heavy, s
 
 ## Where it is offered
 
-Beside *Short on time*: Home, the + on Lift, the start sheet, the preview, and the workout's ⋯ menu as *Make the rest easy*,
+Beside *Short on time*: the + on Lift, the start sheet (Home's *Choose a different workout*), the preview, and the workout's ⋯ menu as *Make the rest easy*,
 which changes the sets not done yet and has an Undo. It is no setting: the next workout is as planned.
 
 The app never suggests it, also not after a rough check-in, and says nothing about choosing it. It replaces *go lighter*,

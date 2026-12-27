@@ -77,7 +77,6 @@ it('shows every value with its trend and change, and a tap puts one in the big c
   press('Resistance')
   expect(chart()).toMatch(/^Resistance50\d Ω/)
   expect(host.querySelector('.sc-row[aria-pressed=true]')?.textContent).toContain('Resistance')
-  expect(host.textContent).toContain('A scale measures two things')
   expect(parts()).toEqual([expect.stringMatching(/^Fat−\d.* kg/), expect.stringMatching(/^Everything else.* kg/)])
   expect(host.querySelectorAll('.sc-part [role=img]')).toHaveLength(2)
 })
@@ -131,6 +130,19 @@ it('goes by the weight of its own day for a value from long ago', () => {
   expect(rows().find(r => r.startsWith('Muscle'))).toMatch(/40 %40 kg$/)
   press('3M')
   expect(parts()[0]).toMatch(/^Fat\w+,? \d.*30 kg$/)
+})
+
+it('says under fat and the rest that both are estimates, and what a formula makes of lost weight (#628)', () => {
+  show({ bodyweight: days(20, ago => morning(ago, 80, { fat: 25 })) })
+  const text = host.querySelector('.sc-part')?.parentElement?.textContent
+  expect(text).toContain('Fat and the rest are estimates')
+  expect(text).toContain('usually counts most of it as fat, whatever it really was')
+  expect(text).not.toContain('can’t tell')
+  act(() => root?.unmount())
+  // Only the resistance is known: no fat, so nothing about it.
+  show({ bodyweight: days(20, ago => morning(ago, 80, { ohm: 500 })) })
+  expect(rows().some(r => r.startsWith('Resistance'))).toBe(true)
+  expect(host.textContent).not.toContain('Fat and the rest')
 })
 
 it('without a scale there is nothing on it', () => {
