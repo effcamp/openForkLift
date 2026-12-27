@@ -1,8 +1,7 @@
-// The gym's finished workouts and plan, as nutrition reads them: day summaries (sets, volume, the best
-// estimate of each lift) and the routine planned for each of the next two weeks' days. Nothing in the
-// gym's records is trusted to have the right type.
+// The gym's finished workouts, as nutrition reads them: day summaries (sets, volume, the best estimate of
+// each lift). Nothing in the gym's records is trusted to have the right type.
 import { LIFTS, e1rm, type LiftBest } from '@/lib/training'
-import { addDays, weekdayOf } from '@forklift/core/time'
+import { addDays } from '@forklift/core/time'
 import { clientToday } from '@/server/today'
 
 /** The part of the gym's profile document that says how a person trains. */
@@ -10,9 +9,6 @@ export interface GymTrainingState {
   unit?: unknown
   workouts?: { d?: unknown; name?: unknown; start?: unknown; end?: unknown; prs?: unknown; entries?: { id?: unknown; easy?: unknown; sets?: { done?: unknown; w?: unknown; r?: unknown; phase?: unknown }[] }[] }[]
   customEx?: { id?: unknown; name?: unknown }[]
-  routines?: { id?: unknown; name?: unknown }[]
-  week?: Record<string, unknown>
-  dayPlan?: Record<string, unknown>
 }
 
 export interface WorkoutSummary {
@@ -95,21 +91,4 @@ export function workoutSummaries(state: GymTrainingState, today = clientToday(nu
     out.push(summaryOf(w as GymWorkout & { d: string }, lb, own))
   }
   return out.sort((a, b) => a.d.localeCompare(b.d))
-}
-
-/** The plan for the next two weeks: a day override, else the weekly plan. */
-export function plannedDays(state: GymTrainingState, today = clientToday(null)): Record<string, string> {
-  const names = new Map((state.routines ?? []).filter((r) => typeof r?.id === 'string').map((r) => [r.id as string, typeof r.name === 'string' ? r.name.slice(0, 60) : 'Workout']))
-  const plan: Record<string, string> = {}
-  for (let i = 0; i < 14; i++) {
-    const iso = addDays(today, i)
-    // a day holds a list of routine ids; one id in old states
-    const ids = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
-    const over = ids(state.dayPlan?.[iso])
-    const day = over.length ? over : ids(state.week?.[String(weekdayOf(iso))])
-    const known = day.flatMap((id) => names.get(id) ?? [])
-    if (known.length) plan[iso] = known.join(' + ').slice(0, 80)
-    else if (day.includes('rest')) plan[iso] = 'rest'
-  }
-  return plan
 }

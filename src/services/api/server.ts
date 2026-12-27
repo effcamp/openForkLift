@@ -35,6 +35,7 @@ import { cleanLabel, createAuth, type AuthSession, type LegacySession } from './
 import { startAdminSocket } from './admin-socket.ts'
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.ts'
 import { minutesLate, nowIn, nudgeRoutineId, plannedRoutineId, zoneOf, type Now } from './reminders.ts'
+import { plannedTraining } from './planned-training.ts'
 import { atomicWrite as durableWrite } from './durable.ts'
 import { orExit } from '@forklift/env'
 import { features, readConfig } from './config.ts'
@@ -3222,7 +3223,12 @@ void (async () => {
         },
         training: {
           state: (_db: unknown, _uid: string, from: string, to: string, opts?: { entries?: boolean }) =>
-            r.mod.gymTraining(r.db, from, to, opts)
+            r.mod.gymTraining(r.db, from, to, opts),
+          plan: async (from: string) => {
+            await refreshProfile()
+            const c = cachedProfile()
+            return c && plannedTraining(c.S, from)
+          }
         }
       })
       return

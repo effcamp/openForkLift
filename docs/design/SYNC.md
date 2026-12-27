@@ -269,7 +269,7 @@ All of it is `src/packages/db/sync.ts`; `services/api` checks who asks and hands
 - **The server's own readers** (reminders, the nudge check, the media store) use the profile in memory (`services/api/records.ts` `cachedProfile`): brought up to date after every write, and read whole every ten minutes.
 - **An API token or assistant** reads the document (`loadProfile`) with a `rev`, and its write goes in as the records that differ (`writeDiff`), by the rule of every edit. Of two writes over one `rev` the second gets a 409 (#192). The `rev` is read under the
   lock (`settledCursor`), because `core.change_seq` moves before a write commits.
-- **Food** reads the body weight, the day note and the training days from these records (`packages/db/body.ts`, `training.ts`).
+- **Food** reads the body weight, the day note and the workouts from these records (`packages/db/body.ts`, `training.ts`). Which of the coming days are training days it takes from the profile in memory, by the app's own rules (`packages/core/training-days.ts`).
 - **Check-ins** once held `sore` and `stress`, where 5 was bad, and now `fresh` and `calm`. `newDayForm` turns an old one as it is written.
 - **A server from before the records** (openGym's own, or ForkLift before 0.1.0) kept the profile in `state-<uid>.json`. That is not taken in any more ([UPGRADING.md](../UPGRADING.md)): the server leaves the file, and says so in its log while it has no profile.
 

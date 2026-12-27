@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plannedDays, workoutSummaries } from '@/modules/training/summary'
+import { workoutSummaries } from '@/modules/training/summary'
 
 describe("the gym's training, read", () => {
   it('reads working volume and the best estimate per recognised lift, in kg', () => {
@@ -33,35 +33,14 @@ describe("the gym's training, read", () => {
     expect(w.lifts?.map((l) => l.id)).toEqual(['0043'])
   })
 
-  it('summarises workouts and reads the plan for the coming days', () => {
+  it('summarises workouts, without the old and the unreadable ones', () => {
     const state = {
       workouts: [
         { d: '2026-10-08', name: 'Push', start: 0, end: 52 * 60_000, prs: ['bench'], entries: [{ sets: [{ done: true }, { done: true }] }, { sets: [{ done: true }, { done: false }] }] },
         { d: '2024-01-01', name: 'Old', entries: [] },
         { d: 'nope', name: 'Bad' },
       ],
-      routines: [{ id: 'r1', name: 'Pull' }, { id: 'r2', name: 'Legs' }],
-      week: { '6': 'r1', '0': 'r2' },
-      dayPlan: { '2026-10-12': 'rest' },
     }
     expect(workoutSummaries(state, '2026-10-10')).toEqual([{ d: '2026-10-08', name: 'Push', minutes: 52, sets: 3, prs: 1, endMs: 52 * 60_000 }])
-    const plan = plannedDays(state, '2026-10-10') // a Saturday
-    expect(plan['2026-10-10']).toBe('Pull')
-    expect(plan['2026-10-11']).toBe('Legs')
-    expect(plan['2026-10-12']).toBe('rest')
-    expect(plan['2026-10-13']).toBeUndefined()
-  })
-  it('reads a week whose days hold a list of routines', () => {
-    const state = {
-      routines: [{ id: 'r1', name: 'Push' }, { id: 'r2', name: 'Core' }],
-      week: { '6': ['r1', 'r2'], '0': ['gone'], '1': [] },
-      dayPlan: { '2026-10-13': ['r2'], '2026-10-14': ['rest'] },
-    }
-    const plan = plannedDays(state, '2026-10-10') // a Saturday
-    expect(plan['2026-10-10']).toBe('Push + Core')
-    expect(plan['2026-10-11']).toBeUndefined() // a routine that no longer exists
-    expect(plan['2026-10-12']).toBeUndefined()
-    expect(plan['2026-10-13']).toBe('Core')
-    expect(plan['2026-10-14']).toBe('rest')
   })
 })

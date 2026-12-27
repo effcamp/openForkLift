@@ -3,7 +3,7 @@
 import { QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createStore } from 'zustand/vanilla'
-import { notReached, queryClient, startQuerySync } from './query.ts'
+import { notReached, queryClient, startQuerySync, trpc } from './query.ts'
 import type { StoreState } from '../store/useStore.ts'
 
 const fail = (status?: number, code?: string) => Object.assign(new Error('x'), { status, code })
@@ -72,6 +72,24 @@ describe('startQuerySync', () => {
     store.setState({ user: { id: 'u2', name: 'B' } })
     expect(o.getCurrentResult().data).toBeUndefined()
     await vi.waitFor(() => expect(o.getCurrentResult().data).toBe('B'))
+  })
+
+  it('asks for food’s targets again once the server has another workout or plan, and only then', async () => {
+    const store = makeStore()
+    stop = startQuerySync(store)
+    const ask = vi.fn<() => Promise<unknown>>(() => Promise.resolve(1))
+    watch(trpc.food.targets.get.queryKey({ date: '2026-10-10' }), ask)
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1))
+    store.setState({ sync: { lastSynced: 2 } } as unknown as StoreState)
+    // Logged on the device, and not on the server yet.
+    store.setState({ S: { workouts: [] } } as unknown as StoreState)
+    await Promise.resolve()
+    expect(ask).toHaveBeenCalledTimes(1)
+    store.setState({ sync: { lastSynced: 3 } } as unknown as StoreState)
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2))
+    store.setState({ sync: { lastSynced: 4 } } as unknown as StoreState)
+    await Promise.resolve()
+    expect(ask).toHaveBeenCalledTimes(2)
   })
 
   it('asks again for what could not be reached once the store hears from the server, not for a refusal', async () => {

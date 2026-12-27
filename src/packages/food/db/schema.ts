@@ -28,6 +28,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
+import type { DayTargetsConf, LoopWeeks } from '@/lib/dayTargets'
 import type { VolumeUnit } from '@forklift/core/food-volume'
 
 /** The food side's own data, in the one Postgres's `nutrition` schema (root docs/ARCHITECTURE.md). */
@@ -61,7 +62,9 @@ export interface UserSettings {
   /** proteinMeal: the choice made in Settings; absent = not chosen, and the app decides from the name */
   mealSlots: { id: string; name: string; proteinMeal?: boolean }[]
   /** more food on training days, less on rest days, same weekly total */
-  dayTargets?: import('@/lib/dayTargets').DayTargetsConf
+  dayTargets?: DayTargetsConf
+  /** the server's own note, never sent by the app: from which day a loop said which days are training days */
+  loopWeeks?: LoopWeeks
   /** Open Food Facts country (ISO code) a search can stay in */
   offCountry?: string | null
   /** saved meals on certain weekdays (lib/mealPlan.ts) */
