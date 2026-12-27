@@ -29,6 +29,9 @@ async function show(date: string, go = vi.fn<(d: string) => void>()) {
   await settle()
   return host
 }
+/** Waits for the card to read so: on a busy machine an answer takes longer than settle() does. */
+const reads = (host: HTMLElement, text: string) =>
+  act(() => vi.waitFor(() => expect(host.textContent.slice(0, text.length || undefined)).toBe(text), 5000))
 const tap = async (host: HTMLElement, label: string) => {
   act(() => [...host.querySelectorAll('button')].find(b => b.textContent === label)?.click())
   await settle()
@@ -43,25 +46,28 @@ beforeEach(() => {
 
 it('asks on today about the last week, and is gone once answered', async () => {
   const host = await show('2026-12-16')
+  await reads(host, 'Nothing in Lunch yesterday')
   expect(server.calls[0]?.input).toEqual({ from: '2026-12-09', to: '2026-12-15' })
-  expect(host.textContent).toContain('Nothing in Lunch yesterday')
   await tap(host, 'Skipped it')
+  await reads(host, '')
   expect(server.calls.find(c => c.path.endsWith('answerGap'))?.input).toEqual({
     date: '2026-12-15',
     mealSlot: 'lunch',
     answer: 'skipped'
   })
-  expect(host.textContent).toBe('')
 })
 
 it('goes to the day to log it after all', async () => {
   const go = vi.fn<(d: string) => void>()
-  await tap(await show('2026-12-16', go), 'Log it')
+  const host = await show('2026-12-16', go)
+  await reads(host, 'Nothing in Lunch yesterday')
+  await tap(host, 'Log it')
   expect(go).toHaveBeenCalledWith('2026-12-15')
 })
 
 it('asks only about the day itself on a day gone by, and never about one ahead', async () => {
   const host = await show('2026-12-15')
+  await reads(host, 'Nothing in Lunch')
   expect(server.calls[0]?.input).toEqual({ from: '2026-12-15', to: '2026-12-15' })
   expect(host.textContent).not.toContain('Log it')
   server.calls.length = 0
