@@ -43,7 +43,7 @@ export function DeloadCard({ S }: { S: State }) {
     const sug = deloadSuggestion(S, today)
     return sug ? { kind: 'ask', wk: sug.week, reason: sug.reason } : null
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the parts of S the card reads
-  }, [S.deloadCycle, S.workouts, S.weekStart, S.programme, S.programmes, today])
+  }, [S.deloadCycle, S.workouts, S.dayForm, S.weekStart, S.programme, S.programmes, today])
   if (!view) return null
   const toast = (msg: string, undo: unknown) =>
     useUI.getState().toast(
@@ -68,9 +68,9 @@ export function DeloadCard({ S }: { S: State }) {
   if (view.kind === 'ask') {
     const why =
       view.reason === 'both'
-        ? t('Your numbers dipped for two weeks and your check-ins say tired.')
+        ? t('Your numbers dipped for two weeks, and several check-ins had more than one thing wrong.')
         : view.reason === 'form'
-          ? t('Your check-ins say tired, and the numbers are not climbing.')
+          ? t('Several check-ins had more than one thing wrong, and the numbers are not climbing.')
           : t('Your numbers dipped for two weeks running.')
     return (
       <div className="card deload-card" data-deload="ask">
@@ -175,7 +175,7 @@ export function DeloadRows() {
         iconTint="var(--indigo)"
         title={t('Suggest a deload when I need one')}
         subtitle={t(
-          'When your numbers dip two weeks running (and your check-ins say tired, if you log them), Home asks.'
+          'When your numbers dip two weeks running, or stand still while several check-ins have more than one thing wrong, Home asks.'
         )}
       >
         <Switch

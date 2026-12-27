@@ -16,6 +16,7 @@
 //
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.ts'
+import { addSleepHours } from './daily-form.ts'
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
 import { waitingWalks, walksFromHealth, WALK_WAIT_MS, type Walk, type WalkNumbers } from './walks.ts'
@@ -776,7 +777,8 @@ async function readBodyComp(r: ReadPass) {
 }
 
 // Vitals: the last two days again (today's steps are still growing, last night's sleep may have
-// synced late from a watch), the month before the first time. Into this phone's file only.
+// synced late from a watch), the month before the first time. Into this phone's file only, but for the hours slept before a day
+// with a check-in.
 async function readVitalsDays(r: ReadPass) {
   const { h, now, p } = r
   try {
@@ -784,7 +786,12 @@ async function readVitalsDays(r: ReadPass) {
     const from = addDays(dayOf(now), known ? -2 : -30)
     const res = await p.HC.readVitals({ from })
     lastVitalsRead = now
-    h.vitals = mergeVitals(h.vitals, res || {}, { from, today: dayOf(now) })
+    const before = h.vitals
+    const vitals = mergeVitals(before, res || {}, { from, today: dayOf(now) })
+    h.vitals = vitals
+    // It changes nothing in place, so a look needs no copy of the whole log.
+    const fill = (s: State) => addSleepHours(s, before, vitals, from)
+    if (fill({ ...r.getState() } as State)) r.applyFn?.(s => void fill(s))
   } catch (e) {
     if (!r.error) r.fail(e)
   }

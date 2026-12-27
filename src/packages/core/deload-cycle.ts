@@ -25,8 +25,8 @@
 //                "falling" when most of the exercises logged in both went down
 //   daily form   check-ins of how you feel, through the hook below (dailyFormScores). Another
 //                part of the app records them; this file only reads what the hook hands back.
-// With form data: a low fortnight plus numbers that did not climb suggests a deload. Without it,
-// falling numbers alone do. Never more often than once in MIN_GAP weeks, and only as a question.
+// Falling numbers suggest a deload, whatever the check-ins say. Several rough days in the fortnight add to that: with
+// them, numbers that only stand still do too. Good days never hold a suggestion back. Never more often than once in MIN_GAP weeks, and only as a question.
 import { weekKey, weekStartOf, todayISO } from './format.ts'
 import { isEasy, isShort } from './cut-sets.ts'
 import { estimate1RM } from './onerm.ts'
@@ -61,7 +61,8 @@ export interface PerfTrend {
 }
 export interface FormTrend {
   low: boolean
-  mean: number
+  /** Rough days, and days with a check-in. */
+  rough: number
   n: number
 }
 export interface DeloadSuggestion {
@@ -311,15 +312,16 @@ export function performanceTrend(S: Profile, today: string = todayISO()): PerfTr
   return { trend, down, up, compared }
 }
 
-/** How the last two weeks felt, from the daily-form hook: { low, mean, n } or null without data. */
+/** The last two weeks by the daily-form hook, or null without data: { low, rough, n }. A day under FORM_LOW is rough, and
+    FORM_MIN of them make the fortnight low. The good days beside them change nothing. */
 export const FORM_MIN = 4
 export const FORM_LOW = 0.4
 export function formTrend(S: Profile, today: string = todayISO()): FormTrend | null {
   const from = addDays(today, -13)
   const scores = dailyFormScores(S, from, today)
-  if (scores.length < FORM_MIN) return null
-  const mean = scores.reduce((a, x) => a + x.score, 0) / scores.length
-  return { low: mean < FORM_LOW, mean, n: scores.length }
+  if (!scores.length) return null
+  const rough = scores.filter(x => x.score < FORM_LOW).length
+  return { low: rough >= FORM_MIN, rough, n: scores.length }
 }
 
 /**
@@ -343,8 +345,7 @@ export function deloadSuggestion(
   const perf = performanceTrend(S, today)
   const form = formTrend(S, today)
   let reason: DeloadSuggestion['reason'] | null = null
-  if (form) {
-    if (form.low && perf.trend && perf.trend !== 'rising') reason = perf.trend === 'falling' ? 'both' : 'form'
-  } else if (perf.trend === 'falling') reason = 'performance'
+  if (perf.trend === 'falling') reason = form?.low ? 'both' : 'performance'
+  else if (perf.trend === 'flat' && form?.low) reason = 'form'
   return reason ? { week: plusWeeks(cur, 1), reason, perf, form } : null
 }

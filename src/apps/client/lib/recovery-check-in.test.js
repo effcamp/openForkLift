@@ -25,13 +25,11 @@ const readyIn = (S, now, slug) => {
 describe('sore somewhere', () => {
   // Four hours before the training alone has the quads ready.
   const at = T0 + (readyIn({ workouts: history }, T0, 'quadriceps') - 4) * HOUR
-  it('keeps the places picked recovering a while longer, Meh less so, and moves no other muscle', () => {
-    const none = { workouts: history }
-    const sore = said(1, at, ['quads']), meh = said(3, at, ['quads'])
-    const [a, b, c] = [none, meh, sore].map(S => readyIn(S, at, 'quadriceps'))
-    expect(b).toBeGreaterThan(a + 1)
-    expect(c).toBeGreaterThan(b + 1)
-    expect(c - a).toBeLessThanOrEqual(12.1)
+  it('keeps the places picked recovering a while longer, and moves no other muscle', () => {
+    const sore = said(1, at, ['quads'])
+    const [a, b] = [{ workouts: history }, sore].map(S => readyIn(S, at, 'quadriceps'))
+    expect(b).toBeGreaterThan(a + 2)
+    expect(b - a).toBeLessThanOrEqual(12.1)
     const { fatigue, nudges } = nudged(sore, at)
     const others = m => Object.entries(m).filter(([slug]) => !['quadriceps', 'hip-flexors'].includes(slug))
     expect(others(fatigue)).toEqual(others(plain(sore, at)))
@@ -60,25 +58,20 @@ describe('sore somewhere', () => {
     expect(withCheckIn({ calves: 0 }, S, now).fatigue.calves).toBe(0)
   })
   it('without a place it changes nothing', () => {
-    for (const fresh of [1, 3]) expect(nudged(said(fresh, at), at)).toEqual({ fatigue: plain(said(fresh, at), at), nudges: {} })
+    expect(nudged(said(1, at), at)).toEqual({ fatigue: plain(said(1, at), at), nudges: {} })
   })
 })
 
-describe('fresh', () => {
-  it('makes what is left fade sooner, everywhere', () => {
-    // Eighteen hours before the training alone has the quads ready.
-    const at = T0 + (readyIn({ workouts: history }, T0, 'quadriceps') - 18) * HOUR, S = said(5, at)
-    const was = plain(S, at), is = nudged(S, at).fatigue
-    for (const slug of ['quadriceps', 'chest', 'biceps']) expect(is[slug]).toBeLessThan(was[slug])
-    const gain = readyIn({ workouts: history }, at, 'quadriceps') - readyIn(S, at, 'quadriceps')
-    expect(gain).toBeGreaterThan(1.5)
-    expect(gain).toBeLessThanOrEqual(12)
+describe('not sore', () => {
+  it('changes nothing, and neither does the meh of an app from before', () => {
+    const at = T0 + 30 * HOUR
+    for (const S of [said(5, at), said(3, at, ['quads']), said(4, at)]) expect(nudged(S, at)).toEqual({ fatigue: plain(S, at), nudges: {} })
   })
 })
 
 describe('it is a nudge', () => {
   const at = T0 + 60 * HOUR
-  const each = [said(1, at, ['quads', 'arms', 'chest']), said(3, at, ['quads', 'arms', 'chest']), said(5, at)]
+  const each = [said(1, at, ['quads', 'arms', 'chest']), said(2, at, ['quads', 'arms'])]
   it('that is gone after a day', () => {
     for (const S of each) {
       expect(nudged(S, at + 24 * HOUR)).toEqual({ fatigue: plain(S, at + 24 * HOUR), nudges: {} })
@@ -96,7 +89,7 @@ describe('it is a nudge', () => {
         }
   })
   it('also where next to nothing is left', () => {
-    const S = said(5, at)
+    const S = said(1, at, ['arms'])
     const left = h => withCheckIn({ biceps: 1 - Math.exp(-0.0125 * 2 ** (-h / 24)) }, S, at + h * HOUR).fatigue.biceps
     for (let h = 0; h < 30; h += 0.25) expect(left(h + 0.25)).toBeLessThanOrEqual(left(h))
   })
@@ -118,23 +111,23 @@ describe('it is a nudge', () => {
     }
   })
   it('that passes over an answer from the future, and takes the one before it', () => {
-    const S = said(5, at)
-    const ahead = { ...S, dayForm: { ...S.dayForm, z: { fresh: 1, where: ['quads'], _ts: at + 30 * 24 * HOUR } } }
+    const S = said(1, at, ['quads'])
+    const ahead = { ...S, dayForm: { ...S.dayForm, z: { fresh: 5, _ts: at + 30 * 24 * HOUR } } }
     expect(value(ahead, at, 'quadriceps')).toBe(value(S, at, 'quadriceps'))
     expect(value(ahead, at + 25 * HOUR, 'quadriceps')).toBe(plain(S, at + 25 * HOUR).quadriceps)
     // A screen drawn a moment before the tap still has it.
-    expect(value(S, at - 60e3, 'quadriceps')).toBeLessThan(plain(S, at - 60e3).quadriceps)
+    expect(value(S, at - 60e3, 'quadriceps')).toBeGreaterThan(plain(S, at - 60e3).quadriceps)
   })
   it('of the last answer only: a new one takes its place, and one about sleep alone does not', () => {
     const S = said(1, at, ['quads'])
     const now = at + 12 * HOUR
     const next = f => ({ ...S, dayForm: { ...S.dayForm, e: { ...f, _ts: now } } })
-    expect(value(next({ fresh: 5 }), now, 'quadriceps')).toBeLessThan(plain(S, now).quadriceps)
+    expect(value(next({ fresh: 5 }), now, 'quadriceps')).toBe(plain(S, now).quadriceps)
     expect(value(next({ fresh: 1 }), now, 'quadriceps')).toBe(plain(S, now).quadriceps)
     expect(value(next({ sleep: 5 }), now, 'quadriceps')).toBe(value(S, now, 'quadriceps'))
   })
   it('and the time a muscle is ready again goes by it', () => {
-    for (const S of [...each, said(1, T0 + 90 * HOUR, ['quads', 'arms', 'chest']), said(5, T0 + 90 * HOUR), said(5, T0 + 30 * HOUR)])
+    for (const S of [...each, said(1, T0 + 90 * HOUR, ['quads', 'arms', 'chest']), said(1, T0 + 30 * HOUR, ['quads', 'arms', 'chest'])])
       for (const from of [0, 6, 20])
         for (const slug of ['quadriceps', 'biceps', 'chest']) {
           const now = S.dayForm.d._ts + from * HOUR

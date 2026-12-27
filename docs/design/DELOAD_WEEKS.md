@@ -31,13 +31,15 @@ import { setDailyFormSource } from '@forklift/core/deload-cycle'
 // source(S, fromIso, toIso) -> [{ d: 'YYYY-MM-DD', score: 0..1 }], 1 = feeling great.
 // Days without a check-in are left out. Register once at start-up.
 setDailyFormSource((S, from, to) => myCheckins(S).filter(c => c.d >= from && c.d <= to)
-  .map(c => ({ d: c.d, score: (c.feel - 1) / 4 })))
+  .map(c => ({ d: c.d, score: c.score })))
 ```
 
-With at least 4 check-ins in the window, a mean under 0.4 counts as low, and the suggestion needs
-low form plus numbers that are not climbing. With no source registered, or fewer check-ins,
-falling numbers alone trigger it. A source that throws reads as no data.
+Falling numbers trigger it, whatever the check-ins say. A day that scores under 0.4 is rough, and four of them in the window
+trigger it too when the numbers stand still, never when they climb. Good days change nothing: they never hold a suggestion back
+(#631; an average did, and nearly every day is a good one now that a day is fine unless it is said otherwise). A source that throws
+reads as no data.
 
-The daily check-in (lib/daily-form.ts, v1.4.5) is that source: `registerDailyFormSource()` runs in
-main.ts and hands over each answered day's form score (the mean of sleep, energy, muscles and mind, each 1 to 5
-with 5 good) as `(score - 1) / 4`. Nothing with the Health module off.
+The daily check-in (lib/daily-form.ts) is that source: `registerDailyFormSource()` runs in start.tsx and hands over each
+answered day as 1 with nothing wrong, 0.5 with one thing wrong and 0 with two or more (tired, sore, stressed or a headache, slept
+badly). So a rough day is one with two things wrong: being sore alone is what training does. Only what was said counts, not the
+hours of a watch, and a day without an answer is left out.

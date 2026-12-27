@@ -1,4 +1,4 @@
-// Where it is sore: the places the daily check-in offers after "Sore" or "Meh" (lib/daily-form.ts), named the way people
+// Where it is sore: the places the daily check-in offers after "Sore" (lib/daily-form.ts), named the way people
 // say them. They are the muscle groups of the explorer (lib/muscle-filter.ts), with the lower back and the parts of the
 // legs apart. A day stores their ids, so an id never changes its meaning.
 import { MUSCLE_NAME, loadOfWorkouts } from '@forklift/core/muscles'

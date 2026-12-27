@@ -158,6 +158,8 @@ const profile = {
   weekApart: { 1: true },
   dayPlan: { '2026-12-02': 'r' },
   planSince: { '2026-12-02:r': 1 },
+  dailyFormOn: { '2026-12-02': true },
+  nightHours: { '2026-12-02': 7.1 },
   active,
   wc: { rpe: true },
   customEx: [{ id: 'own', n: 'Own', media: { m: 'photo', w: 640, h: 480 } }],
@@ -258,6 +260,8 @@ const OWN_UNIT = [
   'measureRounds',
   // From when a workout can count for a planned day.
   'planSince',
+  // Hours slept.
+  'nightHours',
   // An entry's `plan` is the reason for today's weight, with the unit in the sentence.
   'plan'
 ]

@@ -11,8 +11,8 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
   on the server you run and pair the app with. Whoever runs that server looks after them.
 - **Health Connect** (Android). Only after you switch it on, the app reads the body, sleep, heart
   and activity data you allow and writes your finished workouts. Sleep, resting heart rate, heart rate variability and
-  steps read this way stay on the phone, with one exception: if you fill in the daily check-in, last night's hours of
-  sleep are saved with your answers. Weigh-ins, body composition, activities and a workout's heart rate become part of
+  steps read this way stay on the phone, with one exception: if you fill in the daily check-in, that night's hours of
+  sleep are saved with your answers, also when the watch sends them later. Weigh-ins, body composition, activities and a workout's heart rate become part of
   your profile on your own server, and so does the check-in.
 - **All Health Connect data, only if you turn that on.** A switch of its own sends a copy of everything you
   allow, with its history, to your own server and nowhere else. It stays there when you turn the switch

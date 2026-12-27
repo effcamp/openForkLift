@@ -1,30 +1,30 @@
 // The daily check-in on Home (lib/daily-form.ts), once a day while it is switched on, on rest days too. An answer is saved
-// as it is tapped. With all four answered it folds into one quiet line, and so does a day answered in part once you
-// come back to Home; a tap on the line opens it again. Before the first answer its × puts it away for the day. It
+// as it is tapped. All good folds it into one quiet line at once, and any other answer does once you come back to Home; a tap
+// on the line opens it again. Before the first answer its × puts it away for the day, and leaving it alone is fine too. It
 // records and never comments: nothing here says what an answer means, or offers an easier workout.
 import { useEffect, useRef, useState } from 'react'
 import { t } from '@forklift/core/i18n'
 import { todayISO } from '@forklift/core/format'
 import type { State } from '@forklift/core/model'
 import {
-  FORM_KEYS,
-  allAnswered,
-  asksWhere,
+  THINGS,
+  allGood,
   checkinMode,
   formOf,
-  onlySuggested,
-  suggestSleep,
+  isAnswered,
+  keptHours,
+  openDay,
+  sayOf,
   withForm,
-  type DayForm,
-  type FormKey
+  type DayForm
 } from '../lib/daily-form.ts'
 import { SPOTS } from '../lib/sore-spots.ts'
 import { useHealthFile } from '../lib/use-health-file.ts'
-import { sleepHoursOn } from '../lib/vitals.ts'
+import { sleepMinOn } from '../lib/vitals.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import CardHead from './CardHead.tsx'
-import { CheckinQuestions, FORM_ROWS, wordOf } from './DailyCheckin.tsx'
+import { CheckinAnswers, THING_WORDS, sleptWord } from './DailyCheckin.tsx'
 import Icon from './Icon.tsx'
 
 const update = (fn: (s: State) => void) => useStore.getState().update(fn)
@@ -42,7 +42,7 @@ function putAway(today: string) {
   })
 }
 
-/** The answers as one line: each question's icon and the word chosen. */
+/** What was said, as one line. */
 function Folded({ form, onOpen, focus }: { form: DayForm; onOpen: () => void; focus: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
   // The button that was tapped last has folded away: a keyboard or a screen reader goes on from here, and the line, which is
@@ -53,25 +53,31 @@ function Folded({ form, onOpen, focus }: { form: DayForm; onOpen: () => void; fo
     ref.current?.scrollIntoView({ block: 'nearest' })
   }, [focus])
   const places = SPOTS.filter(s => form.where.includes(s.id)).map(s => t(s.name))
-  const said = FORM_KEYS.flatMap(k => {
-    const v = form[k]
-    if (v == null) return []
-    const at = k === 'fresh' && places.length ? ` (${places.join(', ')})` : ''
-    return [{ k, word: wordOf(k, v), text: `${FORM_ROWS[k]().label}: ${wordOf(k, v)}${at}` }]
-  })
+  // An app from before #631 could leave one out, and then the good ones it has don't say All good.
+  const partly = THINGS.some(k => form[k] == null)
+  const said: { icon: string; word: string; more?: string }[] = allGood(form)
+    ? [{ icon: 'check', word: t('All good') }]
+    : THINGS.flatMap(k => {
+        const { icon, label, between, fine } = THING_WORDS[k]()
+        const say = sayOf(form[k])
+        if (say === 'between') return [{ icon, word: between }]
+        if (say === 'fine' && partly) return [{ icon, word: fine }]
+        return say === 'wrong' ? [{ icon, word: label, more: k === 'fresh' ? places.join(', ') : '' }] : []
+      })
+  if (form.sleep != null) said.push({ icon: 'moon', word: sleptWord(form.sleep) })
   return (
     <button
       ref={ref}
       type="button"
       className="card dfc-line"
       aria-expanded={false}
-      aria-label={t('Daily check-in. {0}', said.map(x => x.text).join('. '))}
+      aria-label={t('Daily check-in. {0}', said.map(x => (x.more ? `${x.word} (${x.more})` : x.word)).join('. '))}
       onClick={onOpen}
     >
       <span className="dfc-said">
-        {said.map(({ k, word }) => (
-          <span key={k}>
-            <Icon name={FORM_ROWS[k]().icon} />
+        {said.map(({ icon, word }) => (
+          <span key={word}>
+            <Icon name={icon} />
             {word}
           </span>
         ))}
@@ -103,23 +109,20 @@ function FoldButton({ onFold, focus }: { onFold: () => void; focus: boolean }) {
 
 function Card({ S, today }: { S: State; today: string }) {
   const h = useHealthFile()
-  const stored = formOf(S, today)
-  const { form, suggested } = suggestSleep(stored, h?.readVitals ? sleepHoursOn(h.vitals, today) : null)
+  const day = formOf(S, today)
+  const answered = isAnswered(day)
+  const kept = keptHours(S, today)
+  const min = (h?.readVitals ? sleepMinOn(h.vitals, today) : null) ?? (kept && Math.round(kept * 60))
+  const form = openDay(day, min)
   // Open until it has an answer; after that as it was last left.
   const [left, setLeft] = useState<'answering' | 'opened' | 'folded' | null>(null)
-  if (stored && (!left || left === 'folded')) {
-    // As the open card has it: a suggested sleep follows what the watch sends later.
-    const said = { ...form, sleep: stored.sleep == null ? null : form.sleep }
-    return <Folded form={said} onOpen={() => setLeft('opened')} focus={left === 'folded'} />
-  }
-  const save = (next: DayForm, k: FormKey | null) => {
+  if (answered && (!left || left === 'folded'))
+    return <Folded form={form} onOpen={() => setLeft('opened')} focus={left === 'folded'} />
+  const save = (next: DayForm, all = false) => {
     update(s => {
-      // With the last answer taken back, the sleep that was filled in beside it is no check-in.
-      s.dayForm = withForm(s.dayForm, today, onlySuggested(next) ? null : next)
+      s.dayForm = withForm(s.dayForm, today, next)
     })
-    // The last answer folds it, unless that one asks where. Opened again to change something, it stays open.
-    const last = k && !allAnswered(form) && allAnswered(next) && !(k === 'fresh' && asksWhere(next))
-    setLeft(last ? 'folded' : left === 'opened' ? 'opened' : 'answering')
+    setLeft(all && allGood(next) ? 'folded' : left === 'opened' ? 'opened' : 'answering')
   }
   return (
     <div className="card dfc-card" data-checkin-card>
@@ -128,7 +131,7 @@ function Card({ S, today }: { S: State; today: string }) {
         tint="var(--indigo)"
         title={t('How are you today?')}
         action={
-          stored ? (
+          answered ? (
             <FoldButton onFold={() => setLeft('folded')} focus={left === 'opened'} />
           ) : (
             <button type="button" className="iconbtn" onClick={() => putAway(today)} aria-label={t('Hide for today')}>
@@ -137,9 +140,7 @@ function Card({ S, today }: { S: State; today: string }) {
           )
         }
       />
-      <div className="dfc-tight">
-        <CheckinQuestions form={form} suggested={suggested} onForm={save} />
-      </div>
+      <CheckinAnswers form={form} min={min} onForm={save} />
     </div>
   )
 }
