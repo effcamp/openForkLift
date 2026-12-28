@@ -25,7 +25,7 @@
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
     "@forklift/contract": "workspace:*",
@@ -33,7 +33,7 @@
     "@forklift/db": "workspace:*",
     "@forklift/exercise-catalogue": "workspace:*",
     "@forklift/theme": "workspace:*",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "@trpc/client": "catalog:",
     "@trpc/server": "catalog:",
     "@trpc/tanstack-react-query": "catalog:",
@@ -42,7 +42,7 @@
     "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "temporal-polyfill": "1.0.9",
     "zod": "catalog:",
     "zustand": "^5.1.0"
@@ -50,9 +50,9 @@
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
-    "@tanstack/react-query-devtools": "^5.108.7",
+    "@tanstack/react-query-devtools": "^5.108.9",
     "@types/node": "catalog:",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "catalog:",
@@ -61,7 +61,7 @@
     "lightningcss": "^1.33.0",
     "linkedom": "^0.18.15",
     "typescript": "catalog:",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "catalog:"
   },
   "devEngines": {
