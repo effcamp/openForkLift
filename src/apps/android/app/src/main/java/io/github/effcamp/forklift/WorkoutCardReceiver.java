@@ -61,12 +61,8 @@ public class WorkoutCardReceiver extends BroadcastReceiver {
             WorkoutNotification.saveState(ctx, move.state);
             if (preview) {
                 // nothing else: the card is redrawn below
-            } else if (ADD_REST.equals(intent.getAction()) && move.restMs > 0) {
-                RestAlert.scheduleLikeLast(ctx, now + move.restMs, move.restMs,
-                        WorkoutCard.label(attrs, "restOver", "Rest\u2019s over. Next set!"));
-            } else if (LOG.equals(intent.getAction()) && move.restMs > 0) {
-                RestAlert.scheduleLikeLast(ctx, now + move.restMs, move.restMs,
-                        WorkoutCard.label(attrs, "restOver", "Rest\u2019s over. Next set!"));
+            } else if ((LOG.equals(intent.getAction()) || ADD_REST.equals(intent.getAction())) && move.restMs > 0) {
+                RestAlert.scheduleLikeLast(ctx, now + move.restMs, move.restMs, WorkoutCard.restOver(attrs, move.state));
             } else if (LOG.equals(intent.getAction()) || SKIP.equals(intent.getAction())) {
                 // No rest after this set (or it was skipped): the one running ends with its alarm,
                 // and its service puts the card back as it goes.
