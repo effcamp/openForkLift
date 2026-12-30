@@ -338,6 +338,22 @@ final class WorkoutCard {
         return new String[] {cur.optString("exName", name), join(parts)};
     }
 
+    /**
+     * The alert at the end of a rest, naming the set the card has next: "Rest's over: Squat, Warm-up,
+     * 60 kg × 5". Built like the page's own (lib/rest-next.ts), but what the set asks for is in the
+     * card's words, so a hold or a set per side can read a little differently. Without a next set,
+     * "Rest's over. Next set!".
+     */
+    static String restOver(JSONObject attrs, JSONObject state) {
+        JSONObject cur = cur(state);
+        String name = cur == null ? "" : cur.optString("exName", "");
+        if (name.isEmpty()) return label(attrs, "restOver", "Rest\u2019s over. Next set!");
+        // The card tells a warm-up only by its line, "Warm-up 2" (lib/live-activity.ts setView).
+        String warmup = cur.optString("setLine", "").startsWith("Warm-up") ? ", Warm-up" : "";
+        String big = big(cur);
+        return "Rest\u2019s over: " + name + warmup + (big.isEmpty() ? "" : ", " + big);
+    }
+
     /** The record line under the set on the detailed look, or "". */
     static String note(JSONObject state) {
         JSONObject g = glance(state);

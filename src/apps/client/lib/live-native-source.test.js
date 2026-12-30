@@ -24,7 +24,7 @@ describe('Try it: a preview logs nothing', () => {
   it('Android: nothing queued and no rest alarm from a preview card', () => {
     expect(receiver).toMatch(/boolean preview = attrs\.optBoolean\("pv", false\);/)
     expect(receiver).toMatch(/if \(!preview\) WorkoutNotification\.queue\(ctx, move\.event\);/)
-    expect(receiver).toMatch(/if \(preview\) \{[\s\S]*?\} else if \(ADD_REST/)
+    expect(receiver).toMatch(/if \(preview\) \{[\s\S]*?\} else if \(\(LOG/)
     // The card itself is still redrawn at once.
     expect(receiver).toMatch(/if \(!handedOff\) WorkoutNotification\.refresh\(ctx\);/)
   })

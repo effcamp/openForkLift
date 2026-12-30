@@ -241,4 +241,83 @@ public class WorkoutCardTest {
         assertEquals(0, WorkoutCard.queueOnly(laid(), "w1", "prev", NOW).event.getInt("fromEntryIdx"));
         assertNull(WorkoutCard.queueOnly(laid(), "w1", "launchRocket", NOW));
     }
+
+    /* ---------- the alert at the end of a rest from the card (#644) ---------- */
+
+    private static final String ATTRS = "{\"labels\":{\"restOver\":\"Rest\u2019s over. Next set!\"}}";
+
+    private static String lift(int e, int s, int unit, int rest, String name, String line, String weight, int reps) {
+        return "{\"exId\":\"x" + e + "\",\"entryIdx\":" + e + ",\"setIdx\":" + s + ",\"unit\":" + unit + ",\"exName\":\"" + name
+                + "\",\"setLine\":\"" + line + "\",\"target\":\"\",\"restAfter\":" + rest
+                + ",\"tv\":{\"weight\":\"" + weight + "\",\"reps\":\"" + reps + "\"}}";
+    }
+
+    // Two warm-ups and a set of squats, a superset of bench and rows (two rounds), then one set of curls.
+    private static JSONObject session() throws Exception {
+        return new JSONObject("{\"name\":\"Demo\",\"cur\":" + lift(0, 0, 0, 60, "Squat", "Warm-up 1", "20 kg", 10)
+                + ",\"ahead\":[" + lift(0, 1, 0, 90, "Squat", "Warm-up 2", "40 kg", 5)
+                + "," + lift(0, 2, 0, 90, "Squat", "Set 1 of 1", "60 kg", 5)
+                + "," + lift(1, 0, 1, 0, "Bench", "Set 1 of 2", "40 kg", 8)
+                + "," + lift(2, 0, 1, 90, "Row", "Set 1 of 2", "35 kg", 10)
+                + "," + lift(1, 1, 1, 0, "Bench", "Set 2 of 2", "42.5 kg", 8)
+                + "," + lift(2, 1, 1, 90, "Row", "Set 2 of 2", "35 kg", 10)
+                + "," + lift(3, 0, 3, 90, "Curl", "Set 1 of 1", "15 kg", 12)
+                + "],\"unitStarts\":[],\"done\":0,\"total\":8}");
+    }
+
+    @Test
+    public void everyLogSetInARowNamesTheSetAfterItsOwnRest() throws Exception {
+        JSONObject attrs = new JSONObject(ATTRS);
+        // What the alert after each tap says; null where no rest follows (within a round, the last set).
+        String[] says = {
+                "Rest\u2019s over: Squat, Warm-up, 40 kg \u00d7 5",
+                "Rest\u2019s over: Squat, 60 kg \u00d7 5",
+                "Rest\u2019s over: Bench, 40 kg \u00d7 8",
+                null,
+                "Rest\u2019s over: Bench, 42.5 kg \u00d7 8",
+                null,
+                "Rest\u2019s over: Curl, 15 kg \u00d7 12",
+                null,
+        };
+        JSONObject st = session();
+        for (int i = 0; i < says.length; i++) {
+            WorkoutCard.Move m = WorkoutCard.logSet(st, "w1", WorkoutCard.key(WorkoutCard.cur(st)), NOW + i * 1000L);
+            assertNotNull(m);
+            assertEquals("tap " + i, says[i] != null, m.restMs > 0);
+            if (says[i] != null) assertEquals(says[i], WorkoutCard.restOver(attrs, m.state));
+            st = m.state;
+        }
+        assertNull(WorkoutCard.cur(st));
+    }
+
+    @Test
+    public void plusFifteenKeepsTheNameOfTheSetTheRestIsFor() throws Exception {
+        WorkoutCard.Move logged = WorkoutCard.logSet(session(), "w1", "0:0", NOW);
+        WorkoutCard.Move more = WorkoutCard.addRest(logged.state, "w1", 15, NOW + 1000);
+        assertEquals("Rest\u2019s over: Squat, Warm-up, 40 kg \u00d7 5", WorkoutCard.restOver(new JSONObject(ATTRS), more.state));
+    }
+
+    @Test
+    public void theAlertReadsAHoldAsTheCardDoesAndFallsBackWithoutANextSet() throws Exception {
+        JSONObject attrs = new JSONObject(ATTRS);
+        assertEquals("Rest\u2019s over: Plank, 45 s", WorkoutCard.restOver(attrs,
+                new JSONObject("{\"cur\":{\"exName\":\"Plank\",\"setLine\":\"Set 1 of 3\",\"target\":\"0:45\",\"kd\":\"hold\",\"bg\":\"45 s\"}}")));
+        assertEquals("Rest\u2019s over: Plank", WorkoutCard.restOver(attrs, new JSONObject("{\"cur\":{\"exName\":\"Plank\"}}")));
+        assertEquals("Rest\u2019s over. Next set!", WorkoutCard.restOver(attrs, new JSONObject("{\"cur\":null}")));
+        assertEquals("Rest\u2019s over. Next set!", WorkoutCard.restOver(null, null));
+    }
+
+    @Test
+    public void aTitleKeptFromAnotherWorkoutIsNotUsedAndTheSoundIs() throws Exception {
+        WorkoutCard.Move m = WorkoutCard.logSet(session(), "w1", "0:0", NOW);
+        // As a version before #644 left it on disk: the title of the last rest the page booked.
+        String kept = "{\"title\":\"Rest\u2019s over: Lateral Raise, 5 kg \u00d7 15\",\"tone\":\"bell\",\"vibrate\":false}";
+        JSONObject alert = RestAlert.likeLast(kept, WorkoutCard.restOver(new JSONObject(ATTRS), m.state));
+        assertEquals("Rest\u2019s over: Squat, Warm-up, 40 kg \u00d7 5", alert.getString("title"));
+        assertEquals("bell", alert.getString("tone"));
+        assertFalse(alert.getBoolean("vibrate"));
+        // Nothing kept yet, or nothing that can be read: the title alone.
+        assertEquals("Next", RestAlert.likeLast(null, "Next").getString("title"));
+        assertEquals("Next", RestAlert.likeLast("not json", "Next").getString("title"));
+    }
 }

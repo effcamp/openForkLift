@@ -24,6 +24,7 @@ import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.util.Log;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -143,21 +144,21 @@ public final class RestAlert {
         lastAlarmBuzz = alarmBuzz;
         lastChannel = channelId;
         lastCues = cues == null ? "" : cues;
-        // A hold's alert is no rest's: the next rest from the card would ring with its words.
-        if (countdown) remember(ctx, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
+        // A hold's alert is no rest's: the next rest from the card doesn't go by it.
+        if (countdown) remember(ctx, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
         if (countdown) startCountdown(ctx, at, totalMs, countdownTitle);
         else stopCountdown(ctx);
     }
 
     /**
      * The page's last rest settings, kept on disk: Log set on the workout card starts the rest after
-     * the set with the page asleep or the process gone, and it should sound like the page's own.
+     * the set with the page asleep or the process gone, and it should sound like the page's own. Not
+     * its title: that names a set, so it is that one rest's (#644).
      */
-    private static void remember(Context ctx, String title, boolean sound, String tone, boolean vibrate, boolean alarmBuzz,
+    private static void remember(Context ctx, boolean sound, String tone, boolean vibrate, boolean alarmBuzz,
                                  String channelId, String visibility, String importance, boolean localOnly, String countdownTitle) {
         try {
             JSONObject o = new JSONObject();
-            o.put("title", title == null ? "" : title);
             o.put("sound", sound);
             o.put("tone", tone == null ? "chime" : tone);
             o.put("vibrate", vibrate);
@@ -179,20 +180,26 @@ public final class RestAlert {
     }
 
     /**
-     * A rest from the workout card's Log set: like the page's last one, ending at `at`. The page
-     * books it again when it applies the tap, from the tap's own time, so the two agree.
+     * What a rest from the workout card rings with: the settings `kept` of the page's last one, and
+     * `title`, this rest's own. A title an older version kept with them is of another rest (#644).
      */
-    static void scheduleLikeLast(Context ctx, long at, long totalMs, String fallbackTitle) {
-        JSONObject o = null;
-        try {
-            String s = ctx.getApplicationContext().getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE).getString("last", null);
-            if (s != null) o = new JSONObject(s);
-        } catch (Exception ignored) { o = null; }
+    static JSONObject likeLast(String kept, String title) {
+        JSONObject o = WorkoutCard.parse(kept);
         if (o == null) o = new JSONObject();
+        try { o.put("title", title); } catch (JSONException ignored) { /* a text always fits */ }
+        return o;
+    }
+
+    /**
+     * A rest from the workout card's Log set (or its + 15 s): like the page's last one, ending at `at`,
+     * its alert saying `title` (WorkoutCard.restOver). The page books it again when it applies the
+     * tap, from the tap's own time, so the two agree.
+     */
+    static void scheduleLikeLast(Context ctx, long at, long totalMs, String title) {
+        JSONObject o = likeLast(ctx.getApplicationContext().getSharedPreferences(LAST_PREFS, Context.MODE_PRIVATE).getString("last", null), title);
         setLabels(o.optString("pause"), o.optString("resume"), o.optString("minus"), o.optString("plus"), o.optString("skip"));
         if (o.has("accent")) setAccentColor(o.optInt("accent", lastAccent), o.optInt("ink", lastInk));
-        String title = o.optString("title", "");
-        schedule(ctx, at, NOTIFICATION_ID, title.isEmpty() ? fallbackTitle : title, o.optBoolean("sound", true),
+        schedule(ctx, at, NOTIFICATION_ID, o.optString("title"), o.optBoolean("sound", true),
                 o.optString("tone", "chime"), o.optBoolean("vibrate", true), o.optBoolean("alarmBuzz", false),
                 o.optString("channelId", CHANNEL_ID), o.optString("visibility", "public"), o.optString("importance", "high"),
                 o.optBoolean("localOnly", false), o.optString("countdownTitle", "Rest"), totalMs, "", true);
