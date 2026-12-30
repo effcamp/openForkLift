@@ -19,8 +19,8 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "@playwright/cli": "0.1.26",
-    "@playwright/test": "1.66.0",
+    "@playwright/cli": "0.1.27",
+    "@playwright/test": "1.66.1",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   },

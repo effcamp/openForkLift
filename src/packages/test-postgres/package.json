@@ -21,7 +21,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/postgresql": "^12.2.3",
     "pg": "catalog:"
   },
   "devDependencies": {
