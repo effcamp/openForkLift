@@ -36,6 +36,12 @@ describe('upcomingSets', () => {
 describe('buildLiveActivity', () => {
   const A = { id: 'w1', name: 'Push', start: 1000, cur: 0, entries: [entry('0025', [set({ done: true }), set({ w: 62.5 }), set()]), entry('c9', [set()], { target: { name: 'Cable thing', mode: 'reps' } })] }
 
+  it('calls a warm-up "Warm-up", which the phone reads for the alert that names it (#644)', () => {
+    const B = { ...A, entries: [entry('0043', [set({ phase: 'warmup', done: true }), set({ phase: 'warmup' }), set()])] }
+    const { cur, ahead } = L.buildLiveActivity(S(B)).state
+    expect([cur, ...ahead].map(x => x.setLine)).toEqual(['Warm-up 2', 'Set 1 of 1'])
+  })
+
   it('shows the set to do now, the few after it, and how far along the session is', () => {
     const live = L.buildLiveActivity(S(A))
     expect(live.attributes).toMatchObject({ v: 4, wid: 'w1', start: 1000, accent: '#ffd24d' })

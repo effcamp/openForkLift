@@ -339,8 +339,9 @@ final class WorkoutCard {
     }
 
     /**
-     * The alert at the end of a rest, naming the set the card has next, in the words the page uses for
-     * a rest of its own (lib/rest-next.ts): "Rest's over: Squat, Warm-up, 60 kg × 5". Without one,
+     * The alert at the end of a rest, naming the set the card has next: "Rest's over: Squat, Warm-up,
+     * 60 kg × 5". Built like the page's own (lib/rest-next.ts), but what the set asks for is in the
+     * card's words, so a hold or a set per side can read a little differently. Without a next set,
      * "Rest's over. Next set!".
      */
     static String restOver(JSONObject attrs, JSONObject state) {
