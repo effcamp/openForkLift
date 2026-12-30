@@ -13951,11 +13951,18 @@
     "equipment": "body weight",
     "target": "lats",
     "secondaryMuscles": [
-      "front delts",
       "grip muscles",
-      "forearms"
+      "forearms",
+      "upper back"
     ],
     "category": "stretching",
+    "pattern": "carry",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-flexors": 0.8,
+      "lats": 0.12,
+      "lower-traps": 0.08
+    },
     "hold": true,
     "description": "Hanging from a bar to stretch the lats and shoulders. It also decompresses the spine.",
     "instructions": [

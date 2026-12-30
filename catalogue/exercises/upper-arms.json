@@ -4116,6 +4116,16 @@
       "front delts"
     ],
     "category": "calisthenics",
+    "pattern": "dip",
+    "mechanics": "compound",
+    "muscles": {
+      "triceps-lateral-medial": 0.44,
+      "triceps-long": 0.12,
+      "lower-chest": 0.22,
+      "front-delts": 0.18,
+      "serratus": 0.02,
+      "rectus-abdominis": 0.02
+    },
     "description": "A dip with suspension handles. It trains the triceps.",
     "instructions": [
       "Hold the handles with arms straight.",
@@ -8656,9 +8666,18 @@
     "equipment": "ez barbell",
     "target": "biceps",
     "secondaryMuscles": [
+      "brachialis",
       "forearms"
     ],
     "category": "strength",
+    "pattern": "elbow-flexion",
+    "mechanics": "isolation",
+    "muscles": {
+      "biceps": 0.58,
+      "brachialis": 0.24,
+      "brachioradialis": 0.12,
+      "forearm-flexors": 0.06
+    },
     "description": "A standing EZ bar curl with a wide grip. Emphasises the biceps.",
     "instructions": [
       "Stand up straight with your feet shoulder-width apart and hold the ez barbell with an underhand grip, hands wider than shoulder-width apart.",

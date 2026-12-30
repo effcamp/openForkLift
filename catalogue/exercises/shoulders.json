@@ -849,10 +849,15 @@
     "equipment": "cable",
     "target": "rear delts",
     "secondaryMuscles": [
-      "rotator cuff",
-      "trapezius"
+      "rotator cuff"
     ],
     "category": "strength",
+    "pattern": "rotation",
+    "mechanics": "isolation",
+    "muscles": {
+      "rotator-cuff": 0.86,
+      "rear-delts": 0.14
+    },
     "description": "A standing cable external rotation. The forearm turns outward while the elbow stays fixed, strengthening the rotator cuff.",
     "instructions": [
       "Stand with your feet shoulder-width apart and your knees slightly bent.",
@@ -12742,10 +12747,22 @@
     "target": "rear delts",
     "secondaryMuscles": [
       "upper back",
-      "rotator cuff",
-      "core"
+      "rotator cuff"
     ],
     "category": "strength",
+    "pattern": "horizontal-pull",
+    "mechanics": "compound",
+    "muscles": {
+      "rear-delts": 0.4,
+      "mid-traps": 0.16,
+      "rhomboids": 0.1,
+      "lower-traps": 0.06,
+      "rotator-cuff": 0.14,
+      "upper-traps": 0.04,
+      "biceps": 0.04,
+      "brachioradialis": 0.04,
+      "side-delts": 0.02
+    },
     "description": "A face pull from a half-kneeling stance. The stable position keeps the focus on your rear delts and upper back.",
     "instructions": [
       "Set a rope at head height and half kneel facing the stack.",

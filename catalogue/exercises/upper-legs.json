@@ -16122,9 +16122,18 @@
     "target": "hamstrings",
     "secondaryMuscles": [
       "glutes",
-      "lower back"
+      "lower back",
+      "calves"
     ],
     "category": "strength",
+    "pattern": "knee-flexion",
+    "mechanics": "compound",
+    "muscles": {
+      "hamstrings": 0.66,
+      "gastrocnemius": 0.12,
+      "glute-max": 0.14,
+      "erector-spinae": 0.08
+    },
     "description": "A hamstring exercise where you lift your torso from a face-down position on a glute-ham bench. It strengthens the hamstrings, glutes and lower back.",
     "instructions": [
       "Adjust the glute-ham raise machine to fit your body.",

@@ -50,6 +50,15 @@ describe('the catalogue names the head', () => {
     expect(musclesOf(EXIDX['0025'])['front-delts']).toBeGreaterThan(0)
   })
 
+  it('grip, cuff and raise exercises do not credit muscles that only hold still', () => {
+    const w = id => musclesOf(EXIDX[id])
+    expect(w('5055')).toEqual({ forearm: 1, lats: 0.15, 'upper-back': 0.1 }) // dead hang
+    expect(w('0235')).toEqual({ 'rear-delts': 1 }) // cable external rotation
+    expect(w('0364')).toEqual({ forearm: 1 }) // one arm wrist curl
+    expect(w('5107')).toEqual({ abs: 1, 'hip-flexors': 0.75, obliques: 0.33 }) // captain's chair
+    expect(w('7743')).toEqual(w('5609')) // a half kneeling face pull is a face pull
+  })
+
   it('no built-in exercise is left with the whole shoulder or the old back', () => {
     for (const e of EXDB) {
       if (!e.tg) continue
