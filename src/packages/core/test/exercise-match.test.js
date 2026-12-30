@@ -72,6 +72,14 @@ describe('foreign exercise names resolve to the catalogue', () => {
     expect(matchExercise('Deadlift')).toBe('0032')
   })
 
+  it('takes an overhead press as the standing one unless the name says seated', () => {
+    for (const name of ['OHP', 'Overhead Press', 'Overhead Press (Barbell)', 'Standing Overhead Press', 'Military Press', 'Strict Press'])
+      expect(matchExercise(name), name).toBe('1162')
+    for (const name of ['Seated Overhead Press', 'Seated Overhead Press (Barbell)', 'Seated Military Press'])
+      expect(matchExercise(name), name).toBe('0091')
+    expect(matchExercise('Overhead Press (Dumbbell)')).toBe('0426')
+  })
+
   // SYN rewrote 'machine' -> 'lever' before it ever reached 'smith machine' -> 'smith',
   // so every Smith-machine name arrived as "smith lever ..." and could not match anything
   // in the catalogue. The two rules are order-dependent; this pins the order.

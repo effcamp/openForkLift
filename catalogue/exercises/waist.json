@@ -14904,9 +14904,16 @@
     "secondaryMuscles": [
       "lower abs",
       "hip flexors",
-      "grip muscles"
+      "obliques"
     ],
     "category": "calisthenics",
+    "pattern": "trunk-flexion",
+    "mechanics": "isolation",
+    "muscles": {
+      "rectus-abdominis": 0.48,
+      "hip-flexors": 0.36,
+      "obliques": 0.16
+    },
     "description": "Raise your legs while supported by the arm pads of a captain's chair. It is a classic lower-ab exercise.",
     "instructions": [
       "Rest your forearms on the pads and press your back against the support.",

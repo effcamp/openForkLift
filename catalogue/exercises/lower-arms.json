@@ -255,6 +255,11 @@
       "wrist extensors"
     ],
     "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-extensors": 1
+    },
     "description": "Forearm on a bench or thigh, palm down, you curl the dumbbell up with your wrist. It builds the muscles on top of the forearm.",
     "instructions": [
       "Sit on a bench or chair with your feet flat on the ground.",
@@ -274,10 +279,14 @@
     "equipment": "dumbbell",
     "target": "forearms",
     "secondaryMuscles": [
-      "biceps",
-      "brachialis"
+      "wrist flexors"
     ],
     "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-flexors": 1
+    },
     "description": "Forearm supported and palm up, you curl a dumbbell with only the wrist. It builds the muscles on the underside of the forearm.",
     "instructions": [
       "Sit on a bench or chair with your feet flat on the ground.",
@@ -2679,6 +2688,11 @@
       "grip muscles"
     ],
     "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-flexors": 1
+    },
     "description": "A wrist curl with the EZ bar held behind your back, training your forearms and grip.",
     "instructions": [
       "Stand holding an EZ bar behind your back with an underhand grip.",
