@@ -2245,8 +2245,8 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
    pushed under the `.chart` clip at either edge — hence no offset here. */
 .ctip{
   position:absolute;left:0;top:0;background:var(--surface-raised);
-  border-radius:8px;padding:4px 10px;font-size:var(--fs-caption);font-weight:500;white-space:nowrap;
-  max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;
+  border-radius:8px;padding:4px 10px;font-size:var(--fs-caption);font-weight:500;
+  width:max-content;max-width:calc(100% - 8px);overflow-wrap:anywhere;text-wrap:balance;
   pointer-events:none;box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 6px 18px -4px var(--shadow-40);
 }
 
@@ -3377,7 +3377,16 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .stats-list-h{margin-bottom:10px}
 .stats-links{margin-bottom:12px}
 /* the body weight card (components/BodyWeightCard.tsx): the latest values, and at its foot the way to all the scale says */
-.bw-now{gap:8px;align-items:baseline;flex-wrap:wrap}
+/* A day picked on the chart takes the place of the latest values, on a ground of its own. The first line has room
+   for the two small ones the picked day has beside its weight (its date and its trend). */
+.bw-top{display:grid}
+.bw-top>*{grid-area:1/1;min-width:0}
+.bw-top.is-picked>.bw-latest{visibility:hidden}
+.bw-picked{border-radius:4px;background:var(--surface-2);box-shadow:0 0 0 6px var(--surface-2)}
+.bw-now{gap:8px;align-items:baseline;flex-wrap:wrap;min-height:calc(2*var(--lh-small)*var(--fs-footnote))}
+.bw-picked>.bw-now{align-items:flex-start;flex-wrap:nowrap}
+.bw-picked .big{white-space:nowrap}
+.bw-picked .bw-dated{display:grid;text-align:end}
 .bw-dated{margin-inline-start:auto}
 .bw-fat{gap:7px;margin-top:4px;color:var(--label-2)}
 .bw-fat>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--fat-line)}
