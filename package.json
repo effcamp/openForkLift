@@ -37,7 +37,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "oxlint-tsgolint": "7.1.2000",
     "typescript": "catalog:",
     "typescript-api": "npm:typescript@6.0.3"
   }
