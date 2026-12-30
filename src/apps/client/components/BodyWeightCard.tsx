@@ -1,8 +1,8 @@
 // Your body weight and body fat: the latest of each, both over time, and the ways on. Home and Stats show this one card, the
 // same on both, down to the days chosen (issue #596).
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fmtNum } from '@forklift/core/format'
+import { fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import type { State } from '@forklift/core/model'
 import { weighInAt, weightMoved } from '@forklift/core/bodyweight'
@@ -16,7 +16,7 @@ import { bwDeltaColor, bwSheet, goalSheet, weighInsSheet } from '../sheets.tsx'
 import { rangeOptions, rangeStart, type WeighIn } from '../views/stats/common.ts'
 import CardHead from './CardHead.tsx'
 import Icon from './Icon.tsx'
-import LineChart from './LineChart.tsx'
+import LineChart, { type PickedDay } from './LineChart.tsx'
 import WeightRate from './WeightRate.tsx'
 import { Button, Row, Segmented } from './ui.tsx'
 
@@ -126,29 +126,36 @@ function Weighed({
     const days = points.filter(p => p.t > start)
     return { points: days, trend: days.length ? trend.slice(-days.length) : [], fat: withinDaysOf(days, fat) }
   }, [points, trend, fat, range])
+  const [picked, setPicked] = useState<PickedDay | null>(null)
+  // Kept while a finger moves over it: only the values above it change then.
+  const chart = useMemo(
+    () => (
+      <div className="chart">
+        <LineChart
+          points={shown.points}
+          trend={shown.trend}
+          h={160}
+          unit={S.unit}
+          goal={S.targetW}
+          right={
+            shown.fat.length ? { points: shown.fat, color: 'var(--fat-line)', unit: '%', label: t('Body fat') } : null
+          }
+          ariaLabel={shown.fat.length ? t('Body weight and body fat') : t('Body weight')}
+          onPick={setPicked}
+        />
+      </div>
+    ),
+    [shown, S.unit, S.targetW]
+  )
   const last = weighIns.at(-1)
   if (!last) return null
-  const delta = weightMoved(last.w, weighIns.at(-2)?.w ?? last.w)
   return (
     <>
-      <div className="row bw-now">
-        <div className="big">
-          {fmtNum(last.w)}{' '}
-          <span className="muted" style={{ fontSize: 'var(--fs-callout)' }}>
-            {S.unit}
-          </span>
-        </div>
-        {/* only when it actually moved — an unchanged weight used to read as "− 0" */}
-        {delta !== 0 && (
-          <span className="small row" style={{ gap: 2, fontWeight: 500, color: bwDeltaColor(delta, last.w) }}>
-            <Icon name={delta > 0 ? 'arrowUp' : 'arrowDown'} style={{ fontSize: 'var(--fs-caption)' }} />
-            {fmtNum(Math.abs(delta))}
-          </span>
-        )}
-        <span className="dim small bw-dated">{dayText(last.d)}</span>
+      {/* The two share one place, and the latest keeps its room there, so nothing below moves. */}
+      <div className={'bw-top' + (picked ? ' is-picked' : '')}>
+        <Latest S={S} last={last} before={weighIns.at(-2)} fat={fat} />
+        {picked && <Picked S={S} day={picked} withFat={fat.length > 0} />}
       </div>
-      <LastFat fat={fat} beside={last.d} />
-      {S.targetW && <GoalLine S={S} w={last.w} />}
       <Segmented
         className="seg-range bw-range"
         of={t('Body weight')}
@@ -157,19 +164,7 @@ function Weighed({
         options={rangeOptions()}
       />
       {shown.points.length ? (
-        <div className="chart">
-          <LineChart
-            points={shown.points}
-            trend={shown.trend}
-            h={160}
-            unit={S.unit}
-            goal={S.targetW}
-            right={
-              shown.fat.length ? { points: shown.fat, color: 'var(--fat-line)', unit: '%', label: t('Body fat') } : null
-            }
-            ariaLabel={shown.fat.length ? t('Body weight and body fat') : t('Body weight')}
-          />
-        </div>
+        chart
       ) : (
         <p className="muted small bw-none">
           {t('No weigh-in in this time. The last one was on {0}.', dayText(last.d))}
@@ -181,17 +176,92 @@ function Weighed({
   )
 }
 
-function GoalLine({ S, w }: { S: State; w: number }) {
+const Big = ({ w, unit }: { w: number | null; unit: string | undefined }) => (
+  <div className="big">
+    {w === null ? '–' : fmtNum(w)}{' '}
+    <span className="muted" style={{ fontSize: 'var(--fs-callout)' }}>
+      {unit}
+    </span>
+  </div>
+)
+
+/** The last weigh-in, what it changed, the last body fat and what is left to the goal. */
+function Latest({
+  S,
+  last,
+  before,
+  fat
+}: {
+  S: State
+  last: WeighIn
+  before: WeighIn | undefined
+  fat: readonly DayPoint[]
+}) {
+  const delta = weightMoved(last.w, before?.w ?? last.w)
+  return (
+    <div className="bw-latest">
+      <div className="row bw-now">
+        <Big w={last.w} unit={S.unit} />
+        {/* only when it actually moved — an unchanged weight used to read as "− 0" */}
+        {delta !== 0 && (
+          <span className="small row" style={{ gap: 2, fontWeight: 500, color: bwDeltaColor(delta, last.w) }}>
+            <Icon name={delta > 0 ? 'arrowUp' : 'arrowDown'} style={{ fontSize: 'var(--fs-caption)' }} />
+            {fmtNum(Math.abs(delta))}
+          </span>
+        )}
+        <span className="dim small bw-dated">{dayText(last.d)}</span>
+      </div>
+      <LastFat fat={fat} beside={last.d} />
+      {S.targetW && <GoalLine S={S} w={last.w} />}
+    </div>
+  )
+}
+
+/** The day picked on the chart, line for line where the latest is. What it has no value for says so, with a dash. */
+function Picked({ S, day, withFat }: { S: State; day: PickedDay; withFat: boolean }) {
+  // The year in place of the weekday: both do not fit beside the weight in large text.
+  const isThisYear = day.d.slice(0, 4) === todayISO().slice(0, 4)
+  return (
+    <div className="bw-picked">
+      <div className="row bw-now">
+        <Big w={day.y} unit={S.unit} />
+        <div className="small bw-dated">
+          <b>{fmtDate(day.d, isThisYear, !isThisYear)}</b>
+          {day.trend !== undefined && (
+            <span>
+              {t('Trend')} {fmtNum(Math.round(day.trend * 10) / 10)}
+            </span>
+          )}
+        </div>
+      </div>
+      {withFat && (
+        <div className="small row bw-fat">
+          <i aria-hidden="true" />
+          <span>
+            {t('Body fat')} {day.right === undefined ? '–' : courseText('fat', day.right, 'kg')}
+          </span>
+        </div>
+      )}
+      {S.targetW && <GoalLine S={S} />}
+    </div>
+  )
+}
+
+/** `w`: the weight it says the way from; without one, the goal alone. */
+function GoalLine({ S, w }: { S: State; w?: number }) {
   const goal = S.targetW ?? 0
   return (
     <div className="small row" style={{ color: 'var(--gold-ink)', marginTop: 4, gap: 5 }}>
       <Icon name="target" style={{ fontSize: 'var(--fs-footnote)' }} />
       <span>
-        {t('Goal')} {fmtNum(S.targetW)} {S.unit} ·{' '}
-        {Math.abs(goal - w) < 0.05
-          ? t('reached!')
-          : t(goal > w ? '{0} to gain' : '{0} to lose', fmtNum(Math.abs(goal - w)) + ' ' + S.unit)}
+        {t('Goal')} {fmtNum(S.targetW)} {S.unit}
+        {w !== undefined && ' · ' + toGoal(goal, w, S.unit)}
       </span>
     </div>
   )
 }
+
+const toGoal = (goal: number, w: number, unit = '') =>
+  Math.abs(goal - w) < 0.05
+    ? t('reached!')
+    : t(goal > w ? '{0} to gain' : '{0} to lose', fmtNum(Math.abs(goal - w)) + ' ' + unit)

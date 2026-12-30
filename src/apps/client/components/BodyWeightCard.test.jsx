@@ -11,7 +11,7 @@ import Home from '../views/Home.tsx'
 import Stats from '../views/Stats.tsx'
 import { bwSheet, goalSheet, weighInsSheet } from '../sheets.tsx'
 
-const mocks = vi.hoisted(() => ({ charts: [], nav: vi.fn(), sheets: {} }))
+const mocks = vi.hoisted(() => ({ charts: [], pick: null, nav: vi.fn(), sheets: {} }))
 vi.mock('./FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../sheets.tsx', () => ({
@@ -20,7 +20,8 @@ vi.mock('../sheets.tsx', () => ({
 }))
 // It says what it was given, so that comparing the two cards compares the charts too.
 vi.mock('./LineChart.tsx', () => ({
-  default: ({ onPick: _, ...props }) => {
+  default: ({ onPick, ...props }) => {
+    mocks.pick = onPick
     mocks.charts.push(props)
     return <i data-chart={JSON.stringify(props)} />
   }
@@ -183,5 +184,51 @@ describe('what is on it', () => {
     on(Home)
     void press('All')
     expect(chart().points.map(p => [p.d, p.t, p.y])).toEqual(imported.map(b => [b.d, noonOf(b.d), b.w]))
+  })
+})
+
+describe('a day picked on its chart', () => {
+  const words = el => el.textContent.replace(/\s+/g, ' ').trim()
+  const pick = day => {
+    act(() => mocks.pick(day))
+    return card().querySelector('.bw-picked')
+  }
+
+  it('is shown where the latest values are, and they come back after it', () => {
+    put(CASES['a scale, body fat and a goal'])
+    on(Home)
+    const before = card().outerHTML
+    const shown = pick({ d: ago(8), y: 81, trend: 80.96, right: 21.04 })
+    expect(shown.querySelector('.big').textContent).toBe('81 kg')
+    expect([...shown.querySelectorAll('.bw-dated > *')].map(words)).toEqual([expect.stringMatching(/\d/), 'Trend 81'])
+    expect(words(shown.querySelector('.bw-fat'))).toBe('Body fat 21 %')
+    expect(shown.textContent).toContain('Goal 78 kg')
+    expect(shown.textContent).not.toContain('to lose') // that is said of today
+    expect(shown.parentElement.className).toContain('is-picked')
+    expect(pick(null)).toBeNull()
+    expect(card().outerHTML).toBe(before)
+  })
+
+  it('has a dash for a value the day has not, never that of another day', () => {
+    put(CASES['a scale, body fat and a goal'])
+    on(Home)
+    expect(words(pick({ d: ago(8), y: 81, trend: 81 }).querySelector('.bw-fat'))).toBe('Body fat –')
+    const typed = pick({ d: ago(5), y: null, right: 20.5 })
+    expect([words(typed.querySelector('.big')), words(typed.querySelector('.bw-fat'))]).toEqual(['– kg', 'Body fat 20.5 %'])
+    expect(typed.textContent).not.toContain('Trend')
+  })
+
+  it('has the lines the latest values have, and no others', () => {
+    put(CASES['typed by hand'])
+    on(Home)
+    const shown = pick({ d: ago(8), y: 81, trend: 81 })
+    expect(shown.children).toHaveLength(1)
+    expect(card().querySelector('.bw-latest').children).toHaveLength(1)
+  })
+
+  it('names the year of a day that is not of this one', () => {
+    put(CASES['typed by hand'])
+    on(Home)
+    expect(pick({ d: '2021-02-05', y: 81 }).querySelector('.bw-dated').textContent).toBe('5 Feb 2021')
   })
 })

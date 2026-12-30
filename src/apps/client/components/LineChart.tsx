@@ -60,6 +60,17 @@ export interface LineChartProps {
   least?: number
   /** A moment from which the values are not to be compared with those before, and what begins there. */
   cut?: { t: number; label: string } | null
+  /** Says the day pointed at, null for none any more, to a place of the caller's own: no pop-up then. Letting go after
+   *  a drag or a hold ends it; after a tap the day stays until the next tap elsewhere. Not a new function each time. */
+  onPick?: (day: PickedDay | null) => void
+}
+
+/** The day pointed at: its value (null on a day only the right line has), its trend and the right line's value. */
+export interface PickedDay {
+  d: string
+  y: number | null
+  trend?: number
+  right?: number
 }
 
 interface Tick {
@@ -447,6 +458,37 @@ function useTipPlace(
   })
 }
 
+// A finger down this long is a hold, not a tap.
+const HOLD_MS = 400
+
+/** Hands the day pointed at to `onPick`, with what ends a touch that picked one; without it, the day is the pop-up's (`tip`). */
+function usePick(hover: HoverPoint | null, setHover: (h: null) => void, onPick: LineChartProps['onPick']) {
+  const touch = useRef({ at: 0, moved: false })
+  useLayoutEffect(() => {
+    if (!onPick || !hover) return undefined
+    onPick({ d: hover.iso, y: hover.v, trend: hover.trend, right: hover.right?.v })
+    return () => onPick(null)
+  }, [hover, onPick])
+  if (!onPick) return { tip: hover, ends: {} }
+  const ends = {
+    onTouchStartCapture: (e: TouchEvent) => {
+      touch.current = { at: e.timeStamp, moved: false }
+    },
+    onTouchMoveCapture: () => {
+      touch.current.moved = true
+    },
+    onTouchEnd: (e: TouchEvent) => {
+      if (!touch.current.moved && e.timeStamp - touch.current.at <= HOLD_MS) return
+      // Without the mouse events a browser sends after a touch, which would pick the day again.
+      e.preventDefault()
+      setHover(null)
+    },
+    // The page scrolls instead.
+    onTouchCancel: () => setHover(null)
+  }
+  return { tip: null, ends }
+}
+
 // The dashed goal line and its value.
 function GoalLine({ g, goal }: { g: Geo; goal: number }) {
   const { P, Y, rightPts } = g
@@ -797,6 +839,7 @@ export default function LineChart(props: LineChartProps) {
     setHover(null)
   }, [points, right?.points])
   useTipPlace(tipRef, wrapRef, hover, h)
+  const { tip, ends } = usePick(hover, setHover, props.onPick)
 
   const first = points?.[0]
   if (!points || !first) return <div className="empty small">{t('No data yet')}</div>
@@ -828,6 +871,7 @@ export default function LineChart(props: LineChartProps) {
       onMouseLeave={() => setHover(null)}
       onTouchStart={onMove}
       onTouchMove={onMove}
+      {...ends}
     >
       {/* Named, so the subtree is presentational and the axis ticks are not read out a second
           time as loose numbers next to the name. Unnamed charts stay a plain svg. */}
@@ -861,7 +905,7 @@ export default function LineChart(props: LineChartProps) {
         )}
         {hover && <HoverMarks g={g} hover={hover} color={color} right={right} />}
       </svg>
-      {hover && <HoverTip tipRef={tipRef} hover={hover} multi={multi} showYear={showYear} unit={unit} right={right} />}
+      {tip && <HoverTip tipRef={tipRef} hover={tip} multi={multi} showYear={showYear} unit={unit} right={right} />}
     </div>
   )
 }
