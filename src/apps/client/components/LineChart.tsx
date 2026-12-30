@@ -714,7 +714,8 @@ function MainLine({
 function HoverMarks({ g, hover, color, right }: { g: Geo; hover: HoverPoint; color: string; right: RightLine | null }) {
   const { P, H, X, Y, multi, lines } = g
   return (
-    <g>
+    // Never what a finger lands on: a mark that goes as the day changes would take the rest of that touch with it.
+    <g pointerEvents="none">
       <line
         className="cvl"
         x1={hover.x}

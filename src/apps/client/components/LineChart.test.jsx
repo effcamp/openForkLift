@@ -412,6 +412,11 @@ describe('a chart that hands its day to the page', () => {
     expect(picks.at(-1)).toBeNull()
   })
 
+  it('has no mark a finger could land on, which would lose the touch when the mark goes', () => {
+    fire('touchstart')
+    expect(container.querySelector('.cvl').closest('g').getAttribute('pointer-events')).toBe('none')
+  })
+
   it('stays after a tap, until the pointer is elsewhere', () => {
     fire('touchstart')
     expect(fire('touchend', { at: 80 }).defaultPrevented).toBe(false)
