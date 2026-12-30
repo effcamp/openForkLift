@@ -374,6 +374,71 @@ describe('a trend through jumpy readings', () => {
   })
 })
 
+describe('a chart that hands its day to the page', () => {
+  const picks = []
+  const onPick = day => picks.push(day)
+  const trend = [{ ...firstPoints[0], y: 80.4 }, { ...firstPoints[1], y: 81 }]
+  const right = { points: [{ ...firstPoints[1], y: 21 }], color: 'red', unit: '%', label: 'Body fat' }
+  const draw = points => void act(() => root.render(<LineChart points={points} trend={trend} right={right} unit="kg" onPick={onPick} />))
+  // happy-dom's own TouchEvent has no say over when it happened.
+  const fire = (type, { x = 0, at = 0 } = {}) => {
+    const e = new Event(type, { bubbles: true, cancelable: true })
+    Object.defineProperty(e, 'timeStamp', { value: at })
+    Object.defineProperty(e, 'touches', { value: type === 'touchstart' || type === 'touchmove' ? [{ clientX: x }] : [] })
+    act(() => void container.querySelector('.chart-i').dispatchEvent(e))
+    return e
+  }
+  beforeEach(() => {
+    picks.length = 0
+    draw(firstPoints)
+  })
+
+  it('says the day with its own values only, and has no pop-up', () => {
+    fire('touchstart')
+    expect(picks).toEqual([{ d: '2026-01-01', y: 80, trend: 80.4, right: undefined }])
+    fire('touchmove', { x: 400 })
+    expect(picks.at(-1)).toEqual({ d: '2026-01-15', y: 82, trend: 81, right: 21 })
+    expect(container.querySelector('.ctip')).toBeNull()
+    expect(container.querySelector('.cvl')).not.toBeNull()
+  })
+
+  it('ends with the finger after a drag or a hold, and keeps the mouse events after it from picking again', () => {
+    fire('touchstart')
+    fire('touchmove', { x: 400, at: 50 })
+    expect(fire('touchend', { at: 90 }).defaultPrevented).toBe(true)
+    expect(picks.at(-1)).toBeNull()
+    fire('touchstart', { at: 1000 })
+    expect(fire('touchend', { at: 1900 }).defaultPrevented).toBe(true)
+    expect(picks.at(-1)).toBeNull()
+  })
+
+  it('has no mark a finger could land on, which would lose the touch when the mark goes', () => {
+    fire('touchstart')
+    expect(container.querySelector('.cvl').closest('g').getAttribute('pointer-events')).toBe('none')
+  })
+
+  it('stays after a tap, until the pointer is elsewhere', () => {
+    fire('touchstart')
+    expect(fire('touchend', { at: 80 }).defaultPrevented).toBe(false)
+    expect(picks.at(-1)).toMatchObject({ d: '2026-01-01' })
+    act(() => void container.querySelector('.chart-i').dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })))
+    expect(picks.at(-1)).toBeNull()
+  })
+
+  it('ends when the page scrolls instead, with other points and with the chart', () => {
+    fire('touchstart')
+    fire('touchcancel')
+    expect(picks.at(-1)).toBeNull()
+    fire('touchstart')
+    draw(nextPoints)
+    expect(picks.at(-1)).toBeNull()
+    fire('touchstart')
+    expect(picks.at(-1)).toMatchObject({ d: '2026-02-01' })
+    void act(() => root.render(null))
+    expect(picks.at(-1)).toBeNull()
+  })
+})
+
 // Every chart on screen has to carry a name; a new call site that forgets one is what this stops.
 // Walked from the tree rather than a list of files, so a chart added in a new file cannot slip in
 // unnamed the way four view files here did (sheets.tsx and five Stats branches were among them).
