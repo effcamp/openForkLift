@@ -322,6 +322,7 @@ function setView(
     // Cased as the workout screen shows it: the stored names are lower-case and only CSS title-cases
     // them in the app, which the notification never sees (Discord).
     exName: clip(EXIDX[e.id] ? exerciseNameText(EXIDX[e.id]) : String(target.name || e.name || e.id), 60),
+    // "Warm-up" is also how the phone knows one, for the alert after its rest (WorkoutCard.java restOver).
     setLine: clip(warmup ? t('Warm-up') + ' ' + n : t('Set {0} of {1}', n, work.length), 40),
     target: clip(label, 60),
     restAfter: Math.max(0, Math.min(3600, Math.round(num(restAfter) || 0))),
